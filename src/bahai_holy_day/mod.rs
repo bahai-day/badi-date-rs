@@ -99,21 +99,28 @@ impl BahaiHolyDay {
         .contains(self)
     }
 
+    pub(crate) fn holy_day_for_doy(year: u8, doy: u16) -> Option<BahaiHolyDay> {
+        BahaiHolyDay::map_holy_days(year)
+            .find(|(d, _)| *d == doy)
+            .map(|(_, h)| h)
+    }
+
+    pub(crate) fn map_holy_days<'a>(year: u8) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
+        let specifics: Option<crate::YearSpecifics> = YEAR_SPECIFICS.get(&year).cloned();
+        HOLY_DAYS_FALLBACK.iter().map(move |(k, v)| {
+            let key = match &specifics {
+                Some(specifics) => match k {
+                    BahaiHolyDay::BirthOfTheBab => specifics.birth_of_bab,
+                    BahaiHolyDay::BirthOfBahaullah => specifics.birth_of_bab + 1,
+                    _ => *v,
+                },
+                None => *v,
+            };
+            (key, *k)
+        })
+    }
+
     pub(crate) fn holy_days_for_year(year: u8) -> BTreeMap<u16, BahaiHolyDay> {
-        let specifics: Option<&crate::YearSpecifics> = YEAR_SPECIFICS.get(&year);
-        HOLY_DAYS_FALLBACK
-            .iter()
-            .map(|(k, v)| {
-                let key = match specifics {
-                    Some(specifics) => match k {
-                        BahaiHolyDay::BirthOfTheBab => specifics.birth_of_bab,
-                        BahaiHolyDay::BirthOfBahaullah => specifics.birth_of_bab + 1,
-                        _ => *v,
-                    },
-                    None => *v,
-                };
-                (key, *k)
-            })
-            .collect()
+        BahaiHolyDay::map_holy_days(year).collect()
     }
 }

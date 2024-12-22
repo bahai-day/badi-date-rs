@@ -51,8 +51,13 @@ rust_i18n::i18n!("locales");
 mod statics;
 use statics::*;
 
+pub mod events;
+pub use events::*;
+
 mod error;
-pub use error::*;
+pub use error::BadiDateError;
+
+pub mod prelude;
 
 mod badi_date;
 pub use badi_date::*;

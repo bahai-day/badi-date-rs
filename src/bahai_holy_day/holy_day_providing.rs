@@ -4,9 +4,10 @@ use crate::{BadiDateError, BadiDateLike, BahaiHolyDay};
 pub trait HolyDayProviding: BadiDateLike {
     /// Gets the holy day for `self.day` if it is a holy day
     fn holy_day(&self) -> Option<BahaiHolyDay> {
-        BahaiHolyDay::holy_days_for_year(self.year())
-            .get(&self.day_of_year())
-            .cloned()
+        let self_doy = self.day_of_year();
+        BahaiHolyDay::map_holy_days(self.year())
+            .find(|(doy, _)| *doy == self_doy)
+            .map(|(_, holy_day)| holy_day)
     }
 
     /// Gets the next holy day, if within the supported date range
@@ -17,9 +18,8 @@ pub trait HolyDayProviding: BadiDateLike {
             } else {
                 0
             };
-            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::holy_days_for_year(year)
-                .into_iter()
-                .find(|(day_of_year, _)| *day_of_year > after_day)
+            if let Some((day_of_year, _holy_day)) =
+                BahaiHolyDay::map_holy_days(year).find(|(day_of_year, _)| *day_of_year > after_day)
             {
                 return self.with_year_and_doy(year, day_of_year);
             }
@@ -35,8 +35,7 @@ pub trait HolyDayProviding: BadiDateLike {
             } else {
                 366
             };
-            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::holy_days_for_year(year)
-                .into_iter()
+            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)
                 .filter(|(day_of_year, _)| *day_of_year < before_day)
                 .last()
             {

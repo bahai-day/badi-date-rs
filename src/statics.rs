@@ -14,7 +14,7 @@ pub(crate) const LAST_GREGORIAN_YEAR_SUPPORTED: i32 =
 pub(crate) const AYYAMIHA_DAY_1: u16 = 343;
 pub(crate) const AYYAMIHA_DAY_0: u16 = AYYAMIHA_DAY_1 - 1;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct YearSpecifics {
     pub(crate) leapday: bool,
     pub(crate) naw_ruz_on_march_21: bool,

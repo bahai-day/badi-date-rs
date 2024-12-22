@@ -2,14 +2,14 @@ use std::fmt;
 
 use super::util::*;
 use crate::{
-    BadiDateError, BadiDateLike, BadiMonth, Coordinates, HolyDayProviding, LocalBadiDateLike,
-    ToDateTime,
+    BadiDateError, BadiDateLike, BadiMonth, BahaiEventsProviding, Coordinates, HolyDayProviding,
+    LocalBadiDateLike, ToDateTime,
 };
 use chrono_tz::{OffsetName, Tz};
 use serde::{Deserialize, Serialize};
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar with associated time zone and optional coordinates
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq, Deserialize, Serialize)]
 pub struct LocalBadiDate {
     year: u8,
     month: BadiMonth,
@@ -20,23 +20,12 @@ pub struct LocalBadiDate {
     coordinates: Option<Coordinates>,
 }
 
-impl Eq for LocalBadiDate {}
-
-impl PartialEq for LocalBadiDate {
-    fn eq(&self, other: &Self) -> bool {
-        self.year == other.year
-            && self.month == other.month
-            && self.day == other.day
-            && self.day_of_year == other.day_of_year
-            && self.timezone == other.timezone
-    }
-}
-
+/// Order is based on the sunset start time converted to UTC.
+/// Thus, a `LocalBadiDate` in the eastern hemisphere should
+/// come before the same `LocalBadiDate` in the western hemisphere.
 impl Ord for LocalBadiDate {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let self_start = self.start().timestamp();
-        let other_start = other.start().timestamp();
-        self_start.cmp(&other_start)
+        self.start().timestamp().cmp(&other.start().timestamp())
     }
 }
 
@@ -148,3 +137,5 @@ impl LocalBadiDateLike for LocalBadiDate {
 }
 
 impl HolyDayProviding for LocalBadiDate {}
+
+impl BahaiEventsProviding for LocalBadiDate {}

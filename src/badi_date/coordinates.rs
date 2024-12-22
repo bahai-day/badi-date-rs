@@ -3,20 +3,40 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 /// WGS-84 GPS coordinates used to calculate sunset times for a [`LocalBadiDate`][`crate::LocalBadiDate`]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct Coordinates {
-    /// The latitude [-90...90.] in the WGS-84 coordinate system
+    /// The latitude `(-90...=90.)` in the WGS-84 coordinate system
     pub latitude: f64,
-    /// The longitude [-180...180.] in the WGS-84 coordinate system
+    /// The longitude `(-180...=180.)` in the WGS-84 coordinate system
     pub longitude: f64,
+}
+
+/// Implement `PartialEq` by rounding each coordinate to nearest 1e-3,
+/// approximate latitude delta that alters sunset time by about 1 minute.
+impl PartialEq for Coordinates {
+    fn eq(&self, other: &Self) -> bool {
+        ((self.latitude * 1e3).round() as i64) == ((other.latitude * 1e3).round() as i64)
+            && ((self.longitude * 1e3).round() as i64) == ((other.longitude * 1e3).round() as i64)
+    }
+}
+
+impl Eq for Coordinates {}
+
+/// Implement `Hash` by rounding each coordinate to nearest 1e-3,
+/// approximate latitude delta that alters sunset time by about 1 minute.
+impl std::hash::Hash for Coordinates {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        ((self.latitude * 1e3).round() as i64).hash(state);
+        ((self.longitude * 1e3).round() as i64).hash(state);
+    }
 }
 
 /// Error returned for invalid [`Coordinates`]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub enum CoordinatesError {
-    /// The latitude is not within -90...90. inclusive
+    /// The latitude is not within `(-90...=90.)` (inclusive)
     LatitudeInvalid,
-    /// The longitude is not within -180...180. inclusive
+    /// The longitude is not within `(-180...=180.)` inclusive
     LongitudeInvalid,
 }
 

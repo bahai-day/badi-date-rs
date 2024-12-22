@@ -5,7 +5,7 @@ use crate::BadiDateError;
 
 use super::util::*;
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 /// Represents one of the 19 Bahá’í months or Ayyám-i-Há
 pub enum BadiMonth {
     /// One of the 19 Badi/Bahá’í months (parameter is 1-based month number)
@@ -117,6 +117,11 @@ impl BadiMonth {
         self.name("en")
     }
 
+    /// Shortcut for 'Transliteration (English name)' of the month
+    pub fn translit_english(&self) -> String {
+        format!("{} ({})", self.transliteration(), self.english())
+    }
+
     /// English transliteration of Arabic name of the month
     pub fn transliteration(&self) -> String {
         self.name("tl")
@@ -150,6 +155,45 @@ impl BadiMonth {
             BadiMonth::AyyamIHa => self.name("tl"),
         }
     }
+
+    pub const BAHA: BadiMonth = BadiMonth::Month(1);
+    pub const JALAL: BadiMonth = BadiMonth::Month(2);
+    pub const JAMAL: BadiMonth = BadiMonth::Month(3);
+    pub const AZAMAT: BadiMonth = BadiMonth::Month(4);
+    pub const NUR: BadiMonth = BadiMonth::Month(5);
+    pub const RAHMAT: BadiMonth = BadiMonth::Month(6);
+    pub const KALIMAT: BadiMonth = BadiMonth::Month(7);
+    pub const KAMAL: BadiMonth = BadiMonth::Month(8);
+    pub const ASMA: BadiMonth = BadiMonth::Month(9);
+    pub const IZZAT: BadiMonth = BadiMonth::Month(10);
+    pub const MASHIYYAT: BadiMonth = BadiMonth::Month(11);
+    pub const ILM: BadiMonth = BadiMonth::Month(12);
+    pub const QUDRAT: BadiMonth = BadiMonth::Month(13);
+    pub const QAWL: BadiMonth = BadiMonth::Month(14);
+    pub const MASAIL: BadiMonth = BadiMonth::Month(15);
+    pub const SHARAF: BadiMonth = BadiMonth::Month(16);
+    pub const SULTAN: BadiMonth = BadiMonth::Month(17);
+    pub const MULK: BadiMonth = BadiMonth::Month(18);
+    pub const ALA: BadiMonth = BadiMonth::Month(19);
+    pub const SPLENDOUR: BadiMonth = BadiMonth::BAHA;
+    pub const GLORY: BadiMonth = BadiMonth::JALAL;
+    pub const BEAUTY: BadiMonth = BadiMonth::JAMAL;
+    pub const GRANDEUR: BadiMonth = BadiMonth::AZAMAT;
+    pub const LIGHT: BadiMonth = BadiMonth::NUR;
+    pub const MERCY: BadiMonth = BadiMonth::RAHMAT;
+    pub const WORDS: BadiMonth = BadiMonth::KALIMAT;
+    pub const PERFECTION: BadiMonth = BadiMonth::KAMAL;
+    pub const NAMES: BadiMonth = BadiMonth::ASMA;
+    pub const MIGHT: BadiMonth = BadiMonth::IZZAT;
+    pub const WILL: BadiMonth = BadiMonth::MASHIYYAT;
+    pub const KNOWLEDGE: BadiMonth = BadiMonth::ILM;
+    pub const POWER: BadiMonth = BadiMonth::QUDRAT;
+    pub const SPEECH: BadiMonth = BadiMonth::QAWL;
+    pub const QUESTIONS: BadiMonth = BadiMonth::MASAIL;
+    pub const HONOUR: BadiMonth = BadiMonth::SHARAF;
+    pub const SOVEREIGNTY: BadiMonth = BadiMonth::SULTAN;
+    pub const DOMINION: BadiMonth = BadiMonth::MULK;
+    pub const LOFTINESS: BadiMonth = BadiMonth::ALA;
 }
 
 #[cfg(test)]

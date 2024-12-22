@@ -23,15 +23,15 @@ mod to_datetime;
 use serde::{Deserialize, Serialize};
 pub use to_datetime::*;
 
-mod util;
+pub(crate) mod util;
 
-use crate::{BadiDateError, HolyDayProviding};
+use crate::{BadiDateError, BahaiEventsProviding, HolyDayProviding};
 use util::*;
 
 use std::fmt;
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
-#[derive(Clone, Debug, Deserialize, Eq, Ord, PartialOrd, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
 pub struct BadiDate {
     year: u8,
     month: BadiMonth,
@@ -88,15 +88,14 @@ impl BadiDateLike for BadiDate {
     }
 
     fn with_year_and_doy(&self, year: u8, day_of_year: u16) -> Result<Self, BadiDateError> {
-        let (month, day) = match month_and_day_from_doy(year, day_of_year) {
-            Ok(result) => result,
-            Err(err) => return Err(err),
-        };
+        let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day)
     }
 }
 
 impl HolyDayProviding for BadiDate {}
+
+impl BahaiEventsProviding for BadiDate {}
 
 impl fmt::Display for BadiDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
