@@ -2,8 +2,6 @@ mod holy_day_providing;
 pub use holy_day_providing::*;
 use serde::{Deserialize, Serialize};
 
-use std::collections::BTreeMap;
-
 use rust_i18n::t;
 
 use crate::{HOLY_DAYS_FALLBACK, YEAR_SPECIFICS};
@@ -53,6 +51,16 @@ impl BahaiHolyDay {
         self.name("en")
     }
 
+    /// Checks whether `self` is not included in the specific
+    pub fn is_fallback_day(&self, year: u8) -> bool {
+        match &self {
+            BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah => {
+                YEAR_SPECIFICS.get(&year).is_none()
+            }
+            _ => false,
+        }
+    }
+
     /// Name of the holy day in the given `locale`
     /// TODO: Currently only "en" is available
     pub fn name(&self, locale: &str) -> String {
@@ -99,12 +107,6 @@ impl BahaiHolyDay {
         .contains(self)
     }
 
-    pub(crate) fn holy_day_for_doy(year: u8, doy: u16) -> Option<BahaiHolyDay> {
-        BahaiHolyDay::map_holy_days(year)
-            .find(|(d, _)| *d == doy)
-            .map(|(_, h)| h)
-    }
-
     pub(crate) fn map_holy_days<'a>(year: u8) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
         let specifics: Option<crate::YearSpecifics> = YEAR_SPECIFICS.get(&year).cloned();
         HOLY_DAYS_FALLBACK.iter().map(move |(k, v)| {
@@ -118,9 +120,5 @@ impl BahaiHolyDay {
             };
             (key, *k)
         })
-    }
-
-    pub(crate) fn holy_days_for_year(year: u8) -> BTreeMap<u16, BahaiHolyDay> {
-        BahaiHolyDay::map_holy_days(year).collect()
     }
 }

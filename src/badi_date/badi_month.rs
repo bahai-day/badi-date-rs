@@ -156,43 +156,81 @@ impl BadiMonth {
         }
     }
 
+    /// The Bahá’í month of Bahá (Splendour)
     pub const BAHA: BadiMonth = BadiMonth::Month(1);
+    /// The Bahá’í month of Jalál (Glory)
     pub const JALAL: BadiMonth = BadiMonth::Month(2);
+    /// The Bahá’í month of Jamál (Beauty)
     pub const JAMAL: BadiMonth = BadiMonth::Month(3);
+    /// The Bahá’í month of ‘Aẓamat (Grandeur)
     pub const AZAMAT: BadiMonth = BadiMonth::Month(4);
+    /// The Bahá’í month of Núr (Light)
     pub const NUR: BadiMonth = BadiMonth::Month(5);
+    /// The Bahá’í month of Raḥmat (Mercy)
     pub const RAHMAT: BadiMonth = BadiMonth::Month(6);
+    /// The Bahá’í month of Kalimát (Words)
     pub const KALIMAT: BadiMonth = BadiMonth::Month(7);
+    /// The Bahá’í month of Kamál (Perfection)
     pub const KAMAL: BadiMonth = BadiMonth::Month(8);
+    /// The Bahá’í month of Asmá’ (Names)
     pub const ASMA: BadiMonth = BadiMonth::Month(9);
+    /// The Bahá’í month of ‘Izzat (Might)
     pub const IZZAT: BadiMonth = BadiMonth::Month(10);
+    /// The Bahá’í month of Mashíyyat (Will)
     pub const MASHIYYAT: BadiMonth = BadiMonth::Month(11);
+    /// The Bahá’í month of ‘Ilm (Knowledge)
     pub const ILM: BadiMonth = BadiMonth::Month(12);
+    /// The Bahá’í month of Qudrat (Power)
     pub const QUDRAT: BadiMonth = BadiMonth::Month(13);
+    /// The Bahá’í month of Qawl (Speech)
     pub const QAWL: BadiMonth = BadiMonth::Month(14);
+    /// The Bahá’í month of Masá’il (Questions)
     pub const MASAIL: BadiMonth = BadiMonth::Month(15);
+    /// The Bahá’í month of Sharaf (Honour)
     pub const SHARAF: BadiMonth = BadiMonth::Month(16);
+    /// The Bahá’í month of Sulṭán (Sovereignty)
     pub const SULTAN: BadiMonth = BadiMonth::Month(17);
+    /// The Bahá’í month of Mulk (Dominion)
     pub const MULK: BadiMonth = BadiMonth::Month(18);
+    /// The Bahá’í month of ‘Alá’ (Loftiness)
     pub const ALA: BadiMonth = BadiMonth::Month(19);
+    /// The Bahá’í month of Bahá (Splendour)
     pub const SPLENDOUR: BadiMonth = BadiMonth::BAHA;
+    /// The Bahá’í month of Jalál (Glory)
     pub const GLORY: BadiMonth = BadiMonth::JALAL;
+    /// The Bahá’í month of Jamál (Beauty)
     pub const BEAUTY: BadiMonth = BadiMonth::JAMAL;
+    /// The Bahá’í month of ‘Aẓamat (Grandeur)
     pub const GRANDEUR: BadiMonth = BadiMonth::AZAMAT;
+    /// The Bahá’í month of Núr (Light)
     pub const LIGHT: BadiMonth = BadiMonth::NUR;
+    /// The Bahá’í month of Raḥmat (Mercy)
     pub const MERCY: BadiMonth = BadiMonth::RAHMAT;
+    /// The Bahá’í month of Kalimát (Words)
     pub const WORDS: BadiMonth = BadiMonth::KALIMAT;
+    /// The Bahá’í month of Kamál (Perfection)
     pub const PERFECTION: BadiMonth = BadiMonth::KAMAL;
+    /// The Bahá’í month of Asmá’ (Names)
     pub const NAMES: BadiMonth = BadiMonth::ASMA;
+    /// The Bahá’í month of ‘Izzat (Might)
     pub const MIGHT: BadiMonth = BadiMonth::IZZAT;
+    /// The Bahá’í month of Mashíyyat (Will)
     pub const WILL: BadiMonth = BadiMonth::MASHIYYAT;
+    /// The Bahá’í month of ‘Ilm (Knowledge)
     pub const KNOWLEDGE: BadiMonth = BadiMonth::ILM;
+    /// The Bahá’í month of Qudrat (Power)
     pub const POWER: BadiMonth = BadiMonth::QUDRAT;
+    /// The Bahá’í month of Qawl (Speech)
     pub const SPEECH: BadiMonth = BadiMonth::QAWL;
+    /// The Bahá’í month of Masá’il (Questions)
     pub const QUESTIONS: BadiMonth = BadiMonth::MASAIL;
+    /// The Bahá’í month of Sharaf (Honour)
     pub const HONOUR: BadiMonth = BadiMonth::SHARAF;
+    /// The Bahá’í month of Sulṭán (Sovereignty)
     pub const SOVEREIGNTY: BadiMonth = BadiMonth::SULTAN;
+    /// The Bahá’í month of Mulk (Dominion)
     pub const DOMINION: BadiMonth = BadiMonth::MULK;
+    /// The Bahá’í month of ‘Alá’ (Loftiness)
     pub const LOFTINESS: BadiMonth = BadiMonth::ALA;
 }
 

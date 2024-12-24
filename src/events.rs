@@ -75,6 +75,7 @@ pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
         }
     }
 
+    /// Gets the next day with Bahá’í event(s) and the event(s) on that day.
     fn next_day_with_events(&self) -> Result<(Self, HashSet<BahaiEvent>), BadiDateError> {
         let mut next_day = self.add_days(1);
         let year = next_day.year();
@@ -88,6 +89,7 @@ pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
         Err(BadiDateError::DateNotSupported)
     }
 
+    /// Gets the previous day with Bahá’í event(s) and the event(s) on that day.
     fn previous_day_with_events(&self) -> Result<(Self, HashSet<BahaiEvent>), BadiDateError> {
         let mut prev_day = self.add_days(-1);
         let year = prev_day.year();

@@ -14,26 +14,33 @@ pub(crate) const LAST_GREGORIAN_YEAR_SUPPORTED: i32 =
 pub(crate) const AYYAMIHA_DAY_1: u16 = 343;
 pub(crate) const AYYAMIHA_DAY_0: u16 = AYYAMIHA_DAY_1 - 1;
 
+/// The specific details for a given Badi year.
 #[derive(Debug, Clone)]
 pub(crate) struct YearSpecifics {
+    /// Determines whether Ayyám-i-Há has 4 or 5 days.
     pub(crate) leapday: bool,
+
+    /// Determines whether Naw-Rúz is on March 21st or 20th.
     pub(crate) naw_ruz_on_march_21: bool,
-    #[allow(dead_code)]
+
+    /// The day of the year of the celebration of the Birth of The Báb.
     pub(crate) birth_of_bab: u16,
 }
 
 impl YearSpecifics {
+    /// birth_of_bab, leap_day, naw_ruz_on_march_21
     fn new(birth_of_bab: u16, leapday: bool, naw_ruz_on_march_21: bool) -> YearSpecifics {
         YearSpecifics {
+            birth_of_bab,
             leapday,
             naw_ruz_on_march_21,
-            birth_of_bab,
         }
     }
 }
 
 lazy_static! {
-    // https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
+    /// Maps a Holy Day to its fallback value (if not altered in YEAR_SPECIFICS).
+    /// https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
     pub(crate) static ref HOLY_DAYS_FALLBACK: BTreeMap<BahaiHolyDay, u16> = {
         let mut map = BTreeMap::new();
         map.insert(BahaiHolyDay::NawRuz, 1);
@@ -51,6 +58,9 @@ lazy_static! {
     };
     pub(crate) static ref START_OF_DAY_FALLBACK: NaiveTime =
         NaiveTime::from_hms_opt(18, 0, 0).unwrap();
+
+    /// Maps a Badi year to its specific details.
+    /// https://github.com/Soroosh/badi_date/blob/main/lib/years.dart
     pub(crate) static ref YEAR_SPECIFICS: HashMap<u8, YearSpecifics> = {
         let mut map = HashMap::new();
         map.insert(172, YearSpecifics::new(238, false, true));
@@ -97,10 +107,12 @@ lazy_static! {
         map.insert(213, YearSpecifics::new(234, false, false));
         map.insert(214, YearSpecifics::new(224, false, false));
         map.insert(215, YearSpecifics::new(213, false, false));
+        // TODO: year 216: wrong Naw-Ruz in table?
         map.insert(216, YearSpecifics::new(232, true, false));
         map.insert(217, YearSpecifics::new(220, false, false));
         map.insert(218, YearSpecifics::new(209, false, false));
         map.insert(219, YearSpecifics::new(228, false, false));
+        // TODO: year 220: wrong Naw-Ruz in table?
         map.insert(220, YearSpecifics::new(218, true, false));
         map.insert(221, YearSpecifics::new(236, false, false));
         map

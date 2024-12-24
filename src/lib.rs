@@ -51,7 +51,7 @@ rust_i18n::i18n!("locales");
 mod statics;
 use statics::*;
 
-pub mod events;
+mod events;
 pub use events::*;
 
 mod error;
