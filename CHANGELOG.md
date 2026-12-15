@@ -1,5 +1,11 @@
 # badi-date CHANGELOG
 
+## 0.2.7
+- FIX: Birth of the Báb / Birth of Bahá’u’lláh in 190 BE (2033) are 10, 11 ‘Ilm (24, 25 Oct 2033), not 10, 11 Qudrat
+- ADD: test checking Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE against the official dates (see `docs/README.md` for sources)
+- FIX: sunset no longer panics when there is none; the day starts at the 18:00 fallback instead
+- CHORE: bump `sunrise` 1 → 3 (use `SolarEvent`), `rust-i18n` 3 → 4
+
 ## 0.2.6
 - FIX: fix some dropped value errors
 - FIX: remove `println!`s

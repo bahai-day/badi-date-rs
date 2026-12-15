@@ -2,6 +2,8 @@
 
 A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
 
+> **Not an official library of the Bahá’í Faith.** badi-date is maintained by an individual. It is not produced or endorsed by any Bahá’í institution. For the official calendar, see [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar). For more information on the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
+
 ## CHANGELOG
 
 ### See CHANGELOG.md for breaking changes 0.1 -> 0.2.
