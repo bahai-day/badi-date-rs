@@ -1,6 +1,10 @@
 //! Dates for the Badí' (Bahá’í) calendar and conversions between Badí' and Gregorian dates.
 //!
-//! See [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar).
+//! **Not an official library of the Bahá’í Faith.** badi-date is maintained by
+//! an individual. It is not produced or endorsed by any Bahá’í institution.
+//! For the official calendar, see
+//! [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar).
+//! For more information on the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
 //!
 //! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064)
 //! follow the official dates on that page, under the rules in the
