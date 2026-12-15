@@ -2,6 +2,10 @@
 //!
 //! See [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar).
 //!
+//! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064)
+//! follow the official dates on that page, under the rules in the
+//! [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
+//!
 //! # Example: create [`BadiDate`]
 //!
 //! ```
