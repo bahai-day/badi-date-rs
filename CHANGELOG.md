@@ -5,6 +5,8 @@
 - ADD: test checking Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE against the official dates (see `docs/README.md` for sources)
 - FIX: sunset no longer panics when there is none; the day starts at the 18:00 fallback instead
 - CHORE: bump `sunrise` 1 → 3 (use `SolarEvent`), `rust-i18n` 3 → 4
+- DOCS: disclaimer (not an official library of the Bahá’í Faith); repository moved to `bahai-day` org
+- DOCS: example moved to `examples/basic.rs` (now included in the package); README asks for `chrono-tz@0.10`
 
 ## 0.2.6
 - FIX: fix some dropped value errors
