@@ -1,4 +1,4 @@
-use chrono::{DateTime, Datelike, Days, TimeZone};
+use chrono::{DateTime, Datelike, Days};
 use chrono_tz::Tz;
 use now::DateTimeNow;
 
@@ -82,13 +82,15 @@ pub(crate) fn get_sunset(coordinates: &Option<Coordinates>, date: DateTime<Tz>) 
     if !(-66. ..=66.).contains(&latitude) {
         return fallback;
     }
-    let (_, sunset_timestamp) =
-        sunrise::sunrise_sunset(latitude, longitude, date.year(), date.month(), date.day());
-    date.timezone().from_utc_datetime(
-        &DateTime::from_timestamp(sunset_timestamp, 0)
-            .unwrap()
-            .naive_utc(),
-    )
+    let Some(solar_coordinates) = sunrise::Coordinates::new(latitude, longitude) else {
+        return fallback;
+    };
+    let Some(sunset) = sunrise::SolarDay::new(solar_coordinates, date.date_naive())
+        .event_time(sunrise::SolarEvent::Sunset)
+    else {
+        return fallback;
+    };
+    sunset.with_timezone(&date.timezone())
 }
 
 // Computes the next sunset exactly at or after the passed local DateTime

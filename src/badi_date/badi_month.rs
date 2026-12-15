@@ -162,7 +162,7 @@ mod tests {
     fn names() {
         assert_eq!(
             HashSet::<&str>::from_iter(vec!["ar", "en", "tl", "extra"]),
-            HashSet::<&str>::from_iter(rust_i18n::available_locales!())
+            HashSet::<&str>::from_iter(rust_i18n::available_locales!().iter().map(AsRef::as_ref))
         );
         assert_eq!("Bahá", BadiMonth::first().transliteration());
         assert_eq!("كلمات", BadiMonth::Month(7).arabic());
