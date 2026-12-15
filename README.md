@@ -18,14 +18,14 @@ cargo add badi-date@0.2
 
 ## Usage
 
-(See `example/` folder.)
+(See [`examples/basic.rs`](examples/basic.rs); run it with `cargo run --example basic`.)
 
 ```bash
 cargo new test_badi_date
 cd test_badi_date
 cargo add badi_date@0.2
 cargo add chrono@0.4
-cargo add chrono-tz@0.9
+cargo add chrono-tz@0.10
 cargo add now@0.1
 ```
 
