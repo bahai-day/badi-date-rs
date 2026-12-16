@@ -10,7 +10,7 @@ pub trait ToDateTime {
     fn start(&self) -> Result<DateTime<Tz>, BadiDateError>;
     /// The moment of sunset of the end of this / start of next LocalBadiDate in local time
     fn end(&self) -> Result<DateTime<Tz>, BadiDateError>;
-    /// Midnight (in local time) of this BadiDate. If a daylight-saving change
+    /// Midnight (in local time) of this NaiveBadiDate. If a daylight-saving change
     /// skips midnight, the first valid time after it.
     fn midnight(&self) -> Result<DateTime<Tz>, BadiDateError>;
 }

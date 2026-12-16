@@ -54,35 +54,35 @@ pub trait HolyDayProviding: BadiDateLike {
 
 #[cfg(test)]
 mod tests {
-    use crate::{BadiDate, BadiDateOps, BadiMonth, BahaiHolyDay, HolyDayProviding};
+    use crate::{NaiveBadiDate, BadiDateOps, BadiMonth, BahaiHolyDay, HolyDayProviding};
 
     #[test]
     fn add_subtract_next_previous() {
         // 2 Nur 181 B.E. / 5 June 2024
-        let badi = BadiDate::new(181, BadiMonth::Month(5), 2).unwrap();
-        let next_holy_day: BadiDate = badi.next_holy_day().unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(5), 2).unwrap();
+        let next_holy_day: NaiveBadiDate = badi.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Martyrdom of the Báb
-            BadiDate::new(181, BadiMonth::Month(6), 17).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(6), 17).unwrap(),
         );
         assert_eq!(
             next_holy_day.holy_day(),
             Some(BahaiHolyDay::MartyrdomOfTheBab)
         );
         assert!(next_holy_day.holy_day().unwrap().work_suspended());
-        let next_holy_day: BadiDate = next_holy_day.next_holy_day().unwrap();
+        let next_holy_day: NaiveBadiDate = next_holy_day.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Birth of the Báb
-            BadiDate::new(181, BadiMonth::Month(12), 19).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(12), 19).unwrap(),
         );
         assert_eq!(next_holy_day.holy_day(), Some(BahaiHolyDay::BirthOfTheBab));
-        let next_holy_day: BadiDate = next_holy_day.next_holy_day().unwrap();
+        let next_holy_day: NaiveBadiDate = next_holy_day.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Birth of Bahá’u’lláh
-            BadiDate::new(181, BadiMonth::Month(13), 1).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(13), 1).unwrap(),
         );
         assert_eq!(
             next_holy_day.holy_day(),
@@ -90,7 +90,7 @@ mod tests {
         );
         let next_day = next_holy_day.next_day().unwrap();
         assert_eq!(next_day.holy_day(), None);
-        let next_holy_day: BadiDate = next_holy_day
+        let next_holy_day: NaiveBadiDate = next_holy_day
             .next_holy_day()
             .unwrap()
             .next_holy_day()
@@ -98,35 +98,35 @@ mod tests {
         assert_eq!(
             next_holy_day,
             // Ascension of ‘Abdu’l-Bahá
-            BadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
         );
         let prev_holy_day = badi.previous_holy_day().unwrap();
         assert_eq!(
             prev_holy_day,
             // Ascension of Bahá’u’lláh
-            BadiDate::new(181, BadiMonth::Month(4), 13).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(4), 13).unwrap(),
         );
         let prev_holy_day = prev_holy_day.previous_holy_day().unwrap();
         assert_eq!(
             prev_holy_day,
             // Declaration of the Báb
-            BadiDate::new(181, BadiMonth::Month(4), 8).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap(),
         );
 
-        let badi = BadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap();
-        let next_holy_day: BadiDate = badi.next_holy_day().unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap();
+        let next_holy_day: NaiveBadiDate = badi.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Naw-Rúz
-            BadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
+            NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
         );
         assert_eq!(next_holy_day.holy_day(), Some(BahaiHolyDay::NawRuz),);
 
-        let previous_holy_day: BadiDate = next_holy_day.previous_holy_day().unwrap();
+        let previous_holy_day: NaiveBadiDate = next_holy_day.previous_holy_day().unwrap();
         assert_eq!(
             previous_holy_day,
             // Ascension of ‘Abdu’l-Bahá
-            BadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
         );
         assert_eq!(
             previous_holy_day.holy_day(),

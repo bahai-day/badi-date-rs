@@ -2,20 +2,20 @@
 //! outside the supported range (1–221 BE), never a panic.
 
 use badi_date::{
-    BadiDate, BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, ToDateTime,
+    NaiveBadiDate, BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, ToDateTime,
 };
 use chrono::{NaiveDate, TimeZone};
 use chrono_tz::{America::Santiago, Asia::Tehran};
 
-fn date(year: u8, month: u8, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+fn date(year: u8, month: u8, day: u16) -> NaiveBadiDate {
+    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
 }
 
-fn first_day() -> BadiDate {
+fn first_day() -> NaiveBadiDate {
     date(1, 1, 1)
 }
 
-fn last_day() -> BadiDate {
+fn last_day() -> NaiveBadiDate {
     date(221, 19, 19)
 }
 

@@ -1,6 +1,6 @@
 use crate::{BadiDateError, BadiMonth};
 
-/// Common trait for [`BadiDate`][`crate::BadiDate`] and [`LocalBadiDate`][`crate::LocalBadiDate`]
+/// Common trait for [`NaiveBadiDate`][`crate::NaiveBadiDate`] and [`LocalBadiDate`][`crate::LocalBadiDate`]
 pub trait BadiDateLike: Clone {
     /// The Bahá’í Era/Badi year [1 - 221 supported] (year 1 starts 21 March 1844)
     fn year(&self) -> u8;
@@ -37,17 +37,17 @@ pub trait BadiDateLike: Clone {
 
 #[cfg(test)]
 mod tests {
-    use crate::{BadiDate, BadiDateLike, BadiMonth};
+    use crate::{NaiveBadiDate, BadiDateLike, BadiMonth};
 
     #[test]
     fn test_is_feast() {
-        let badi = BadiDate::new(181, BadiMonth::Month(19), 2).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 2).unwrap();
         assert!(!badi.is_feast());
 
-        let badi = BadiDate::new(181, BadiMonth::Month(19), 1).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 1).unwrap();
         assert!(badi.is_feast());
 
-        let badi = BadiDate::new(181, BadiMonth::AyyamIHa, 1).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 1).unwrap();
         assert!(!badi.is_feast());
     }
 }

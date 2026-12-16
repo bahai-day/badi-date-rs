@@ -4,7 +4,7 @@
 use std::cmp::Ordering;
 
 use badi_date::{
-    BadiDate, BadiDateLike, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates,
+    NaiveBadiDate, BadiDateLike, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates,
     CoordinatesError, FromDateTime, HolyDayProviding, LocalBadiDate,
 };
 use chrono::TimeZone;
@@ -13,12 +13,12 @@ use chrono_tz::{
     Europe::Oslo,
 };
 
-fn first_day() -> BadiDate {
-    BadiDate::new(1, BadiMonth::Month(1), 1).unwrap()
+fn first_day() -> NaiveBadiDate {
+    NaiveBadiDate::new(1, BadiMonth::Month(1), 1).unwrap()
 }
 
-fn last_day() -> BadiDate {
-    BadiDate::new(221, BadiMonth::Month(19), 19).unwrap()
+fn last_day() -> NaiveBadiDate {
+    NaiveBadiDate::new(221, BadiMonth::Month(19), 19).unwrap()
 }
 
 fn denver_coordinates() -> Option<Coordinates> {
@@ -39,7 +39,7 @@ fn previous_day_with_events_before_first_supported_day_is_err() {
 
 #[test]
 fn next_holy_day_after_last_supported_holy_day_is_err() {
-    let ascension = BadiDate::new(221, BadiMonth::Month(14), 6).unwrap();
+    let ascension = NaiveBadiDate::new(221, BadiMonth::Month(14), 6).unwrap();
     assert_eq!(ascension.holy_day(), Some(BahaiHolyDay::AscensionOfAbdulBaha));
     assert!(ascension.next_holy_day().is_err());
 }
@@ -144,9 +144,9 @@ fn coordinates_out_of_range_are_err() {
 
 #[test]
 fn deserialized_badi_date_equals_original() {
-    let naw_ruz = BadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
+    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
     let json = serde_json::to_string(&naw_ruz).unwrap();
-    let back: BadiDate = serde_json::from_str(&json).unwrap();
+    let back: NaiveBadiDate = serde_json::from_str(&json).unwrap();
     assert_eq!(back, naw_ruz);
     assert_eq!(back.holy_day(), Some(BahaiHolyDay::NawRuz));
 }
@@ -172,7 +172,7 @@ fn deserializing_invalid_badi_date_is_err() {
         r#"{"year":181,"month":{"Month":1},"day":20}"#,
         r#"{"year":181,"month":"AyyamIHa","day":5}"#,
     ] {
-        assert!(serde_json::from_str::<BadiDate>(json).is_err(), "{json}");
+        assert!(serde_json::from_str::<NaiveBadiDate>(json).is_err(), "{json}");
     }
 }
 

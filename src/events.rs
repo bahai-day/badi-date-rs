@@ -3,12 +3,12 @@ use std::collections::{BTreeMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    util::get_number_of_ayyamiha_days, BadiDate, BadiDateError, BadiDateLike, BadiDateOps,
+    util::get_number_of_ayyamiha_days, NaiveBadiDate, BadiDateError, BadiDateLike, BadiDateOps,
     BadiMonth, BahaiHolyDay, HolyDayProviding, AYYAMIHA_DAY_1,
 };
 
-/// Bahá’í event occurring on a given `BadiDate`.
-/// There can be more than one event for a given `BadiDate`, but not more than one of the same type.
+/// Bahá’í event occurring on a given `NaiveBadiDate`.
+/// There can be more than one event for a given `NaiveBadiDate`, but not more than one of the same type.
 #[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum BahaiEvent {
     /// A Bahá’í Feast day (first day of the Badí’ month, except Ayyám-i-Há)
@@ -29,7 +29,7 @@ impl BahaiEvent {
             .map(|(d, h)| (d, HashSet::from_iter([BahaiEvent::HolyDay(h)])))
             .collect();
         for month in 1..=19 {
-            let doy = BadiDate::new(year, BadiMonth::Month(month), 1)?.day_of_year();
+            let doy = NaiveBadiDate::new(year, BadiMonth::Month(month), 1)?.day_of_year();
             events.entry(doy).or_default().insert(BahaiEvent::Feast);
             if month == 19 {
                 for day_offset in 0..=18 {
@@ -108,7 +108,7 @@ pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{BadiDate, BadiMonth, BahaiHolyDay};
+    use crate::{NaiveBadiDate, BadiMonth, BahaiHolyDay};
 
     /// Test that `events_for_year` returns expected events on key days.
     #[test]
@@ -135,7 +135,7 @@ mod tests {
 
         // 2) Check that the 19th month has the Fast for all 19 days.
         //    Let’s figure out the day_of_year for month 19, day 1:
-        let fast_start = BadiDate::new(year, BadiMonth::LOFTINESS, 1)
+        let fast_start = NaiveBadiDate::new(year, BadiMonth::LOFTINESS, 1)
             .expect("19th month start should be valid")
             .day_of_year();
         for offset in 0..=18 {
@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn test_badi_date_events_method() {
         // Example: Day 1 of the 1st month (Naw-Rúz)
-        let date: BadiDate = BadiDate::new(181, BadiMonth::BAHA, 1).expect("Valid BadiDate");
+        let date: NaiveBadiDate = NaiveBadiDate::new(181, BadiMonth::BAHA, 1).expect("Valid NaiveBadiDate");
         let events = date
             .events()
             .expect("Should have events on Naw-Rúz (first day of 1st month)");
@@ -177,28 +177,28 @@ mod tests {
 
         // Example: Middle of the year (e.g., day 10 of the 10th month),
         // likely no Holy Day, no Feast, no Fast, no AyyamIHa
-        let date2 = BadiDate::new(181, BadiMonth::Month(10), 10).expect("Valid BadiDate");
+        let date2 = NaiveBadiDate::new(181, BadiMonth::Month(10), 10).expect("Valid NaiveBadiDate");
         assert_eq!(
             date2.events(),
             None,
             "Likely no event on 10th month, 10th day"
         );
 
-        let ridvan_1st = BadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid BadiDate");
+        let ridvan_1st = NaiveBadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid NaiveBadiDate");
         let ridvan_1st_events = ridvan_1st
             .events()
             .expect("Should have events on 1st day of Ridvan");
 
         assert!(ridvan_1st_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)));
 
-        let birthday = BadiDate::new(181, BadiMonth::QUDRAT, 1).expect("Valid BadiDate");
+        let birthday = NaiveBadiDate::new(181, BadiMonth::QUDRAT, 1).expect("Valid NaiveBadiDate");
         let birthday_events = birthday
             .events()
             .expect("Should have events on Birth of Baha'u'llah");
         assert!(birthday_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::BirthOfBahaullah)));
         assert!(birthday_events.contains(&BahaiEvent::Feast));
 
-        let ayyamiha = BadiDate::new(182, BadiMonth::AyyamIHa, 4).expect("Valid BadiDate");
+        let ayyamiha = NaiveBadiDate::new(182, BadiMonth::AyyamIHa, 4).expect("Valid NaiveBadiDate");
         let ayyamiha_events = ayyamiha.events().expect("Should have events on Ayyám-i-Há");
         assert!(ayyamiha_events.contains(&BahaiEvent::AyyamIHa));
         assert_eq!(ayyamiha_events.len(), 1)
@@ -209,7 +209,7 @@ mod tests {
     #[test]
     fn test_next_day_with_events() {
         // Suppose we pick the very end of the previous year: e.g., year 180, month 19, day 19
-        let last_day_prev_year = BadiDate::new(180, BadiMonth::Month(19), 19)
+        let last_day_prev_year = NaiveBadiDate::new(180, BadiMonth::Month(19), 19)
             .expect("should be valid last day of year 180");
 
         // The next day is year 181, day_of_year=1 => Naw-Rúz
@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn test_previous_day_with_events() {
         // year 181, month=1, day=2
-        let second_day = BadiDate::new(181, BadiMonth::Month(1), 2)
+        let second_day = NaiveBadiDate::new(181, BadiMonth::Month(1), 2)
             .expect("should be valid second day of the year");
 
         let (prev_event_day, events) = second_day

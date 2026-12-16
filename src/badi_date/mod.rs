@@ -32,7 +32,7 @@ use std::fmt;
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
-pub struct BadiDate {
+pub struct NaiveBadiDate {
     year: u8,
     month: BadiMonth,
     day: u16,
@@ -40,8 +40,8 @@ pub struct BadiDate {
     day_of_year: u16,
 }
 
-/// Deserializes through [`BadiDate::new`], so the date is checked and `day_of_year` is set
-impl<'de> Deserialize<'de> for BadiDate {
+/// Deserializes through [`NaiveBadiDate::new`], so the date is checked and `day_of_year` is set
+impl<'de> Deserialize<'de> for NaiveBadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Fields {
@@ -54,8 +54,8 @@ impl<'de> Deserialize<'de> for BadiDate {
     }
 }
 
-impl BadiDate {
-    /// Create a new [`BadiDate`] given day, [`BadiMonth`], and year; checks for validity
+impl NaiveBadiDate {
+    /// Create a new [`NaiveBadiDate`] given day, [`BadiMonth`], and year; checks for validity
     pub fn new(year: u8, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         validate(year, month, day)?;
         let day_of_year = day_of_year(year, &month, day);
@@ -68,7 +68,7 @@ impl BadiDate {
     }
 }
 
-impl BadiDateLike for BadiDate {
+impl BadiDateLike for NaiveBadiDate {
     fn year(&self) -> u8 {
         self.year
     }
@@ -85,11 +85,11 @@ impl BadiDateLike for BadiDate {
         self.day_of_year
     }
 
-    fn with_day(&self, day: u16) -> Result<BadiDate, BadiDateError> {
+    fn with_day(&self, day: u16) -> Result<NaiveBadiDate, BadiDateError> {
         Self::new(self.year, self.month, day)
     }
 
-    fn with_month(&self, month: BadiMonth) -> Result<BadiDate, BadiDateError> {
+    fn with_month(&self, month: BadiMonth) -> Result<NaiveBadiDate, BadiDateError> {
         Self::new(self.year, month, self.day)
     }
 
@@ -97,7 +97,7 @@ impl BadiDateLike for BadiDate {
         Self::new(year, self.month, self.day)
     }
 
-    fn with_ymd(&self, year: u8, month: BadiMonth, day: u16) -> Result<BadiDate, BadiDateError> {
+    fn with_ymd(&self, year: u8, month: BadiMonth, day: u16) -> Result<NaiveBadiDate, BadiDateError> {
         Self::new(year, month, day)
     }
 
@@ -107,11 +107,11 @@ impl BadiDateLike for BadiDate {
     }
 }
 
-impl HolyDayProviding for BadiDate {}
+impl HolyDayProviding for NaiveBadiDate {}
 
-impl BahaiEventsProviding for BadiDate {}
+impl BahaiEventsProviding for NaiveBadiDate {}
 
-impl fmt::Display for BadiDate {
+impl fmt::Display for NaiveBadiDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,

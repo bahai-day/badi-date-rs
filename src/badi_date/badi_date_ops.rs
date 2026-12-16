@@ -212,103 +212,103 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::{BadiDate, BadiDateError, BadiDateOps, BadiMonth, DayChangeAction};
+    use crate::{NaiveBadiDate, BadiDateError, BadiDateOps, BadiMonth, DayChangeAction};
     #[test]
     fn test_previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
-        let badi = BadiDate::new(181, BadiMonth::Month(19), 2)?;
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 2)?;
         let badi = badi.previous_feast()?;
-        assert_eq!(badi, BadiDate::new(181, BadiMonth::Month(19), 1)?);
+        assert_eq!(badi, NaiveBadiDate::new(181, BadiMonth::Month(19), 1)?);
         let badi = badi.previous_feast()?;
-        assert_eq!(badi, BadiDate::new(181, BadiMonth::Month(18), 1)?);
+        assert_eq!(badi, NaiveBadiDate::new(181, BadiMonth::Month(18), 1)?);
 
-        let badi = BadiDate::new(181, BadiMonth::AyyamIHa, 2)?;
+        let badi = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 2)?;
         assert_eq!(
             badi.previous_feast()?,
-            BadiDate::new(181, BadiMonth::Month(18), 1)?
+            NaiveBadiDate::new(181, BadiMonth::Month(18), 1)?
         );
         assert_eq!(
             badi.previous_or_current_feast()?,
-            BadiDate::new(181, BadiMonth::Month(18), 1)?
+            NaiveBadiDate::new(181, BadiMonth::Month(18), 1)?
         );
 
-        let badi = BadiDate::new(181, BadiMonth::Month(18), 1)?;
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(18), 1)?;
         assert_eq!(
             badi.previous_feast()?,
-            BadiDate::new(181, BadiMonth::Month(17), 1)?
+            NaiveBadiDate::new(181, BadiMonth::Month(17), 1)?
         );
         assert_eq!(
             badi.previous_or_current_feast()?,
-            BadiDate::new(181, BadiMonth::Month(18), 1)?
+            NaiveBadiDate::new(181, BadiMonth::Month(18), 1)?
         );
         Ok(())
     }
 
     #[test]
     fn add_subtract_next_previous() -> Result<(), BadiDateError> {
-        let badi = BadiDate::new(181, BadiMonth::Month(1), 2)?;
-        assert_eq!(badi.next_day()?, BadiDate::new(181, BadiMonth::Month(1), 3)?);
+        let badi = NaiveBadiDate::new(181, BadiMonth::Month(1), 2)?;
+        assert_eq!(badi.next_day()?, NaiveBadiDate::new(181, BadiMonth::Month(1), 3)?);
         assert_eq!(
             badi.add_days(-2)?,
-            BadiDate::new(180, BadiMonth::Month(19), 19)?
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 19)?
         );
         assert_eq!(badi.add_days(-2)?.add_days(2)?, badi);
         assert_eq!(
             badi.add_days(-21)?,
-            BadiDate::new(180, BadiMonth::AyyamIHa, 4)?
+            NaiveBadiDate::new(180, BadiMonth::AyyamIHa, 4)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::AyyamIHa, 4)?.add_days(1)?,
-            BadiDate::new(180, BadiMonth::Month(19), 1)?
+            NaiveBadiDate::new(180, BadiMonth::AyyamIHa, 4)?.add_days(1)?,
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 1)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 19)?.add_days(5)?,
-            BadiDate::new(180, BadiMonth::Month(19), 1)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 19)?.add_days(5)?,
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 1)?
         );
         assert_eq!(
             badi.next_month(true)?,
-            BadiDate::new(181, BadiMonth::Month(2), 2)?
+            NaiveBadiDate::new(181, BadiMonth::Month(2), 2)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.next_month(true)?,
-            BadiDate::new(180, BadiMonth::Month(19), 17)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.next_month(true)?,
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 17)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.next_month(false)?,
-            BadiDate::new(180, BadiMonth::AyyamIHa, 4)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.next_month(false)?,
+            NaiveBadiDate::new(180, BadiMonth::AyyamIHa, 4)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.add_months(
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.add_months(
                 2,
                 DayChangeAction::Keep,
                 false
             )?,
-            BadiDate::new(180, BadiMonth::Month(19), 4)?
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 4)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.add_months(
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.add_months(
                 2,
                 DayChangeAction::Keep,
                 true
             )?,
-            BadiDate::new(181, BadiMonth::Month(1), 17)?
+            NaiveBadiDate::new(181, BadiMonth::Month(1), 17)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.next_feast()?,
-            BadiDate::new(180, BadiMonth::Month(19), 1)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.next_feast()?,
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 1)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 1)?.next_feast()?,
-            BadiDate::new(180, BadiMonth::Month(19), 1)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 1)?.next_feast()?,
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 1)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?.previous_feast()?,
-            BadiDate::new(180, BadiMonth::Month(18), 1)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.previous_feast()?,
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 1)?
         );
         assert_eq!(
-            BadiDate::new(180, BadiMonth::Month(18), 17)?
+            NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?
                 .previous_feast()?
                 .previous_feast()?,
-            BadiDate::new(180, BadiMonth::Month(17), 1)?
+            NaiveBadiDate::new(180, BadiMonth::Month(17), 1)?
         );
         Ok(())
     }

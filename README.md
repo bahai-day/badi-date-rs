@@ -32,7 +32,7 @@ cargo add now@0.1
 `main.rs`
 ```rust
 use badi_date::{
-    BadiDate, BadiMonth, BahaiHolyDay, Coordinates, FromDateTime, HolyDayProviding, LocalBadiDate,
+    NaiveBadiDate, BadiMonth, BahaiHolyDay, Coordinates, FromDateTime, HolyDayProviding, LocalBadiDate,
     ToDateTime,
 };
 use chrono::TimeZone;
@@ -75,18 +75,18 @@ fn main() {
     println!("date: {:?}\nbadi_fallback: {:?}", date, badi_fallback);
 
     // Declaration of the Báb
-    let declaration = BadiDate::new(181, BadiMonth::Month(4), 8).unwrap();
+    let declaration = NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap();
     assert_eq!(
         declaration.holy_day(),
         Some(BahaiHolyDay::DeclarationOfTheBab),
     );
     assert_eq!(declaration.holy_day().unwrap().work_suspended(), true);
 
-    let naw_ruz = BadiDate::new(182, BadiMonth::Month(1), 1).unwrap();
+    let naw_ruz = NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap();
     let ascension = naw_ruz.previous_holy_day().unwrap();
     assert_eq!(
         ascension,
-        BadiDate::new(181, BadiMonth::Month(14), 6).unwrap()
+        NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap()
     );
     assert_eq!(
         ascension.holy_day(),

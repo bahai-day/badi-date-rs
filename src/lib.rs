@@ -13,13 +13,13 @@
 //! Nothing in this crate panics. Operations that could leave the supported
 //! years (1–221 BE) return a [`Result`] with a [`BadiDateError`].
 //!
-//! # Example: create [`BadiDate`]
+//! # Example: create [`NaiveBadiDate`]
 //!
 //! ```
-//! use badi_date::{BadiDate, BadiMonth, BadiDateOps};
-//! let badi_date = BadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
+//! use badi_date::{NaiveBadiDate, BadiMonth, BadiDateOps};
+//! let badi_date = NaiveBadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
 //! assert_eq!(
-//!     BadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
+//!     NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
 //!     badi_date.add_days(1).unwrap(),
 //! );
 //! ```
