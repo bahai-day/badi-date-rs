@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use rust_i18n::t;
 
-use crate::YEAR_SPECIFICS;
+use crate::{
+    BadiDateError,
+    badi_year::{FIRST_YEAR_COMPUTED, birth_of_bab},
+};
 
 /// List of the 11 Bahá’í Holy Days (9 on which work is to be suspended)
 /// See <https://www.bahai.org/action/devotional-life/calendar>
@@ -61,9 +64,10 @@ impl BahaiHolyDay {
         BahaiHolyDay::AscensionOfAbdulBaha,
     ];
 
-    /// Day of the year of the Holy Day when `YEAR_SPECIFICS` has no entry for the year.
+    /// Day of the year of the Holy Day, fixed except for the Twin Holy
+    /// Birthdays from 172 BE.
     /// https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
-    const fn fallback_day_of_year(&self) -> u16 {
+    const fn fixed_day_of_year(&self) -> u16 {
         match self {
             BahaiHolyDay::NawRuz => 1,
             BahaiHolyDay::Ridvan1st => 32,
@@ -84,14 +88,14 @@ impl BahaiHolyDay {
         self.name("en")
     }
 
-    /// Checks whether `self` is not included in the specific
+    /// Whether this is one of the Twin Holy Birthdays in a year before
+    /// 172 BE, when they kept their Gregorian anniversaries (20 October and
+    /// 12 November) instead of following the moon.
     pub fn is_fallback_day(&self, year: u16) -> bool {
-        match &self {
-            BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah => {
-                YEAR_SPECIFICS.get(&year).is_none()
-            }
-            _ => false,
-        }
+        matches!(
+            self,
+            BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah
+        ) && year < FIRST_YEAR_COMPUTED
     }
 
     /// Name of the holy day in the given `locale`
@@ -113,22 +117,16 @@ impl BahaiHolyDay {
         .to_string()
     }
 
-    /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`
-    pub fn day_of_year(&self, year: u16) -> u16 {
-        let day = self.fallback_day_of_year();
-        if [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah].contains(self) {
-            return match YEAR_SPECIFICS.get(&year) {
-                Some(specifics) => {
-                    if self == &BahaiHolyDay::BirthOfTheBab {
-                        specifics.birth_of_bab
-                    } else {
-                        specifics.birth_of_bab + 1
-                    }
-                }
-                None => day,
-            };
+    /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`.
+    /// [`BadiDateError::DateNotSupported`] for the Twin Holy Birthdays outside the supported years.
+    pub fn day_of_year(&self, year: u16) -> Result<u16, BadiDateError> {
+        match self {
+            BahaiHolyDay::BirthOfTheBab if !self.is_fallback_day(year) => birth_of_bab(year),
+            BahaiHolyDay::BirthOfBahaullah if !self.is_fallback_day(year) => {
+                Ok(birth_of_bab(year)? + 1)
+            }
+            _ => Ok(self.fixed_day_of_year()),
         }
-        day
     }
 
     /// Whether work is to be suspended on this holy day
@@ -140,19 +138,11 @@ impl BahaiHolyDay {
         .contains(self)
     }
 
-    pub(crate) fn map_holy_days<'a>(year: u16) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
-        let specifics: Option<crate::YearSpecifics> = YEAR_SPECIFICS.get(&year).cloned();
-        Self::ALL.iter().map(move |holy_day| {
-            let fallback = holy_day.fallback_day_of_year();
-            let key = match &specifics {
-                Some(specifics) => match holy_day {
-                    BahaiHolyDay::BirthOfTheBab => specifics.birth_of_bab,
-                    BahaiHolyDay::BirthOfBahaullah => specifics.birth_of_bab + 1,
-                    _ => fallback,
-                },
-                None => fallback,
-            };
-            (key, *holy_day)
-        })
+    /// The day of the year of each Holy Day in `year`, in order.
+    pub(crate) fn map_holy_days(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, BadiDateError> {
+        Self::ALL
+            .iter()
+            .map(|holy_day| Ok((holy_day.day_of_year(year)?, *holy_day)))
+            .collect()
     }
 }

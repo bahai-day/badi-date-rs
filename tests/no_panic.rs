@@ -17,8 +17,9 @@ fn first_day() -> NaiveBadiDate {
     NaiveBadiDate::new(1, BadiMonth::Month(1), 1).unwrap()
 }
 
+// "Supported range" in docs/design.md: the last day of 1155 BE.
 fn last_day() -> NaiveBadiDate {
-    NaiveBadiDate::new(221, BadiMonth::Month(19), 19).unwrap()
+    NaiveBadiDate::new(1155, BadiMonth::Month(19), 19).unwrap()
 }
 
 fn denver_coordinates() -> Option<Coordinates> {
@@ -39,7 +40,7 @@ fn previous_day_with_events_before_first_supported_day_is_err() {
 
 #[test]
 fn next_holy_day_after_last_supported_holy_day_is_err() {
-    let ascension = NaiveBadiDate::new(221, BadiMonth::Month(14), 6).unwrap();
+    let ascension = NaiveBadiDate::new(1155, BadiMonth::Month(14), 6).unwrap();
     assert_eq!(
         ascension.holy_day(),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
@@ -50,6 +51,22 @@ fn next_holy_day_after_last_supported_holy_day_is_err() {
 #[test]
 fn previous_holy_day_before_first_supported_holy_day_is_err() {
     assert!(first_day().previous_holy_day().is_err());
+}
+
+// Gregorian moments past the end of 1155 BE (Naw-Rúz 1156, March 2999)
+
+#[test]
+fn from_datetime_after_last_supported_year_is_err() {
+    let tehran = chrono_tz::Asia::Tehran;
+    let last_evening = tehran.with_ymd_and_hms(2999, 3, 1, 12, 0, 0).unwrap();
+    assert!(LocalBadiDate::from_datetime(last_evening, None).is_ok());
+    for (year, month) in [(2999, 6), (3001, 6)] {
+        let date = tehran.with_ymd_and_hms(year, month, 1, 12, 0, 0).unwrap();
+        assert!(matches!(
+            LocalBadiDate::from_datetime(date, Some(Coordinates::TEHRAN)),
+            Err(badi_date::BadiDateError::DateNotSupported)
+        ));
+    }
 }
 
 // Day of the year
@@ -170,7 +187,7 @@ fn deserialized_local_badi_date_equals_original() {
 fn deserializing_invalid_badi_date_is_err() {
     for json in [
         r#"{"year":0,"month":{"Month":1},"day":1}"#,
-        r#"{"year":222,"month":{"Month":1},"day":1}"#,
+        r#"{"year":1156,"month":{"Month":1},"day":1}"#,
         r#"{"year":181,"month":{"Month":0},"day":1}"#,
         r#"{"year":181,"month":{"Month":20},"day":1}"#,
         r#"{"year":181,"month":{"Month":1},"day":0}"#,

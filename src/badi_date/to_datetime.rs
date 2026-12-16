@@ -1,8 +1,8 @@
-use chrono::{DateTime, Days, NaiveDate, NaiveTime};
+use chrono::{DateTime, Days, NaiveTime};
 use chrono_tz::Tz;
 
 use super::util::*;
-use crate::{BadiDateError, BadiDateLike, LocalBadiDate, LocalBadiDateLike, statics::*};
+use crate::{BadiDateError, BadiDateLike, LocalBadiDate, LocalBadiDateLike, badi_year::naw_ruz};
 
 /// Provides methods to convert [`LocalBadiDate`] to a local Gregorian [`DateTime<Tz>`]
 pub trait ToDateTime {
@@ -25,18 +25,10 @@ impl ToDateTime for LocalBadiDate {
     }
 
     fn midnight(&self) -> Result<DateTime<Tz>, BadiDateError> {
-        let tz = self.timezone();
-        let naw_ruz_year = YEAR_ZERO_IN_GREGORIAN + i32::from(self.year());
-        let after_naw_ruz =
-            NaiveDate::from_ymd_opt(naw_ruz_year, 3, 23).ok_or(BadiDateError::DateNotSupported)?;
-        let naw_ruz = get_sunset_of_last_naw_ruz(
-            &self.coordinates(),
-            local_datetime(tz, after_naw_ruz, NaiveTime::MIN),
-        )?;
-        let date = naw_ruz
-            .date_naive()
-            .checked_add_days(Days::new(u64::from(self.day_of_year())))
+        // A Badí' date ends on the same Gregorian day everywhere.
+        let date = naw_ruz(self.year())?
+            .checked_add_days(Days::new(u64::from(self.day_of_year()) - 1))
             .ok_or(BadiDateError::DateNotSupported)?;
-        Ok(local_datetime(tz, date, NaiveTime::MIN))
+        Ok(local_datetime(self.timezone(), date, NaiveTime::MIN))
     }
 }

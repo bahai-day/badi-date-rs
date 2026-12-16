@@ -6,6 +6,8 @@ pub trait HolyDayProviding: BadiDateLike {
     fn holy_day(&self) -> Option<BahaiHolyDay> {
         let self_doy = self.day_of_year();
         BahaiHolyDay::map_holy_days(self.year())
+            .ok()?
+            .into_iter()
             .find(|(doy, _)| *doy == self_doy)
             .map(|(_, holy_day)| holy_day)
     }
@@ -21,8 +23,9 @@ pub trait HolyDayProviding: BadiDateLike {
             } else {
                 0
             };
-            if let Some((day_of_year, _holy_day)) =
-                BahaiHolyDay::map_holy_days(year).find(|(day_of_year, _)| *day_of_year > after_day)
+            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)?
+                .into_iter()
+                .find(|(day_of_year, _)| *day_of_year > after_day)
             {
                 return self.with_year_and_doy(year, day_of_year);
             }
@@ -41,9 +44,9 @@ pub trait HolyDayProviding: BadiDateLike {
             } else {
                 366
             };
-            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)
-                .filter(|(day_of_year, _)| *day_of_year < before_day)
-                .last()
+            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)?
+                .into_iter()
+                .rfind(|(day_of_year, _)| *day_of_year < before_day)
             {
                 return self.with_year_and_doy(year, day_of_year);
             }

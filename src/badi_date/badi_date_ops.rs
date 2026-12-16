@@ -117,6 +117,11 @@ where
         if months == 0 {
             return Ok(self.clone());
         }
+        // Longer than the whole supported range: fail at once, without
+        // working out every year on the way.
+        if months.unsigned_abs() > u32::from(LAST_YEAR_SUPPORTED) * 20 {
+            return Err(BadiDateError::DateNotSupported);
+        }
         let positive = months > 0;
         let mut day = self.day();
         let mut month = self.month();
@@ -150,9 +155,9 @@ where
                 }
             }
             match day_change_action {
-                DayChangeAction::Keep => day = day.min(month.number_of_days(year)),
+                DayChangeAction::Keep => day = day.min(month.number_of_days(year)?),
                 DayChangeAction::FirstInMonth => day = 1,
-                DayChangeAction::LastInMonth => day = month.number_of_days(year),
+                DayChangeAction::LastInMonth => day = month.number_of_days(year)?,
             };
         }
         self.with_ymd(year, month, day)
@@ -162,13 +167,18 @@ where
         if days == 0 {
             return Ok(self.clone());
         }
+        // Longer than the whole supported range: fail at once, without
+        // working out every year on the way.
+        if days.unsigned_abs() > u32::from(LAST_YEAR_SUPPORTED) * 366 {
+            return Err(BadiDateError::DateNotSupported);
+        }
         let positive = days > 0;
         let mut day = self.day();
         let mut month = self.month();
         let mut year = self.year();
         for _ in 0..days.unsigned_abs() {
             if positive {
-                if day < month.number_of_days(year) {
+                if day < month.number_of_days(year)? {
                     day += 1;
                 } else {
                     day = 1;
@@ -190,7 +200,7 @@ where
                         year = previous_year(year)?;
                     }
                 }
-                day = month.number_of_days(year);
+                day = month.number_of_days(year)?;
             }
         }
         self.with_ymd(year, month, day)

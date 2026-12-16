@@ -58,7 +58,7 @@ impl NaiveBadiDate {
     /// Create a new [`NaiveBadiDate`] given day, [`BadiMonth`], and year; checks for validity
     pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         validate(year, month, day)?;
-        let day_of_year = day_of_year(year, &month, day);
+        let day_of_year = day_of_year(year, &month, day)?;
         Ok(Self {
             year,
             month,

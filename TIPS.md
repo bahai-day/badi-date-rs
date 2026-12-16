@@ -3,9 +3,13 @@
 - **How Naw-Rúz and the Twin Holy Birthdays are set:** the Universal House of
   Justice letter of 10 July 2014, quoted with its link in `docs/README.md`
   ("Primary sources").
-- **Year table:** `YEAR_SPECIFICS` in `src/statics.rs`, one row per year 172–221 BE:
-  `YearSpecifics::new(birth_of_bab_day_of_year, leapday, naw_ruz_on_march_21)`.
-  `tests/official_dates.rs` checks it against `docs/bahai-org-dates-172-221.tsv`.
+- **Per-year dates:** `src/badi_year.rs` (`naw_ruz`, `ayyamiha_days`,
+  `birth_of_bab`, cached per year) on top of `src/astronomy.rs`.
+  `tests/official_dates.rs` checks them against `docs/bahai-org-dates-172-221.tsv`.
+- **Astronomy speed:** one Sun–Moon position costs about 1 ms (VSOP2013 and
+  ELP/MPP02 series). Unoptimized, it is far slower, so `Cargo.toml` builds the
+  math crates at `opt-level = 3` in dev and test; apps using the crate need
+  the same lines.
 - **Sunset:** `get_sunset` in `src/badi_date/util.rs`. `solar-positioning` 0.8
   works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
   searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,

@@ -1,9 +1,7 @@
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 
-use crate::BadiDateError;
-
-use super::util::*;
+use crate::{BadiDateError, badi_year::ayyamiha_days};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 /// Represents one of the 19 Bahá’í months or Ayyám-i-Há
@@ -93,11 +91,12 @@ impl BadiMonth {
         Err(BadiDateError::MonthInvalid(*self))
     }
 
-    /// Max number of days in the month (year required to compute Ayyám-i-Há days)
-    pub fn number_of_days(&self, year: u16) -> u16 {
+    /// Max number of days in the month (year required to compute Ayyám-i-Há days).
+    /// [`BadiDateError::DateNotSupported`] for Ayyám-i-Há outside the supported years.
+    pub fn number_of_days(&self, year: u16) -> Result<u16, BadiDateError> {
         match *self {
-            BadiMonth::Month(_) => 19,
-            BadiMonth::AyyamIHa => get_number_of_ayyamiha_days(year),
+            BadiMonth::Month(_) => Ok(19),
+            BadiMonth::AyyamIHa => ayyamiha_days(year),
         }
     }
 

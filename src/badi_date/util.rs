@@ -1,8 +1,13 @@
-use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
-use solar_positioning::{Horizon, Location, SolarEvents, delta_t};
+use solar_positioning::{Horizon, Location, SolarEvents};
 
-use crate::{BadiDateError, BadiMonth, Coordinates, statics::*};
+use crate::{
+    BadiDateError, BadiMonth, Coordinates,
+    astronomy::{delta_t_days, from_julian_day, julian_day},
+    badi_year::{ayyamiha_days, naw_ruz},
+    statics::*,
+};
 
 /// Validate a Badi year, month, and day
 pub(crate) fn validate(year: u16, month: BadiMonth, day: u16) -> Result<(), BadiDateError> {
@@ -10,7 +15,7 @@ pub(crate) fn validate(year: u16, month: BadiMonth, day: u16) -> Result<(), Badi
         return Err(BadiDateError::DateNotSupported);
     }
     month.validate()?;
-    let max_day = month.number_of_days(year);
+    let max_day = month.number_of_days(year)?;
     if day < 1 || day > max_day {
         let err = BadiDateError::DayInvalid(month, day, max_day);
         return Err(err);
@@ -31,67 +36,23 @@ pub(crate) fn local_datetime(tz: Tz, date: NaiveDate, time: NaiveTime) -> DateTi
         .unwrap_or_else(|| tz.from_utc_datetime(&naive))
 }
 
-/// Day of March on which Naw-Rúz falls in the given Gregorian year.
-fn naw_ruz_day_of_march(gregorian_year: i32) -> u32 {
-    let specifics = u16::try_from(gregorian_year - YEAR_ZERO_IN_GREGORIAN)
-        .ok()
-        .and_then(|badi_year| YEAR_SPECIFICS.get(&badi_year));
-    match specifics {
-        Some(specifics) if !specifics.naw_ruz_on_march_21 => 20,
-        _ => 21,
-    }
-}
-
-/// Computes the sunset time of the current Badi year exactly at or before the given local datetime.
+/// The Badí' year in progress at `date`, and the sunset that began it.
 pub(crate) fn get_sunset_of_last_naw_ruz(
     coordinates: &Option<Coordinates>,
     date: DateTime<Tz>,
-) -> Result<DateTime<Tz>, BadiDateError> {
+) -> Result<(u16, DateTime<Tz>), BadiDateError> {
     let tz = date.timezone();
-    for gregorian_year in [date.year(), date.year() - 1] {
-        let naw_ruz =
-            NaiveDate::from_ymd_opt(gregorian_year, 3, naw_ruz_day_of_march(gregorian_year))
-                .ok_or(BadiDateError::DateNotSupported)?;
+    let year = u16::try_from(date.year() - YEAR_ZERO_IN_GREGORIAN)
+        .map_err(|_| BadiDateError::DateNotSupported)?;
+    for year in [year, year.saturating_sub(1)] {
+        let naw_ruz = naw_ruz(year)?;
         let naw_ruz_sunset =
             get_last_sunset(coordinates, local_datetime(tz, naw_ruz, NaiveTime::MIN))?;
         if naw_ruz_sunset <= date {
-            return Ok(naw_ruz_sunset);
+            return Ok((year, naw_ruz_sunset));
         }
     }
     Err(BadiDateError::DateNotSupported)
-}
-
-// Computes the number of days in Ayyám-i-Há of the given Badi (B.E.) year
-pub(crate) fn get_number_of_ayyamiha_days(year: u16) -> u16 {
-    let specifics = YEAR_SPECIFICS.get(&year);
-    if let Some(specifics) = specifics {
-        if specifics.leapday { 5 } else { 4 }
-    } else {
-        let greg_year: i32 = i32::from(year) + YEAR_ONE_IN_GREGORIAN;
-        let is_leap_year = greg_year % 4 == 0 && greg_year % 100 != 0 || greg_year % 400 == 0;
-        if is_leap_year { 5 } else { 4 }
-    }
-}
-
-/// Julian day of the Unix epoch, 1970-01-01 00:00 UTC.
-const UNIX_EPOCH_JULIAN_DAY: f64 = 2_440_587.5;
-
-const SECONDS_PER_DAY: f64 = 86_400.0;
-
-/// The moment as a Julian day, in UT (UTC standing in for UT1).
-fn julian_day(moment: &DateTime<Tz>) -> f64 {
-    let seconds = moment.timestamp() as f64 + f64::from(moment.timestamp_subsec_nanos()) / 1e9;
-    UNIX_EPOCH_JULIAN_DAY + seconds / SECONDS_PER_DAY
-}
-
-/// The moment at a Julian day in UT.
-fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>, BadiDateError> {
-    let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * SECONDS_PER_DAY;
-    let whole = seconds.floor();
-    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as u32;
-    DateTime::from_timestamp(whole as i64, nanos).ok_or_else(|| {
-        BadiDateError::CalculationFailed(format!("Julian day {julian_day} is out of range"))
-    })
 }
 
 fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
@@ -121,8 +82,7 @@ pub(crate) fn get_sunset(
     let next_date = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
     let start = julian_day(&local_datetime(tz, date, NaiveTime::MIN));
     let end = julian_day(&local_datetime(tz, next_date, NaiveTime::MIN));
-    let decimal_year = f64::from(date.year()) + (f64::from(date.ordinal0()) + 0.5) / 365.25;
-    let delta_t = delta_t::estimate(decimal_year).map_err(calculation_failed)?;
+    let delta_t = delta_t_days(start)? * 86_400.0;
     let sunset = SolarEvents::new()
         .next_set_from_julian(
             start,
@@ -178,7 +138,7 @@ pub(crate) fn month_and_day_from_doy(
     if !(1..=LAST_YEAR_SUPPORTED).contains(&year) {
         return Err(BadiDateError::DateNotSupported);
     }
-    let ayyamiha_days = get_number_of_ayyamiha_days(year);
+    let ayyamiha_days = ayyamiha_days(year)?;
     let days_in_year = AYYAMIHA_DAY_0 + ayyamiha_days + 19;
     if !(1..=days_in_year).contains(&doy) {
         return Err(BadiDateError::DayOfYearInvalid {
@@ -200,17 +160,14 @@ pub(crate) fn month_and_day_from_doy(
 }
 
 // Computes the absolute 1-based day of the year given Badi year/month/day
-pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> u16 {
-    match *month {
+pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> Result<u16, BadiDateError> {
+    Ok(match *month {
         BadiMonth::Month(month) => match month.cmp(&19) {
             std::cmp::Ordering::Less => 19 * u16::from(month.saturating_sub(1)) + day,
-            _ => {
-                let ayyamiha_days = get_number_of_ayyamiha_days(year);
-                AYYAMIHA_DAY_0 + ayyamiha_days + day
-            }
+            _ => AYYAMIHA_DAY_0 + ayyamiha_days(year)? + day,
         },
         BadiMonth::AyyamIHa => AYYAMIHA_DAY_0 + day,
-    }
+    })
 }
 
 #[cfg(test)]

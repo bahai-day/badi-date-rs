@@ -1,5 +1,5 @@
 //! Date operations return a `Result`: an error when the answer would fall
-//! outside the supported range (1–221 BE), never a panic.
+//! outside the supported range (1–1155 BE), never a panic.
 
 use badi_date::{
     BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, NaiveBadiDate, ToDateTime,
@@ -16,7 +16,7 @@ fn first_day() -> NaiveBadiDate {
 }
 
 fn last_day() -> NaiveBadiDate {
-    date(221, 19, 19)
+    date(1155, 19, 19)
 }
 
 // Days
@@ -98,7 +98,8 @@ fn previous_or_current_feast_on_first_supported_day_is_that_day() {
 #[test]
 fn next_naw_ruz_after_last_supported_year_is_err() {
     assert!(last_day().next_naw_ruz().is_err());
-    assert_eq!(date(220, 5, 5).next_naw_ruz().unwrap(), date(221, 1, 1));
+    assert_eq!(date(1154, 5, 5).next_naw_ruz().unwrap(), date(1155, 1, 1));
+    assert_eq!(date(221, 5, 5).next_naw_ruz().unwrap(), date(222, 1, 1));
 }
 
 #[test]
@@ -131,7 +132,7 @@ fn local_times_when_daylight_saving_skips_midnight() {
 
 #[test]
 fn local_times_on_first_and_last_supported_days() {
-    for (year, month, day) in [(1, 1, 1), (221, 19, 19)] {
+    for (year, month, day) in [(1, 1, 1), (1155, 19, 19)] {
         let date = LocalBadiDate::new(year, BadiMonth::Month(month), day, Tehran, None).unwrap();
         let start = date.start().unwrap();
         let midnight = date.midnight().unwrap();

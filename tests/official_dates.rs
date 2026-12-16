@@ -30,7 +30,7 @@ fn matches_official_dates_172_to_221() {
         let holy_day = |hd: BahaiHolyDay| {
             gregorian(
                 &naw_ruz
-                    .with_year_and_doy(year, hd.day_of_year(year))
+                    .with_year_and_doy(year, hd.day_of_year(year).unwrap())
                     .unwrap(),
             )
         };

@@ -109,7 +109,7 @@ impl LocalBadiDate {
         coordinates: Option<Coordinates>,
     ) -> Result<Self, BadiDateError> {
         validate(year, month, day)?;
-        let day_of_year = day_of_year(year, &month, day);
+        let day_of_year = day_of_year(year, &month, day)?;
         Ok(Self {
             year,
             month,

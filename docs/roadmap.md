@@ -9,7 +9,7 @@ In order; each item needs the ones before it.
 1. **Done.** Sunset from `solar-positioning` ("When a day begins" in
    `docs/design.md`), `Result` everywhere.
 2. **Done.** Years as `u16` instead of `u8`, so they can pass 255 BE.
-3. Naw-Rúz and the Twin Holy Birthdays from astronomy ("Naw-Rúz and the
+3. **Done.** Naw-Rúz and the Twin Holy Birthdays from astronomy ("Naw-Rúz and the
    Twin Holy Birthdays" in `docs/design.md`; working code in
    `tools/verify/src/`): tested against the World Centre table for
    172–221 BE; fixed dates before 172 BE; 222–1155 BE from the formulas,
@@ -33,8 +33,9 @@ In order; each item needs the ones before it.
 8. README, example and CHANGELOG: the method, its sources, and
    "Independence" from `docs/design.md`; notes for apps moving from
    `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date command-line
-   tool; paths in `TIPS.md`); include `docs/design.md` in the crate
-   documentation.
+   tool; paths in `TIPS.md`); the `opt-level = 3` lines apps need for the
+   astronomy crates in debug builds (`Cargo.toml`); include `docs/design.md`
+   in the crate documentation.
 9. Version 0.3.0 in `Cargo.toml`.
 
 ## Later

@@ -6,12 +6,14 @@
 //! [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar).
 //! For more information on the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
 //!
-//! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064)
-//! follow the official dates on that page, under the rules in the
+//! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há are computed from
+//! astronomy, under the rules in the
 //! [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
+//! For 172–221 BE (2015–2064) they agree with the official dates on that
+//! page; later years are unconfirmed.
 //!
 //! Nothing in this crate panics. Operations that could leave the supported
-//! years (1–221 BE) return a [`Result`] with a [`BadiDateError`].
+//! years (1–1155 BE) return a [`Result`] with a [`BadiDateError`].
 //!
 //! # Example: create [`NaiveBadiDate`]
 //!
@@ -59,6 +61,10 @@ rust_i18n::i18n!("locales");
 
 mod statics;
 use statics::*;
+
+mod astronomy;
+
+mod badi_year;
 
 mod events;
 pub use events::*;

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AYYAMIHA_DAY_1, BadiDateError, BadiDateLike, BadiDateOps, BadiMonth, BahaiHolyDay,
-    HolyDayProviding, NaiveBadiDate, util::get_number_of_ayyamiha_days,
+    HolyDayProviding, NaiveBadiDate, badi_year::ayyamiha_days,
 };
 
 /// Bahá’í event occurring on a given `NaiveBadiDate`.
@@ -25,7 +25,8 @@ impl BahaiEvent {
     pub(crate) fn events_for_year(
         year: u16,
     ) -> Result<BTreeMap<u16, HashSet<BahaiEvent>>, BadiDateError> {
-        let mut events: BTreeMap<u16, HashSet<BahaiEvent>> = BahaiHolyDay::map_holy_days(year)
+        let mut events: BTreeMap<u16, HashSet<BahaiEvent>> = BahaiHolyDay::map_holy_days(year)?
+            .into_iter()
             .map(|(d, h)| (d, HashSet::from_iter([BahaiEvent::HolyDay(h)])))
             .collect();
         for month in 1..=19 {
@@ -40,7 +41,7 @@ impl BahaiEvent {
                 }
             }
         }
-        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + get_number_of_ayyamiha_days(year) {
+        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + ayyamiha_days(year)? {
             events.entry(doy).or_default().insert(BahaiEvent::AyyamIHa);
         }
         Ok(events)
@@ -151,7 +152,7 @@ mod tests {
 
         // 3) Check that Ayyám-i-Há is added for the correct range.
         //    If you have AYYAMIHA_DAY_1 set to some constant, ensure those days have AyyamIHa:
-        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + get_number_of_ayyamiha_days(year) {
+        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + ayyamiha_days(year).unwrap() {
             let day_events = events_map
                 .get(&doy)
                 .unwrap_or_else(|| panic!("day_of_year={} should have events for Ayyám-i-Há", doy));

@@ -14,6 +14,26 @@ fn year_is_u16() {
     assert_eq!(year, 183);
 }
 
+// "Supported range": confirmed by the World Centre table up to 221 BE;
+// later years are calculated and unconfirmed.
+#[test]
+fn confirmed_up_to_221() {
+    assert!(date(1, BadiMonth::Month(1), 1).is_confirmed());
+    assert!(date(221, BadiMonth::Month(19), 19).is_confirmed());
+    assert!(!date(222, BadiMonth::Month(1), 1).is_confirmed());
+    assert!(!date(1155, BadiMonth::Month(19), 19).is_confirmed());
+}
+
+// "Supported range": 1155 BE is the last year; nothing after it.
+#[test]
+fn last_supported_year_is_1155() {
+    assert!(NaiveBadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
+    assert!(matches!(
+        NaiveBadiDate::new(1156, BadiMonth::Month(1), 1),
+        Err(badi_date::BadiDateError::DateNotSupported)
+    ));
+}
+
 #[test]
 fn equal_when_same_date() {
     assert_eq!(

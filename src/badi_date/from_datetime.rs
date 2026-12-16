@@ -1,7 +1,7 @@
-use chrono::{DateTime, Datelike};
+use chrono::DateTime;
 use chrono_tz::Tz;
 
-use crate::{BadiDateError, Coordinates, LocalBadiDate, statics::*};
+use crate::{BadiDateError, Coordinates, LocalBadiDate, badi_year::naw_ruz, statics::*};
 
 use super::util::*;
 
@@ -23,19 +23,16 @@ impl FromDateTime for LocalBadiDate {
         date: DateTime<Tz>,
         coordinates: Option<Coordinates>,
     ) -> Result<Self, BadiDateError> {
-        let (Some(first), Some(last)) = (
-            *FIRST_GREGORIAN_DATE_SUPPORTED,
-            *LAST_GREGORIAN_DATE_SUPPORTED,
-        ) else {
+        let Some(first) = *FIRST_GREGORIAN_DATE_SUPPORTED else {
             return Err(BadiDateError::DateNotSupported);
         };
-        if date < first || date > last {
+        // From the day of Naw-Rúz after the last supported year, the year
+        // is past the range; check before any astronomy runs.
+        if date < first || date.date_naive() >= naw_ruz(LAST_YEAR_SUPPORTED + 1)? {
             return Err(BadiDateError::DateNotSupported);
         }
         let last_sunset = get_last_sunset(&coordinates, date)?;
-        let last_naw_ruz = get_sunset_of_last_naw_ruz(&coordinates, date)?;
-        let year = u16::try_from(last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+        let (year, last_naw_ruz) = get_sunset_of_last_naw_ruz(&coordinates, date)?;
         let days_since_naw_ruz = (last_sunset.date_naive() - last_naw_ruz.date_naive()).num_days();
         let day_of_year =
             u16::try_from(days_since_naw_ruz + 1).map_err(|_| BadiDateError::DateNotSupported)?;

@@ -1,8 +1,8 @@
-use crate::{BadiDateError, BadiMonth};
+use crate::{BadiDateError, BadiMonth, LAST_YEAR_CONFIRMED};
 
 /// Common trait for [`NaiveBadiDate`][`crate::NaiveBadiDate`] and [`LocalBadiDate`][`crate::LocalBadiDate`]
 pub trait BadiDateLike: Clone {
-    /// The Bahá’í Era/Badi year [1 - 221 supported] (year 1 starts 21 March 1844)
+    /// The Bahá’í Era/Badi year [1 - 1155 supported] (year 1 starts 21 March 1844)
     fn year(&self) -> u16;
 
     /// The Badi month [1 - 19] or Ayyám-i-Há
@@ -10,6 +10,13 @@ pub trait BadiDateLike: Clone {
 
     /// The Badi day [1 - min(19, Ayyám-i-Há days for the year)]
     fn day(&self) -> u16;
+
+    /// Whether the World Centre has published the dates of this year
+    /// (up to 221 BE). Later years are calculated by the same rules and are
+    /// unconfirmed.
+    fn is_confirmed(&self) -> bool {
+        self.year() <= LAST_YEAR_CONFIRMED
+    }
 
     /// Whether the current date is a Feast day
     fn is_feast(&self) -> bool {
