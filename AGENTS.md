@@ -2,14 +2,19 @@
 
 ## Rules
 - The World Centre table is the authority for Naw-Rúz and Bahá’í Holy Days 172–221 BE (2015–2064). Sources: `docs/README.md`.
+- Naw-Rúz and the Twin Holy Birthdays follow the Universal House of Justice letter of 10 July 2014: the March equinox and the eighth new moon after Naw-Rúz, with Ṭihrán as the point of reference. Quotes and link: `docs/README.md`.
+- If the crate's dates agree with the World Centre table, they are right. Don't raise risks about official years (close margins, forecast error); if a date changes, the World Centre publishes the change. Years after the table are estimates.
 - Cite primary sources (bahai.org, the UHJ letter). Private sites are secondary.
 - The library never panics: no `unwrap`, `expect` or `panic!` outside tests. Anything that can fail returns `Result`.
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
 - Test first: write a failing test, then make it pass.
 - Every piece of information has one home. Never copy it to a second place; point to it.
+- Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 
 ## Where things live
 - Agent rules: `AGENTS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
 - Design spec: `docs/design.md`.
+- Planned features and topics to research: `docs/roadmap.md`.
+- Research notes: `research/`, temporary and git-ignored.
 - Tips: `TIPS.md`. Short pointers and hints found by research: where things are, how a dependency behaves. Never current state, plans, conclusions, rules or general knowledge. Split by topic past about 25 tips.

@@ -1,5 +1,8 @@
 # Tips
 
+- **How Naw-Rúz and the Twin Holy Birthdays are set:** the Universal House of
+  Justice letter of 10 July 2014, quoted with its link in `docs/README.md`
+  ("Primary sources").
 - **Year table:** `YEAR_SPECIFICS` in `src/statics.rs`, one row per year 172–221 BE:
   `YearSpecifics::new(birth_of_bab_day_of_year, leapday, naw_ruz_on_march_21)`.
   `tests/official_dates.rs` checks it against `docs/bahai-org-dates-172-221.tsv`.
@@ -17,8 +20,9 @@
   `target/debug/build/chrono-tz-*/out/timezones.rs`.
 - **Littleton sunsets:** `~/badi-date-scratch/sunset-window` prints them exactly as
   the crate computes them.
-- **Calendar research, with sources:** `~/bahai.day/research/badi-calendar.md` and
-  `badi-formula.md`. Formula proof program: `~/bahai.day-scratch/badi-formula/`.
 - **Apps using the crate:** bahai.day `crates/core/src/calendar.rs`;
-  bahaiminder-rs `src/events/` and `src/consts.rs`.
+  bahaiminder-rs `src/events/` and `src/consts.rs`; the bahai-date command-line
+  tool by Mitch Effendi, `src/main.rs` (https://github.com/bahaidev/bahai-date-rust).
+- **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
+  paragraph; in the Rambla browser, `document.body.innerText` gives the text.
 - **Semver check:** `cargo semver-checks` is installed.

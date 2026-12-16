@@ -1,37 +1,112 @@
 # Dates, times and locations
 
 How badi-date represents Badí' dates and times, and how it handles every case.
-Status: agreed design for 0.3.0, not yet implemented.
+Status: design for 0.3.0, not yet implemented. Undecided points are under
+"Open questions".
+
+## Principles
+
+- Complete input gives a known result. Incomplete input (such as coordinates
+  estimated from a time zone) gives a result marked as approximate, never one
+  that looks known. Invalid input returns an error.
+- Precision matches accuracy: no claims finer than the inputs justify.
+- Follow what other Badí' calendar libraries do, unless there is an explicit
+  reason to differ, such as more precision or what Rust's types make possible.
 
 ## What the calendar fixes
 
-- A Badí' day begins at sunset and ends at the next sunset ([UHJ letter of
-  10 July 2014][uhj]).
+The rules come from the Universal House of Justice's letter of 10 July
+2014.[^uhj] Its words are quoted in [`docs/README.md`](README.md).
+
+- A Badí' day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
-  as the point of reference ([UHJ letter][uhj]). So a Badí' **date** is the
-  same everywhere. Only the clock times at which it begins and ends depend on
-  the place.
-- Each Badí' date ends on one Gregorian day, the same everywhere, and began at
-  sunset the evening before. bahai.org lists dates this way
-  ([`docs/README.md`](README.md)).
+  as the point of reference. So a Badí' **date** is the same everywhere. Only
+  the clock times at which it begins and ends depend on the place.
+- bahai.org lists each Badí' date by the Gregorian day it ends on; it began at
+  sunset the evening before ([`docs/README.md`](README.md)). The crate does
+  the same.
+
+## Naw-Rúz and the Twin Holy Birthdays
+
+### The rule
+
+**Naw-Rúz** is the Badí' day, in Ṭihrán, in which the March equinox occurs:
+
+- If the equinox comes before sunset in Ṭihrán, even by a second, Naw-Rúz is
+  the day that ends at that sunset.
+- If it comes at or after sunset, Naw-Rúz is the day that begins at that
+  sunset.
+
+This is Bahá'u'lláh's rule, as the letter quotes it: Naw-Rúz falls on the day
+the sun enters Aries, "even should this occur no more than one minute before
+sunset."[^uhj]
+
+Example: in 2026 the equinox is at 14:45:57 Universal Time on 20 March, and
+the sun sets in Ṭihrán at 14:45:56. The equinox comes after sunset, so Naw-Rúz 183 is
+the day that begins at that sunset, listed as 21 March 2026. The World Centre
+table gives the same date. `tools/verify/check_table.sh` reproduces this.
+
+**The Twin Holy Birthdays** are the two days that follow the Badí' day, in
+Ṭihrán, in which the eighth new moon after Naw-Rúz occurs.[^uhj] New moons are
+counted from the sunset that ends Naw-Rúz, so a new moon during Naw-Rúz itself
+is not counted. The table settles this. In 2034 a new moon falls at 10:15
+Universal Time on 20 March, during Naw-Rúz 191. Counting from the end of
+Naw-Rúz gives the table's 12 and 13 November; counting that new moon would
+give dates a month earlier. 2053 is the same: a new moon at 07:12 on
+20 March, during Naw-Rúz 210, and the table's 11 and 12 November. New-moon
+times are from JPL's DE440, as `tools/verify/` computes them.
+
+### How the crate computes them
+
+The letter calls for "astronomical computations from reliable sources".[^uhj]
+The crate uses published astronomical theories, through existing crates:
+
+| Quantity | Theory | Crate |
+|----------|--------|-------|
+| Position of the Sun | VSOP2013, Paris Observatory[^vsop2013] | `celestial-ephemeris` |
+| Position of the Moon | ELP/MPP02, Paris Observatory[^elpmpp02] | `celestial-ephemeris` |
+| Earth's axis (precession, nutation) and aberration | IAU 2006/2000A, from the IAU's SOFA library[^sofa] | `sofars` |
+| Earth's slowing spin (ΔT) | measured values to mid-2026, then Agnew's forecast[^agnew] | `solar-positioning` |
+| Sunset in Ṭihrán | as in "When a day begins" | `solar-positioning` |
+
+The theories run on steady atomic time. Sunset follows the turning of the
+Earth, which is slowing: in 2026 it is 69 s behind atomic time, and the gap
+grows. ΔT converts between the two.[^delta-t] When `solar-positioning` updates its forecast, the crate updates
+too.
+
+### How it was checked
+
+- Against the World Centre table: Naw-Rúz, the Birth of the Báb and the Birth
+  of Bahá'u'lláh for 172–221 BE, 150 dates. All agree.
+- Against NASA JPL's DE440 ephemeris,[^de440] for every year 1850–2149:
+  equinoxes within 0.14 s, new moons within 0.06 s.
+
+Anyone can repeat both checks with the code and instructions in [`tools/verify/`](../tools/verify/README.md).
+
+### Independence
+
+This is an independent investigation. We have found no published statement
+of the World Centre's method. The World Centre did not prescribe these
+formulas and does not sponsor or endorse this crate. The formulas agree with
+its table; that does not mean the World Centre used them.
 
 ## Types
 
 The types mirror chrono's, so anyone who knows chrono knows what each holds.
-"Naive" means no location is attached. No type holds an optional location.
+"Naive" means no place is attached. No type holds optional coordinates.
 
 | badi-date           | Holds                                     | Like chrono's   |
 |---------------------|-------------------------------------------|-----------------|
 | `NaiveBadiDate`     | a Badí' date                              | `NaiveDate`     |
 | `NaiveBadiDateTime` | a Badí' date and a clock time             | `NaiveDateTime` |
-| `BadiDateTime`      | one moment, at a `Location`               | `DateTime<Tz>`  |
-| `Location`          | coordinates and a civil time zone         |                 |
+| `BadiDateTime`      | one moment, at a place (`Coordinates`)    | `DateTime<Tz>`  |
+| `Coordinates`       | a place: latitude and longitude (WGS-84)  |                 |
 
 - Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
-- There is no "date with a location" type. A date needs no location, and a
-  moment needs a time. chrono deprecated its `Date<Tz>` for the same reason.
+- There is no "date with a place" type. A date needs no place, and a moment
+  needs a time. chrono deprecated its `Date<Tz>` for the same reason.
 - Holy Days, Feasts, the Fast and Ayyám-i-Há are methods on `NaiveBadiDate`.
-  They need no location.
+  They need no place.
 
 Which to use:
 
@@ -40,24 +115,41 @@ Which to use:
 - A date (a calendar, a Holy Day): `NaiveBadiDate`.
 - A clock time announced on a date ("noon on 17 Raḥmat"): `NaiveBadiDateTime`.
 
-## Location
+## Place and time zone
 
-A `Location` always has both **coordinates** (WGS-84), for where the sun sets,
-and a **time zone** (`chrono_tz::Tz`), for which civil clock shows the times.
+- **Coordinates are the place.** They decide when each Badí' day begins there.
+- **A time zone is a clock.** It shows a moment, and reads a clock time someone
+  gives ("7 pm on 1 Jamál"). Showing a moment on another clock never changes
+  the place.
+- They are kept separate; no type bundles them. They are two facts, a bundle
+  could hold a zone that does not match its coordinates, and changing the
+  display would look like changing the place.
+- A `BadiDateTime` needs a moment and coordinates. The moment is a chrono
+  `DateTime<Tz>`, so its zone comes with it.
+- Coordinates are required: known, or estimated from a time zone. There is no
+  coordinate-free mode and no special value such as 0, 0 (a real place in the
+  Gulf of Guinea). If a coordinate-free mode is ever needed, it is an explicit,
+  named choice in the type.
+- A Gregorian calendar day needs no place: it maps to a `NaiveBadiDate`.
 
-| Constructor                      | Coordinates                                  | Errors |
-|----------------------------------|----------------------------------------------|--------|
-| `Location::new(coordinates, tz)` | as given                                     | `LatitudeInvalid` outside −90…90, `LongitudeInvalid` outside −180…180 (NaN and infinity included) |
-| `Location::from_time_zone(tz)`   | the zone's main city, from IANA's `zone1970.tab` ([IANA tz database][iana]); an estimate | `TimeZoneHasNoLocation` for zones with no place |
+| Constructor                              | Coordinates | Errors |
+|------------------------------------------|-------------|--------|
+| `Coordinates::new(latitude, longitude)`  | as given    | `LatitudeInvalid` outside −90…90, `LongitudeInvalid` outside −180…180 (NaN and infinity included) |
+| `Coordinates::estimate_from_time_zone(tz)` (name not final) | the zone's main city, from IANA's `zone1970.tab`;[^iana] an estimate | `TimeZoneHasNoLocation` for zones with no place |
 
-- `Location::new` accepts every time zone, including the fixed-offset zones
-  used at sea. A ship knows its position.
-- Coordinates and time zone need not match. Littleton's coordinates with
-  Tokyo's time zone give Littleton's sunset, shown on Tokyo's clock.
-- `Location::TEHRAN` is 35.6892 N, 51.3890 E, `Asia/Tehran`. Ṭihrán decides
-  on which day Naw-Rúz and the Twin Holy Birthdays fall, for the whole world
-  ([UHJ letter][uhj]). It is not a world clock: each day still begins at
-  local sunset.
+| Who                             | Has                                   | Uses |
+|---------------------------------|---------------------------------------|------|
+| Calendar page, Holy Day list    | nothing                               | `NaiveBadiDate` only |
+| App with location on            | coordinates and the device's zone     | known coordinates |
+| App with location off, web page | the device's or browser's zone        | coordinates estimated from the zone |
+| Server that knows only UTC      | nothing usable                        | an error; ask the user for a zone or a place |
+| Virtual Feast in another city   | that city                             | its coordinates, or an estimate from its zone; show the moment on your own clock with chrono's `with_timezone` |
+| Ship, polar station             | position and the clock it keeps (such as `Etc/GMT+7`) | known coordinates |
+
+`Coordinates::TEHRAN` is 35.6892 N, 51.3890 E (its zone is chrono-tz's
+`Asia::Tehran`). Ṭihrán decides on which day Naw-Rúz and the Twin Holy
+Birthdays fall, for the whole world. It is not a world
+clock: each day still begins at local sunset.
 
 Time zones with no place (tz 2025b, in chrono-tz 0.10.4): `Etc/UTC`,
 `Etc/GMT` and their other names (`UTC`, `UCT`, `Universal`, `Zulu`, `GMT`,
@@ -68,25 +160,35 @@ Old short names such as `EST` and `MST7MDT` name city zones, so they work.
 
 ## When a day begins
 
-At a location, a Badí' day begins at sunset at its coordinates (from the
-`sunrise` crate), shown on its clock. It begins at 18:00 on that clock instead
-above 66° north or south (crate rule; no official source), and on days when
-the sun does not set or does not rise.
+A Badí' day begins at sunset at the coordinates. Sunset is as the US Naval
+Observatory defines it: the Sun's centre 50′ below a sea-level
+horizon.[^usno] Sunset times are not rounded. There is no elevation option. Computed with the
+`solar-positioning` crate.[^solar-positioning]
+It begins at 18:00 instead above 66° north or south, and on days when the sun
+does not set or does not rise. That 18:00 is on the clock of the time zone
+passed in: clocks are used there because often there is no sunset to go by.
+
+The Kitáb-i-Aqdas says that "in regions where the days and nights grow long",
+times are "gauged by clocks".[^aqdas-10] This means "territories situated in
+the extreme north or south", and "applies also to
+fasting".[^aqdas-note-17][^synopsis]
+No official source gives a latitude or a clock time; 66° and 18:00 are the
+crate's choices.
 
 ## Conversions
 
-| From                            | To                                  | Needs      | Result |
-|---------------------------------|-------------------------------------|------------|--------|
-| `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing    | the Gregorian day the Badí' date ends on |
-| Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing    | the Badí' date that ends on that day |
-| `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing    | always |
-| `NaiveBadiDate`                 | start, end                          | `Location` | the `BadiDateTime` of the sunset that begins or ends it |
-| `NaiveBadiDateTime`             | `BadiDateTime`                      | `Location` | `MappedLocalTime`: one, two or no moments (below) |
-| chrono `DateTime<Tz>`           | `BadiDateTime`                      | `Location` | the same moment; its Badí' date is the one in progress there |
-| `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing    | the same moment, on the location's clock |
-| `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing    | drops the location |
+| From                            | To                                  | Needs                     | Result |
+|---------------------------------|-------------------------------------|---------------------------|--------|
+| `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing                   | the Gregorian day the Badí' date ends on |
+| Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí' date that ends on that day |
+| `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing                   | always |
+| `NaiveBadiDate`                 | start, end                          | coordinates, a time zone  | the `BadiDateTime` of the sunset that begins or ends it, on that zone's clock |
+| `NaiveBadiDateTime`             | `BadiDateTime`                      | coordinates, the time zone of the clock time | `MappedLocalTime`: one, two or no moments (below) |
+| chrono `DateTime<Tz>`           | `BadiDateTime`                      | coordinates               | the same moment; its Badí' date is the one in progress there |
+| `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on its clock; any other clock with `with_timezone` |
+| `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the place |
 
-### A clock time on a Badí' date, at a location
+### A clock time on a Badí' date, at a place
 
 A Badí' date covers the evening of one Gregorian day, after sunset, and the
 next Gregorian day until sunset. A clock time *t* on that date is:
@@ -97,7 +199,8 @@ next Gregorian day until sunset. A clock time *t* on that date is:
 Usually exactly one applies, and noon is always on the next day. Near sunset
 it can be two moments (while sunsets get later each day) or none (while they
 get earlier). Real cases in Littleton (39.613319 N, 105.016647 W,
-`America/Denver`), with sunsets from the `sunrise` crate:
+`America/Denver`), with sunsets from the `sunrise` crate (to be recomputed
+with `solar-positioning`; times will move by some seconds):
 
 | Badí' date      | Begins (sunset)          | Ends (sunset)            | *t*   | Moments |
 |-----------------|--------------------------|--------------------------|-------|---------|
@@ -107,7 +210,7 @@ get earlier). Real cases in Littleton (39.613319 N, 105.016647 W,
 
 Daylight-saving changes can also skip or repeat *t* on the civil clock. The
 result is chrono's `MappedLocalTime`, as from chrono's
-`NaiveDateTime::and_local_timezone` ([chrono][chrono]):
+`NaiveDateTime::and_local_timezone`:[^chrono]
 
 | Variant                       | Meaning                       |
 |-------------------------------|-------------------------------|
@@ -127,27 +230,28 @@ when *t* never happens. The crate never picks for the caller.
   whether 7 pm comes before or after noon on the same date depends on where
   the sun sets.
 - `BadiDateTime`: equal and ordered by the moment, like chrono's `DateTime`.
-  The same moment at two locations is equal.
+  The same moment at two places is equal.
 
 ## Arithmetic
 
 - `NaiveBadiDate`: add or subtract days; add or subtract months, with a
   `DayChangeAction` and an option to skip Ayyám-i-Há.
 - `NaiveBadiDateTime`: add or subtract whole days, keeping the clock time.
-  Hours and minutes need a location.
+  Hours and minutes need coordinates and a time zone.
 - `BadiDateTime`: add or subtract a `TimeDelta`. This is exact elapsed time
-  with one answer; the Badí' date is worked out again at the location.
+  with one answer; the Badí' date is worked out again at its coordinates.
 - The same clock time some days later ("7 pm in three days") is a clock time
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
-  the location, which returns `MappedLocalTime`.
+  coordinates and a time zone, which returns `MappedLocalTime`.
 
 ## Sweep tests
 
-At several locations and seasons, every minute across sunset:
+At several places and seasons, every minute across sunset:
 
 1. Moment to date: the Badí' date never goes backward, and changes exactly
    once, at sunset.
-2. Round trip: moment → `NaiveBadiDateTime` → back with the location gives
+2. Round trip: moment → `NaiveBadiDateTime` → back with the same coordinates
+   and time zone gives
    `Single(the same moment)`, or `Ambiguous` with the original as one of its
    two moments.
 3. Through one Badí' day in Badí' order (evening, midnight, day): every moment
@@ -155,11 +259,23 @@ At several locations and seasons, every minute across sunset:
 
 ## Supported range
 
-- Years 1–221 BE; anything outside returns `DateNotSupported`.
+- Before 172 BE: the new rules began when year 171 ended, at sunset on
+  20 March 2015,[^uhj] so the formulas are not used. These years keep the
+  dates celebrated in the West before then: Naw-Rúz on 21 March, the Birth of
+  the Báb on 20 October and the Birth of Bahá'u'lláh on 12 November, their
+  anniversaries in the Gregorian calendar.[^muhj-glossary][^muhj-147]
+  Ayyám-i-Há has 5 days when that February has 29 days, otherwise 4; no
+  primary source for this has been found yet. Quotes:
+  [`docs/README.md`](README.md).
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
-  Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](README.md)).
-- Before 172 BE: Naw-Rúz 21 March, Twin Holy Birthdays 20 October and
-  12 November, 5 days of Ayyám-i-Há when that February has 29 days.
+  Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](README.md)). The formulas
+  agree with it in every year.
+- After 221 BE: calculated by the formulas, and marked as estimates. The World
+  Centre has published no dates for these years, and the forecast of the
+  Earth's slowing grows less certain the further ahead it goes.
+- The last supported year is an open question. Past it, a `NaiveBadiDate` can
+  still be made; anything that needs Naw-Rúz (a Gregorian date, sunsets)
+  returns `DateNotSupported`.
 
 ## Errors
 
@@ -168,32 +284,86 @@ Deserializing checks a value the same way as creating it.
 
 | Error                  | When |
 |------------------------|------|
-| `DateNotSupported`     | the result is outside 1–221 BE |
+| `DateNotSupported`     | before 1 BE, or something that needs Naw-Rúz past the last supported year |
 | `DayInvalid`           | the day is not in the month |
 | `MonthInvalid`         | the month is not 1–19 or Ayyám-i-Há |
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
-| `TimeZoneHasNoLocation`| `Location::from_time_zone` with a zone that has no place |
+| `TimeZoneHasNoLocation`| `Coordinates::estimate_from_time_zone` with a zone that has no place |
 
 ## Open questions
 
-- Round sunset to the minute? Littleton and Denver begin a day seconds apart.
-- Keep the fixed 18:00 above 66°, or use it only when the sun does not set?
-- Should a `from_time_zone` location say its coordinates are an estimate?
-- Times relative to sunset, such as a commemoration two hours after sunset.
-- The name `Location`.
+- How a result shows that it came from estimated coordinates: a wrapper enum,
+  or a flag on the type.
+- The last supported year.
 
 ## Steps
 
 1. Fetch `zone1970.tab` from IANA, check it against real places, embed it, and
    map other names (such as `US/Mountain`) to their zones.
 2. Write failing tests for each rule above, then add the types and remove
-   `LocalBadiDate` and `LocalBadiDateLike`.
+   `LocalBadiDate` and `LocalBadiDateLike`. Include a test that years before
+   172 BE keep the fixed dates.
 3. Carry over the panic-free work: sunset math, `Result` everywhere, checked
    deserializing.
 4. Update README, example and CHANGELOG, with notes for apps moving from
-   `LocalBadiDate`; include this file in the crate documentation.
+   `LocalBadiDate`: bahai.day, bahaiminder-rs and the bahai-date command-line
+   tool (paths in `TIPS.md`); include this file in
+   the crate documentation.
 
-[uhj]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1
-[iana]: https://www.iana.org/time-zones
-[chrono]: https://docs.rs/chrono
+## Notes
+
+[^uhj]: The Universal House of Justice, letter to the Bahá'ís of the World,
+    10 July 2014,
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1>.
+
+[^muhj-glossary]: *Messages from the Universal House of Justice 1963–1986*,
+    Glossary (by the volume's editors), entries "Holy Day" and "Naw-Rúz",
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf>.
+
+[^muhj-147]: The Universal House of Justice, "Laws of the Kitáb-i-Aqdas Not
+    Binding in the West", *Messages from the Universal House of Justice
+    1963–1986*, ¶147.16, item IV.D.(1)(f); same file as above.
+
+[^vsop2013]: J.-L. Simon, G. Francou, A. Fienga and H. Manche, "New analytical
+    planetary theories VSOP2013 and TOP2013", *Astronomy & Astrophysics* 557,
+    A49 (2013), <https://doi.org/10.1051/0004-6361/201321843>. Files:
+    <https://ftp.imcce.fr/pub/ephem/planets/vsop2013/solution/>.
+
+[^elpmpp02]: J. Chapront and G. Francou, ELP/MPP02, *Astronomy &
+    Astrophysics* 404, 735 (2003). Files and the authors' note "Lunar
+    solution ELP, version ELP/MPP02" (Paris Observatory, SYRTE, 2002):
+    <ftp://polac.obspm.fr/pub/2_lunar_solutions/2_elpmpp02/>.
+
+[^sofa]: International Astronomical Union, Standards of Fundamental Astronomy
+    (SOFA), <https://www.iausofa.org/>.
+
+[^agnew]: D. C. Agnew, "The future(s) of UT1: a geophysical discussion",
+    *Metrologia* 63, 015010 (2026), <https://doi.org/10.1088/1681-7575/ae449f>.
+
+[^delta-t]: `solar-positioning`, module `delta_t`: Espenak and Meeus, with
+    Espenak's 2014 update; from 2015, a fit to IERS observations through
+    mid-2026, then to the median of Agnew's (2026) simulations,
+    <https://docs.rs/solar-positioning/0.8.0/solar_positioning/delta_t/>.
+
+[^solar-positioning]: `solar-positioning`,
+    <https://github.com/klausbrunner/solarpositioning-rs>.
+
+[^de440]: NASA Jet Propulsion Laboratory, planetary and lunar ephemerides,
+    <https://ssd.jpl.nasa.gov/planets/eph_export.html>.
+
+[^usno]: US Naval Observatory, "Rise, Set, and Twilight Definitions",
+    <https://aa.usno.navy.mil/faq/RST_defs>.
+
+[^aqdas-10]: Bahá'u'lláh, *The Kitáb-i-Aqdas*, ¶10,
+    <https://www.bahai.org/r/474608985>.
+
+[^aqdas-note-17]: *The Kitáb-i-Aqdas*, Notes, note 17,
+    <https://www.bahai.org/r/896863119>.
+
+[^synopsis]: *The Kitáb-i-Aqdas*, Synopsis and Codification,
+    <https://www.bahai.org/r/195359824>.
+
+[^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
+
+[^chrono]: chrono documentation, <https://docs.rs/chrono>.

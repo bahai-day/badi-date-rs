@@ -5,8 +5,18 @@
 - **Rules:** The Universal House of Justice, letter of 10 July 2014 to the
   Bahá’ís of the World:
   https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1
-  - Naw-Rúz: the day of the vernal equinox, with Ṭihrán as the point of
-    reference.
+  - Start: "The setting of the sun on 20 March 2015 will signalize the end
+    of the year 171 … We call upon the Bahá’ís of the East and West to adopt,
+    on that auspicious occasion, the provisions that will unite them in the
+    common implementation of the Badí‘ calendar."
+  - Naw-Rúz: "“The Festival of Naw-Rúz falleth on the day that the sun
+    entereth the sign of Aries,” Bahá’u’lláh explains in His Most Holy Book,
+    “even should this occur no more than one minute before sunset.” … We have
+    decided that Ṭihrán, the birthplace of the Abhá Beauty, will be the spot
+    on the earth that will serve as the standard for determining, by means of
+    astronomical computations from reliable sources, the moment of the vernal
+    equinox in the northern hemisphere and thereby the day of Naw-Rúz for the
+    Bahá’í world."
   - Twin Holy Birthdays: "the first and the second day following the
     occurrence of the eighth new moon after Naw-Rúz, as determined in advance
     by astronomical tables using Ṭihrán as the point of reference."
@@ -14,9 +24,26 @@
     Declaration of the Báb 8 ‘Aẓamat, Ascension of Bahá’u’lláh 13 ‘Aẓamat,
     Martyrdom of the Báb 17 Raḥmat, Day of the Covenant 4 Qawl, Ascension of
     ‘Abdu’l‑Bahá 6 Qawl).
+  - Sunset: "previous guidance and clarifications pertaining to the calendar
+    … remain binding, such as the beginning of the day at sunset".
   - "A table prepared at the Bahá’í World Centre that sets out the dates for
     Naw-Rúz and the Twin Holy Birthdays covering half a century will be
     provided to all National Spiritual Assemblies in due course."
+- **Dates celebrated in the West before 172 BE:** *Messages from the
+  Universal House of Justice 1963–1986*:
+  https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf
+  - Glossary (by the volume's editors), "Naw-Rúz": "it is celebrated in the
+    West on 21 March, until such time as the Universal House of Justice fixes
+    the standard for the date throughout the world in accordance with
+    astronomical data."
+  - Glossary, "Holy Day": "The anniversary of the Birth of the Báb,
+    20 October"; "The anniversary of the Birth of Bahá’u’lláh, 12 November".
+  - The Universal House of Justice, "Laws of the Kitáb-i-Aqdas Not Binding in
+    the West", ¶147.16: "The Bahá’í Festivals are being celebrated by the
+    western friends on their anniversaries in the Gregorian calendar until
+    such time as the Universal House of Justice deems it desirable to pass
+    supplementary legislation necessary for the full implementation of the
+    Badí’ calendar."
 - **Dates for 172–221 BE (2015–2064):** The Bahá’í Calendar, bahai.org:
   https://www.bahai.org/action/devotional-life/calendar. Pick a year in its
   menu to see that year's Naw-Rúz, Twin Holy Birthdays and Ayyám-i-Há.
