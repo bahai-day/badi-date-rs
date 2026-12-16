@@ -10,12 +10,12 @@ use std::{
     sync::{LazyLock, RwLock},
 };
 
-use chrono::{DateTime, Days, NaiveDate, TimeDelta, Utc};
+use chrono::{DateTime, Days, NaiveDate, Utc};
 use chrono_tz::Asia::Tehran;
 
 use crate::{
     BadiDateError, Coordinates, LAST_YEAR_SUPPORTED, YEAR_ZERO_IN_GREGORIAN,
-    astronomy::{march_equinox, next_new_moon},
+    astronomy::{march_equinox, new_moon_after},
     badi_date::util::get_sunset,
 };
 
@@ -30,9 +30,6 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 
 /// Ayyám-i-Há comes after 18 months of 19 days, and 'Alá' after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
-
-/// Fewer days than any gap between new moons.
-const LEAST_DAYS_TO_NEXT_NEW_MOON: TimeDelta = TimeDelta::days(28);
 
 type Cache<T> = LazyLock<RwLock<HashMap<u16, T>>>;
 
@@ -105,12 +102,7 @@ pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     }
     cached(&BIRTH_OF_BAB, year, |year| {
         let naw_ruz = naw_ruz(year)?;
-        let mut new_moon = next_new_moon(tehran_sunset(naw_ruz)?)?;
-        for _ in 1..8 {
-            // New moons are at least 29.27 days apart (JPL DE440,
-            // 1850–2149), so the search can start 28 days on.
-            new_moon = next_new_moon(new_moon + LEAST_DAYS_TO_NEXT_NEW_MOON)?;
-        }
+        let new_moon = new_moon_after(tehran_sunset(naw_ruz)?, 8)?;
         let birth = tehran_badi_date(new_moon)?
             .checked_add_days(Days::new(1))
             .ok_or(BadiDateError::DateNotSupported)?;

@@ -6,10 +6,12 @@
 - **Per-year dates:** `src/badi_year.rs` (`naw_ruz`, `ayyamiha_days`,
   `birth_of_bab`, cached per year) on top of `src/astronomy.rs`.
   `tests/official_dates.rs` checks them against `docs/bahai-org-dates-172-221.tsv`.
-- **Astronomy speed:** one Sun–Moon position costs about 1 ms (VSOP2013 and
-  ELP/MPP02 series). Unoptimized, it is far slower, so `Cargo.toml` builds the
-  math crates at `opt-level = 3` in dev and test; apps using the crate need
-  the same lines.
+- **Astronomy speed:** one Sun–Moon elongation costs about 0.4 ms; each
+  VSOP2013 or ELP/MPP02 series run is about 0.1 ms. `Vsop2013Earth` runs the
+  Moon series inside it (Earth = barycentre − Moon share,
+  `celestial-ephemeris-0.5.0/src/earth.rs`). Unoptimized, it is far slower, so
+  `Cargo.toml` builds the math crates at `opt-level = 3` in dev and test; apps
+  using the crate need the same lines.
 - **Sunset:** `get_sunset` in `src/badi_date/util.rs`. `solar-positioning` 0.8
   works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
   searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,

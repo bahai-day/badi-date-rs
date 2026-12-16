@@ -3,10 +3,10 @@
 //! the apparent place from SOFA (`sofars`). Ported from `tools/verify/src/lib.rs`.
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
-use std::fmt::Display;
+use std::{f64::consts::TAU, fmt::Display};
 
-use celestial_core::matrix::Vector3;
-use celestial_ephemeris::{earth::Vsop2013Earth, moon::ElpMpp02Moon};
+use celestial_core::{constants::MOON_EMB_MASS_RATIO, matrix::Vector3};
+use celestial_ephemeris::{moon::ElpMpp02Moon, planets::Vsop2013Emb};
 use celestial_time::{julian::JulianDate, scales::tdb::TDB};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use sofars::{
@@ -67,33 +67,51 @@ pub(crate) fn march_equinox(gregorian_year: i32) -> Result<DateTime<Utc>> {
     from_julian_day(equinox - delta_t)
 }
 
-/// The first new moon more than a second after `start`: the moment the
-/// Moon's apparent longitude passes the Sun's. The second keeps a search
-/// that starts at a new moon, rounded a hair early, from finding it again.
-pub(crate) fn next_new_moon(start: DateTime<Utc>) -> Result<DateTime<Utc>> {
+/// Mean synodic month in days, from Meeus, *Astronomical Algorithms*, 2nd
+/// ed., eq. 49.1. Only predicts where to search.
+const SYNODIC_MONTH: f64 = 29.530_588_861;
+
+/// Days either side of the predicted new moon to search. The prediction
+/// was off by at most 1.23 days for starts in every March 2015–2999; a new
+/// moon outside the bracket is an error, never a wrong answer.
+const NEW_MOON_BRACKET: f64 = 3.0;
+
+/// The `count`-th new moon more than a second after `start`: the moment
+/// the Moon's apparent longitude passes the Sun's. The second keeps a
+/// search that starts at a new moon, rounded a hair early, from finding it
+/// again. The elongation now and the mean month predict the moment; one
+/// root search finds it.
+pub(crate) fn new_moon_after(start: DateTime<Utc>, count: u32) -> Result<DateTime<Utc>> {
     let ut = julian_day(&start) + 1.0 / DAYSEC;
     let delta_t = delta_t_days(ut)?;
     let eph = Eph::new();
-    let mut tt = ut + delta_t;
-    let mut previous = eph.elongation(tt)?;
-    // New moons are at most 30 days apart, so one day at a time finds the
-    // next one within 31 steps. Elongation is in (−π, π]; a jump of more
-    // than 1 radian is the wrap at full moon, not a new moon.
-    for _ in 0..31 {
-        let next = eph.elongation(tt + 1.0)?;
-        if previous < 0.0 && next >= 0.0 && next - previous < 1.0 {
-            let new_moon = find_root(tt, tt + 1.0, |tt| eph.elongation(tt))?;
-            return from_julian_day(new_moon - delta_t);
-        }
-        previous = next;
-        tt += 1.0;
-    }
-    Err(failed(format!("no new moon within 31 days after {start}")))
+    let tt = ut + delta_t;
+    // Elongation still to go, in [0, 2π) to the first new moon, then a
+    // whole turn for each one after it. It always increases, and stays
+    // within (−π, π] across the bracket.
+    let to_go = f64::from(count) * TAU - anp(eph.elongation(tt)?);
+    let predicted = tt + to_go / TAU * SYNODIC_MONTH;
+    let new_moon = find_root(
+        (predicted - NEW_MOON_BRACKET).max(tt),
+        predicted + NEW_MOON_BRACKET,
+        |tt| eph.elongation(tt),
+    )?;
+    // Back to UT with ΔT at the new moon, months after `start`.
+    from_julian_day(new_moon - delta_t_days(new_moon - delta_t)?)
 }
 
 struct Eph {
-    earth: Vsop2013Earth,
     moon: ElpMpp02Moon,
+}
+
+/// The Earth's heliocentric position and velocity, as
+/// `Vsop2013Earth::heliocentric_state` computes them (the Earth–Moon
+/// barycentre less the Moon's share), and the Moon's geocentric position,
+/// with each series run once.
+struct EarthState {
+    position: Vector3,
+    velocity: Vector3,
+    moon: Vector3,
 }
 
 fn tdb(tt: f64) -> TDB {
@@ -141,9 +159,18 @@ fn wrap(angle: f64) -> f64 {
 impl Eph {
     fn new() -> Self {
         Eph {
-            earth: Vsop2013Earth::new(),
             moon: ElpMpp02Moon::new(),
         }
+    }
+
+    fn earth_state(&self, tdb: &TDB) -> Result<EarthState> {
+        let (emb_position, emb_velocity) = Vsop2013Emb.heliocentric_state(tdb).map_err(failed)?;
+        let (moon, moon_velocity) = self.moon.geocentric_state(tdb).map_err(failed)?;
+        Ok(EarthState {
+            position: emb_position - moon * MOON_EMB_MASS_RATIO,
+            velocity: emb_velocity - moon_velocity * MOON_EMB_MASS_RATIO,
+            moon,
+        })
     }
 
     /// Apparent direction of the Sun (heliocentric frame: no light-time
@@ -153,48 +180,37 @@ impl Eph {
         aberrate(&direction, array(earth_velocity), distance)
     }
 
-    /// Apparent direction of the Moon; `earth_position`, `earth_velocity`
-    /// are the Earth's heliocentric state at `tt`.
-    fn moon_direction(
-        &self,
-        tt: f64,
-        earth_position: Vector3,
-        earth_velocity: Vector3,
-    ) -> Result<[f64; 3]> {
-        let mut light_time = 0.0;
-        let mut from_earth = [0.0; 3];
-        let mut from_sun = [0.0; 3];
-        // Two passes: light time from the Moon (about 1.3 s) is then exact
-        // to well under a microsecond.
-        for _ in 0..2 {
-            let then = tdb(tt - light_time);
-            let moon = self.moon.geocentric_position(&then).map_err(failed)?;
-            let earth = self.earth.heliocentric_position(&then).map_err(failed)?;
-            from_earth = array(moon + earth - earth_position);
-            from_sun = array(moon + earth);
-            light_time = pn(&from_earth).0 / DC;
-        }
-        let (_, from_earth) = pn(&from_earth);
-        let (_, from_sun) = pn(&from_sun);
-        let (distance, earth_direction) = pn(&array(earth_position));
+    /// Apparent direction of the Moon; `earth` is the state at `tt`.
+    fn moon_direction(&self, tt: f64, earth: &EarthState) -> Result<[f64; 3]> {
+        // Light time from the Moon (about 1.3 s) in two passes, then exact
+        // to well under a microsecond. The first pass, at `tt`, is the
+        // Moon's distance in `earth`.
+        let light_time = pn(&array(earth.moon)).0 / DC;
+        let then = tdb(tt - light_time);
+        let moon = self.moon.geocentric_position(&then).map_err(failed)?;
+        let earth_then =
+            Vsop2013Emb.heliocentric_position(&then).map_err(failed)? - moon * MOON_EMB_MASS_RATIO;
+        let (_, from_earth) = pn(&array(moon + earth_then - earth.position));
+        let (_, from_sun) = pn(&array(moon + earth_then));
+        let (distance, earth_direction) = pn(&array(earth.position));
         let limit = 1e-6 / (distance * distance).max(1.0); // as SOFA ldsun
         let deflected = ld(1.0, from_earth, from_sun, earth_direction, distance, limit);
-        Ok(aberrate(&deflected, array(earth_velocity), distance))
+        Ok(aberrate(&deflected, array(earth.velocity), distance))
     }
 
     /// Apparent longitude of the Sun, wrapped to (−π, π].
     fn sun_longitude(&self, tt: f64) -> Result<f64> {
-        let (position, velocity) = self.earth.heliocentric_state(&tdb(tt)).map_err(failed)?;
-        let sun = Self::sun_direction(position, velocity);
+        let earth = self.earth_state(&tdb(tt))?;
+        let sun = Self::sun_direction(earth.position, earth.velocity);
         Ok(wrap(longitude(&true_ecliptic(tt), &sun)))
     }
 
     /// Moon minus Sun apparent longitude, wrapped to (−π, π].
     fn elongation(&self, tt: f64) -> Result<f64> {
-        let (position, velocity) = self.earth.heliocentric_state(&tdb(tt)).map_err(failed)?;
+        let earth = self.earth_state(&tdb(tt))?;
         let rotation = true_ecliptic(tt);
-        let moon = longitude(&rotation, &self.moon_direction(tt, position, velocity)?);
-        let sun = longitude(&rotation, &Self::sun_direction(position, velocity));
+        let moon = longitude(&rotation, &self.moon_direction(tt, &earth)?);
+        let sun = longitude(&rotation, &Self::sun_direction(earth.position, earth.velocity));
         Ok(wrap(moon - sun))
     }
 }
@@ -241,7 +257,7 @@ fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Res
 mod tests {
     use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 
-    use super::{delta_t_days, julian_day, march_equinox, next_new_moon};
+    use super::{delta_t_days, julian_day, march_equinox, new_moon_after};
 
     fn within_second(got: DateTime<Utc>, second: DateTime<Utc>) {
         assert!(
@@ -277,9 +293,21 @@ mod tests {
     #[test]
     fn new_moon_20_march_2034() {
         let start = Utc.with_ymd_and_hms(2034, 3, 19, 0, 0, 0).unwrap();
-        let moon = next_new_moon(start).unwrap();
+        let moon = new_moon_after(start, 1).unwrap();
         assert_eq!(moon.format("%Y-%m-%d %H").to_string(), "2034-03-20 10");
         let off = seconds_from_de440(moon, 2_464_041.927_608_359);
+        assert!(off.abs() < 0.1, "{off} s");
+    }
+
+    // The eighth new moon after Naw-Rúz 191 ends (sunset in Ṭihrán about
+    // 14:52 UT, 20 March 2034) is the one before the Birth of the Báb on
+    // 12 November in the World Centre table: 11 November 2034, 01:16 UT in
+    // DE440 (`tools/verify/`).
+    #[test]
+    fn eighth_new_moon_after_naw_ruz_191() {
+        let start = Utc.with_ymd_and_hms(2034, 3, 20, 15, 0, 0).unwrap();
+        let moon = new_moon_after(start, 8).unwrap();
+        let off = seconds_from_de440(moon, 2_464_277.553_764_109);
         assert!(off.abs() < 0.1, "{off} s");
     }
 
@@ -288,7 +316,7 @@ mod tests {
     #[test]
     fn next_new_moon_is_after_start() {
         let start = Utc.with_ymd_and_hms(2034, 3, 20, 11, 0, 0).unwrap();
-        let moon = next_new_moon(start).unwrap();
+        let moon = new_moon_after(start, 1).unwrap();
         let days = (moon - start).num_days();
         assert!((28..=30).contains(&days), "{moon}");
     }
@@ -299,8 +327,8 @@ mod tests {
     fn next_new_moon_from_a_new_moon_is_the_next_one() {
         for year in 2015..2066 {
             let start = Utc.with_ymd_and_hms(year, 4, 1, 0, 0, 0).unwrap();
-            let moon = next_new_moon(start).unwrap();
-            let next = next_new_moon(moon).unwrap();
+            let moon = new_moon_after(start, 1).unwrap();
+            let next = new_moon_after(moon, 1).unwrap();
             let days = (next - moon).num_days();
             assert!((29..=30).contains(&days), "{moon} then {next}");
         }
