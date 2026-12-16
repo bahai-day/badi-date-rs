@@ -297,20 +297,6 @@ Deserializing checks a value the same way as creating it.
   or a flag on the type.
 - The last supported year.
 
-## Steps
-
-1. Fetch `zone1970.tab` from IANA, check it against real places, embed it, and
-   map other names (such as `US/Mountain`) to their zones.
-2. Write failing tests for each rule above, then add the types and remove
-   `LocalBadiDate` and `LocalBadiDateLike`. Include a test that years before
-   172 BE keep the fixed dates.
-3. Carry over the panic-free work: sunset math, `Result` everywhere, checked
-   deserializing.
-4. Update README, example and CHANGELOG, with notes for apps moving from
-   `LocalBadiDate`: bahai.day, bahaiminder-rs and the bahai-date command-line
-   tool (paths in `TIPS.md`); include this file in
-   the crate documentation.
-
 ## Notes
 
 [^uhj]: The Universal House of Justice, letter to the Bahá'ís of the World,

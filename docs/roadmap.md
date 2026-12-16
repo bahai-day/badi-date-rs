@@ -4,17 +4,32 @@ What is left to build. How each piece works is in `docs/design.md`.
 
 ## 0.3.0
 
-- The redesign: "Steps" in `docs/design.md`.
-- Naw-Rúz and the Twin Holy Birthdays from astronomy; after 221 BE, marked as
-  estimates ("Naw-Rúz and the Twin Holy Birthdays" in `docs/design.md`).
-- README: the method, its sources, and "Independence" from `docs/design.md`.
-- Check whether the SOFA licence terms in `sofars` apply to a crate that only
-  calls it (`LICENSE` in <https://github.com/astro-xao/sofars>).
-- Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
-  template comments in tests (`src/events.rs`,
-  `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-- Decide: edition 2024 and `rust-version`.
-- Version 0.3.0 in `Cargo.toml`.
+In order; each item needs the ones before it.
+
+1. Sunset from `solar-positioning` ("When a day begins" in `docs/design.md`),
+   `Result` everywhere.
+2. Naw-Rúz from astronomy ("Naw-Rúz and the Twin Holy Birthdays" in
+   `docs/design.md`; working code in `tools/verify/src/`): tested against the
+   World Centre table for 172–221 BE; fixed dates before 172 BE; after 221 BE,
+   marked as estimates. Settle the last supported year here.
+3. The Twin Holy Birthdays from astronomy, the same way.
+4. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
+5. `NaiveBadiDateTime` and `BadiDateTime`, the other conversions, the sweep
+   tests, checked deserializing; remove `LocalBadiDate` and
+   `LocalBadiDateLike`.
+6. `Coordinates::estimate_from_time_zone`, once the open question on marking
+   estimates is settled: fetch `zone1970.tab` from IANA, check it against
+   real places, embed it, and map other names (such as `US/Mountain`) to
+   their zones.
+7. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
+   template comments in tests (`src/events.rs`,
+   `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
+8. README, example and CHANGELOG: the method, its sources, and
+   "Independence" from `docs/design.md`; notes for apps moving from
+   `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date command-line
+   tool; paths in `TIPS.md`); include `docs/design.md` in the crate
+   documentation.
+9. Version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
