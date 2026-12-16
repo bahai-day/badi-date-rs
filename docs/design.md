@@ -102,7 +102,7 @@ The types mirror chrono's, so anyone who knows chrono knows what each holds.
 | `BadiDateTime`      | one moment, at a place (`Coordinates`)    | `DateTime<Tz>`  |
 | `Coordinates`       | a place: latitude and longitude (WGS-84)  |                 |
 
-- Years are `u16`, so they do not stop at 255 BE ("Supported range").
+- Years are `u16`, so they can reach 1155 BE ("Supported range").
 - Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
 - There is no "date with a place" type. A date needs no place, and a moment
   needs a time. chrono deprecated its `Date<Tz>` for the same reason.
@@ -276,14 +276,17 @@ At several places and seasons, every minute across sunset:
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
   Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](README.md)). The formulas
   agree with it in every year.
-- After 221 BE: calculated by the formulas, as far ahead as the user asks,
-  and unconfirmed. The World Centre has published no dates for these years,
-  and the forecast of the Earth's slowing grows less certain the further ahead
-  it goes.
-- There is no last supported year. A year after 221 BE is never an error; it
-  is unconfirmed. The astronomy itself ends at the year 3000 (1156 BE), where
-  `solar-positioning`'s ΔT estimate ends;[^delta-t] past that, calculations
-  return `CalculationFailed`.
+- 222–1155 BE: calculated by the formulas, and unconfirmed. The World Centre
+  has published no dates for these years, and the forecast of the Earth's
+  slowing grows less certain the further ahead it goes.
+- The last supported year is 1155 BE, which ends at Naw-Rúz 1156 (March 2999).
+  The astronomy stops at the start of the year 3000: `solar-positioning`'s ΔT
+  estimate ends there,[^delta-t] and so does ELP/MPP02 in
+  `celestial-ephemeris`. Ayyám-i-Há needs the next Naw-Rúz, so 1156 BE, which
+  ends in March 3000, cannot be completed. A test checks this edge: Naw-Rúz 1156
+  computes, Naw-Rúz 1157 does not.
+- Outside 1–1155 BE every operation returns `DateNotSupported`, as chrono
+  returns `None` outside its range. It is never a partial answer.
 - `is_confirmed()` checks the year: `true` up to 221 BE, `false` after.
 
 ## Errors
@@ -293,13 +296,13 @@ Deserializing checks a value the same way as creating it.
 
 | Error                  | When |
 |------------------------|------|
-| `DateNotSupported`     | before 1 BE |
+| `DateNotSupported`     | before 1 BE or after 1155 BE, in either calendar |
 | `DayInvalid`           | the day is not in the month |
 | `MonthInvalid`         | the month is not 1–19 or Ayyám-i-Há |
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Coordinates::approximate_from_time_zone` with a zone that has no place |
-| `CalculationFailed`    | an astronomical calculation fails, such as a sunset outside the years `solar-positioning` covers; never replaced by a guess |
+| `CalculationFailed`    | an astronomical calculation fails inside the supported range (not expected; never replaced by a guess) |
 
 ## Open questions
 

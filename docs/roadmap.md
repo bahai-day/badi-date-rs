@@ -9,30 +9,33 @@ In order; each item needs the ones before it.
 1. **Done.** Sunset from `solar-positioning` ("When a day begins" in
    `docs/design.md`), `Result` everywhere.
 2. **Done.** Years as `u16` instead of `u8`, so they can pass 255 BE.
-3. Naw-Rúz from astronomy ("Naw-Rúz and the Twin Holy Birthdays" in
-   `docs/design.md`; working code in `tools/verify/src/`): tested against the
-   World Centre table for 172–221 BE; fixed dates before 172 BE; after 221 BE,
-   the formulas as far ahead as the user asks, unconfirmed. This removes the
-   old 221 BE limit (`LAST_YEAR_SUPPORTED` in `src/statics.rs`, its error
-   message and the doc comments that cite it).
-4. The Twin Holy Birthdays from astronomy, the same way.
-5. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
-6. `NaiveBadiDateTime` and `BadiDateTime`, the other conversions, the sweep
+3. Naw-Rúz and the Twin Holy Birthdays from astronomy ("Naw-Rúz and the
+   Twin Holy Birthdays" in `docs/design.md`; working code in
+   `tools/verify/src/`): tested against the World Centre table for
+   172–221 BE; fixed dates before 172 BE; 222–1155 BE from the formulas,
+   unconfirmed (`is_confirmed()`); `DateNotSupported` after 1155 BE, where the
+   astronomy ends ("Supported range"), checked fast so large jumps fail at
+   once. Ayyám-i-Há follows from the next Naw-Rúz. Ends by deleting
+   `YEAR_SPECIFICS` and moving the 221 BE limit (`LAST_YEAR_SUPPORTED` in
+   `src/statics.rs`, its error message and the doc comments that cite it) to
+   1155 BE.
+4. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
+5. `NaiveBadiDateTime` and `BadiDateTime`, the other conversions, the sweep
    tests, checked deserializing; remove `LocalBadiDate` and
    `LocalBadiDateLike`.
-7. `Coordinates::approximate_from_time_zone`, once the open question on
+6. `Coordinates::approximate_from_time_zone`, once the open question on
    `is_approximate()` is settled: fetch `zone1970.tab` from IANA, check it
    against real places, embed it, and map other names (such as `US/Mountain`) to
    their zones.
-8. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
+7. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
    `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-9. README, example and CHANGELOG: the method, its sources, and
+8. README, example and CHANGELOG: the method, its sources, and
    "Independence" from `docs/design.md`; notes for apps moving from
    `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date command-line
    tool; paths in `TIPS.md`); include `docs/design.md` in the crate
    documentation.
-10. Version 0.3.0 in `Cargo.toml`.
+9. Version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
