@@ -1,7 +1,7 @@
 use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 
-use crate::{statics::*, BadiDateError, BadiMonth, Coordinates};
+use crate::{BadiDateError, BadiMonth, Coordinates, statics::*};
 
 /// Validate a Badi year, month, and day
 pub(crate) fn validate(year: u8, month: BadiMonth, day: u16) -> Result<(), BadiDateError> {
@@ -64,19 +64,11 @@ pub(crate) fn get_sunset_of_last_naw_ruz(
 pub(crate) fn get_number_of_ayyamiha_days(year: u8) -> u16 {
     let specifics = YEAR_SPECIFICS.get(&year);
     if let Some(specifics) = specifics {
-        if specifics.leapday {
-            5
-        } else {
-            4
-        }
+        if specifics.leapday { 5 } else { 4 }
     } else {
         let greg_year: i32 = i32::from(year) + YEAR_ONE_IN_GREGORIAN;
         let is_leap_year = greg_year % 4 == 0 && greg_year % 100 != 0 || greg_year % 400 == 0;
-        if is_leap_year {
-            5
-        } else {
-            4
-        }
+        if is_leap_year { 5 } else { 4 }
     }
 }
 

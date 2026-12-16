@@ -103,10 +103,12 @@ fn from_datetime_day_after_fall_back() {
 #[test]
 fn display_when_daylight_saving_skips_midnight() {
     // Chile went from 00:00 straight to 01:00 on 8 September 2024 (2 ‘Izzat 181)
-    assert!(Santiago
-        .with_ymd_and_hms(2024, 9, 8, 0, 0, 0)
-        .earliest()
-        .is_none());
+    assert!(
+        Santiago
+            .with_ymd_and_hms(2024, 9, 8, 0, 0, 0)
+            .earliest()
+            .is_none()
+    );
     let date = LocalBadiDate::new(181, BadiMonth::Month(10), 2, Santiago, None).unwrap();
     assert!(date.to_string().starts_with("181-10-02"));
 }

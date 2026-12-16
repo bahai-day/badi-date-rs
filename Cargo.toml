@@ -1,7 +1,7 @@
 [package]
 name = "badi-date"
 version = "0.2.7"
-edition = "2021"
+edition = "2024"
 authors = ["Tom Grushka"]
 description = "Provides dates for the Badí' (Bahá’í) calendar and conversions between Badí' and Gregorian dates."
 repository = "https://github.com/bahai-day/badi-date-rs"

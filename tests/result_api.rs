@@ -51,30 +51,38 @@ fn add_days_extreme_values_are_err() {
 
 #[test]
 fn add_months_after_last_supported_month_is_err() {
-    assert!(last_day()
-        .add_months(1, DayChangeAction::Keep, false)
-        .is_err());
+    assert!(
+        last_day()
+            .add_months(1, DayChangeAction::Keep, false)
+            .is_err()
+    );
     assert!(last_day().next_month(false).is_err());
     assert!(last_day().next_feast().is_err());
 }
 
 #[test]
 fn add_months_before_first_supported_month_is_err() {
-    assert!(first_day()
-        .add_months(-1, DayChangeAction::Keep, false)
-        .is_err());
+    assert!(
+        first_day()
+            .add_months(-1, DayChangeAction::Keep, false)
+            .is_err()
+    );
     assert!(first_day().previous_month(false).is_err());
     assert!(first_day().previous_feast().is_err());
 }
 
 #[test]
 fn add_months_extreme_values_are_err() {
-    assert!(first_day()
-        .add_months(i32::MAX, DayChangeAction::Keep, true)
-        .is_err());
-    assert!(last_day()
-        .add_months(i32::MIN, DayChangeAction::Keep, true)
-        .is_err());
+    assert!(
+        first_day()
+            .add_months(i32::MAX, DayChangeAction::Keep, true)
+            .is_err()
+    );
+    assert!(
+        last_day()
+            .add_months(i32::MIN, DayChangeAction::Keep, true)
+            .is_err()
+    );
 }
 
 #[test]
@@ -104,10 +112,12 @@ fn previous_naw_ruz_before_first_supported_year_is_err() {
 #[test]
 fn local_times_when_daylight_saving_skips_midnight() {
     // Chile went from 00:00 straight to 01:00 on 8 September 2024 (2 ‘Izzat 181)
-    assert!(Santiago
-        .with_ymd_and_hms(2024, 9, 8, 0, 0, 0)
-        .earliest()
-        .is_none());
+    assert!(
+        Santiago
+            .with_ymd_and_hms(2024, 9, 8, 0, 0, 0)
+            .earliest()
+            .is_none()
+    );
     let date = LocalBadiDate::new(181, BadiMonth::Month(10), 2, Santiago, None).unwrap();
     let midnight = date.midnight().unwrap();
     assert_eq!(

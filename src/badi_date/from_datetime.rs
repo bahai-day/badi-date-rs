@@ -1,7 +1,7 @@
 use chrono::{DateTime, Datelike};
 use chrono_tz::Tz;
 
-use crate::{statics::*, BadiDateError, Coordinates, LocalBadiDate};
+use crate::{BadiDateError, Coordinates, LocalBadiDate, statics::*};
 
 use super::util::*;
 

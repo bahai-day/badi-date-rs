@@ -24,9 +24,7 @@ pub enum BadiDateError {
     },
 
     /// The date passed in is not in the supported range
-    #[error(
-        "The given date is not supported; year must be in the range [1-{LAST_YEAR_SUPPORTED}]"
-    )]
+    #[error("The given date is not supported; year must be in the range [1-{LAST_YEAR_SUPPORTED}]")]
     DateNotSupported,
 }
 

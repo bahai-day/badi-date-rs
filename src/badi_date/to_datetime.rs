@@ -2,7 +2,7 @@ use chrono::{DateTime, Days, NaiveDate, NaiveTime};
 use chrono_tz::Tz;
 
 use super::util::*;
-use crate::{statics::*, BadiDateError, BadiDateLike, LocalBadiDate, LocalBadiDateLike};
+use crate::{BadiDateError, BadiDateLike, LocalBadiDate, LocalBadiDateLike, statics::*};
 
 /// Provides methods to convert [`LocalBadiDate`] to a local Gregorian [`DateTime<Tz>`]
 pub trait ToDateTime {
