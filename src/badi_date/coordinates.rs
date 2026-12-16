@@ -1,6 +1,7 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use wherror::Error;
 
 /// WGS-84 GPS coordinates used to calculate sunset times for a [`LocalBadiDate`][`crate::LocalBadiDate`]
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -11,8 +12,8 @@ pub struct Coordinates {
     pub longitude: f64,
 }
 
-/// Implement `PartialEq` by rounding each coordinate to nearest 1e-3,
-/// approximate latitude delta that alters sunset time by about 1 minute.
+/// Implement `PartialEq` by rounding each coordinate to nearest 1e-3 degree
+/// (about 111 m), which moves sunset by less than a second.
 impl PartialEq for Coordinates {
     fn eq(&self, other: &Self) -> bool {
         ((self.latitude * 1e3).round() as i64) == ((other.latitude * 1e3).round() as i64)
@@ -22,8 +23,8 @@ impl PartialEq for Coordinates {
 
 impl Eq for Coordinates {}
 
-/// Implement `Hash` by rounding each coordinate to nearest 1e-3,
-/// approximate latitude delta that alters sunset time by about 1 minute.
+/// Implement `Hash` by rounding each coordinate to nearest 1e-3 degree,
+/// matching `PartialEq`.
 impl std::hash::Hash for Coordinates {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         ((self.latitude * 1e3).round() as i64).hash(state);
@@ -32,11 +33,14 @@ impl std::hash::Hash for Coordinates {
 }
 
 /// Error returned for invalid [`Coordinates`]
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Error, PartialEq, Serialize)]
 pub enum CoordinatesError {
     /// The latitude is not within `(-90...=90.)` (inclusive)
+    #[error("Latitude must be between -90.0 and 90.0 (inclusive)")]
     LatitudeInvalid,
+
     /// The longitude is not within `(-180...=180.)` inclusive
+    #[error("Longitude must be between -180.0 and 180.0 (inclusive)")]
     LongitudeInvalid,
 }
 
@@ -64,6 +68,12 @@ impl Coordinates {
     /// Create a new set of WGS-84 GPS coordinates used in calculating sunset times
     /// (ensure these match the time zone being used!)
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {
+        if !(-90.0..=90.0).contains(&latitude) {
+            return Err(CoordinatesError::LatitudeInvalid);
+        }
+        if !(-180.0..=180.0).contains(&longitude) {
+            return Err(CoordinatesError::LongitudeInvalid);
+        }
         Ok(Self {
             latitude,
             longitude,

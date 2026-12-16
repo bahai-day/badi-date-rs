@@ -1,10 +1,7 @@
-use std::collections::{BTreeMap, HashMap};
+use std::{collections::HashMap, sync::LazyLock};
 
 use chrono::{DateTime, NaiveTime, TimeZone};
 use chrono_tz::{Asia::Tehran, Tz};
-use lazy_static::lazy_static;
-
-use crate::BahaiHolyDay;
 
 pub(crate) const YEAR_ONE_IN_GREGORIAN: i32 = 1844;
 pub(crate) const YEAR_ZERO_IN_GREGORIAN: i32 = YEAR_ONE_IN_GREGORIAN - 1;
@@ -38,31 +35,16 @@ impl YearSpecifics {
     }
 }
 
-lazy_static! {
-    /// Maps a Holy Day to its fallback value (if not altered in YEAR_SPECIFICS).
-    /// https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
-    pub(crate) static ref HOLY_DAYS_FALLBACK: BTreeMap<BahaiHolyDay, u16> = {
-        let mut map = BTreeMap::new();
-        map.insert(BahaiHolyDay::NawRuz, 1);
-        map.insert(BahaiHolyDay::Ridvan1st, 32);
-        map.insert(BahaiHolyDay::Ridvan9th, 40);
-        map.insert(BahaiHolyDay::Ridvan12th, 43);
-        map.insert(BahaiHolyDay::DeclarationOfTheBab, 65);
-        map.insert(BahaiHolyDay::AscensionOfBahaullah, 70);
-        map.insert(BahaiHolyDay::MartyrdomOfTheBab, 112);
-        map.insert(BahaiHolyDay::BirthOfTheBab, 214);
-        map.insert(BahaiHolyDay::BirthOfBahaullah, 237);
-        map.insert(BahaiHolyDay::DayOfTheCovenant, 251);
-        map.insert(BahaiHolyDay::AscensionOfAbdulBaha, 253);
-        map
-    };
-    pub(crate) static ref START_OF_DAY_FALLBACK: NaiveTime =
-        NaiveTime::from_hms_opt(18, 0, 0).unwrap();
+/// Start of the day (local time) when there is no sunset to use.
+pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_opt(18, 0, 0) {
+    Some(time) => time,
+    None => NaiveTime::MIN,
+};
 
-    /// Maps a Badi year to its specific details.
-    /// Official dates for 172–221 BE; source and check in `docs/README.md`,
-    /// tested by `tests/official_dates.rs`.
-    pub(crate) static ref YEAR_SPECIFICS: HashMap<u8, YearSpecifics> = {
+/// Maps a Badi year to its specific details.
+/// Official dates for 172–221 BE; source and check in `docs/README.md`,
+/// tested by `tests/official_dates.rs`.
+pub(crate) static YEAR_SPECIFICS: LazyLock<HashMap<u8, YearSpecifics>> = LazyLock::new(|| {
         let mut map = HashMap::new();
         map.insert(172, YearSpecifics::new(238, false, true));
         map.insert(173, YearSpecifics::new(227, false, false));
@@ -115,11 +97,20 @@ lazy_static! {
         map.insert(220, YearSpecifics::new(218, true, false));
         map.insert(221, YearSpecifics::new(236, false, false));
         map
-    };
-    pub(crate) static ref FIRST_GREGORIAN_DATE_SUPPORTED: DateTime<Tz> = Tehran
-        .with_ymd_and_hms(YEAR_ONE_IN_GREGORIAN, 3, 21, 0, 0, 0)
-        .unwrap();
-    pub(crate) static ref LAST_GREGORIAN_DATE_SUPPORTED: DateTime<Tz> = Tehran
-        .with_ymd_and_hms(LAST_GREGORIAN_YEAR_SUPPORTED, 3, 19, 0, 0, 0)
-        .unwrap();
-}
+});
+
+/// First supported moment: midnight starting 21 March 1844 in Tehran.
+pub(crate) static FIRST_GREGORIAN_DATE_SUPPORTED: LazyLock<Option<DateTime<Tz>>> =
+    LazyLock::new(|| {
+        Tehran
+            .with_ymd_and_hms(YEAR_ONE_IN_GREGORIAN, 3, 21, 0, 0, 0)
+            .earliest()
+    });
+
+/// Last supported moment: midnight starting 19 March 2065 in Tehran.
+pub(crate) static LAST_GREGORIAN_DATE_SUPPORTED: LazyLock<Option<DateTime<Tz>>> =
+    LazyLock::new(|| {
+        Tehran
+            .with_ymd_and_hms(LAST_GREGORIAN_YEAR_SUPPORTED, 3, 19, 0, 0, 0)
+            .earliest()
+    });

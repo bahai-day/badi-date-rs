@@ -1,15 +1,32 @@
-use std::fmt::Display;
+use wherror::Error;
 
 use crate::{BadiMonth, LAST_YEAR_SUPPORTED};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum BadiDateError {
     /// The day number passed in for a given [`BadiMonth`] is invalid for that month
+    #[error("ERROR: Invalid Badi month: day {1} is not in the range [1-{2}] for {0:?}")]
     DayInvalid(BadiMonth, u16, u16),
+
     /// The [`BadiMonth`] itself is invalid (due to an invalid day number)
+    #[error("ERROR: {0:?} is not in the range [1-19]")]
     MonthInvalid(BadiMonth),
+
+    /// The day of the year is not in the given Badí' year
+    #[error("ERROR: day of year {day_of_year} is not in the range [1-{days_in_year}]")]
+    DayOfYearInvalid {
+        /// The day of the year that was passed in
+        day_of_year: u16,
+
+        /// The number of days in that Badí' year
+        days_in_year: u16,
+    },
+
     /// The date passed in is not in the supported range
+    #[error(
+        "The given date is not supported; year must be in the range [1-{LAST_YEAR_SUPPORTED}]"
+    )]
     DateNotSupported,
 }
 
@@ -34,6 +51,7 @@ impl BadiDateError {
                 }
                 BadiMonth::AyyamIHa => String::new(),
             },
+            BadiDateError::DayOfYearInvalid { .. } => self.to_string(),
             BadiDateError::DateNotSupported => {
                 format!(
                     "The given date is not supported; year must be in the range [1-{}]",
@@ -41,11 +59,5 @@ impl BadiDateError {
                 )
             }
         }
-    }
-}
-
-impl Display for BadiDateError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "BadiDateError: {}", self.message())
     }
 }

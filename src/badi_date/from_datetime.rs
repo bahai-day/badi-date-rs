@@ -23,15 +23,21 @@ impl FromDateTime for LocalBadiDate {
         date: DateTime<Tz>,
         coordinates: Option<Coordinates>,
     ) -> Result<Self, BadiDateError> {
-        if date < *FIRST_GREGORIAN_DATE_SUPPORTED || date > *LAST_GREGORIAN_DATE_SUPPORTED {
+        let (Some(first), Some(last)) =
+            (*FIRST_GREGORIAN_DATE_SUPPORTED, *LAST_GREGORIAN_DATE_SUPPORTED)
+        else {
+            return Err(BadiDateError::DateNotSupported);
+        };
+        if date < first || date > last {
             return Err(BadiDateError::DateNotSupported);
         }
-        let last_sunset = get_last_sunset(&coordinates, date);
-        // let next_sunset = get_next_sunset(&coordinates, date);
-        let last_naw_ruz = get_sunset_of_last_naw_ruz(&coordinates, date);
-        let year = (last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN) as u8;
-        let day_of_year: u16 =
-            1 + (last_sunset.date_naive() - last_naw_ruz.date_naive()).num_days() as u16;
+        let last_sunset = get_last_sunset(&coordinates, date)?;
+        let last_naw_ruz = get_sunset_of_last_naw_ruz(&coordinates, date)?;
+        let year = u8::try_from(last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
+        let days_since_naw_ruz = (last_sunset.date_naive() - last_naw_ruz.date_naive()).num_days();
+        let day_of_year = u16::try_from(days_since_naw_ruz + 1)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day, date.timezone(), coordinates)
     }
@@ -154,13 +160,10 @@ mod tests {
                 serde_json::to_string_pretty(&badi_date).unwrap()
             );
             assert_eq!(badi_date, expected_badi, "{}", description);
-            println!(
-                "date: {}, start: {}, end: {}",
-                date,
-                badi_date.start(),
-                badi_date.end()
-            );
-            assert!(badi_date.start() <= date && date <= badi_date.end());
+            let start = badi_date.start().unwrap();
+            let end = badi_date.end().unwrap();
+            println!("date: {}, start: {}, end: {}", date, start, end);
+            assert!(start <= date && date <= end);
         }
     }
 }

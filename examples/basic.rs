@@ -4,7 +4,6 @@ use badi_date::{
 };
 use chrono::TimeZone;
 use chrono_tz::Tz;
-use now::TimeZoneNow;
 
 fn main() {
     // Replace with your timezone / WGS84 GPS coordinates
@@ -22,15 +21,14 @@ fn main() {
     println!("date: {:?}\nbadi_date: {:?}", date, badi_date);
 
     // Test a dynamic date/time
-    let now = denver.now();
+    let now = chrono::Utc::now().with_timezone(&denver);
     let badi_now = LocalBadiDate::from_datetime(now, coords).unwrap();
-    assert!(badi_now.start() <= now && badi_now.end() >= now);
+    let start = badi_now.start().unwrap();
+    let end = badi_now.end().unwrap();
+    assert!(start <= now && end >= now);
     println!(
         "now: {:?}\nbadi_now: {:?}\nstart: {:?}\nend: {:?}",
-        now,
-        badi_now,
-        badi_now.start(),
-        badi_now.end()
+        now, badi_now, start, end
     );
 
     // Test fallback conversion (no coordinates)

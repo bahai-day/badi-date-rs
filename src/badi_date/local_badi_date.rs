@@ -6,10 +6,10 @@ use crate::{
     LocalBadiDateLike, ToDateTime,
 };
 use chrono_tz::{OffsetName, Tz};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar with associated time zone and optional coordinates
-#[derive(Clone, Debug, Hash, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize)]
 pub struct LocalBadiDate {
     year: u8,
     month: BadiMonth,
@@ -20,12 +20,42 @@ pub struct LocalBadiDate {
     coordinates: Option<Coordinates>,
 }
 
-/// Order is based on the sunset start time converted to UTC.
-/// Thus, a `LocalBadiDate` in the eastern hemisphere should
-/// come before the same `LocalBadiDate` in the western hemisphere.
+/// Deserializes through [`LocalBadiDate::new`], so the date is checked and `day_of_year` is set
+impl<'de> Deserialize<'de> for LocalBadiDate {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            year: u8,
+            month: BadiMonth,
+            day: u16,
+            timezone: Tz,
+            coordinates: Option<Coordinates>,
+        }
+        let Fields {
+            year,
+            month,
+            day,
+            timezone,
+            coordinates,
+        } = Fields::deserialize(deserializer)?;
+        Self::new(year, month, day, timezone, coordinates).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Ordered by date, then time zone name, then coordinates (rounded as in
+/// `PartialEq` for [`Coordinates`]), so the order agrees with `Eq`.
 impl Ord for LocalBadiDate {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.start().timestamp().cmp(&other.start().timestamp())
+        fn key(date: &LocalBadiDate) -> (u8, u16, &'static str, Option<(i64, i64)>) {
+            let coordinates = date.coordinates.map(|c| {
+                (
+                    (c.latitude * 1e3).round() as i64,
+                    (c.longitude * 1e3).round() as i64,
+                )
+            });
+            (date.year, date.day_of_year, date.timezone.name(), coordinates)
+        }
+        key(self).cmp(&key(other))
     }
 }
 
@@ -37,6 +67,14 @@ impl PartialOrd for LocalBadiDate {
 
 impl fmt::Display for LocalBadiDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let zone = match self.start() {
+            Ok(start) => start
+                .offset()
+                .abbreviation()
+                .map(String::from)
+                .unwrap_or_else(|| start.offset().to_string()),
+            Err(_) => self.timezone.name().to_string(),
+        };
         write!(
             f,
             "{:0>3}-{:0>2}-{:0>2} {}{}",
@@ -50,11 +88,7 @@ impl fmt::Display for LocalBadiDate {
                 Some(coords) => format!("{} ", coords),
                 None => String::default(),
             },
-            self.start()
-                .offset()
-                .abbreviation()
-                .map(String::from)
-                .unwrap_or_else(|| self.start().offset().to_string()),
+            zone,
         )
     }
 }

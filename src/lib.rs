@@ -10,9 +10,8 @@
 //! follow the official dates on that page, under the rules in the
 //! [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
 //!
-//! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064)
-//! follow the official dates on that page, under the rules in the
-//! [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
+//! Nothing in this crate panics. Operations that could leave the supported
+//! years (1–221 BE) return a [`Result`] with a [`BadiDateError`].
 //!
 //! # Example: create [`BadiDate`]
 //!
@@ -21,7 +20,7 @@
 //! let badi_date = BadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
 //! assert_eq!(
 //!     BadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
-//!     badi_date.add_days(1),
+//!     badi_date.add_days(1).unwrap(),
 //! );
 //! ```
 //!

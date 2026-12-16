@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use rust_i18n::t;
 
-use crate::{HOLY_DAYS_FALLBACK, YEAR_SPECIFICS};
+use crate::YEAR_SPECIFICS;
 
 /// List of the 11 Bahá’í Holy Days (9 on which work is to be suspended)
 /// See <https://www.bahai.org/action/devotional-life/calendar>
@@ -46,6 +46,39 @@ pub enum BahaiHolyDay {
 }
 
 impl BahaiHolyDay {
+    /// All Holy Days, in the order they fall in the year.
+    pub(crate) const ALL: [BahaiHolyDay; 11] = [
+        BahaiHolyDay::NawRuz,
+        BahaiHolyDay::Ridvan1st,
+        BahaiHolyDay::Ridvan9th,
+        BahaiHolyDay::Ridvan12th,
+        BahaiHolyDay::DeclarationOfTheBab,
+        BahaiHolyDay::AscensionOfBahaullah,
+        BahaiHolyDay::MartyrdomOfTheBab,
+        BahaiHolyDay::BirthOfTheBab,
+        BahaiHolyDay::BirthOfBahaullah,
+        BahaiHolyDay::DayOfTheCovenant,
+        BahaiHolyDay::AscensionOfAbdulBaha,
+    ];
+
+    /// Day of the year of the Holy Day when `YEAR_SPECIFICS` has no entry for the year.
+    /// https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
+    const fn fallback_day_of_year(&self) -> u16 {
+        match self {
+            BahaiHolyDay::NawRuz => 1,
+            BahaiHolyDay::Ridvan1st => 32,
+            BahaiHolyDay::Ridvan9th => 40,
+            BahaiHolyDay::Ridvan12th => 43,
+            BahaiHolyDay::DeclarationOfTheBab => 65,
+            BahaiHolyDay::AscensionOfBahaullah => 70,
+            BahaiHolyDay::MartyrdomOfTheBab => 112,
+            BahaiHolyDay::BirthOfTheBab => 214,
+            BahaiHolyDay::BirthOfBahaullah => 237,
+            BahaiHolyDay::DayOfTheCovenant => 251,
+            BahaiHolyDay::AscensionOfAbdulBaha => 253,
+        }
+    }
+
     /// English name of the holy day
     pub fn english(&self) -> String {
         self.name("en")
@@ -82,7 +115,7 @@ impl BahaiHolyDay {
 
     /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`
     pub fn day_of_year(&self, year: u8) -> u16 {
-        let day = *HOLY_DAYS_FALLBACK.get(self).unwrap();
+        let day = self.fallback_day_of_year();
         if [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah].contains(self) {
             return match YEAR_SPECIFICS.get(&year) {
                 Some(specifics) => {
@@ -109,16 +142,17 @@ impl BahaiHolyDay {
 
     pub(crate) fn map_holy_days<'a>(year: u8) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
         let specifics: Option<crate::YearSpecifics> = YEAR_SPECIFICS.get(&year).cloned();
-        HOLY_DAYS_FALLBACK.iter().map(move |(k, v)| {
+        Self::ALL.iter().map(move |holy_day| {
+            let fallback = holy_day.fallback_day_of_year();
             let key = match &specifics {
-                Some(specifics) => match k {
+                Some(specifics) => match holy_day {
                     BahaiHolyDay::BirthOfTheBab => specifics.birth_of_bab,
                     BahaiHolyDay::BirthOfBahaullah => specifics.birth_of_bab + 1,
-                    _ => *v,
+                    _ => fallback,
                 },
-                None => *v,
+                None => fallback,
             };
-            (key, *k)
+            (key, *holy_day)
         })
     }
 }

@@ -73,17 +73,11 @@ impl BadiMonth {
     /// Previous month of the year (None if `self` is Bahá)
     pub fn previous(&self) -> Option<Self> {
         match *self {
-            BadiMonth::Month(month) => {
-                if month == 1 {
-                    None
-                } else if month == 19 {
-                    Some(BadiMonth::AyyamIHa)
-                } else if month < 19 {
-                    Some(BadiMonth::Month(month - 1))
-                } else {
-                    None
-                }
-            }
+            BadiMonth::Month(month) => match month {
+                2..=18 => Some(BadiMonth::Month(month - 1)),
+                19 => Some(BadiMonth::AyyamIHa),
+                _ => None,
+            },
             BadiMonth::AyyamIHa => Some(BadiMonth::Month(18)),
         }
     }

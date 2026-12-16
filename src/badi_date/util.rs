@@ -1,6 +1,5 @@
-use chrono::{DateTime, Datelike, Days};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
-use now::DateTimeNow;
 
 use crate::{statics::*, BadiDateError, BadiMonth, Coordinates};
 
@@ -18,34 +17,46 @@ pub(crate) fn validate(year: u8, month: BadiMonth, day: u16) -> Result<(), BadiD
     Ok(())
 }
 
+/// The moment `time` on `date` in `tz`. If a daylight-saving change skips
+/// that time, the first valid time after it. Never fails: as a last resort,
+/// reads `date` and `time` as UTC.
+pub(crate) fn local_datetime(tz: Tz, date: NaiveDate, time: NaiveTime) -> DateTime<Tz> {
+    let naive = date.and_time(time);
+    (0..=96_i64)
+        .find_map(|quarter_hours| {
+            let shifted = naive.checked_add_signed(TimeDelta::try_minutes(15 * quarter_hours)?)?;
+            tz.from_local_datetime(&shifted).earliest()
+        })
+        .unwrap_or_else(|| tz.from_utc_datetime(&naive))
+}
+
+/// Day of March on which Naw-Rúz falls in the given Gregorian year.
+fn naw_ruz_day_of_march(gregorian_year: i32) -> u32 {
+    let specifics = u8::try_from(gregorian_year - YEAR_ZERO_IN_GREGORIAN)
+        .ok()
+        .and_then(|badi_year| YEAR_SPECIFICS.get(&badi_year));
+    match specifics {
+        Some(specifics) if !specifics.naw_ruz_on_march_21 => 20,
+        _ => 21,
+    }
+}
+
 /// Computes the sunset time of the current Badi year exactly at or before the given local datetime.
 pub(crate) fn get_sunset_of_last_naw_ruz(
     coordinates: &Option<Coordinates>,
     date: DateTime<Tz>,
-) -> DateTime<Tz> {
-    let badi_year = (date.year() - YEAR_ZERO_IN_GREGORIAN) as u8;
-    let specifics = YEAR_SPECIFICS.get(&badi_year);
-    let day = if let Some(specifics) = specifics {
-        if specifics.naw_ruz_on_march_21 {
-            21
-        } else {
-            20
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let tz = date.timezone();
+    for gregorian_year in [date.year(), date.year() - 1] {
+        let naw_ruz = NaiveDate::from_ymd_opt(gregorian_year, 3, naw_ruz_day_of_march(gregorian_year))
+            .ok_or(BadiDateError::DateNotSupported)?;
+        let naw_ruz_sunset =
+            get_last_sunset(coordinates, local_datetime(tz, naw_ruz, NaiveTime::MIN))?;
+        if naw_ruz_sunset <= date {
+            return Ok(naw_ruz_sunset);
         }
-    } else {
-        21
-    };
-    let naw_ruz_date = date
-        .with_month(3)
-        .unwrap()
-        .with_day(day)
-        .unwrap()
-        .beginning_of_day();
-    let naw_ruz_sunset = get_last_sunset(coordinates, naw_ruz_date);
-    if naw_ruz_sunset <= date {
-        naw_ruz_sunset
-    } else {
-        get_sunset_of_last_naw_ruz(coordinates, naw_ruz_date - Days::new(364))
     }
+    Err(BadiDateError::DateNotSupported)
 }
 
 // Computes the number of days in Ayyám-i-Há of the given Badi (B.E.) year
@@ -68,10 +79,10 @@ pub(crate) fn get_number_of_ayyamiha_days(year: u8) -> u16 {
     }
 }
 
-/// Computes the sunset occuring on the date of the passed local DateTime
+/// Computes the sunset occuring on the given local `date` in `tz`
 /// Passing `coordinates` as `None` will return `START_OF_DAY_FALLBACK` in `Tz` timezone
-pub(crate) fn get_sunset(coordinates: &Option<Coordinates>, date: DateTime<Tz>) -> DateTime<Tz> {
-    let fallback = date.with_time(*START_OF_DAY_FALLBACK).unwrap();
+pub(crate) fn get_sunset(coordinates: &Option<Coordinates>, tz: Tz, date: NaiveDate) -> DateTime<Tz> {
+    let fallback = local_datetime(tz, date, START_OF_DAY_FALLBACK);
     let Some(coordinates) = coordinates else {
         return fallback;
     };
@@ -85,36 +96,42 @@ pub(crate) fn get_sunset(coordinates: &Option<Coordinates>, date: DateTime<Tz>) 
     let Some(solar_coordinates) = sunrise::Coordinates::new(latitude, longitude) else {
         return fallback;
     };
-    let Some(sunset) = sunrise::SolarDay::new(solar_coordinates, date.date_naive())
-        .event_time(sunrise::SolarEvent::Sunset)
+    let Some(sunset) =
+        sunrise::SolarDay::new(solar_coordinates, date).event_time(sunrise::SolarEvent::Sunset)
     else {
         return fallback;
     };
-    sunset.with_timezone(&date.timezone())
+    sunset.with_timezone(&tz)
 }
 
-// Computes the next sunset exactly at or after the passed local DateTime
+// Computes the next sunset after the passed local DateTime
 pub(crate) fn get_next_sunset(
     coordinates: &Option<Coordinates>,
     date: DateTime<Tz>,
-) -> DateTime<Tz> {
-    let sunset = get_sunset(coordinates, date);
-    if date >= sunset {
-        return get_sunset(coordinates, date + Days::new(1));
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let tz = date.timezone();
+    let today = date.date_naive();
+    let sunset = get_sunset(coordinates, tz, today);
+    if date < sunset {
+        return Ok(sunset);
     }
-    sunset
+    let tomorrow = today.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+    Ok(get_sunset(coordinates, tz, tomorrow))
 }
 
-/// Computes the previous sunset before the passed local DateTime
+/// Computes the previous sunset exactly at or before the passed local DateTime
 pub(crate) fn get_last_sunset(
     coordinates: &Option<Coordinates>,
     date: DateTime<Tz>,
-) -> DateTime<Tz> {
-    let sunset = get_sunset(coordinates, date);
-    if date < sunset {
-        return get_sunset(coordinates, date - Days::new(1));
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let tz = date.timezone();
+    let today = date.date_naive();
+    let sunset = get_sunset(coordinates, tz, today);
+    if date >= sunset {
+        return Ok(sunset);
     }
-    sunset
+    let yesterday = today.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    Ok(get_sunset(coordinates, tz, yesterday))
 }
 
 pub(crate) fn month_and_day_from_doy(
@@ -125,6 +142,13 @@ pub(crate) fn month_and_day_from_doy(
         return Err(BadiDateError::DateNotSupported);
     }
     let ayyamiha_days = get_number_of_ayyamiha_days(year);
+    let days_in_year = AYYAMIHA_DAY_0 + ayyamiha_days + 19;
+    if !(1..=days_in_year).contains(&doy) {
+        return Err(BadiDateError::DayOfYearInvalid {
+            day_of_year: doy,
+            days_in_year,
+        });
+    }
     let doy_0 = doy - 1;
     if doy < AYYAMIHA_DAY_1 {
         let month = (doy_0 / 19 + 1) as u8;
@@ -142,7 +166,7 @@ pub(crate) fn month_and_day_from_doy(
 pub(crate) fn day_of_year(year: u8, month: &BadiMonth, day: u16) -> u16 {
     match *month {
         BadiMonth::Month(month) => match month.cmp(&19) {
-            std::cmp::Ordering::Less => 19 * (month - 1) as u16 + day,
+            std::cmp::Ordering::Less => 19 * u16::from(month.saturating_sub(1)) + day,
             _ => {
                 let ayyamiha_days = get_number_of_ayyamiha_days(year);
                 AYYAMIHA_DAY_0 + ayyamiha_days + day

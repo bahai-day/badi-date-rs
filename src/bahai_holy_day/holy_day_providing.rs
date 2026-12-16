@@ -12,7 +12,10 @@ pub trait HolyDayProviding: BadiDateLike {
 
     /// Gets the next holy day, if within the supported date range
     fn next_holy_day(&self) -> Result<Self, BadiDateError> {
-        for year in [self.year(), self.year() + 1] {
+        for year in [Some(self.year()), self.year().checked_add(1)]
+            .into_iter()
+            .flatten()
+        {
             let after_day = if year == self.year() {
                 self.day_of_year()
             } else {
@@ -29,7 +32,10 @@ pub trait HolyDayProviding: BadiDateLike {
 
     /// Gets the previous holy day, if within the supported date range
     fn previous_holy_day(&self) -> Result<Self, BadiDateError> {
-        for year in [self.year(), self.year() - 1] {
+        for year in [Some(self.year()), self.year().checked_sub(1)]
+            .into_iter()
+            .flatten()
+        {
             let before_day = if year == self.year() {
                 self.day_of_year()
             } else {
@@ -82,7 +88,7 @@ mod tests {
             next_holy_day.holy_day(),
             Some(BahaiHolyDay::BirthOfBahaullah)
         );
-        let next_day = next_holy_day.next_day();
+        let next_day = next_holy_day.next_day().unwrap();
         assert_eq!(next_day.holy_day(), None);
         let next_holy_day: BadiDate = next_holy_day
             .next_holy_day()

@@ -20,7 +20,7 @@ mod badi_date_ops;
 pub use badi_date_ops::*;
 
 mod to_datetime;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 pub use to_datetime::*;
 
 pub(crate) mod util;
@@ -31,13 +31,27 @@ use util::*;
 use std::fmt;
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
-#[derive(Clone, Debug, Deserialize, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
 pub struct BadiDate {
     year: u8,
     month: BadiMonth,
     day: u16,
     #[serde(skip)]
     day_of_year: u16,
+}
+
+/// Deserializes through [`BadiDate::new`], so the date is checked and `day_of_year` is set
+impl<'de> Deserialize<'de> for BadiDate {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            year: u8,
+            month: BadiMonth,
+            day: u16,
+        }
+        let Fields { year, month, day } = Fields::deserialize(deserializer)?;
+        Self::new(year, month, day).map_err(serde::de::Error::custom)
+    }
 }
 
 impl BadiDate {

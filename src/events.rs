@@ -77,29 +77,29 @@ pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
 
     /// Gets the next day with Bahá’í event(s) and the event(s) on that day.
     fn next_day_with_events(&self) -> Result<(Self, HashSet<BahaiEvent>), BadiDateError> {
-        let mut next_day = self.add_days(1);
-        let year = next_day.year();
-        for year in [year, year + 1] {
+        let mut next_day = self.add_days(1)?;
+        for _ in 0..2 {
+            let year = next_day.year();
             let events = BahaiEvent::events_for_year(year)?.split_off(&next_day.day_of_year());
             if let Some((doy, events)) = events.first_key_value() {
                 return Ok((next_day.with_year_and_doy(year, *doy)?, events.clone()));
             }
-            next_day = next_day.with_year_and_doy(year + 1, 1)?;
+            next_day = next_day.next_naw_ruz()?;
         }
         Err(BadiDateError::DateNotSupported)
     }
 
     /// Gets the previous day with Bahá’í event(s) and the event(s) on that day.
     fn previous_day_with_events(&self) -> Result<(Self, HashSet<BahaiEvent>), BadiDateError> {
-        let mut prev_day = self.add_days(-1);
-        let year = prev_day.year();
-        for year in [year, year - 1] {
+        let mut prev_day = self.add_days(-1)?;
+        for _ in 0..2 {
+            let year = prev_day.year();
             let mut events = BahaiEvent::events_for_year(year)?;
-            events.split_off(&(prev_day.day_of_year() + 1));
+            events.split_off(&prev_day.day_of_year().saturating_add(1));
             if let Some((doy, events)) = events.last_key_value() {
                 return Ok((prev_day.with_year_and_doy(year, *doy)?, events.clone()));
             }
-            prev_day = prev_day.with_year_and_doy(year, 1)?.add_days(-1);
+            prev_day = prev_day.with_year_and_doy(year, 1)?.add_days(-1)?;
         }
         Err(BadiDateError::DateNotSupported)
     }
