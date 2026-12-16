@@ -46,7 +46,7 @@ pub enum CoordinatesError {
 
 impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:0>11.6},{:0>11.6}", self.longitude, self.latitude)
+        write!(f, "{:.6},{:.6}", self.latitude, self.longitude)
     }
 }
 
@@ -65,6 +65,14 @@ impl CoordinatesError {
 }
 
 impl Coordinates {
+    /// Ṭihrán, the point of reference for Naw-Rúz and the Twin Holy Birthdays
+    /// (Universal House of Justice, letter of 10 July 2014). Its time zone is
+    /// `chrono_tz::Asia::Tehran`.
+    pub const TEHRAN: Coordinates = Coordinates {
+        latitude: 35.6892,
+        longitude: 51.3890,
+    };
+
     /// Create a new set of WGS-84 GPS coordinates used in calculating sunset times
     /// (ensure these match the time zone being used!)
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {

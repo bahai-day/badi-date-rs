@@ -13,7 +13,6 @@ What is left to build. How each piece works is in `docs/design.md`.
 - Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
   template comments in tests (`src/events.rs`,
   `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-- Fix: `Display for Coordinates` prints longitude before latitude.
 - Decide: edition 2024 and `rust-version`.
 - Version 0.3.0 in `Cargo.toml`.
 
