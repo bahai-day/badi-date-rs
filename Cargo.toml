@@ -14,7 +14,7 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
 rust-i18n = "4"
 serde = { version = "1", features = ["derive"] }
-sunrise = "3"
+solar-positioning = { version = "0.8", default-features = false, features = ["std"] }
 wherror = "2"
 
 [dev-dependencies]

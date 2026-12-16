@@ -6,9 +6,14 @@
 - **Year table:** `YEAR_SPECIFICS` in `src/statics.rs`, one row per year 172–221 BE:
   `YearSpecifics::new(birth_of_bab_day_of_year, leapday, naw_ruz_on_march_21)`.
   `tests/official_dates.rs` checks it against `docs/bahai-org-dates-172-221.tsv`.
-- **Sunset:** `get_sunset` in `src/badi_date/util.rs`. In `sunrise` 3.0,
-  `Coordinates::new` and `SolarDay::new(..).event_time(SolarEvent::Sunset)` both
-  return `Option`.
+- **Sunset:** `get_sunset` in `src/badi_date/util.rs`. `solar-positioning` 0.8
+  works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
+  searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,
+  from `delta_t::estimate(decimal_year)`, which errors after the year 3000.
+  Its default features pull in `jiff`; the crate uses `default-features = false`.
+- **USNO sunsets to check against:**
+  `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
+  (JSON, rounded to the minute). The Rambla browser can't run scripts on it; use `curl`.
 - **Date + clock time → moment, DST-safe:** `local_datetime` in `src/badi_date/util.rs`.
 - **chrono local time:** `NaiveDateTime::and_local_timezone` and
   `TimeZone::from_local_datetime` return `MappedLocalTime`, an alias of `LocalResult`

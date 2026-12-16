@@ -204,14 +204,14 @@ next Gregorian day until sunset. A clock time *t* on that date is:
 Usually exactly one applies, and noon is always on the next day. Near sunset
 it can be two moments (while sunsets get later each day) or none (while they
 get earlier). Real cases in Littleton (39.613319 N, 105.016647 W,
-`America/Denver`), with sunsets from the `sunrise` crate (to be recomputed
-with `solar-positioning`; times will move by some seconds):
+`America/Denver`), with sunsets as the crate computes them (USNO, rounded to
+the minute, agrees[^usno-api]):
 
 | Badí' date      | Begins (sunset)          | Ends (sunset)            | *t*   | Moments |
 |-----------------|--------------------------|--------------------------|-------|---------|
-| 1 Jamál 183     | Mon 27 Apr 2026 19:49:24 | Tue 28 Apr 2026 19:50:25 | 19:00 | one: Tuesday (Monday 19:00 is still 19 Jalál) |
-| 1 Jamál 183     | (same)                   | (same)                   | 19:50 | two: Monday and Tuesday |
-| 1 Mashíyyat 183 | Sat 26 Sep 2026 18:51:18 | Sun 27 Sep 2026 18:49:39 | 18:50 | none: Saturday is still 19 ‘Izzat, Sunday is already 2 Mashíyyat |
+| 1 Jamál 183     | Mon 27 Apr 2026 19:50:12 | Tue 28 Apr 2026 19:51:12 | 19:00 | one: Tuesday (Monday 19:00 is still 19 Jalál) |
+| 1 Jamál 183     | (same)                   | (same)                   | 19:51 | two: Monday and Tuesday |
+| 1 Mashíyyat 183 | Sat 26 Sep 2026 18:50:20 | Sun 27 Sep 2026 18:48:42 | 18:50 | none: Saturday is still 19 ‘Izzat, Sunday is already 2 Mashíyyat |
 
 Daylight-saving changes can also skip or repeat *t* on the civil clock. The
 result is chrono's `MappedLocalTime`, as from chrono's
@@ -296,6 +296,7 @@ Deserializing checks a value the same way as creating it.
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Coordinates::approximate_from_time_zone` with a zone that has no place |
+| `CalculationFailed`    | an astronomical calculation fails, such as a sunset outside the years `solar-positioning` covers; never replaced by a guess |
 
 ## Open questions
 
@@ -345,6 +346,10 @@ Deserializing checks a value the same way as creating it.
 
 [^usno]: US Naval Observatory, "Rise, Set, and Twilight Definitions",
     <https://aa.usno.navy.mil/faq/RST_defs>.
+
+[^usno-api]: US Naval Observatory, "Sun and Moon Data for One Day", API,
+    <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
+    (change `date` for the other days).
 
 [^aqdas-10]: Bahá'u'lláh, *The Kitáb-i-Aqdas*, ¶10,
     <https://www.bahai.org/r/474608985>.

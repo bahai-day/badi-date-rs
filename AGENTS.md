@@ -9,7 +9,7 @@
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
 - Test first: write a failing test, then make it pass.
-- Keep `docs/roadmap.md` current: when a piece is done, remove it in the same change.
+- Keep `docs/roadmap.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 

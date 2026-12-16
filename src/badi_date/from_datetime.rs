@@ -118,7 +118,8 @@ mod tests {
             ),
             (
                 "Feast of Jalál (Glory) 182 B.E.".to_string(),
-                denver.with_ymd_and_hms(2025, 4, 7, 19, 30, 0).unwrap(),
+                // Sunset 19:30:28 (USNO: 19:30)
+                denver.with_ymd_and_hms(2025, 4, 7, 19, 31, 0).unwrap(),
                 LocalBadiDate::new(182, BadiMonth::Month(2), 1, denver, coords).unwrap(),
             ),
             (

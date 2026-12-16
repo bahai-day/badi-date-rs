@@ -26,6 +26,10 @@ pub enum BadiDateError {
     /// The date passed in is not in the supported range
     #[error("The given date is not supported; year must be in the range [1-{LAST_YEAR_SUPPORTED}]")]
     DateNotSupported,
+
+    /// An astronomical calculation, such as a sunset, failed
+    #[error("Astronomical calculation failed: {0}")]
+    CalculationFailed(String),
 }
 
 impl BadiDateError {
@@ -49,7 +53,9 @@ impl BadiDateError {
                 }
                 BadiMonth::AyyamIHa => String::new(),
             },
-            BadiDateError::DayOfYearInvalid { .. } => self.to_string(),
+            BadiDateError::DayOfYearInvalid { .. } | BadiDateError::CalculationFailed(_) => {
+                self.to_string()
+            }
             BadiDateError::DateNotSupported => {
                 format!(
                     "The given date is not supported; year must be in the range [1-{}]",

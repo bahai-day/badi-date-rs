@@ -6,8 +6,8 @@ What is left to build. How each piece works is in `docs/design.md`.
 
 In order; each item needs the ones before it.
 
-1. Sunset from `solar-positioning` ("When a day begins" in `docs/design.md`),
-   `Result` everywhere.
+1. **Done.** Sunset from `solar-positioning` ("When a day begins" in
+   `docs/design.md`), `Result` everywhere.
 2. Naw-Rúz from astronomy ("Naw-Rúz and the Twin Holy Birthdays" in
    `docs/design.md`; working code in `tools/verify/src/`): tested against the
    World Centre table for 172–221 BE; fixed dates before 172 BE; after 221 BE,
