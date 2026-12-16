@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    util::get_number_of_ayyamiha_days, NaiveBadiDate, BadiDateError, BadiDateLike, BadiDateOps,
-    BadiMonth, BahaiHolyDay, HolyDayProviding, AYYAMIHA_DAY_1,
+    util::get_number_of_ayyamiha_days, BadiDateError, BadiDateLike, BadiDateOps, BadiMonth,
+    BahaiHolyDay, HolyDayProviding, NaiveBadiDate, AYYAMIHA_DAY_1,
 };
 
 /// Bahá’í event occurring on a given `NaiveBadiDate`.
@@ -108,7 +108,7 @@ pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{NaiveBadiDate, BadiMonth, BahaiHolyDay};
+    use crate::{BadiMonth, BahaiHolyDay, NaiveBadiDate};
 
     /// Test that `events_for_year` returns expected events on key days.
     #[test]
@@ -167,7 +167,8 @@ mod tests {
     #[test]
     fn test_badi_date_events_method() {
         // Example: Day 1 of the 1st month (Naw-Rúz)
-        let date: NaiveBadiDate = NaiveBadiDate::new(181, BadiMonth::BAHA, 1).expect("Valid NaiveBadiDate");
+        let date: NaiveBadiDate =
+            NaiveBadiDate::new(181, BadiMonth::BAHA, 1).expect("Valid NaiveBadiDate");
         let events = date
             .events()
             .expect("Should have events on Naw-Rúz (first day of 1st month)");
@@ -184,7 +185,8 @@ mod tests {
             "Likely no event on 10th month, 10th day"
         );
 
-        let ridvan_1st = NaiveBadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid NaiveBadiDate");
+        let ridvan_1st =
+            NaiveBadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid NaiveBadiDate");
         let ridvan_1st_events = ridvan_1st
             .events()
             .expect("Should have events on 1st day of Ridvan");
@@ -198,7 +200,8 @@ mod tests {
         assert!(birthday_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::BirthOfBahaullah)));
         assert!(birthday_events.contains(&BahaiEvent::Feast));
 
-        let ayyamiha = NaiveBadiDate::new(182, BadiMonth::AyyamIHa, 4).expect("Valid NaiveBadiDate");
+        let ayyamiha =
+            NaiveBadiDate::new(182, BadiMonth::AyyamIHa, 4).expect("Valid NaiveBadiDate");
         let ayyamiha_events = ayyamiha.events().expect("Should have events on Ayyám-i-Há");
         assert!(ayyamiha_events.contains(&BahaiEvent::AyyamIHa));
         assert_eq!(ayyamiha_events.len(), 1)

@@ -54,7 +54,7 @@ pub trait HolyDayProviding: BadiDateLike {
 
 #[cfg(test)]
 mod tests {
-    use crate::{NaiveBadiDate, BadiDateOps, BadiMonth, BahaiHolyDay, HolyDayProviding};
+    use crate::{BadiDateOps, BadiMonth, BahaiHolyDay, HolyDayProviding, NaiveBadiDate};
 
     #[test]
     fn add_subtract_next_previous() {

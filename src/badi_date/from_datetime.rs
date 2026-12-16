@@ -23,9 +23,10 @@ impl FromDateTime for LocalBadiDate {
         date: DateTime<Tz>,
         coordinates: Option<Coordinates>,
     ) -> Result<Self, BadiDateError> {
-        let (Some(first), Some(last)) =
-            (*FIRST_GREGORIAN_DATE_SUPPORTED, *LAST_GREGORIAN_DATE_SUPPORTED)
-        else {
+        let (Some(first), Some(last)) = (
+            *FIRST_GREGORIAN_DATE_SUPPORTED,
+            *LAST_GREGORIAN_DATE_SUPPORTED,
+        ) else {
             return Err(BadiDateError::DateNotSupported);
         };
         if date < first || date > last {
@@ -36,8 +37,8 @@ impl FromDateTime for LocalBadiDate {
         let year = u8::try_from(last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN)
             .map_err(|_| BadiDateError::DateNotSupported)?;
         let days_since_naw_ruz = (last_sunset.date_naive() - last_naw_ruz.date_naive()).num_days();
-        let day_of_year = u16::try_from(days_since_naw_ruz + 1)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+        let day_of_year =
+            u16::try_from(days_since_naw_ruz + 1).map_err(|_| BadiDateError::DateNotSupported)?;
         let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day, date.timezone(), coordinates)
     }

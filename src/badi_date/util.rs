@@ -48,8 +48,9 @@ pub(crate) fn get_sunset_of_last_naw_ruz(
 ) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = date.timezone();
     for gregorian_year in [date.year(), date.year() - 1] {
-        let naw_ruz = NaiveDate::from_ymd_opt(gregorian_year, 3, naw_ruz_day_of_march(gregorian_year))
-            .ok_or(BadiDateError::DateNotSupported)?;
+        let naw_ruz =
+            NaiveDate::from_ymd_opt(gregorian_year, 3, naw_ruz_day_of_march(gregorian_year))
+                .ok_or(BadiDateError::DateNotSupported)?;
         let naw_ruz_sunset =
             get_last_sunset(coordinates, local_datetime(tz, naw_ruz, NaiveTime::MIN))?;
         if naw_ruz_sunset <= date {
@@ -81,7 +82,11 @@ pub(crate) fn get_number_of_ayyamiha_days(year: u8) -> u16 {
 
 /// Computes the sunset occuring on the given local `date` in `tz`
 /// Passing `coordinates` as `None` will return `START_OF_DAY_FALLBACK` in `Tz` timezone
-pub(crate) fn get_sunset(coordinates: &Option<Coordinates>, tz: Tz, date: NaiveDate) -> DateTime<Tz> {
+pub(crate) fn get_sunset(
+    coordinates: &Option<Coordinates>,
+    tz: Tz,
+    date: NaiveDate,
+) -> DateTime<Tz> {
     let fallback = local_datetime(tz, date, START_OF_DAY_FALLBACK);
     let Some(coordinates) = coordinates else {
         return fallback;

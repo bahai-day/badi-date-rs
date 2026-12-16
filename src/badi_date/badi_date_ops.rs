@@ -212,7 +212,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::{NaiveBadiDate, BadiDateError, BadiDateOps, BadiMonth, DayChangeAction};
+    use crate::{BadiDateError, BadiDateOps, BadiMonth, DayChangeAction, NaiveBadiDate};
     #[test]
     fn test_previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
         let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 2)?;
@@ -246,7 +246,10 @@ mod tests {
     #[test]
     fn add_subtract_next_previous() -> Result<(), BadiDateError> {
         let badi = NaiveBadiDate::new(181, BadiMonth::Month(1), 2)?;
-        assert_eq!(badi.next_day()?, NaiveBadiDate::new(181, BadiMonth::Month(1), 3)?);
+        assert_eq!(
+            badi.next_day()?,
+            NaiveBadiDate::new(181, BadiMonth::Month(1), 3)?
+        );
         assert_eq!(
             badi.add_days(-2)?,
             NaiveBadiDate::new(180, BadiMonth::Month(19), 19)?

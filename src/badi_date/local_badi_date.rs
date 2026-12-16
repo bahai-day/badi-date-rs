@@ -53,7 +53,12 @@ impl Ord for LocalBadiDate {
                     (c.longitude * 1e3).round() as i64,
                 )
             });
-            (date.year, date.day_of_year, date.timezone.name(), coordinates)
+            (
+                date.year,
+                date.day_of_year,
+                date.timezone.name(),
+                coordinates,
+            )
         }
         key(self).cmp(&key(other))
     }

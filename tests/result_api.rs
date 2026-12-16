@@ -2,7 +2,7 @@
 //! outside the supported range (1–221 BE), never a panic.
 
 use badi_date::{
-    NaiveBadiDate, BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, ToDateTime,
+    BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, NaiveBadiDate, ToDateTime,
 };
 use chrono::{NaiveDate, TimeZone};
 use chrono_tz::{America::Santiago, Asia::Tehran};
@@ -79,7 +79,10 @@ fn add_months_extreme_values_are_err() {
 
 #[test]
 fn previous_or_current_feast_on_first_supported_day_is_that_day() {
-    assert_eq!(first_day().previous_or_current_feast().unwrap(), first_day());
+    assert_eq!(
+        first_day().previous_or_current_feast().unwrap(),
+        first_day()
+    );
 }
 
 // Naw-Rúz

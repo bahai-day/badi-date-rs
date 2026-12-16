@@ -37,7 +37,7 @@ pub trait BadiDateLike: Clone {
 
 #[cfg(test)]
 mod tests {
-    use crate::{NaiveBadiDate, BadiDateLike, BadiMonth};
+    use crate::{BadiDateLike, BadiMonth, NaiveBadiDate};
 
     #[test]
     fn test_is_feast() {

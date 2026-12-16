@@ -97,7 +97,12 @@ impl BadiDateLike for NaiveBadiDate {
         Self::new(year, self.month, self.day)
     }
 
-    fn with_ymd(&self, year: u8, month: BadiMonth, day: u16) -> Result<NaiveBadiDate, BadiDateError> {
+    fn with_ymd(
+        &self,
+        year: u8,
+        month: BadiMonth,
+        day: u16,
+    ) -> Result<NaiveBadiDate, BadiDateError> {
         Self::new(year, month, day)
     }
 

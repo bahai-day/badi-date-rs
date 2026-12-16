@@ -4,8 +4,8 @@
 use std::cmp::Ordering;
 
 use badi_date::{
-    NaiveBadiDate, BadiDateLike, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates,
-    CoordinatesError, FromDateTime, HolyDayProviding, LocalBadiDate,
+    BadiDateLike, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates, CoordinatesError,
+    FromDateTime, HolyDayProviding, LocalBadiDate, NaiveBadiDate,
 };
 use chrono::TimeZone;
 use chrono_tz::{
@@ -40,7 +40,10 @@ fn previous_day_with_events_before_first_supported_day_is_err() {
 #[test]
 fn next_holy_day_after_last_supported_holy_day_is_err() {
     let ascension = NaiveBadiDate::new(221, BadiMonth::Month(14), 6).unwrap();
-    assert_eq!(ascension.holy_day(), Some(BahaiHolyDay::AscensionOfAbdulBaha));
+    assert_eq!(
+        ascension.holy_day(),
+        Some(BahaiHolyDay::AscensionOfAbdulBaha)
+    );
     assert!(ascension.next_holy_day().is_err());
 }
 
@@ -172,7 +175,10 @@ fn deserializing_invalid_badi_date_is_err() {
         r#"{"year":181,"month":{"Month":1},"day":20}"#,
         r#"{"year":181,"month":"AyyamIHa","day":5}"#,
     ] {
-        assert!(serde_json::from_str::<NaiveBadiDate>(json).is_err(), "{json}");
+        assert!(
+            serde_json::from_str::<NaiveBadiDate>(json).is_err(),
+            "{json}"
+        );
     }
 }
 

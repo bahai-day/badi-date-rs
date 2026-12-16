@@ -1,7 +1,7 @@
 //! Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
 //! Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/README.md`.
 
-use badi_date::{BadiMonth, BahaiHolyDay, BadiDateLike, LocalBadiDate, ToDateTime};
+use badi_date::{BadiDateLike, BadiMonth, BahaiHolyDay, LocalBadiDate, ToDateTime};
 use chrono::{Days, NaiveDate};
 use chrono_tz::UTC;
 
@@ -27,14 +27,22 @@ fn matches_official_dates_172_to_221() {
         years.push(year);
         let new = |month, day| LocalBadiDate::new(year, month, day, UTC, None).unwrap();
         let naw_ruz = new(BadiMonth::Month(1), 1);
-        let holy_day =
-            |hd: BahaiHolyDay| gregorian(&naw_ruz.with_year_and_doy(year, hd.day_of_year(year)).unwrap());
+        let holy_day = |hd: BahaiHolyDay| {
+            gregorian(
+                &naw_ruz
+                    .with_year_and_doy(year, hd.day_of_year(year))
+                    .unwrap(),
+            )
+        };
         let got = [
             ("naw_ruz", gregorian(&naw_ruz)),
             ("birth_bab", holy_day(BahaiHolyDay::BirthOfTheBab)),
             ("birth_bahaullah", holy_day(BahaiHolyDay::BirthOfBahaullah)),
             ("ayyamiha_start", gregorian(&new(BadiMonth::AyyamIHa, 1))),
-            ("ayyamiha_end", gregorian(&new(BadiMonth::Month(19), 1)) - Days::new(1)),
+            (
+                "ayyamiha_end",
+                gregorian(&new(BadiMonth::Month(19), 1)) - Days::new(1),
+            ),
         ];
         for ((name, got), want) in got.iter().zip(&cols[1..]) {
             if got.to_string() != *want {
