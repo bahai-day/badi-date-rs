@@ -3,7 +3,7 @@
 ## Rules
 - The World Centre table is the authority for Naw-Rúz and Bahá’í Holy Days 172–221 BE (2015–2064). Sources: `docs/README.md`.
 - Naw-Rúz and the Twin Holy Birthdays follow the Universal House of Justice letter of 10 July 2014: the March equinox and the eighth new moon after Naw-Rúz, with Ṭihrán as the point of reference. Quotes and link: `docs/README.md`.
-- If the crate's dates agree with the World Centre table, they are right. Don't raise risks about official years (close margins, forecast error); if a date changes, the World Centre publishes the change. Years after the table are estimates.
+- If the crate's dates agree with the World Centre table, they are right. Don't raise risks about official years (close margins, forecast error); if a date changes, the World Centre publishes the change. Years after the table are unconfirmed.
 - Cite primary sources (bahai.org, the UHJ letter). Private sites are secondary.
 - The library never panics: no `unwrap`, `expect` or `panic!` outside tests. Anything that can fail returns `Result`.
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.

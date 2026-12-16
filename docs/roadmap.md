@@ -11,15 +11,17 @@ In order; each item needs the ones before it.
 2. Naw-Rúz from astronomy ("Naw-Rúz and the Twin Holy Birthdays" in
    `docs/design.md`; working code in `tools/verify/src/`): tested against the
    World Centre table for 172–221 BE; fixed dates before 172 BE; after 221 BE,
-   marked as estimates. Settle the last supported year here.
+   the formulas as far ahead as the user asks, unconfirmed. This removes the
+   old 221 BE limit (`LAST_YEAR_SUPPORTED` in `src/statics.rs`, its error
+   message and the doc comments that cite it).
 3. The Twin Holy Birthdays from astronomy, the same way.
 4. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
 5. `NaiveBadiDateTime` and `BadiDateTime`, the other conversions, the sweep
    tests, checked deserializing; remove `LocalBadiDate` and
    `LocalBadiDateLike`.
-6. `Coordinates::estimate_from_time_zone`, once the open question on marking
-   estimates is settled: fetch `zone1970.tab` from IANA, check it against
-   real places, embed it, and map other names (such as `US/Mountain`) to
+6. `Coordinates::approximate_from_time_zone`, once the open question on
+   `is_approximate()` is settled: fetch `zone1970.tab` from IANA, check it
+   against real places, embed it, and map other names (such as `US/Mountain`) to
    their zones.
 7. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,

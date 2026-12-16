@@ -7,7 +7,7 @@ Status: design for 0.3.0, not yet implemented. Undecided points are under
 ## Principles
 
 - Complete input gives a known result. Incomplete input (such as coordinates
-  estimated from a time zone) gives a result marked as approximate, never one
+  approximated from a time zone) gives a result marked as approximate, never one
   that looks known. Invalid input returns an error.
 - Precision matches accuracy: no claims finer than the inputs justify.
 - Follow what other Badí' calendar libraries do, unless there is an explicit
@@ -126,7 +126,7 @@ Which to use:
   display would look like changing the place.
 - A `BadiDateTime` needs a moment and coordinates. The moment is a chrono
   `DateTime<Tz>`, so its zone comes with it.
-- Coordinates are required: known, or estimated from a time zone. There is no
+- Coordinates are required: known, or approximate. There is no
   coordinate-free mode and no special value such as 0, 0 (a real place in the
   Gulf of Guinea). If a coordinate-free mode is ever needed, it is an explicit,
   named choice in the type.
@@ -135,15 +135,20 @@ Which to use:
 | Constructor                              | Coordinates | Errors |
 |------------------------------------------|-------------|--------|
 | `Coordinates::new(latitude, longitude)`  | as given    | `LatitudeInvalid` outside −90…90, `LongitudeInvalid` outside −180…180 (NaN and infinity included) |
-| `Coordinates::estimate_from_time_zone(tz)` (name not final) | the zone's main city, from IANA's `zone1970.tab`;[^iana] an estimate | `TimeZoneHasNoLocation` for zones with no place |
+| `Coordinates::approximate(latitude, longitude)` | as given; approximate (such as a phone's approximate location) | as `Coordinates::new` |
+| `Coordinates::approximate_from_time_zone(tz)` | the zone's main city, from IANA's `zone1970.tab`;[^iana] approximate | `TimeZoneHasNoLocation` for zones with no place |
+
+`is_approximate()` is `true` for coordinates from a time zone or marked
+approximate, and `false` otherwise. `.approximate()` marks existing
+coordinates as approximate.
 
 | Who                             | Has                                   | Uses |
 |---------------------------------|---------------------------------------|------|
 | Calendar page, Holy Day list    | nothing                               | `NaiveBadiDate` only |
 | App with location on            | coordinates and the device's zone     | known coordinates |
-| App with location off, web page | the device's or browser's zone        | coordinates estimated from the zone |
+| App with location off, web page | the device's or browser's zone        | coordinates approximated from the zone |
 | Server that knows only UTC      | nothing usable                        | an error; ask the user for a zone or a place |
-| Virtual Feast in another city   | that city                             | its coordinates, or an estimate from its zone; show the moment on your own clock with chrono's `with_timezone` |
+| Virtual Feast in another city   | that city                             | its coordinates, or approximate ones from its zone; show the moment on your own clock with chrono's `with_timezone` |
 | Ship, polar station             | position and the clock it keeps (such as `Etc/GMT+7`) | known coordinates |
 
 `Coordinates::TEHRAN` is 35.6892 N, 51.3890 E (its zone is chrono-tz's
@@ -270,12 +275,13 @@ At several places and seasons, every minute across sunset:
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
   Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](README.md)). The formulas
   agree with it in every year.
-- After 221 BE: calculated by the formulas, and marked as estimates. The World
-  Centre has published no dates for these years, and the forecast of the
-  Earth's slowing grows less certain the further ahead it goes.
-- The last supported year is an open question. Past it, a `NaiveBadiDate` can
-  still be made; anything that needs Naw-Rúz (a Gregorian date, sunsets)
-  returns `DateNotSupported`.
+- After 221 BE: calculated by the formulas, as far ahead as the user asks,
+  and unconfirmed. The World Centre has published no dates for these years,
+  and the forecast of the Earth's slowing grows less certain the further ahead
+  it goes.
+- There is no last supported year. A year after 221 BE is never an error; it
+  is unconfirmed.
+- `is_confirmed()` checks the year: `true` up to 221 BE, `false` after.
 
 ## Errors
 
@@ -284,18 +290,17 @@ Deserializing checks a value the same way as creating it.
 
 | Error                  | When |
 |------------------------|------|
-| `DateNotSupported`     | before 1 BE, or something that needs Naw-Rúz past the last supported year |
+| `DateNotSupported`     | before 1 BE |
 | `DayInvalid`           | the day is not in the month |
 | `MonthInvalid`         | the month is not 1–19 or Ayyám-i-Há |
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
-| `TimeZoneHasNoLocation`| `Coordinates::estimate_from_time_zone` with a zone that has no place |
+| `TimeZoneHasNoLocation`| `Coordinates::approximate_from_time_zone` with a zone that has no place |
 
 ## Open questions
 
-- How a result shows that it came from estimated coordinates: a wrapper enum,
-  or a flag on the type.
-- The last supported year.
+- Which types have `is_approximate()`: `Coordinates` only, or also the
+  results made from them.
 
 ## Notes
 
