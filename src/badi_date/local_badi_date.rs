@@ -11,7 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar with associated time zone and optional coordinates
 #[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize)]
 pub struct LocalBadiDate {
-    year: u8,
+    year: u16,
     month: BadiMonth,
     day: u16,
     #[serde(skip)]
@@ -25,7 +25,7 @@ impl<'de> Deserialize<'de> for LocalBadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Fields {
-            year: u8,
+            year: u16,
             month: BadiMonth,
             day: u16,
             timezone: Tz,
@@ -46,7 +46,7 @@ impl<'de> Deserialize<'de> for LocalBadiDate {
 /// `PartialEq` for [`Coordinates`]), so the order agrees with `Eq`.
 impl Ord for LocalBadiDate {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        fn key(date: &LocalBadiDate) -> (u8, u16, &'static str, Option<(i64, i64)>) {
+        fn key(date: &LocalBadiDate) -> (u16, u16, &'static str, Option<(i64, i64)>) {
             let coordinates = date.coordinates.map(|c| {
                 (
                     (c.latitude * 1e3).round() as i64,
@@ -102,7 +102,7 @@ impl LocalBadiDate {
     /// Create a new [`LocalBadiDate`] given day, [`BadiMonth`], year,
     /// with optionals [`Coordinates`], [`chrono_tz::Tz`]; checks for validity
     pub fn new(
-        year: u8,
+        year: u16,
         month: BadiMonth,
         day: u16,
         timezone: Tz,
@@ -122,7 +122,7 @@ impl LocalBadiDate {
 }
 
 impl BadiDateLike for LocalBadiDate {
-    fn year(&self) -> u8 {
+    fn year(&self) -> u16 {
         self.year
     }
 
@@ -144,7 +144,7 @@ impl BadiDateLike for LocalBadiDate {
 
     fn with_ymd(
         &self,
-        year: u8,
+        year: u16,
         month: BadiMonth,
         day: u16,
     ) -> Result<LocalBadiDate, BadiDateError> {
@@ -155,11 +155,11 @@ impl BadiDateLike for LocalBadiDate {
         Self::new(self.year, month, self.day, self.timezone, self.coordinates)
     }
 
-    fn with_year(&self, year: u8) -> Result<LocalBadiDate, BadiDateError> {
+    fn with_year(&self, year: u16) -> Result<LocalBadiDate, BadiDateError> {
         Self::new(year, self.month, self.day, self.timezone, self.coordinates)
     }
 
-    fn with_year_and_doy(&self, year: u8, day_of_year: u16) -> Result<Self, BadiDateError> {
+    fn with_year_and_doy(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
         let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day, self.timezone, self.coordinates)
     }

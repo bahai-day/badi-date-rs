@@ -94,7 +94,7 @@ impl BadiMonth {
     }
 
     /// Max number of days in the month (year required to compute Ayyám-i-Há days)
-    pub fn number_of_days(&self, year: u8) -> u16 {
+    pub fn number_of_days(&self, year: u16) -> u16 {
         match *self {
             BadiMonth::Month(_) => 19,
             BadiMonth::AyyamIHa => get_number_of_ayyamiha_days(year),

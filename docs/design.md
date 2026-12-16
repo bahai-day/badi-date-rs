@@ -102,6 +102,7 @@ The types mirror chrono's, so anyone who knows chrono knows what each holds.
 | `BadiDateTime`      | one moment, at a place (`Coordinates`)    | `DateTime<Tz>`  |
 | `Coordinates`       | a place: latitude and longitude (WGS-84)  |                 |
 
+- Years are `u16`, so they do not stop at 255 BE ("Supported range").
 - Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
 - There is no "date with a place" type. A date needs no place, and a moment
   needs a time. chrono deprecated its `Date<Tz>` for the same reason.
@@ -280,7 +281,9 @@ At several places and seasons, every minute across sunset:
   and the forecast of the Earth's slowing grows less certain the further ahead
   it goes.
 - There is no last supported year. A year after 221 BE is never an error; it
-  is unconfirmed.
+  is unconfirmed. The astronomy itself ends at the year 3000 (1156 BE), where
+  `solar-positioning`'s ΔT estimate ends;[^delta-t] past that, calculations
+  return `CalculationFailed`.
 - `is_confirmed()` checks the year: `true` up to 221 BE, `false` after.
 
 ## Errors

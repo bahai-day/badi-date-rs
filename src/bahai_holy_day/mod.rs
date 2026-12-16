@@ -85,7 +85,7 @@ impl BahaiHolyDay {
     }
 
     /// Checks whether `self` is not included in the specific
-    pub fn is_fallback_day(&self, year: u8) -> bool {
+    pub fn is_fallback_day(&self, year: u16) -> bool {
         match &self {
             BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah => {
                 YEAR_SPECIFICS.get(&year).is_none()
@@ -114,7 +114,7 @@ impl BahaiHolyDay {
     }
 
     /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`
-    pub fn day_of_year(&self, year: u8) -> u16 {
+    pub fn day_of_year(&self, year: u16) -> u16 {
         let day = self.fallback_day_of_year();
         if [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah].contains(self) {
             return match YEAR_SPECIFICS.get(&year) {
@@ -140,7 +140,7 @@ impl BahaiHolyDay {
         .contains(self)
     }
 
-    pub(crate) fn map_holy_days<'a>(year: u8) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
+    pub(crate) fn map_holy_days<'a>(year: u16) -> impl Iterator<Item = (u16, BahaiHolyDay)> + 'a {
         let specifics: Option<crate::YearSpecifics> = YEAR_SPECIFICS.get(&year).cloned();
         Self::ALL.iter().map(move |holy_day| {
             let fallback = holy_day.fallback_day_of_year();

@@ -5,7 +5,7 @@ use solar_positioning::{Horizon, Location, SolarEvents, delta_t};
 use crate::{BadiDateError, BadiMonth, Coordinates, statics::*};
 
 /// Validate a Badi year, month, and day
-pub(crate) fn validate(year: u8, month: BadiMonth, day: u16) -> Result<(), BadiDateError> {
+pub(crate) fn validate(year: u16, month: BadiMonth, day: u16) -> Result<(), BadiDateError> {
     if !(1..=LAST_YEAR_SUPPORTED).contains(&year) {
         return Err(BadiDateError::DateNotSupported);
     }
@@ -33,7 +33,7 @@ pub(crate) fn local_datetime(tz: Tz, date: NaiveDate, time: NaiveTime) -> DateTi
 
 /// Day of March on which Naw-Rúz falls in the given Gregorian year.
 fn naw_ruz_day_of_march(gregorian_year: i32) -> u32 {
-    let specifics = u8::try_from(gregorian_year - YEAR_ZERO_IN_GREGORIAN)
+    let specifics = u16::try_from(gregorian_year - YEAR_ZERO_IN_GREGORIAN)
         .ok()
         .and_then(|badi_year| YEAR_SPECIFICS.get(&badi_year));
     match specifics {
@@ -62,7 +62,7 @@ pub(crate) fn get_sunset_of_last_naw_ruz(
 }
 
 // Computes the number of days in Ayyám-i-Há of the given Badi (B.E.) year
-pub(crate) fn get_number_of_ayyamiha_days(year: u8) -> u16 {
+pub(crate) fn get_number_of_ayyamiha_days(year: u16) -> u16 {
     let specifics = YEAR_SPECIFICS.get(&year);
     if let Some(specifics) = specifics {
         if specifics.leapday { 5 } else { 4 }
@@ -172,7 +172,7 @@ pub(crate) fn get_last_sunset(
 }
 
 pub(crate) fn month_and_day_from_doy(
-    year: u8,
+    year: u16,
     doy: u16,
 ) -> Result<(BadiMonth, u16), BadiDateError> {
     if !(1..=LAST_YEAR_SUPPORTED).contains(&year) {
@@ -200,7 +200,7 @@ pub(crate) fn month_and_day_from_doy(
 }
 
 // Computes the absolute 1-based day of the year given Badi year/month/day
-pub(crate) fn day_of_year(year: u8, month: &BadiMonth, day: u16) -> u16 {
+pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> u16 {
     match *month {
         BadiMonth::Month(month) => match month.cmp(&19) {
             std::cmp::Ordering::Less => 19 * u16::from(month.saturating_sub(1)) + day,

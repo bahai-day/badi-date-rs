@@ -23,7 +23,7 @@ fn matches_official_dates_172_to_221() {
     let mut mismatches = Vec::new();
     for line in lines {
         let cols: Vec<&str> = line.split('\t').collect();
-        let year: u8 = cols[0].parse().unwrap();
+        let year: u16 = cols[0].parse().unwrap();
         years.push(year);
         let new = |month, day| LocalBadiDate::new(year, month, day, UTC, None).unwrap();
         let naw_ruz = new(BadiMonth::Month(1), 1);
@@ -50,6 +50,6 @@ fn matches_official_dates_172_to_221() {
             }
         }
     }
-    assert_eq!(years, (172..=221).collect::<Vec<u8>>());
+    assert_eq!(years, (172..=221).collect::<Vec<u16>>());
     assert!(mismatches.is_empty(), "\n{}", mismatches.join("\n"));
 }

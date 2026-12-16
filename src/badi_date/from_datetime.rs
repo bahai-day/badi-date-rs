@@ -34,7 +34,7 @@ impl FromDateTime for LocalBadiDate {
         }
         let last_sunset = get_last_sunset(&coordinates, date)?;
         let last_naw_ruz = get_sunset_of_last_naw_ruz(&coordinates, date)?;
-        let year = u8::try_from(last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN)
+        let year = u16::try_from(last_naw_ruz.year() - YEAR_ZERO_IN_GREGORIAN)
             .map_err(|_| BadiDateError::DateNotSupported)?;
         let days_since_naw_ruz = (last_sunset.date_naive() - last_naw_ruz.date_naive()).num_days();
         let day_of_year =

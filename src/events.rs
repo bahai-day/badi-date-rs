@@ -23,7 +23,7 @@ pub enum BahaiEvent {
 
 impl BahaiEvent {
     pub(crate) fn events_for_year(
-        year: u8,
+        year: u16,
     ) -> Result<BTreeMap<u16, HashSet<BahaiEvent>>, BadiDateError> {
         let mut events: BTreeMap<u16, HashSet<BahaiEvent>> = BahaiHolyDay::map_holy_days(year)
             .map(|(d, h)| (d, HashSet::from_iter([BahaiEvent::HolyDay(h)])))

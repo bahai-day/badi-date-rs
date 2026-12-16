@@ -1,9 +1,17 @@
 // Rules: "Types" and "Equality and order" in docs/design.md.
 
-use badi_date::{BadiMonth, NaiveBadiDate};
+use badi_date::{BadiDateLike, BadiMonth, NaiveBadiDate};
 
-fn date(year: u8, month: BadiMonth, day: u16) -> NaiveBadiDate {
+fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
     NaiveBadiDate::new(year, month, day).unwrap()
+}
+
+// "Supported range" in docs/design.md: no last supported year, so years go
+// past 255.
+#[test]
+fn year_is_u16() {
+    let year: u16 = date(183, BadiMonth::Month(1), 1).year();
+    assert_eq!(year, 183);
 }
 
 #[test]

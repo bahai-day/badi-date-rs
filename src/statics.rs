@@ -5,7 +5,7 @@ use chrono_tz::{Asia::Tehran, Tz};
 
 pub(crate) const YEAR_ONE_IN_GREGORIAN: i32 = 1844;
 pub(crate) const YEAR_ZERO_IN_GREGORIAN: i32 = YEAR_ONE_IN_GREGORIAN - 1;
-pub(crate) const LAST_YEAR_SUPPORTED: u8 = 221;
+pub(crate) const LAST_YEAR_SUPPORTED: u16 = 221;
 pub(crate) const LAST_GREGORIAN_YEAR_SUPPORTED: i32 =
     YEAR_ONE_IN_GREGORIAN + LAST_YEAR_SUPPORTED as i32;
 pub(crate) const AYYAMIHA_DAY_1: u16 = 343;
@@ -44,7 +44,7 @@ pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_op
 /// Maps a Badi year to its specific details.
 /// Official dates for 172–221 BE; source and check in `docs/README.md`,
 /// tested by `tests/official_dates.rs`.
-pub(crate) static YEAR_SPECIFICS: LazyLock<HashMap<u8, YearSpecifics>> = LazyLock::new(|| {
+pub(crate) static YEAR_SPECIFICS: LazyLock<HashMap<u16, YearSpecifics>> = LazyLock::new(|| {
     let mut map = HashMap::new();
     map.insert(172, YearSpecifics::new(238, false, true));
     map.insert(173, YearSpecifics::new(227, false, false));

@@ -33,7 +33,7 @@ use std::fmt;
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
 pub struct NaiveBadiDate {
-    year: u8,
+    year: u16,
     month: BadiMonth,
     day: u16,
     #[serde(skip)]
@@ -45,7 +45,7 @@ impl<'de> Deserialize<'de> for NaiveBadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Fields {
-            year: u8,
+            year: u16,
             month: BadiMonth,
             day: u16,
         }
@@ -56,7 +56,7 @@ impl<'de> Deserialize<'de> for NaiveBadiDate {
 
 impl NaiveBadiDate {
     /// Create a new [`NaiveBadiDate`] given day, [`BadiMonth`], and year; checks for validity
-    pub fn new(year: u8, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
+    pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         validate(year, month, day)?;
         let day_of_year = day_of_year(year, &month, day);
         Ok(Self {
@@ -69,7 +69,7 @@ impl NaiveBadiDate {
 }
 
 impl BadiDateLike for NaiveBadiDate {
-    fn year(&self) -> u8 {
+    fn year(&self) -> u16 {
         self.year
     }
 
@@ -93,20 +93,20 @@ impl BadiDateLike for NaiveBadiDate {
         Self::new(self.year, month, self.day)
     }
 
-    fn with_year(&self, year: u8) -> Result<Self, BadiDateError> {
+    fn with_year(&self, year: u16) -> Result<Self, BadiDateError> {
         Self::new(year, self.month, self.day)
     }
 
     fn with_ymd(
         &self,
-        year: u8,
+        year: u16,
         month: BadiMonth,
         day: u16,
     ) -> Result<NaiveBadiDate, BadiDateError> {
         Self::new(year, month, day)
     }
 
-    fn with_year_and_doy(&self, year: u8, day_of_year: u16) -> Result<Self, BadiDateError> {
+    fn with_year_and_doy(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
         let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day)
     }

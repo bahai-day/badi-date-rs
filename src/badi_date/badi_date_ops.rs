@@ -55,14 +55,14 @@ where
 }
 
 /// The year after `year`, if supported
-fn next_year(year: u8) -> Result<u8, BadiDateError> {
+fn next_year(year: u16) -> Result<u16, BadiDateError> {
     year.checked_add(1)
         .filter(|year| *year <= LAST_YEAR_SUPPORTED)
         .ok_or(BadiDateError::DateNotSupported)
 }
 
 /// The year before `year`, if supported
-fn previous_year(year: u8) -> Result<u8, BadiDateError> {
+fn previous_year(year: u16) -> Result<u16, BadiDateError> {
     year.checked_sub(1)
         .filter(|year| *year >= 1)
         .ok_or(BadiDateError::DateNotSupported)

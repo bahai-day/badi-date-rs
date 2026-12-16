@@ -7,7 +7,7 @@ use badi_date::{
 use chrono::{NaiveDate, TimeZone};
 use chrono_tz::{America::Santiago, Asia::Tehran};
 
-fn date(year: u8, month: u8, day: u16) -> NaiveBadiDate {
+fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
     NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
 }
 
