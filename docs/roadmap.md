@@ -42,7 +42,7 @@ In order; each item needs the ones before it.
    `zone1970.tab` from IANA, check them against real places, embed them, and
    map other names (such as `US/Mountain`) to
    their zones.
-10. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
+10. **Done.** Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
    `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
 11. README, example and CHANGELOG: the method, its sources, and
@@ -65,6 +65,11 @@ In order; each item needs the ones before it.
 - An optional `serde` feature.
 
 ## To research
+
+- The time zone from coordinates alone, as an optional feature, so an app
+  can pass only a place. Needs time zone shapes: compare the existing Rust
+  crates on size, compile time, accuracy and data source. The app must
+  still be able to pass its own clock (ships, stations, border towns).
 
 - Far north: primary sources (each national Bahá'í community's guidance)
   for badiDate's regions and clock times, now used by the crate ("When a
