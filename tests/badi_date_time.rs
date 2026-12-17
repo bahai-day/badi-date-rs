@@ -1,0 +1,186 @@
+// Rules: "Types", "Place and time zone", "When a day begins",
+// "Conversions", "Equality and order" and "Arithmetic" in docs/design.md.
+
+use badi_date::{BadiDateError, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
+use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+use chrono_tz::{America::Denver, Europe::Oslo, Tz};
+
+fn littleton() -> Location {
+    Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
+}
+
+fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
+    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+}
+
+fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> DateTime<Tz> {
+    Denver.with_ymd_and_hms(y, mo, d, h, mi, s).unwrap()
+}
+
+/// `moment` rounds to `second` (the design lists sunsets to the nearest
+/// second).
+fn within_second(moment: DateTime<Tz>, second: DateTime<Tz>) {
+    let off = (moment - second).abs();
+    assert!(
+        off <= TimeDelta::milliseconds(500),
+        "{moment}, expected {second}"
+    );
+}
+
+// Moments in Littleton and the Badí' date in progress there.
+#[test]
+fn date_in_progress() {
+    let ayyamiha = |day| NaiveBadiDate::new(181, BadiMonth::AyyamIHa, day).unwrap();
+    let cases = [
+        (denver(2024, 3, 19, 12, 0, 0), month(180, 19, 19)),
+        (denver(2024, 3, 19, 20, 0, 0), month(181, 1, 1)),
+        (denver(2024, 3, 20, 0, 0, 0), month(181, 1, 1)),
+        (denver(2024, 3, 20, 20, 0, 0), month(181, 1, 2)),
+        (denver(2024, 4, 7, 10, 32, 0), month(181, 1, 19)),
+        (denver(2024, 4, 7, 19, 32, 0), month(181, 2, 1)),
+        (denver(2024, 9, 6, 10, 24, 0), month(181, 9, 19)),
+        (denver(2024, 9, 6, 19, 24, 0), month(181, 10, 1)),
+        (denver(2024, 9, 7, 0, 0, 0), month(181, 10, 1)),
+        (denver(2024, 12, 29, 15, 45, 0), month(181, 15, 19)),
+        (denver(2024, 12, 29, 16, 46, 0), month(181, 16, 1)),
+        (denver(2024, 6, 4, 0, 15, 0), month(181, 5, 1)),
+        (denver(2025, 4, 7, 19, 31, 0), month(182, 2, 1)),
+        (denver(2024, 6, 3, 20, 30, 0), month(181, 5, 1)),
+        (denver(2025, 2, 24, 16, 30, 0), month(181, 18, 19)),
+        (denver(2025, 2, 24, 18, 30, 0), ayyamiha(1)),
+        (denver(2025, 2, 28, 16, 30, 0), ayyamiha(4)),
+        (denver(2025, 2, 28, 18, 30, 0), month(181, 19, 1)),
+    ];
+    for (moment, expected) in cases {
+        let badi = BadiDateTime::from_datetime(&moment, &littleton()).unwrap();
+        assert_eq!(badi.date(), expected, "{moment}");
+        assert_eq!(badi.datetime(), moment);
+        let start = expected.start(&littleton()).unwrap();
+        let end = expected.end(&littleton()).unwrap();
+        assert!(start <= badi && badi < end, "{moment}");
+    }
+}
+
+// "A clock time on a Badí' date, at a place": the sunsets in Littleton as
+// the crate computes them.
+#[test]
+fn start_and_end_in_littleton() {
+    let jamal = month(183, 3, 1);
+    let start = jamal.start(&littleton()).unwrap();
+    let end = jamal.end(&littleton()).unwrap();
+    within_second(start.datetime(), denver(2026, 4, 27, 19, 50, 12));
+    within_second(end.datetime(), denver(2026, 4, 28, 19, 51, 12));
+    assert_eq!(start.date(), jamal);
+    assert_eq!(end.date(), month(183, 3, 2));
+    let mashiyyat = month(183, 11, 1);
+    let start = mashiyyat.start(&littleton()).unwrap();
+    let end = mashiyyat.end(&littleton()).unwrap();
+    within_second(start.datetime(), denver(2026, 9, 26, 18, 50, 20));
+    within_second(end.datetime(), denver(2026, 9, 27, 18, 48, 42));
+}
+
+// The date changes at sunset: a second before is the day before.
+#[test]
+fn date_changes_at_sunset() {
+    let start = month(183, 3, 1).start(&littleton()).unwrap();
+    let before = start.checked_sub_signed(TimeDelta::seconds(1)).unwrap();
+    assert_eq!(before.date(), month(183, 2, 19));
+    assert_eq!(start.date(), month(183, 3, 1));
+}
+
+// "When a day begins": above 66° the day begins at 18:00 on the place's
+// clock.
+#[test]
+fn far_north_begins_at_18_00() {
+    let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);
+    let day = NaiveBadiDate::try_from("2026-06-21".parse::<chrono::NaiveDate>().unwrap()).unwrap();
+    let start = day.start(&tromso).unwrap();
+    assert_eq!(
+        start.datetime(),
+        Oslo.with_ymd_and_hms(2026, 6, 20, 18, 0, 0).unwrap()
+    );
+}
+
+// "Place and time zone": a moment on any clock is put on the place's clock.
+#[test]
+fn moment_on_the_places_clock() {
+    let utc = Utc.with_ymd_and_hms(2026, 4, 28, 2, 0, 0).unwrap();
+    let badi = BadiDateTime::from_datetime(&utc, &littleton()).unwrap();
+    assert_eq!(badi.datetime().timezone(), Denver);
+    assert_eq!(badi.datetime(), utc);
+    assert_eq!(DateTime::<Tz>::from(badi.clone()), utc);
+    assert_eq!(badi.date(), month(183, 3, 1));
+    assert_eq!(badi.location(), &littleton());
+}
+
+// "Equality and order": by the moment. The same moment at two places is
+// equal, even when their Badí' dates differ: noon in Littleton is 21:30 in
+// Ṭihrán, after its sunset.
+#[test]
+fn equal_and_ordered_by_moment() {
+    let utc = Utc.with_ymd_and_hms(2026, 4, 28, 18, 0, 0).unwrap();
+    let here = BadiDateTime::from_datetime(&utc, &littleton()).unwrap();
+    let tehran = BadiDateTime::from_datetime(&utc, &Location::TEHRAN).unwrap();
+    assert_eq!(here, tehran);
+    assert_ne!(here.date(), tehran.date());
+    let later = here.checked_add_signed(TimeDelta::minutes(1)).unwrap();
+    assert!(here < later);
+    assert!(tehran < later);
+}
+
+#[test]
+fn is_approximate_asks_the_location() {
+    let utc = Utc.with_ymd_and_hms(2026, 4, 28, 2, 0, 0).unwrap();
+    let known = BadiDateTime::from_datetime(&utc, &littleton()).unwrap();
+    let rough = BadiDateTime::from_datetime(&utc, &littleton().approximate()).unwrap();
+    assert!(!known.is_approximate());
+    assert!(rough.is_approximate());
+}
+
+// "Arithmetic": exact elapsed time; the date is worked out again. Sunsets in
+// April get later each day, so 24 hours after a sunset is still the same
+// Badí' date, and 25 hours after is the next.
+#[test]
+fn add_time() {
+    let start = month(183, 3, 1).start(&littleton()).unwrap();
+    let day = start.checked_add_signed(TimeDelta::hours(24)).unwrap();
+    assert_eq!(day.date(), month(183, 3, 1));
+    let day_later = start.checked_add_signed(TimeDelta::hours(25)).unwrap();
+    assert_eq!(day_later.date(), month(183, 3, 2));
+    let back = day_later.checked_sub_signed(TimeDelta::hours(25)).unwrap();
+    assert_eq!(back, start);
+    assert_eq!(back.date(), month(183, 3, 1));
+}
+
+// "Supported range": before the first Badí' day and after the last, an
+// error.
+#[test]
+fn outside_the_range_is_err() {
+    let first = month(1, 1, 1).start(&littleton()).unwrap();
+    assert!(matches!(
+        first.checked_sub_signed(TimeDelta::seconds(1)),
+        Err(BadiDateError::DateNotSupported)
+    ));
+    let last = month(1155, 19, 19);
+    assert!(matches!(
+        last.end(&littleton()),
+        Err(BadiDateError::DateNotSupported)
+    ));
+    let far = Utc.with_ymd_and_hms(7000, 1, 1, 0, 0, 0).unwrap();
+    assert!(matches!(
+        BadiDateTime::from_datetime(&far, &littleton()),
+        Err(BadiDateError::DateNotSupported)
+    ));
+}
+
+// "Errors": deserializing checks a value the same way as creating it.
+#[test]
+fn serde_round_trip() {
+    let start = month(183, 3, 1).start(&littleton()).unwrap();
+    let json = serde_json::to_string(&start).unwrap();
+    let back: BadiDateTime = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, start);
+    assert_eq!(back.date(), start.date());
+    assert_eq!(back.location(), start.location());
+    assert_eq!(back.datetime().timezone(), Denver);
+}
