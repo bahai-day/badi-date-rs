@@ -90,10 +90,14 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
 
-/// The sunset at `location` on its local `date` ("When a day begins" in
-/// `docs/design.md`): the Sun's centre 50′ below a sea-level horizon, from
-/// `solar-positioning`. 18:00 on the place's clock instead above 66° north
-/// or south, or when the sun does not set that day.
+/// The sunset at `location` in the evening of its local `date` ("When a day
+/// begins" in `docs/design.md`): the Sun's centre 50′ below a sea-level
+/// horizon, from `solar-positioning`. 18:00 on the place's clock instead
+/// above 66° north or south, or when the sun does not set that evening.
+///
+/// The evening runs from noon to noon the next day, so a sunset just after
+/// midnight (Fairbanks in June, 00:47) belongs to the evening before, as
+/// SunCalc counts a day's sunset from its solar noon.
 pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
     let fallback = local_datetime(tz, date, START_OF_DAY_FALLBACK);
@@ -105,8 +109,8 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
         return Ok(fallback);
     }
     let next_date = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
-    let start = julian_day(&local_datetime(tz, date, NaiveTime::MIN));
-    let end = julian_day(&local_datetime(tz, next_date, NaiveTime::MIN));
+    let start = julian_day(&local_datetime(tz, date, NOON));
+    let end = julian_day(&local_datetime(tz, next_date, NOON));
     let delta_t = delta_t_seconds(start)?;
     let sunset = SolarEvents::new()
         .next_set_from_julian(

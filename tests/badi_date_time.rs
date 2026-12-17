@@ -2,7 +2,7 @@
 // "Conversions", "Equality and order" and "Arithmetic" in docs/design.md.
 
 use badi_date::{BadiDateError, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
-use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
 use chrono_tz::{America::Denver, Europe::Oslo, Tz};
 
 fn littleton() -> Location {
@@ -86,6 +86,39 @@ fn date_changes_at_sunset() {
     let before = start.checked_sub_signed(TimeDelta::seconds(1)).unwrap();
     assert_eq!(before.date(), month(183, 2, 19));
     assert_eq!(start.date(), month(183, 3, 1));
+}
+
+// In Fairbanks (64.8° N) the sun sets after midnight in late June: 00:47
+// on the clock (US Naval Observatory). That sunset ends the Badí' date of
+// the day before, so at 23:00 the sun is still up and the date is the one
+// that ends on that day.
+#[test]
+fn sunset_after_midnight() {
+    let fairbanks = Location::new(
+        Coordinates::new(64.8378, -147.7164).unwrap(),
+        chrono_tz::America::Anchorage,
+    );
+    let at = |d: u32, h: u32| {
+        let moment = chrono_tz::America::Anchorage
+            .with_ymd_and_hms(2026, 6, d, h, 0, 0)
+            .unwrap();
+        NaiveDate::from(
+            BadiDateTime::from_datetime(&moment, &fairbanks)
+                .unwrap()
+                .date(),
+        )
+    };
+    let day = |d: u32| NaiveDate::from_ymd_opt(2026, 6, d).unwrap();
+    assert_eq!(at(21, 12), day(21));
+    assert_eq!(at(21, 23), day(21));
+    assert_eq!(at(22, 0), day(21));
+    assert_eq!(at(22, 1), day(22));
+    let date = NaiveBadiDate::try_from(day(22)).unwrap();
+    let start = date.start(&fairbanks).unwrap().datetime();
+    let usno = chrono_tz::America::Anchorage
+        .with_ymd_and_hms(2026, 6, 22, 0, 47, 0)
+        .unwrap();
+    assert!((start - usno).abs() < TimeDelta::minutes(1), "{start}");
 }
 
 // "When a day begins": above 66° the day begins at 18:00 on the place's

@@ -51,7 +51,11 @@ impl NaiveBadiDateTime {
         let start = get_sunset(location, begins_on)?;
         let end = get_sunset(location, ends_on)?;
         let tz = location.time_zone();
-        let moments: Vec<DateTime<Tz>> = [begins_on, ends_on]
+        // Sunsets fall between noon and the next noon (`get_sunset`), so the
+        // date lies within three calendar days: two when the sun sets before
+        // midnight, the third when it sets after (Fairbanks in June).
+        let after = ends_on.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+        let moments: Vec<DateTime<Tz>> = [begins_on, ends_on, after]
             .into_iter()
             .flat_map(
                 |day| match tz.from_local_datetime(&day.and_time(self.time)) {

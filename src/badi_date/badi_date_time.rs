@@ -4,7 +4,7 @@ use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{BadiDateError, Location, NaiveBadiDate, NaiveBadiDateTime, get_sunset};
+use crate::{BadiDateError, Location, NaiveBadiDate, NaiveBadiDateTime, get_sunset, statics::NOON};
 
 /// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí'
 /// date in progress there ("Types" in `docs/design.md`).
@@ -26,15 +26,22 @@ impl BadiDateTime {
         location: &Location,
     ) -> Result<Self, BadiDateError> {
         let moment = moment.with_timezone(&location.time_zone());
+        // Each evening runs from noon to noon (`get_sunset`): before noon,
+        // the evening is the day before's.
         let day = moment.date_naive();
-        let next_day = day.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+        let evening = if moment.time() < NOON {
+            day.pred_opt().ok_or(BadiDateError::DateNotSupported)?
+        } else {
+            day
+        };
+        let next_day = evening.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
         // Check the range before any sunset is computed.
-        if NaiveBadiDate::try_from(day).is_err() && NaiveBadiDate::try_from(next_day).is_err() {
+        if NaiveBadiDate::try_from(evening).is_err() && NaiveBadiDate::try_from(next_day).is_err() {
             return Err(BadiDateError::DateNotSupported);
         }
         // A moment at sunset belongs to the day that begins then.
-        let ends_on = if moment < get_sunset(location, day)? {
-            day
+        let ends_on = if moment < get_sunset(location, evening)? {
+            evening
         } else {
             next_day
         };

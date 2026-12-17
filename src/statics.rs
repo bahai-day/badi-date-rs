@@ -21,6 +21,12 @@ pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_op
     None => NaiveTime::MIN,
 };
 
+/// Noon: each evening's sunset is searched for from noon to noon.
+pub(crate) const NOON: NaiveTime = match NaiveTime::from_hms_opt(12, 0, 0) {
+    Some(time) => time,
+    None => NaiveTime::MIN,
+};
+
 /// First supported moment: midnight starting 21 March 1844 in Tehran.
 pub(crate) static FIRST_GREGORIAN_DATE_SUPPORTED: LazyLock<Option<DateTime<Tz>>> =
     LazyLock::new(|| {
