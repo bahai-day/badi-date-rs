@@ -4,7 +4,7 @@ use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{BadiDateError, Location, NaiveBadiDate, get_sunset};
+use crate::{BadiDateError, Location, NaiveBadiDate, NaiveBadiDateTime, get_sunset};
 
 /// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí'
 /// date in progress there ("Types" in `docs/design.md`).
@@ -45,9 +45,23 @@ impl BadiDateTime {
         })
     }
 
+    /// A moment already known to fall within `date` at `location`.
+    pub(crate) fn within(moment: DateTime<Tz>, location: &Location, date: NaiveBadiDate) -> Self {
+        Self {
+            moment,
+            location: *location,
+            date,
+        }
+    }
+
     /// The Badí' date in progress at the place.
     pub fn date(&self) -> NaiveBadiDate {
         self.date.clone()
+    }
+
+    /// The Badí' date and clock time at the place, without the place.
+    pub fn naive(&self) -> NaiveBadiDateTime {
+        NaiveBadiDateTime::new(self.date(), self.time())
     }
 
     /// The clock time at the place.

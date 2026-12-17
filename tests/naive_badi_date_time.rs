@@ -1,0 +1,172 @@
+// Rules: "A clock time on a Badí' date, at a place", "Equality and order"
+// and "Arithmetic" in docs/design.md.
+
+use badi_date::{BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate, NaiveBadiDateTime};
+use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeZone, Utc};
+use chrono_tz::{America::Denver, Europe::Oslo, Tz};
+
+fn littleton() -> Location {
+    Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
+}
+
+fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
+    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+}
+
+/// The Badí' date that ends on a Gregorian day.
+fn ending(day: &str) -> NaiveBadiDate {
+    NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap()
+}
+
+fn time(h: u32, m: u32) -> NaiveTime {
+    NaiveTime::from_hms_opt(h, m, 0).unwrap()
+}
+
+fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
+    Denver.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap()
+}
+
+/// The moments `date` at `t` maps to in Littleton.
+fn moments(date: NaiveBadiDate, t: NaiveTime) -> MappedLocalTime<DateTime<Tz>> {
+    match date.and_time(t).and_location(&littleton()).unwrap() {
+        MappedLocalTime::Single(a) => MappedLocalTime::Single(a.datetime()),
+        MappedLocalTime::Ambiguous(a, b) => MappedLocalTime::Ambiguous(a.datetime(), b.datetime()),
+        MappedLocalTime::None => MappedLocalTime::None,
+    }
+}
+
+// The table in "A clock time on a Badí' date, at a place". 1 Jamál 183
+// begins Mon 27 Apr 2026 19:50:12 and ends Tue 28 Apr 19:51:12.
+#[test]
+fn littleton_one_two_or_none() {
+    assert_eq!(
+        moments(month(183, 3, 1), time(19, 0)),
+        MappedLocalTime::Single(denver(2026, 4, 28, 19, 0))
+    );
+    assert_eq!(
+        moments(month(183, 3, 1), time(19, 51)),
+        MappedLocalTime::Ambiguous(denver(2026, 4, 27, 19, 51), denver(2026, 4, 28, 19, 51))
+    );
+    // 1 Mashíyyat 183 begins Sat 26 Sep 18:50:20 and ends Sun 27 Sep
+    // 18:48:42.
+    assert_eq!(
+        moments(month(183, 11, 1), time(18, 50)),
+        MappedLocalTime::None
+    );
+}
+
+// Noon is always on the Gregorian day the date ends on; so is midnight, and
+// the evening is the day before.
+#[test]
+fn noon_midnight_and_evening() {
+    assert_eq!(
+        moments(month(183, 3, 1), time(12, 0)),
+        MappedLocalTime::Single(denver(2026, 4, 28, 12, 0))
+    );
+    assert_eq!(
+        moments(month(183, 3, 1), time(0, 0)),
+        MappedLocalTime::Single(denver(2026, 4, 28, 0, 0))
+    );
+    assert_eq!(
+        moments(month(183, 3, 1), time(21, 0)),
+        MappedLocalTime::Single(denver(2026, 4, 27, 21, 0))
+    );
+}
+
+// Daylight-saving changes in Denver, 2026: 02:30 on 8 March never happens;
+// 01:30 on 1 November happens twice.
+#[test]
+fn daylight_saving() {
+    assert_eq!(
+        moments(ending("2026-03-08"), time(2, 30)),
+        MappedLocalTime::None
+    );
+    let early = Utc.with_ymd_and_hms(2026, 11, 1, 7, 30, 0).unwrap();
+    let late = Utc.with_ymd_and_hms(2026, 11, 1, 8, 30, 0).unwrap();
+    assert_eq!(
+        moments(ending("2026-11-01"), time(1, 30)),
+        MappedLocalTime::Ambiguous(early.with_timezone(&Denver), late.with_timezone(&Denver))
+    );
+}
+
+// Above 66° the day begins at 18:00 on the clock.
+#[test]
+fn far_north() {
+    let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);
+    let date = ending("2026-06-21");
+    let at = |t| {
+        date.and_time(t)
+            .and_location(&tromso)
+            .unwrap()
+            .single()
+            .unwrap()
+            .datetime()
+    };
+    assert_eq!(
+        at(time(19, 0)),
+        Oslo.with_ymd_and_hms(2026, 6, 20, 19, 0, 0).unwrap()
+    );
+    assert_eq!(
+        at(time(17, 0)),
+        Oslo.with_ymd_and_hms(2026, 6, 21, 17, 0, 0).unwrap()
+    );
+    assert_eq!(
+        at(time(18, 0)),
+        Oslo.with_ymd_and_hms(2026, 6, 20, 18, 0, 0).unwrap()
+    );
+}
+
+// "Conversions": a moment drops its place to give a date and clock time,
+// and comes back.
+#[test]
+fn from_a_moment_and_back() {
+    let moment = denver(2026, 4, 27, 21, 0);
+    let badi = BadiDateTime::from_datetime(&moment, &littleton()).unwrap();
+    let naive = badi.naive();
+    assert_eq!(naive.date(), month(183, 3, 1));
+    assert_eq!(naive.time(), time(21, 0));
+    assert_eq!(
+        naive.and_location(&littleton()).unwrap(),
+        MappedLocalTime::Single(badi)
+    );
+}
+
+// "Arithmetic": whole days, keeping the clock time.
+#[test]
+fn add_days_keeps_the_clock_time() {
+    let start = month(183, 3, 1).and_time(time(19, 0));
+    assert_eq!(
+        start.add_days(1).unwrap(),
+        month(183, 3, 2).and_time(time(19, 0))
+    );
+    assert_eq!(
+        start.add_days(-39).unwrap(),
+        month(182, 19, 19).and_time(time(19, 0))
+    );
+    assert!(
+        month(1155, 19, 19)
+            .and_time(time(19, 0))
+            .add_days(1)
+            .is_err()
+    );
+}
+
+// "Equality and order": equal when the date and the clock time match.
+#[test]
+fn equality() {
+    let a = NaiveBadiDateTime::new(month(183, 3, 1), time(19, 0));
+    assert_eq!(a, month(183, 3, 1).and_time(time(19, 0)));
+    assert_ne!(a, month(183, 3, 1).and_time(time(19, 1)));
+    assert_ne!(a, month(183, 3, 2).and_time(time(19, 0)));
+}
+
+// "Errors": deserializing checks a value the same way as creating it.
+#[test]
+fn serde_checks_the_date() {
+    let a = month(183, 3, 1).and_time(time(19, 0));
+    let json = serde_json::to_string(&a).unwrap();
+    assert_eq!(serde_json::from_str::<NaiveBadiDateTime>(&json).unwrap(), a);
+    let bad = json.replace("\"day\":1", "\"day\":20");
+    assert_ne!(bad, json);
+    assert!(serde_json::from_str::<NaiveBadiDateTime>(&bad).is_err());
+}
