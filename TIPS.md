@@ -36,4 +36,7 @@
   tool by Mitch Effendi, `src/main.rs` (https://github.com/bahaidev/bahai-date-rust).
 - **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
   paragraph; in the Rambla browser, `document.body.innerText` gives the text.
+- **Spelling:** bahai.org writes "Badí‘" with U+2018 ‘ (left quote, for the
+  Arabic letter ʿayn) and "Bahá’í" with U+2019 ’ (right quote)
+  (https://www.bahai.org/action/devotional-life/calendar).
 - **Semver check:** `cargo semver-checks` is installed.
