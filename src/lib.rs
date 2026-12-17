@@ -1,10 +1,4 @@
-//! Dates for the Badí' (Bahá’í) calendar and conversions between Badí' and Gregorian dates.
-//!
-//! **Not an official library of the Bahá’í Faith.** badi-date is maintained by
-//! an individual. It is not produced or endorsed by any Bahá’í institution.
-//! For the official calendar, see
-//! [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar).
-//! For more information on the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
+//! A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
 //!
 //! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há are computed from
 //! astronomy, under the rules in the
@@ -51,6 +45,46 @@
 //! let moment = naw_ruz.and_time(seven_pm).and_location(&littleton).unwrap();
 //! assert!(moment.single().is_some());
 //! ```
+//!
+//! # Background
+//!
+//! The Bahá’í calendar, known as the Badí‘ calendar, is a **solar** calendar that simplifies the year with 19 months of 19 days each, with 4 or 5 intercalary days known as Ayyám-i-Há between months 18 and 19, and starts with year 1 on sunset, Naw-Rúz, 21 March, 1844.
+//!
+//! Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00 **). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
+//!
+//! - [x] ** checked: the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)
+//!
+//! The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
+//! ```text
+//! bahai_year = current_gregorian_year - 1844
+//! if current_date >= naw_ruz_of_current_gregorian_year
+//!     bahai_year = bahai_year + 1
+//! ```
+//!
+//! Ayyám-i-Há (the intercalary days) is fixed to start on the 342nd day of each Badi year, thus the month and day of the month prior to Ayyám-i-Há are calculated as follows:
+//! ```text
+//! badi_month = 1 + (day_of_badi_year - 1) / 19
+//! badi_day = 1 + (day_of_badi_year - 1) % 19
+//! ```
+//!
+//! and after Ayyám-i-Há as follows:
+//! ```text
+//! badi_month = 19
+//! badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
+//! ```
+//!
+//! > “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
+//!
+//! Naw-Rúz falls on the Badí' day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
+//!
+//! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
+//!
+//! ## Sources
+//!
+//! - Rules: [The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
+//! - Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064): [The Bahá’í Calendar, bahai.org](https://www.bahai.org/action/devotional-life/calendar). The crate is tested against these dates; see [docs/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
+//!
+//! Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í institution. For more information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
 
 #![warn(missing_docs)]
 
@@ -76,3 +110,8 @@ pub use badi_date::*;
 
 mod bahai_holy_day;
 pub use bahai_holy_day::*;
+
+/// The design: how the crate computes Badí' dates and times, and why.
+/// The same text as `docs/design.md`.
+#[doc = include_str!("../docs/design.md")]
+pub mod design {}

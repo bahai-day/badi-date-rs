@@ -1,19 +1,107 @@
 # badi-date
 
+<!-- cargo-rdme start -->
+
 A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
 
-> **Not an official library of the Bahá’í Faith.** badi-date is maintained by an individual. It is not produced or endorsed by any Bahá’í institution. For the official calendar, see [The Bahá’í Calendar at bahai.org](https://www.bahai.org/action/devotional-life/calendar). For more information on the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
+Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há are computed from
+astronomy, under the rules in the
+[Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
+For 172–221 BE (2015–2064) they agree with the official dates on that
+page; later years are unconfirmed.
+
+Nothing in this crate panics. Operations that could leave the supported
+years (1–1155 BE) return a [`Result`](https://doc.rust-lang.org/stable/core/result/enum.Result.html) with a [`BadiDateError`](https://docs.rs/badi-date/latest/badi_date/enum.BadiDateError.html).
+
+## Example: create [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html)
+
+```rust
+use badi_date::{NaiveBadiDate, BadiMonth, BadiDateOps};
+let badi_date = NaiveBadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
+assert_eq!(
+    NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
+    badi_date.add_days(1).unwrap(),
+);
+```
+
+## Example: a moment at a place, as a [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
+
+```rust
+use badi_date::{BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
+use chrono::TimeZone;
+let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
+let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+let moment = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
+let badi = BadiDateTime::from_datetime(&moment, &littleton).unwrap();
+assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
+```
+
+## Example: a clock time on a Badí' date, at a place
+
+```rust
+use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
+use chrono::NaiveTime;
+let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
+let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
+let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
+// One moment, two or none: near sunset a clock time can happen twice or not at all.
+let moment = naw_ruz.and_time(seven_pm).and_location(&littleton).unwrap();
+assert!(moment.single().is_some());
+```
+
+## Background
+
+The Bahá’í calendar, known as the Badí‘ calendar, is a **solar** calendar that simplifies the year with 19 months of 19 days each, with 4 or 5 intercalary days known as Ayyám-i-Há between months 18 and 19, and starts with year 1 on sunset, Naw-Rúz, 21 March, 1844.
+
+Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00 **). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
+
+- [x] ** checked: the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)
+
+The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
+```text
+bahai_year = current_gregorian_year - 1844
+if current_date >= naw_ruz_of_current_gregorian_year
+    bahai_year = bahai_year + 1
+```
+
+Ayyám-i-Há (the intercalary days) is fixed to start on the 342nd day of each Badi year, thus the month and day of the month prior to Ayyám-i-Há are calculated as follows:
+```text
+badi_month = 1 + (day_of_badi_year - 1) / 19
+badi_day = 1 + (day_of_badi_year - 1) % 19
+```
+
+and after Ayyám-i-Há as follows:
+```text
+badi_month = 19
+badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
+```
+
+> “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
+
+Naw-Rúz falls on the Badí' day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
+
+> “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
+
+### Sources
+
+- Rules: [The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
+- Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064): [The Bahá’í Calendar, bahai.org](https://www.bahai.org/action/devotional-life/calendar). The crate is tested against these dates; see [docs/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
+
+Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í institution. For more information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
+
+<!-- cargo-rdme end -->
 
 ## CHANGELOG
 
-### See CHANGELOG.md for breaking changes 0.1 -> 0.2.
+### See CHANGELOG.md for breaking changes 0.1 -> 0.2 and 0.2 -> 0.3.
 
-This crate is a work-in-progress and its API is likely to change! It seems to be working correctly with initial tests. Edge cases have not been tested yet.
+This crate is a work-in-progress and its API is likely to change! It is tested against the official dates, and at edge cases such as daylight-saving changes, sunsets after midnight, and the far north and south.
 
 ## Installation
 
 ```
-cargo add badi-date@0.2
+cargo add badi-date@0.3
 ```
 
 ## Usage
@@ -23,56 +111,45 @@ cargo add badi-date@0.2
 ```bash
 cargo new test_badi_date
 cd test_badi_date
-cargo add badi_date@0.2
+cargo add badi_date@0.3
 cargo add chrono@0.4
 cargo add chrono-tz@0.10
-cargo add now@0.1
 ```
 
 `main.rs`
 ```rust
 use badi_date::{
-    NaiveBadiDate, BadiMonth, BahaiHolyDay, Coordinates, FromDateTime, HolyDayProviding, LocalBadiDate,
-    ToDateTime,
+    BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, HolyDayProviding, Location, NaiveBadiDate,
 };
 use chrono::TimeZone;
 use chrono_tz::Tz;
-use now::TimeZoneNow;
 
 fn main() {
-    // Replace with your timezone / WGS84 GPS coordinates
+    // Replace with your place: its WGS-84 coordinates and time zone
     let denver: Tz = "America/Denver".parse().unwrap();
-    // ATTENTION! Setting `coordinates` to `None` will return fallback time `badi_date::statics::START_OF_DAY_FALLBACK`
-    let coords = Some(Coordinates::new(39.613319, -105.016647).unwrap());
+    let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 
-    // Test a specific date/time before actual sunset
+    // A specific moment before sunset
     let date = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-    let badi_date = LocalBadiDate::from_datetime(date, coords).unwrap();
+    let badi = BadiDateTime::from_datetime(&date, &littleton).unwrap();
     assert_eq!(
-        LocalBadiDate::new(180, BadiMonth::Month(19), 19, denver, coords).unwrap(),
-        badi_date,
+        badi.date(),
+        NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap()
     );
-    println!("date: {:?}\nbadi_date: {:?}", date, badi_date);
+    println!("date: {date:?}\nbadi: {badi:?}");
 
-    // Test a dynamic date/time
-    let now = denver.now();
-    let badi_now = LocalBadiDate::from_datetime(now, coords).unwrap();
-    assert!(badi_now.start() <= now && badi_now.end() >= now);
-    println!(
-        "now: {:?}\nbadi_now: {:?}\nstart: {:?}\nend: {:?}",
-        now,
-        badi_now,
-        badi_now.start(),
-        badi_now.end()
-    );
+    // Now, and the sunsets that begin and end today's Badí' date
+    let now = BadiDateTime::from_datetime(&chrono::Utc::now(), &littleton).unwrap();
+    let start = now.date().start(&littleton).unwrap();
+    let end = now.date().end(&littleton).unwrap();
+    assert!(start <= now && now < end);
+    println!("now: {now:?}\nstart: {start:?}\nend: {end:?}");
 
-    // Test fallback conversion (no coordinates)
-    let badi_fallback = LocalBadiDate::from_datetime(date, None).unwrap();
-    assert_eq!(
-        LocalBadiDate::new(181, BadiMonth::Month(1), 1, denver, None).unwrap(),
-        badi_fallback,
-    );
-    println!("date: {:?}\nbadi_fallback: {:?}", date, badi_fallback);
+    // Location off: only the time zone is known, so use its main city
+    let approximate = Location::approximate_from_time_zone(denver).unwrap();
+    assert!(approximate.is_approximate());
+    let badi = BadiDateTime::from_datetime(&date, &approximate).unwrap();
+    println!("approximate: {badi:?}");
 
     // Declaration of the Báb
     let declaration = NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap();
@@ -80,7 +157,7 @@ fn main() {
         declaration.holy_day(),
         Some(BahaiHolyDay::DeclarationOfTheBab),
     );
-    assert_eq!(declaration.holy_day().unwrap().work_suspended(), true);
+    assert!(declaration.holy_day().unwrap().work_suspended());
 
     let naw_ruz = NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap();
     let ascension = naw_ruz.previous_holy_day().unwrap();
@@ -92,7 +169,7 @@ fn main() {
         ascension.holy_day(),
         Some(BahaiHolyDay::AscensionOfAbdulBaha),
     );
-    assert_eq!(ascension.holy_day().unwrap().work_suspended(), false);
+    assert!(!ascension.holy_day().unwrap().work_suspended());
 }
 ```
 
@@ -104,46 +181,7 @@ Contributions / feedback / **test cases** in interesting locations are very welc
 
 This crate has an MIT license so, by opening an issue or pull request, you agree that your contribution also carries this license and becomes a public part of this project.
 
-## Background
-
-The Bahá’í calendar, known as the Badí‘ calendar, is a **solar** calendar that simplifies the year with 19 months of 19 days each, with 4 or 5 intercalary days known as Ayyám-i-Há between months 18 and 19, and starts with year 1 on sunset, Naw-Rúz, 21 March, 1844.
-
-Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00 **). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
-
-- [ ] TODO: ** check guidance on fixed clock time and update `statics::START_OF_DAY_FALLBACK` as necessary
-
-The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
-```
-bahai_year = current_gregorian_year - 1844
-if current_date >= naw_ruz_of_current_gregorian_year
-    bahai_year = bahai_year + 1
-```
-
-Ayyám-i-Há (the intercalary days) is fixed to start on the 342nd day of each Badi year, thus the month and day of the month prior to Ayyám-i-Há are calculated as follows:
-```
-badi_month = 1 + (day_of_badi_year - 1) / 19
-badi_day = 1 + (day_of_badi_year - 1) % 19
-```
-
-and after Ayyám-i-Há as follows:
-```
-badi_month = 19
-badi_day = day_of_badi_year - (342 + number_of_days_in_ayyamiha)
-```
-
-
-> “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
-
-Naw-Rúz falls on the date the vernal equinox occurs between sunrise and sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh). Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
-
-> “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
-
-### Sources
-
-- Rules: [The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
-- Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE (2015–2064): [The Bahá’í Calendar, bahai.org](https://www.bahai.org/action/devotional-life/calendar). The crate is tested against these dates; see [docs/README.md](docs/README.md).
-
-### Equivalent packages in other languages
+## Equivalent packages in other languages
 
 Thanks to the following authors for their work that inspired / contributed to this crate:
 
@@ -152,7 +190,7 @@ Thanks to the following authors for their work that inspired / contributed to th
 | JavaScript / TypeScript | [badidate](https://github.com/janrg/badiDate) | @janrg |
 | Dart / Flutter | [badi_date](https://github.com/Soroosh/badi_date) | @Soroosh |
 
-### Links
+## Links
 
 - [The Bahá’í Calendar (Official site of the Bahá’í World)](https://www.bahai.org/action/devotional-life/calendar)
 

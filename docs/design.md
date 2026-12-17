@@ -7,14 +7,14 @@ done.
 ## What the calendar fixes
 
 The rules come from the Universal House of Justice's letter of 10 July
-2014.[^uhj] Its words are quoted in [`docs/README.md`](README.md).
+2014.[^uhj] Its words are quoted in [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
 
 - A Badí' day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
   as the point of reference. So a Badí' **date** is the same everywhere. Only
   the clock times at which it begins and ends depend on the place.
 - bahai.org lists each Badí' date by the Gregorian day it ends on; it began at
-  sunset the evening before ([`docs/README.md`](README.md)). The crate does
+  sunset the evening before ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)). The crate does
   the same.
 
 ## Naw-Rúz and the Twin Holy Birthdays
@@ -94,7 +94,7 @@ updates its forecast, the table is generated again.
   sunset in Ṭihrán, and the two forecasts of ΔT differ by 4–6 minutes,
   which puts it on either side.
 
-The first two checks are in [`tools/verify/`](../tools/verify/README.md); the
+The first two checks are in [`tools/verify/`](https://github.com/bahai-day/badi-date-rs/blob/main/tools/verify/README.md); the
 Naw-Rúz comparison with Noda Time is in `tools/year-table/`.
 
 ### Independence
@@ -335,9 +335,9 @@ At several places and seasons, every minute across sunset:
   anniversaries in the Gregorian calendar.[^muhj-glossary][^muhj-147]
   Ayyám-i-Há has 5 days when that February has 29 days, otherwise 4; no
   primary source for this has been found yet. Quotes:
-  [`docs/README.md`](README.md).
+  [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
-  Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](README.md)).
+  Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)).
 - 222–1155 BE: from the year table, and unconfirmed. The World Centre has
   published no dates for these years, and the forecast of the Earth's
   slowing grows less certain the further ahead it goes.

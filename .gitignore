@@ -4,3 +4,4 @@ target/
 **/*.rs.bk
 HANDOFF.md
 research/
+*.bak-*
