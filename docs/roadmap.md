@@ -19,24 +19,35 @@ In order; each item needs the ones before it.
    `YEAR_SPECIFICS` and moving the 221 BE limit (`LAST_YEAR_SUPPORTED` in
    `src/statics.rs`, its error message and the doc comments that cite it) to
    1155 BE.
-4. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
-5. `NaiveBadiDateTime` and `BadiDateTime`, the other conversions, the sweep
-   tests, checked deserializing; remove `LocalBadiDate` and
-   `LocalBadiDateLike`.
-6. `Coordinates::approximate_from_time_zone`, once the open question on
-   `is_approximate()` is settled: fetch `zone1970.tab` from IANA, check it
-   against real places, embed it, and map other names (such as `US/Mountain`) to
+4. The year table ("How the crate computes them" in `docs/design.md`):
+   `tools/year-table/` generates it from the astronomy, with a README on
+   how and from what; the library reads it as constant arrays and keeps
+   only sunset. `src/astronomy.rs` and the Sun and Moon crates move to the
+   tool. Tests: the table against the World Centre table, and every year
+   against the astronomy (in the tool). The tool also compares Naw-Rúz with
+   Noda Time's table ("How it was checked").
+5. Date arithmetic at chrono's speed: `add_days` through a day count from
+   Naw-Rúz, `add_months` as a counter, no long-jump guards
+   (`tests/date_arithmetic.rs`). `add_months` with `Keep` lowers the day
+   only in the month landed in ("Arithmetic"); other results stay as today.
+   New `add_years` (5 Ayyám-i-Há → 4 in a 4-day year).
+6. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
+7. `Location` ("Place and time zone"), `NaiveBadiDateTime` and
+   `BadiDateTime`, the other conversions, the sweep tests, checked
+   deserializing; remove `LocalBadiDate` and `LocalBadiDateLike`.
+8. `Location::approximate_from_time_zone`: fetch `zone.tab` and
+   `zone1970.tab` from IANA, check them against real places, embed them, and
+   map other names (such as `US/Mountain`) to
    their zones.
-7. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
+9. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
    `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-8. README, example and CHANGELOG: the method, its sources, and
-   "Independence" from `docs/design.md`; notes for apps moving from
-   `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date command-line
-   tool; paths in `TIPS.md`); the `opt-level = 3` lines apps need for the
-   astronomy crates in debug builds (`Cargo.toml`); include `docs/design.md`
-   in the crate documentation.
-9. Version 0.3.0 in `Cargo.toml`.
+10. README, example and CHANGELOG: the method, its sources, and
+    "Independence" from `docs/design.md`; notes for apps moving from
+    `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
+    command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
+    crate documentation.
+11. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
