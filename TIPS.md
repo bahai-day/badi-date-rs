@@ -36,7 +36,9 @@
   tool by Mitch Effendi, `src/main.rs` (https://github.com/bahaidev/bahai-date-rust).
 - **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
   paragraph; in the Rambla browser, `document.body.innerText` gives the text.
-- **Spelling:** bahai.org writes "Badí‘" with U+2018 ‘ (left quote, for the
-  Arabic letter ʿayn) and "Bahá’í" with U+2019 ’ (right quote)
-  (https://www.bahai.org/action/devotional-life/calendar).
+- **Spelling:** Shoghi Effendi's transliteration, with its letter table and word
+  list: https://www.bahai.org/library/transliteration/. ʿayn (ع) is U+2018 ‘
+  (Badí‘, ‘Abdu’l-Bahá); hamza (ء) is U+2019 ’ (Bahá’í). Underlined pairs
+  (sh, kh, gh, dh, th, zh, ch) are written in this crate with U+035F between
+  the letters (S͟haraf, Mas͟híyyat).
 - **Semver check:** `cargo semver-checks` is installed.

@@ -14,13 +14,13 @@ pub enum BadiDateError {
     #[error("ERROR: {0:?} is not in the range [1-19]")]
     MonthInvalid(BadiMonth),
 
-    /// The day of the year is not in the given Badí' year
+    /// The day of the year is not in the given Badí‘ year
     #[error("ERROR: day of year {day_of_year} is not in the range [1-{days_in_year}]")]
     DayOfYearInvalid {
         /// The day of the year that was passed in
         day_of_year: u16,
 
-        /// The number of days in that Badí' year
+        /// The number of days in that Badí‘ year
         days_in_year: u16,
     },
 

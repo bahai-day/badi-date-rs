@@ -11,7 +11,7 @@ fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
-/// Places and the Gregorian days whose Badí' dates are swept.
+/// Places and the Gregorian days whose Badí‘ dates are swept.
 fn cases() -> Vec<(&'static str, Location, &'static str)> {
     use chrono_tz::{America, Asia, Australia, Europe, Pacific};
     let littleton = place(39.613319, -105.016647, America::Denver);
@@ -70,7 +70,7 @@ fn cases() -> Vec<(&'static str, Location, &'static str)> {
     ]
 }
 
-/// The Badí' date that ends on `day`, and its start and end at `location`.
+/// The Badí‘ date that ends on `day`, and its start and end at `location`.
 fn day_at(location: &Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, DateTime<Tz>) {
     let date = NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap();
     let start = date.start(location).unwrap().datetime();
@@ -87,7 +87,7 @@ fn minutes_around(around: DateTime<Tz>) -> impl Iterator<Item = DateTime<Tz>> {
     (0..=360).map(move |minute| first + TimeDelta::minutes(minute))
 }
 
-// 1. Moment to date: the Badí' date never goes backward, and changes
+// 1. Moment to date: the Badí‘ date never goes backward, and changes
 // exactly once, at sunset: the day before until the start, then the date,
 // then the next from the end.
 #[test]
@@ -144,7 +144,7 @@ fn round_trip() {
     }
 }
 
-// 3. Through one Badí' day in Badí' order, every clock time from the one at
+// 3. Through one Badí‘ day in Badí‘ order, every clock time from the one at
 // its start, around to the one before: every moment returned lies inside the
 // day, the earliest moments only move forward, and together they are every
 // whole minute of the day.

@@ -1,4 +1,4 @@
-# Regions where the Badí' day begins at a clock time instead of sunset, from badiDate,
+# Regions where the Badí‘ day begins at a clock time instead of sunset, from badiDate,
 # src/clockLocations.ts, commit 89baa492f6648ae9c52fbf55581ab7406977809c,
 # https://github.com/janrg/badiDate. Lines copied unchanged: each is a region name and its
 # polygons, as [longitude, latitude] points.

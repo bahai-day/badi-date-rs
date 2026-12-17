@@ -27,7 +27,7 @@ fn within_second(moment: DateTime<Tz>, second: DateTime<Tz>) {
     );
 }
 
-// Moments in Littleton and the Badí' date in progress there.
+// Moments in Littleton and the Badí‘ date in progress there.
 #[test]
 fn date_in_progress() {
     let ayyamiha = |day| NaiveBadiDate::new(181, BadiMonth::AyyamIHa, day).unwrap();
@@ -61,7 +61,7 @@ fn date_in_progress() {
     }
 }
 
-// "A clock time on a Badí' date, at a place": the sunsets in Littleton as
+// "A clock time on a Badí‘ date, at a place": the sunsets in Littleton as
 // the crate computes them.
 #[test]
 fn start_and_end_in_littleton() {
@@ -91,7 +91,7 @@ fn date_changes_at_sunset() {
 // A ship at 55° S, 100° W keeping UTC−2 (`Etc/GMT+2`), far ahead of the
 // sun: in late December the sun sets after midnight on its clock, at
 // 03:20 UTC (US Naval Observatory), 01:20 on the ship's clock. That sunset
-// ends the Badí' date of the day before, so just after midnight the sun is
+// ends the Badí‘ date of the day before, so just after midnight the sun is
 // still up and the date is the one that ends on the day before.
 #[test]
 fn sunset_after_midnight() {
@@ -141,7 +141,7 @@ fn moment_on_the_places_clock() {
 }
 
 // "Equality and order": by the moment. The same moment at two places is
-// equal, even when their Badí' dates differ: noon in Littleton is 21:30 in
+// equal, even when their Badí‘ dates differ: noon in Littleton is 21:30 in
 // Ṭihrán, after its sunset.
 #[test]
 fn equal_and_ordered_by_moment() {
@@ -166,7 +166,7 @@ fn is_approximate_asks_the_location() {
 
 // "Arithmetic": exact elapsed time; the date is worked out again. Sunsets in
 // April get later each day, so 24 hours after a sunset is still the same
-// Badí' date, and 25 hours after is the next.
+// Badí‘ date, and 25 hours after is the next.
 #[test]
 fn add_time() {
     let start = month(183, 3, 1).start(&littleton()).unwrap();
@@ -179,7 +179,7 @@ fn add_time() {
     assert_eq!(back.date(), month(183, 3, 1));
 }
 
-// "Supported range": before the first Badí' day and after the last, an
+// "Supported range": before the first Badí‘ day and after the last, an
 // error.
 #[test]
 fn outside_the_range_is_err() {

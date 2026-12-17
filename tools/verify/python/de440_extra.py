@@ -1,9 +1,9 @@
-"""Shared Delta T table and DE440 Tehran sunsets (Sun's centre 50' below a sea-level horizon).
+"""Shared Delta T table and DE440 Ṭihrán sunsets (Sun's centre 50' below a sea-level horizon).
 
 Usage: python -I de440_extra.py <de440s.bsp> <out dir>
 Writes:
   deltat.tsv        tt_jd, delta_t_s (Skyfield's TT-UT1) every day at 0h TT, 2014-12-01 .. 2150-01-20
-  sunset_de440.tsv  date (UTC date = Tehran date), ut1_jd
+  sunset_de440.tsv  date (UTC date = Ṭihrán date), ut1_jd
 """
 import sys
 

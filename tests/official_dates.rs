@@ -6,7 +6,7 @@ use chrono::{Days, NaiveDate};
 
 const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");
 
-/// The Gregorian date on which a Badí' day ends (it begins the sunset before).
+/// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
 fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
     NaiveDate::from(date.clone())
 }

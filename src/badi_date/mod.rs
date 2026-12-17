@@ -120,7 +120,7 @@ impl BadiDateLike for NaiveBadiDate {
     }
 }
 
-/// The Gregorian day on which the Badí' date ends; it begins at sunset the
+/// The Gregorian day on which the Badí‘ date ends; it begins at sunset the
 /// evening before ("Conversions" in `docs/design.md`).
 impl From<NaiveBadiDate> for NaiveDate {
     fn from(date: NaiveBadiDate) -> Self {
@@ -135,7 +135,7 @@ impl From<NaiveBadiDate> for NaiveDate {
     }
 }
 
-/// The Badí' date that ends on the Gregorian day. Outside the supported
+/// The Badí‘ date that ends on the Gregorian day. Outside the supported
 /// range, [`BadiDateError::DateNotSupported`].
 impl TryFrom<NaiveDate> for NaiveBadiDate {
     type Error = BadiDateError;

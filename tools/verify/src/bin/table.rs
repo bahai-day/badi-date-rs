@@ -1,6 +1,6 @@
 //! March equinoxes and new moons 2015-2064 from VSOP2013 + ELP/MPP02
 //! (celestial-ephemeris) with the apparent place from SOFA (sofars), plus
-//! Tehran sunsets from solar-positioning. All astronomy is crate calls; only
+//! Ṭihrán sunsets from solar-positioning. All astronomy is crate calls; only
 //! vector sums and bisection are ours.
 //!
 //! Usage: cargo run --bin table -- <out dir>
@@ -49,7 +49,7 @@ fn main() -> R<()> {
             }
             prev = cur;
         }
-        // Tehran sunset (SPA, standard -50' horizon, sea level), shared Delta T.
+        // Ṭihrán sunset (SPA, standard -50' horizon, sea level), shared Delta T.
         let set = ev.next_set_from_julian(t + 0.25, t + 0.9, loc, row.1, Horizon::SunriseSunset)?;
         let ut = set.ok_or_else(|| format!("no sunset {t}"))?;
         writeln!(ss, "{y:04}-{m:02}-{d:02}\t{ut:.10}")?;

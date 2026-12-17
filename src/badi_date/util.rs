@@ -72,10 +72,10 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
 
-/// When the Badí' day begins at `location` in the evening of its local
+/// When the Badí‘ day begins at `location` in the evening of its local
 /// `date` ("When a day begins" in `docs/design.md`): sunset, the Sun's
 /// centre 50′ below a sea-level horizon, from `solar-positioning`. In the
-/// regions where the Bahá'ís keep clock times, as badiDate maps them, the
+/// regions where the Bahá’ís keep clock times, as badiDate maps them, the
 /// clock time instead; elsewhere beyond 60° north or south, 18:00 on the
 /// place's clock.
 ///

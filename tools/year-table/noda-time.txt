@@ -1,4 +1,4 @@
-# Noda Time's Badí' year table, `YearInfoRaw` in
+# Noda Time's Badí‘ year table, `YearInfoRaw` in
 # src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs, commit 51307d031b531c612155d890bd60beffa2fbddf7,
 # https://github.com/nodatime/nodatime. Copyright 2017 The Noda Time Authors; Apache License 2.0.
 # Base64. One byte per year, 172–1000 BE: (day in March of Naw-Rúz − 19) + 10 × (days of Ayyám-i-Há − 4).

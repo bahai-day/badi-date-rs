@@ -83,7 +83,7 @@ def run(eq_tt, moons_tt, label):
             if v.isoformat() != o[k]:
                 mism.append(f"{k} {be} ({y}): got {v}, official {o[k]}")
         if y == 2026:
-            print(f"[{label}] 2026: Naw-Ruz {nr}, equinox-to-nearest-sunset margin {m_nr:.1f}s "
+            print(f"[{label}] 2026: Naw-Rúz {nr}, equinox-to-nearest-sunset margin {m_nr:.1f}s "
                   f"(equinox UT {ut(eq_tt[y]):.8f}, sunset {ss[nr - timedelta(days=1)]:.8f} / {ss[nr]:.8f}); "
                   f"8th new moon margin {m_m8:.0f}s")
     print(f"[{label}] mismatches: {len(mism)}")

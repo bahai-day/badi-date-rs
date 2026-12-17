@@ -1,6 +1,6 @@
 # Dates, times and locations
 
-How badi-date represents Badí' dates and times, and how it handles every case.
+How badi-date represents Badí‘ dates and times, and how it handles every case.
 Status: design for 0.3.0, partly built; `docs/roadmap.md` tracks what is
 done.
 
@@ -9,11 +9,11 @@ done.
 The rules come from the Universal House of Justice's letter of 10 July
 2014.[^uhj] Its words are quoted in [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
 
-- A Badí' day begins at sunset and ends at the next sunset.
+- A Badí‘ day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
-  as the point of reference. So a Badí' **date** is the same everywhere. Only
+  as the point of reference. So a Badí‘ **date** is the same everywhere. Only
   the clock times at which it begins and ends depend on the place.
-- bahai.org lists each Badí' date by the Gregorian day it ends on; it began at
+- bahai.org lists each Badí‘ date by the Gregorian day it ends on; it began at
   sunset the evening before ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)). The crate does
   the same.
 
@@ -21,14 +21,14 @@ The rules come from the Universal House of Justice's letter of 10 July
 
 ### The rule
 
-**Naw-Rúz** is the Badí' day, in Ṭihrán, in which the March equinox occurs:
+**Naw-Rúz** is the Badí‘ day, in Ṭihrán, in which the March equinox occurs:
 
 - If the equinox comes before sunset in Ṭihrán, even by a second, Naw-Rúz is
   the day that ends at that sunset.
 - If it comes at or after sunset, Naw-Rúz is the day that begins at that
   sunset.
 
-This is Bahá'u'lláh's rule, as the letter quotes it: Naw-Rúz falls on the day
+This is Bahá’u’lláh's rule, as the letter quotes it: Naw-Rúz falls on the day
 the sun enters Aries, "even should this occur no more than one minute before
 sunset."[^uhj]
 
@@ -38,7 +38,7 @@ Naw-Rúz 183 is the day that begins at that sunset, listed as 21 March 2026.
 The World Centre table gives the same date. `tools/verify/check_table.sh`
 reproduces this.
 
-**The Twin Holy Birthdays** are the two days that follow the Badí' day, in
+**The Twin Holy Birthdays** are the two days that follow the Badí‘ day, in
 Ṭihrán, in which the eighth new moon after Naw-Rúz occurs.[^uhj] New moons are
 counted from the sunset that ends Naw-Rúz, so a new moon during Naw-Rúz itself
 is not counted. The World Centre table settles this. In 2034 a new moon
@@ -53,9 +53,9 @@ computes them.
 
 The letter calls for "astronomical computations from reliable sources".[^uhj]
 The dates are computed once and kept in the crate as a table, one entry per
-year for 172–1155 BE: the day in March of Naw-Rúz and the Badí' day of the year (Naw-Rúz is day 1) of
+year for 172–1155 BE: the day in March of Naw-Rúz and the Badí‘ day of the year (Naw-Rúz is day 1) of
 the Birth of the Báb (Naw-Rúz 1156 too, which ends 1155 BE). Everything else
-follows: the Birth of Bahá'u'lláh is the next day, and Ayyám-i-Há fills the
+follows: the Birth of Bahá’u’lláh is the next day, and Ayyám-i-Há fills the
 days up to the next Naw-Rúz. Reading the table takes nanoseconds; the only
 astronomy the crate does as it runs is sunset at the coordinates. Before
 172 BE the fixed dates in "Supported range" apply, with no table.
@@ -81,12 +81,12 @@ updates its forecast, the table is generated again.
 ### How it was checked
 
 - Against the World Centre table: Naw-Rúz, the Birth of the Báb and the Birth
-  of Bahá'u'lláh for 172–221 BE, 150 dates. All agree.
+  of Bahá’u’lláh for 172–221 BE, 150 dates. All agree.
 - Against NASA JPL's DE440 ephemeris,[^de440] for every year 1850–2149:
   equinoxes within 0.14 s, new moons within 0.06 s.
 - Against other libraries, 172–1000 BE: Naw-Rúz agrees in every year with
-  Noda Time's Badí' table.[^noda] Its Naw-Rúz dates are the same as in Glen
-  Little's Badí' calendar tools,[^glittle] whose code says they came from the
+  Noda Time's Badí‘ table.[^noda] Its Naw-Rúz dates are the same as in Glen
+  Little's Badí‘ calendar tools,[^glittle] whose code says they came from the
   World Centre's table and bahaidate.today; that site said it was generated
   by Lessan Vaezi's `bahai_date`,[^lessan] with the formulas in Meeus's
   *Astronomical Algorithms*. Glen Little's Birth of the Báb agrees except in
@@ -111,8 +111,8 @@ The types mirror chrono's, so anyone who knows chrono knows what each holds.
 
 | badi-date           | Holds                                     | Like chrono's   |
 |---------------------|-------------------------------------------|-----------------|
-| `NaiveBadiDate`     | a Badí' date                              | `NaiveDate`     |
-| `NaiveBadiDateTime` | a Badí' date and a clock time             | `NaiveDateTime` |
+| `NaiveBadiDate`     | a Badí‘ date                              | `NaiveDate`     |
+| `NaiveBadiDateTime` | a Badí‘ date and a clock time             | `NaiveDateTime` |
 | `BadiDateTime`      | one moment, at a place (`Location`)       | `DateTime<Tz>`  |
 | `Location`          | a place: `Coordinates` and its time zone  |                 |
 | `Coordinates`       | latitude and longitude (WGS-84)           |                 |
@@ -136,7 +136,7 @@ Which to use:
 A `Location` is a place: its coordinates, its time zone (chrono-tz's `Tz`),
 and whether it is known or approximate. `Coordinates` is just a point.
 
-- **The coordinates** decide when each Badí' day begins there.
+- **The coordinates** decide when each Badí‘ day begins there.
 - **The time zone is the place's clock.** It reads clock times given there
   ("7 pm on 1 Jamál") and sets the 18:00 start where there is no sunset.
 - A `BadiDateTime` holds a moment and a `Location`. A moment passed in on any
@@ -179,7 +179,7 @@ Old short names such as `EST` and `MST7MDT` name city zones, so they work.
 
 ## When a day begins
 
-A Badí' day begins at sunset at the coordinates. Sunset is as the US Naval
+A Badí‘ day begins at sunset at the coordinates. Sunset is as the US Naval
 Observatory defines it: the Sun's centre 50′ below a sea-level
 horizon.[^usno] Sunset times are not rounded. There is no elevation option.
 Computed with the `solar-positioning` crate.[^solar-positioning]
@@ -194,7 +194,7 @@ times are "gauged by clocks".[^aqdas-10] This means "territories situated in
 the extreme north or south", and "applies also to
 fasting".[^aqdas-note-17][^synopsis] The Universal House of Justice leaves
 the line to each National Spiritual Assembly in "the high latitudes", and
-the clock may also fix "the ending of each day in the Bahá'í
+the clock may also fix "the ending of each day in the Bahá’í
 calendar".[^uhj-1976-1978] No official source gives a latitude.
 
 In these regions the day begins at a clock time, as badiDate maps and times
@@ -215,14 +215,14 @@ Antarctica) the day begins at 18:00 on the place's clock, every day. Closer
 to the equator, sunset.
 
 60° is a fallback where no national rule is known, chosen from the data;
-no Bahá'í institution has confirmed it:
+no Bahá’í institution has confirmed it:
 
 - The clock rule is confirmed from 59.8° N, Finland's southern
   edge.[^finland]
 - Every place with a confirmed sunset rule lies closer to the equator:
   Dublin, 53.3° N, is "too far south for the application of this
   law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
-- No Bahá'í source was found for any place beyond 55° S; no town lies
+- No Bahá’í source was found for any place beyond 55° S; no town lies
   there.
 - At the June solstice the day lasts 17 hours at Dublin, 19 at 60°, 21 at
   64°; the sun stops setting at 65.7°. Computed as sunset is above.
@@ -233,12 +233,12 @@ no Bahá'í institution has confirmed it:
 
 | From                            | To                                  | Needs                     | Result |
 |---------------------------------|-------------------------------------|---------------------------|--------|
-| `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing                   | the Gregorian day the Badí' date ends on |
-| Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí' date that ends on that day |
+| `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing                   | the Gregorian day the Badí‘ date ends on |
+| Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí‘ date that ends on that day |
 | `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing                   | always |
 | `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the place's clock |
 | `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
-| chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the place's clock; its Badí' date is the one in progress there |
+| chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the place's clock; its Badí‘ date is the one in progress there |
 | `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the place's clock; any other clock with `with_timezone` |
 | `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the place |
 
@@ -247,9 +247,9 @@ fails outside the supported range, so it is `TryFrom`, with
 `DateNotSupported`. Rust's rule for `From`: "This trait must not fail. […]
 If the conversion can fail or is not perfect, use `TryFrom`."[^rust-from]
 
-### A clock time on a Badí' date, at a place
+### A clock time on a Badí‘ date, at a place
 
-A Badí' date covers the evening of one Gregorian day, after sunset, and the
+A Badí‘ date covers the evening of one Gregorian day, after sunset, and the
 next Gregorian day until sunset. A clock time *t* on that date is:
 
 - on the first evening, if *t* is at or after that evening's sunset;
@@ -261,11 +261,11 @@ get earlier). Real cases in Littleton (39.613319 N, 105.016647 W,
 `America/Denver`), with sunsets as the crate computes them (USNO, rounded to
 the minute, agrees[^usno-api]):
 
-| Badí' date      | Begins (sunset)          | Ends (sunset)            | *t*   | Moments |
+| Badí‘ date      | Begins (sunset)          | Ends (sunset)            | *t*   | Moments |
 |-----------------|--------------------------|--------------------------|-------|---------|
 | 1 Jamál 183     | Mon 27 Apr 2026 19:50:12 | Tue 28 Apr 2026 19:51:12 | 19:00 | one: Tuesday (Monday 19:00 is still 19 Jalál) |
 | 1 Jamál 183     | (same)                   | (same)                   | 19:51 | two: Monday and Tuesday |
-| 1 Mashíyyat 183 | Sat 26 Sep 2026 18:50:20 | Sun 27 Sep 2026 18:48:42 | 18:50 | none: Saturday is still 19 ‘Izzat, Sunday is already 2 Mashíyyat |
+| 1 Mas͟híyyat 183 | Sat 26 Sep 2026 18:50:20 | Sun 27 Sep 2026 18:48:42 | 18:50 | none: Saturday is still 19 ‘Izzat, Sunday is already 2 Mas͟híyyat |
 
 Daylight-saving changes can also skip or repeat *t* on the civil clock. The
 result is chrono's `MappedLocalTime`, as from chrono's
@@ -308,7 +308,7 @@ as the `Err` of the `Result`.
 - `NaiveBadiDateTime`: add or subtract whole days, keeping the clock time.
   Hours and minutes need a `Location`.
 - `BadiDateTime`: add or subtract a `TimeDelta`. This is exact elapsed time
-  with one answer; the Badí' date is worked out again at its location.
+  with one answer; the Badí‘ date is worked out again at its location.
 - The same clock time some days later ("7 pm in three days") is a clock time
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
   a `Location`, which returns `Result<MappedLocalTime>`.
@@ -317,13 +317,13 @@ as the `Err` of the `Result`.
 
 At several places and seasons, every minute across sunset:
 
-1. Moment to date: the Badí' date never goes backward, and changes exactly
+1. Moment to date: the Badí‘ date never goes backward, and changes exactly
    once, at sunset.
 2. Round trip: moment → `NaiveBadiDateTime` → back with the same `Location`
    gives
    `Single(the same moment)`, or `Ambiguous` with the original as one of its
    two moments.
-3. Through one Badí' day in Badí' order (evening, midnight, day): every moment
+3. Through one Badí‘ day in Badí‘ order (evening, midnight, day): every moment
    returned lies inside that day, and the moments only move forward.
 
 ## Supported range
@@ -331,7 +331,7 @@ At several places and seasons, every minute across sunset:
 - Before 172 BE: the new rules began when year 171 ended, at sunset on
   20 March 2015,[^uhj] so the year table does not cover these years. These
   years keep the dates celebrated in the West before then: Naw-Rúz on 21 March, the Birth of
-  the Báb on 20 October and the Birth of Bahá'u'lláh on 12 November, their
+  the Báb on 20 October and the Birth of Bahá’u’lláh on 12 November, their
   anniversaries in the Gregorian calendar.[^muhj-glossary][^muhj-147]
   Ayyám-i-Há has 5 days when that February has 29 days, otherwise 4; no
   primary source for this has been found yet. Quotes:
@@ -371,7 +371,7 @@ None.
 
 ## Notes
 
-[^uhj]: The Universal House of Justice, letter to the Bahá'ís of the World,
+[^uhj]: The Universal House of Justice, letter to the Bahá’ís of the World,
     10 July 2014,
     <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1>.
 
@@ -417,7 +417,7 @@ None.
     <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
     (change `date` for the other days).
 
-[^aqdas-10]: Bahá'u'lláh, *The Kitáb-i-Aqdas*, ¶10,
+[^aqdas-10]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶10,
     <https://www.bahai.org/r/474608985>.
 
 [^aqdas-note-17]: *The Kitáb-i-Aqdas*, Notes, note 17,
@@ -447,18 +447,18 @@ None.
     National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
     Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
 
-[^finland]: The National Spiritual Assembly of the Bahá'ís of Finland,
+[^finland]: The National Spiritual Assembly of the Bahá’ís of Finland,
     6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of
     Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana
     vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00,
     in summer time at 19:00),
     <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
 
-[^iceland]: The Bahá'ís of Iceland, "Bahá'í tímatalið": "hefst því nýr dagur
+[^iceland]: The Bahá’ís of Iceland, "Bahá’í tímatalið": "hefst því nýr dagur
     kl. 18:00 á öllum árstíðum" (a new day begins at 18:00 in all seasons),
     <https://www.bahai.is/baha-i-timatalid>.
 
-[^nz]: The National Spiritual Assembly of the Bahá'ís of New Zealand,
+[^nz]: The National Spiritual Assembly of the Bahá’ís of New Zealand,
     guidelines for Local Spiritual Assemblies, "Holy Days", revised 2022:
     "The Bahá’í day ends and a new one begins at sunset",
     <https://guidelines.bahai.org.nz/wp-content/uploads/2022/07/GLSA-08-Holy-Days.pdf>.
@@ -470,7 +470,7 @@ None.
     `src/localBadiDate.ts`, commit 89baa49, <https://github.com/janrg/badiDate>;
     its `DOCUMENTATION.md`, "Locations for Which Fixed Times are Used".
 
-[^glittle]: Glen Little, Badí' Calendar browser extension,
+[^glittle]: Glen Little, Badí‘ Calendar browser extension,
     `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.
 
 [^lessan]: Lessan Vaezi, `bahai_date` (Ruby), <https://github.com/lessan/bahai-date>;

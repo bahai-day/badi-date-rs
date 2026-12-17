@@ -1,4 +1,4 @@
-"""Closest calls 172-221 BE: how far each equinox and 8th new moon is from the nearer Tehran sunset.
+"""Closest calls 172-221 BE: how far each equinox and 8th new moon is from the nearer Ṭihrán sunset.
 
 Usage: python -I margins.py <out dir>   (equinox_ce.tsv, newmoon_ce.tsv, sunset_sp.tsv, deltat.tsv)
 A margin is how many seconds the event could move before its Badi day changed.
@@ -43,7 +43,7 @@ calls = []
 for be in range(172, 222):
     y = be + 1843
     nr, m = badi_day(ut(eq[y]))
-    calls.append((m, f"Naw-Ruz {be} ({y})"))
+    calls.append((m, f"Naw-Rúz {be} ({y})"))
     m8 = [x for x in moons if x > ss[nr]][7]
     _, m = badi_day(m8)
     calls.append((m, f"8th new moon {be} ({y})"))

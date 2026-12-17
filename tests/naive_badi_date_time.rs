@@ -1,4 +1,4 @@
-// Rules: "A clock time on a Badí' date, at a place", "Equality and order"
+// Rules: "A clock time on a Badí‘ date, at a place", "Equality and order"
 // and "Arithmetic" in docs/design.md.
 
 use badi_date::{BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate, NaiveBadiDateTime};
@@ -13,7 +13,7 @@ fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
     NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
 }
 
-/// The Badí' date that ends on a Gregorian day.
+/// The Badí‘ date that ends on a Gregorian day.
 fn ending(day: &str) -> NaiveBadiDate {
     NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap()
 }
@@ -35,7 +35,7 @@ fn moments(date: NaiveBadiDate, t: NaiveTime) -> MappedLocalTime<DateTime<Tz>> {
     }
 }
 
-// The table in "A clock time on a Badí' date, at a place". 1 Jamál 183
+// The table in "A clock time on a Badí‘ date, at a place". 1 Jamál 183
 // begins Mon 27 Apr 2026 19:50:12 and ends Tue 28 Apr 19:51:12.
 #[test]
 fn littleton_one_two_or_none() {
@@ -47,7 +47,7 @@ fn littleton_one_two_or_none() {
         moments(month(183, 3, 1), time(19, 51)),
         MappedLocalTime::Ambiguous(denver(2026, 4, 27, 19, 51), denver(2026, 4, 28, 19, 51))
     );
-    // 1 Mashíyyat 183 begins Sat 26 Sep 18:50:20 and ends Sun 27 Sep
+    // 1 Mas͟híyyat 183 begins Sat 26 Sep 18:50:20 and ends Sun 27 Sep
     // 18:48:42.
     assert_eq!(
         moments(month(183, 11, 1), time(18, 50)),

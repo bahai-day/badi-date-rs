@@ -11,7 +11,7 @@ use crate::{
 /// There can be more than one event for a given `NaiveBadiDate`, but not more than one of the same type.
 #[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum BahaiEvent {
-    /// A Bahá’í Feast day (first day of the Badí’ month, except Ayyám-i-Há)
+    /// A Bahá’í Feast day (first day of the Badí‘ month, except Ayyám-i-Há)
     Feast,
     /// A Bahá’í Fast day (all 19 days of the month of Ala)
     Fast,
@@ -177,14 +177,14 @@ mod tests {
             NaiveBadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid NaiveBadiDate");
         let ridvan_1st_events = ridvan_1st
             .events()
-            .expect("Should have events on 1st day of Ridvan");
+            .expect("Should have events on 1st day of Riḍván");
 
         assert!(ridvan_1st_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)));
 
         let birthday = NaiveBadiDate::new(181, BadiMonth::QUDRAT, 1).expect("Valid NaiveBadiDate");
         let birthday_events = birthday
             .events()
-            .expect("Should have events on Birth of Baha'u'llah");
+            .expect("Should have events on Birth of Bahá’u’lláh");
         assert!(birthday_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::BirthOfBahaullah)));
         assert!(birthday_events.contains(&BahaiEvent::Feast));
 

@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{BadiDateError, Location, NaiveBadiDate, NaiveBadiDateTime, get_sunset, statics::NOON};
 
-/// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí'
+/// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí‘
 /// date in progress there ("Types" in `docs/design.md`).
 ///
 /// Equal and ordered by the moment: the same moment at two places is equal.
@@ -18,7 +18,7 @@ pub struct BadiDateTime {
 }
 
 impl BadiDateTime {
-    /// The moment at `location`, on its clock, with the Badí' date in
+    /// The moment at `location`, on its clock, with the Badí‘ date in
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
     pub fn from_datetime<T: TimeZone>(
@@ -61,12 +61,12 @@ impl BadiDateTime {
         }
     }
 
-    /// The Badí' date in progress at the place.
+    /// The Badí‘ date in progress at the place.
     pub fn date(&self) -> NaiveBadiDate {
         self.date.clone()
     }
 
-    /// The Badí' date and clock time at the place, without the place.
+    /// The Badí‘ date and clock time at the place, without the place.
     pub fn naive(&self) -> NaiveBadiDateTime {
         NaiveBadiDateTime::new(self.date(), self.time())
     }
@@ -186,7 +186,7 @@ impl Serialize for BadiDateTime {
     }
 }
 
-/// Deserializes through [`BadiDateTime::from_datetime`], so the Badí' date
+/// Deserializes through [`BadiDateTime::from_datetime`], so the Badí‘ date
 /// is worked out again and checked.
 impl<'de> Deserialize<'de> for BadiDateTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {

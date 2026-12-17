@@ -20,7 +20,7 @@
   - Twin Holy Birthdays: "the first and the second day following the
     occurrence of the eighth new moon after Naw-Rúz, as determined in advance
     by astronomical tables using Ṭihrán as the point of reference."
-  - Other Holy Days: fixed Badí' dates (Riḍván 13 Jalál to 5 Jamál,
+  - Other Holy Days: fixed Badí‘ dates (Riḍván 13 Jalál to 5 Jamál,
     Declaration of the Báb 8 ‘Aẓamat, Ascension of Bahá’u’lláh 13 ‘Aẓamat,
     Martyrdom of the Báb 17 Raḥmat, Day of the Covenant 4 Qawl, Ascension of
     ‘Abdu’l‑Bahá 6 Qawl).
@@ -43,17 +43,17 @@
     western friends on their anniversaries in the Gregorian calendar until
     such time as the Universal House of Justice deems it desirable to pass
     supplementary legislation necessary for the full implementation of the
-    Badí’ calendar."
+    Badí‘ calendar."
 - **Dates for 172–221 BE (2015–2064):** The Bahá’í Calendar, bahai.org:
   https://www.bahai.org/action/devotional-life/calendar. Pick a year in its
   menu to see that year's Naw-Rúz, Twin Holy Birthdays and Ayyám-i-Há.
 
 ## `bahai-org-dates-172-221.tsv`
 
-The 50-year table behind bahai.org's calendar page, one row per Badí' year:
+The 50-year table behind bahai.org's calendar page, one row per Badí‘ year:
 Naw-Rúz, Birth of the Báb, Birth of Bahá’u’lláh, first and last day of
-Ayyám-i-Há. Each date is the Gregorian day on which that Badí' day ends; the
-Badí' day begins at sunset the evening before.
+Ayyám-i-Há. Each date is the Gregorian day on which that Badí‘ day ends; the
+Badí‘ day begins at sunset the evening before.
 
 - Downloaded 2026-12-15 from the page's script
   `https://www.bahai.org/component---src-pages-languages-json-language-action-devotional-life-calendar-tsx-5ff8cfaf9cd8f7d1bd14.js`.

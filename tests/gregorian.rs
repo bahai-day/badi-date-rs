@@ -1,5 +1,5 @@
 //! `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions" in
-//! docs/design.md): a Badí' date maps to the Gregorian day it ends on.
+//! docs/design.md): a Badí‘ date maps to the Gregorian day it ends on.
 
 use badi_date::{BadiDateError, BadiDateOps, BadiMonth, NaiveBadiDate};
 use chrono::{Days, NaiveDate};
@@ -147,7 +147,7 @@ fn conversion_agrees_with_adding_days() {
     }
 }
 
-// Every valid Badí' date, built with `new` and listed in Badí' order,
+// Every valid Badí‘ date, built with `new` and listed in Badí‘ order,
 // converts to the next Gregorian day: there are no gaps, no repeats, and no
 // date that fails to convert.
 #[test]
@@ -178,7 +178,7 @@ fn every_valid_date_converts() {
 }
 
 // Every day of the supported range, one Gregorian day after another, is one
-// Badí' day after another.
+// Badí‘ day after another.
 #[test]
 fn every_day_both_ways() {
     let mut badi = date(1, BadiMonth::Month(1), 1);

@@ -1,4 +1,4 @@
-//! Regions where the Badí' day begins at a clock time instead of sunset,
+//! Regions where the Badí‘ day begins at a clock time instead of sunset,
 //! and the times, ported from badiDate ("When a day begins" in
 //! `docs/design.md`). The polygons are badiDate's, unchanged, in
 //! `clock_regions.txt`; the checks below follow its `clockLocations.ts` and

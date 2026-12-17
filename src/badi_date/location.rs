@@ -6,7 +6,7 @@ use crate::{BadiDateError, Coordinates, badi_date::zone_locations::zone_coordina
 /// A place: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Place and time zone" in `docs/design.md`).
 ///
-/// The coordinates decide when each Badí' day begins there. The time zone is
+/// The coordinates decide when each Badí‘ day begins there. The time zone is
 /// the place's clock: it reads clock times given there, and sets the 18:00
 /// start where there is no sunset.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]

@@ -1,6 +1,6 @@
 use crate::{BadiDateError, BadiMonth, LAST_YEAR_CONFIRMED};
 
-/// The parts of a Badí' date, for [`NaiveBadiDate`][`crate::NaiveBadiDate`]
+/// The parts of a Badí‘ date, for [`NaiveBadiDate`][`crate::NaiveBadiDate`]
 pub trait BadiDateLike: Clone {
     /// The Bahá’í Era/Badi year [1 - 1155 supported] (year 1 starts 21 March 1844)
     fn year(&self) -> u16;

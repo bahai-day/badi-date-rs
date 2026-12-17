@@ -1,4 +1,4 @@
-// "When a day begins" in docs/design.md: in badiDate's regions the Badí'
+// "When a day begins" in docs/design.md: in badiDate's regions the Badí‘
 // day begins at a clock time; elsewhere beyond 60° north or south at 18:00
 // on the clock; closer to the equator at sunset.
 
@@ -10,7 +10,7 @@ fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
-/// When the next Badí' day begins in the evening of `y-m-d` at `location`.
+/// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.
 fn begins(location: &Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
     get_sunset(location, NaiveDate::from_ymd_opt(y, m, d).unwrap()).unwrap()
 }

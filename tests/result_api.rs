@@ -105,7 +105,7 @@ fn previous_naw_ruz_before_first_supported_year_is_err() {
     assert_eq!(date(2, 1, 1).previous_naw_ruz().unwrap(), first_day());
 }
 
-// Start and end of a Badí' date at a place
+// Start and end of a Badí‘ date at a place
 
 #[test]
 fn start_and_end_on_first_and_last_supported_days() {

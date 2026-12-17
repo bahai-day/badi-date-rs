@@ -32,7 +32,7 @@
 //! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
 //! ```
 //!
-//! # Example: a clock time on a Badí' date, at a place
+//! # Example: a clock time on a Badí‘ date, at a place
 //!
 //! ```
 //! use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
@@ -75,7 +75,7 @@
 //!
 //! > “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
 //!
-//! Naw-Rúz falls on the Badí' day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
+//! Naw-Rúz falls on the Badí‘ day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
 //!
 //! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
 //!
@@ -111,7 +111,7 @@ pub use badi_date::*;
 mod bahai_holy_day;
 pub use bahai_holy_day::*;
 
-/// The design: how the crate computes Badí' dates and times, and why.
+/// The design: how the crate computes Badí‘ dates and times, and why.
 /// The same text as `docs/design.md`.
 #[doc = include_str!("../docs/design.md")]
 pub mod design {}

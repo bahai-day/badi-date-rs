@@ -56,7 +56,7 @@ In order; each item needs the ones before it.
 
 - Sunrise and solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
-- The cycles: Váḥid (19 years) and Kull-i-Shay' (361 years), with the
+- The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the
   position of a year in each and the names of the 19 years of a Váḥid.
 - Weekday names.
 - Formatting and parsing dates as text.
@@ -71,20 +71,20 @@ In order; each item needs the ones before it.
   crates on size, compile time, accuracy and data source. The app must
   still be able to pass its own clock (ships, stations, border towns).
 
-- Far north: primary sources (each national Bahá'í community's guidance)
+- Far north: primary sources (each national Bahá’í community's guidance)
   for badiDate's regions and clock times, now used by the crate ("When a
   day begins" in `docs/design.md`); and whether Russia, Greenland or other
   far-north places have rules of their own.
 - A primary source for Ayyám-i-Há before 172 BE (5 days when February has
   29). The Kitáb-i-Aqdas notes say only "five in a leap year" and point to
-  *The Bahá'í World* vol. XVIII, calendar section (note 27:
+  *The Bahá’í World* vol. XVIII, calendar section (note 27:
   <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12#855683339>;
   note 147: <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/15>).
 - The four groups of months in the Persian Bayán (Váḥid 5, chapter 3):
   3 months of glorification, 4 of praise, 6 of unification, 6 of
   magnification. Seen so far only in E. G. Browne's abridged translation (in
   Moojan Momen, ed., *Selections from the Writings of E. G. Browne*, 1987),
-  quoted in [Velasco's review of Mihrshahi, "Symbolism in the Badí'
+  quoted in [Velasco's review of Mihrshahi, "Symbolism in the Badí‘
   Calendar"](https://bahai-library.com/pdf/v/velasco_mihrshahi_badi_calendar.pdf),
   which also cites Nader Saiedi, *Gate of the Heart*, pp. 327–328. Find the
   primary text before deciding.

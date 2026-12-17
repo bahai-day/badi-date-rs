@@ -25,7 +25,7 @@ month.3:
 month.4:
   en: Grandeur
   ar: عظمة
-  tl: ʻAẓamat
+  tl: ‘Aẓamat
   extra: glory, majesty, dominion, greatness
 month.5:
   en: Light
@@ -50,12 +50,12 @@ month.8:
 month.9:
   en: Names
   ar: اسماء
-  tl: Asmáʼ
+  tl: Asmá’
   extra: titles, attributes, designations
 month.10:
   en: Might
   ar: عزة
-  tl: ʻIzzat
+  tl: ‘Izzat
   extra: glory, power, exaltation, honour, majesty, grandeur, strength, sovereignty, magnificence
 month.11:
   en: Will
@@ -65,7 +65,7 @@ month.11:
 month.12:
   en: Knowledge
   ar: علم
-  tl: ʻIlm
+  tl: ‘Ilm
   extra: wisdom, divine knowledge, revelation
 month.13:
   en: Power
@@ -80,7 +80,7 @@ month.14:
 month.15:
   en: Questions
   ar: مسائل
-  tl: Masáʼil
+  tl: Masá’il
   extra: principles, truths, matters, mysteries, subtleties, obscurities, intricacies, problems
 month.16:
   en: Honour
@@ -100,7 +100,7 @@ month.18:
 month.19:
   en: Loftiness
   ar: علاء
-  tl: ʻAláʼ
+  tl: ‘Alá’
   extra: glory
 naw_ruz:
   en: Naw-Rúz

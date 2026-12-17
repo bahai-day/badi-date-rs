@@ -47,13 +47,13 @@ pub struct Table {
     pub birth_of_bab_day_of_year: Vec<u16>,
 }
 
-/// The Gregorian day on which Naw-Rúz of `year` ends: the Badí' day, in
+/// The Gregorian day on which Naw-Rúz of `year` ends: the Badí‘ day, in
 /// Ṭihrán, in which the March equinox occurs.
 pub fn naw_ruz(year: u16) -> Result<NaiveDate> {
     tehran_badi_date(march_equinox(YEAR_ZERO_IN_GREGORIAN + i32::from(year))?)
 }
 
-/// The day of the year of the Birth of the Báb: the day after the Badí' day,
+/// The day of the year of the Birth of the Báb: the day after the Badí‘ day,
 /// in Ṭihrán, of the eighth new moon after Naw-Rúz ends.
 pub fn birth_of_bab(naw_ruz: NaiveDate) -> Result<u16> {
     let new_moon = new_moon_after(tehran_sunset(naw_ruz)?, 8)?;
@@ -64,7 +64,7 @@ pub fn birth_of_bab(naw_ruz: NaiveDate) -> Result<u16> {
         .map_err(|_| format!("Birth of the Báb on {birth}, Naw-Rúz on {naw_ruz}"))
 }
 
-/// The Gregorian day on which the Badí' day in Ṭihrán that holds `moment`
+/// The Gregorian day on which the Badí‘ day in Ṭihrán that holds `moment`
 /// ends. A moment at sunset belongs to the day that begins then.
 fn tehran_badi_date(moment: DateTime<Utc>) -> Result<NaiveDate> {
     let date = moment.with_timezone(&Tehran).date_naive();

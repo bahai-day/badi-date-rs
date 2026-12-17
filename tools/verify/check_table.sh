@@ -1,6 +1,6 @@
 #!/bin/sh
 # Check the formulas against the World Centre table: Naw-Rúz, the Birth of
-# the Báb and the Birth of Bahá'u'lláh, 172-221 BE (150 dates). Runs twice:
+# the Báb and the Birth of Bahá’u’lláh, 172-221 BE (150 dates). Runs twice:
 # with Skyfield's Delta T, then with solar-positioning's (the crate's). Then
 # lists the closest calls. Usage: ./check_table.sh
 set -eu

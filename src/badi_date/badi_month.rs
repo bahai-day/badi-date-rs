@@ -51,12 +51,12 @@ impl BadiMonth {
         BadiMonth::Month(1)
     }
 
-    /// Last month of the year (ʻAláʼ)
+    /// Last month of the year (‘Alá’)
     pub fn last() -> Self {
         BadiMonth::Month(19)
     }
 
-    /// Next month of the year (None if `self` is ʻAláʼ)
+    /// Next month of the year (None if `self` is ‘Alá’)
     pub fn next(&self) -> Option<Self> {
         match *self {
             BadiMonth::Month(month) => match month.cmp(&18) {
@@ -120,7 +120,7 @@ impl BadiMonth {
         self.name("tl")
     }
 
-    /// Additional meanings in authorized English translations of Baháʼí scripture
+    /// Additional meanings in authorized English translations of Bahá’í scripture
     /// <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>
     pub fn additional_meanings(&self) -> String {
         self.name("extra")
@@ -169,7 +169,7 @@ impl BadiMonth {
     pub const ASMA: BadiMonth = BadiMonth::Month(9);
     /// The Bahá’í month of ‘Izzat (Might)
     pub const IZZAT: BadiMonth = BadiMonth::Month(10);
-    /// The Bahá’í month of Mashíyyat (Will)
+    /// The Bahá’í month of Mas͟híyyat (Will)
     pub const MASHIYYAT: BadiMonth = BadiMonth::Month(11);
     /// The Bahá’í month of ‘Ilm (Knowledge)
     pub const ILM: BadiMonth = BadiMonth::Month(12);
@@ -179,7 +179,7 @@ impl BadiMonth {
     pub const QAWL: BadiMonth = BadiMonth::Month(14);
     /// The Bahá’í month of Masá’il (Questions)
     pub const MASAIL: BadiMonth = BadiMonth::Month(15);
-    /// The Bahá’í month of Sharaf (Honour)
+    /// The Bahá’í month of S͟haraf (Honour)
     pub const SHARAF: BadiMonth = BadiMonth::Month(16);
     /// The Bahá’í month of Sulṭán (Sovereignty)
     pub const SULTAN: BadiMonth = BadiMonth::Month(17);
@@ -207,7 +207,7 @@ impl BadiMonth {
     pub const NAMES: BadiMonth = BadiMonth::ASMA;
     /// The Bahá’í month of ‘Izzat (Might)
     pub const MIGHT: BadiMonth = BadiMonth::IZZAT;
-    /// The Bahá’í month of Mashíyyat (Will)
+    /// The Bahá’í month of Mas͟híyyat (Will)
     pub const WILL: BadiMonth = BadiMonth::MASHIYYAT;
     /// The Bahá’í month of ‘Ilm (Knowledge)
     pub const KNOWLEDGE: BadiMonth = BadiMonth::ILM;
@@ -217,7 +217,7 @@ impl BadiMonth {
     pub const SPEECH: BadiMonth = BadiMonth::QAWL;
     /// The Bahá’í month of Masá’il (Questions)
     pub const QUESTIONS: BadiMonth = BadiMonth::MASAIL;
-    /// The Bahá’í month of Sharaf (Honour)
+    /// The Bahá’í month of S͟haraf (Honour)
     pub const HONOUR: BadiMonth = BadiMonth::SHARAF;
     /// The Bahá’í month of Sulṭán (Sovereignty)
     pub const SOVEREIGNTY: BadiMonth = BadiMonth::SULTAN;

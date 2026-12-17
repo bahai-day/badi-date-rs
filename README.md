@@ -36,7 +36,7 @@ let badi = BadiDateTime::from_datetime(&moment, &littleton).unwrap();
 assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
 ```
 
-## Example: a clock time on a Badí' date, at a place
+## Example: a clock time on a Badí‘ date, at a place
 
 ```rust
 use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
@@ -79,7 +79,7 @@ badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
 
 > “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
 
-Naw-Rúz falls on the Badí' day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
+Naw-Rúz falls on the Badí‘ day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
 
 > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
 
@@ -138,7 +138,7 @@ fn main() {
     );
     println!("date: {date:?}\nbadi: {badi:?}");
 
-    // Now, and the sunsets that begin and end today's Badí' date
+    // Now, and the sunsets that begin and end today's Badí‘ date
     let now = BadiDateTime::from_datetime(&chrono::Utc::now(), &littleton).unwrap();
     let start = now.date().start(&littleton).unwrap();
     let end = now.date().end(&littleton).unwrap();
@@ -194,6 +194,6 @@ Thanks to the following authors for their work that inspired / contributed to th
 
 - [The Bahá’í Calendar (Official site of the Bahá’í World)](https://www.bahai.org/action/devotional-life/calendar)
 
-- [Baháʼí calendar (Wikipedia)](https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar)
+- [Bahá’í calendar (Wikipedia)](https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar)
 
 - [Live Badi Calendar at badi-calendar.com (Location permission required)](https://www.badi-calendar.com/today)

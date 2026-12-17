@@ -1,4 +1,4 @@
-//! What changes from one Badí' year to the next: the Gregorian day of
+//! What changes from one Badí‘ year to the next: the Gregorian day of
 //! Naw-Rúz, the days of Ayyám-i-Há, and the day of the Birth of the Báb
 //! ("Naw-Rúz and the Twin Holy Birthdays" and "Supported range" in
 //! `docs/design.md`).
@@ -71,7 +71,7 @@ pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     }
 }
 
-/// The day of the year of the Birth of the Báb: the day after the Badí' day,
+/// The day of the year of the Birth of the Báb: the day after the Badí‘ day,
 /// in Ṭihrán, of the eighth new moon after Naw-Rúz ends.
 pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
