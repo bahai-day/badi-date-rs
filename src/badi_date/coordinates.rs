@@ -1,10 +1,10 @@
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use wherror::Error;
 
-/// WGS-84 GPS coordinates used to calculate sunset times for a [`LocalBadiDate`][`crate::LocalBadiDate`]
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+/// WGS-84 GPS coordinates used to calculate sunset times at a [`Location`][`crate::Location`]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct Coordinates {
     /// The latitude `(-90...=90.)` in the WGS-84 coordinate system
     pub latitude: f64,
@@ -22,6 +22,22 @@ impl PartialEq for Coordinates {
 }
 
 impl Eq for Coordinates {}
+
+/// Deserializes through [`Coordinates::new`], so the values are checked.
+impl<'de> Deserialize<'de> for Coordinates {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            latitude: f64,
+            longitude: f64,
+        }
+        let Fields {
+            latitude,
+            longitude,
+        } = Fields::deserialize(deserializer)?;
+        Self::new(latitude, longitude).map_err(serde::de::Error::custom)
+    }
+}
 
 /// Implement `Hash` by rounding each coordinate to nearest 1e-3 degree,
 /// matching `PartialEq`.

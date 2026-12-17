@@ -1,9 +1,9 @@
 use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
-use solar_positioning::{Horizon, Location, SolarEvents, delta_t};
+use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
 
 use crate::{
-    BadiDateError, BadiMonth, Coordinates,
+    BadiDateError, BadiMonth, Coordinates, Location,
     badi_year::{ayyamiha_days, naw_ruz},
     statics::*,
 };
@@ -90,23 +90,17 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
 
-/// The sunset on the local `date` in `tz` ("When a day begins" in
+/// The sunset at `location` on its local `date` ("When a day begins" in
 /// `docs/design.md`): the Sun's centre 50′ below a sea-level horizon, from
-/// `solar-positioning`. 18:00 on the clock instead with no coordinates,
-/// above 66° north or south, or when the sun does not set that day.
-pub fn get_sunset(
-    coordinates: &Option<Coordinates>,
-    tz: Tz,
-    date: NaiveDate,
-) -> Result<DateTime<Tz>, BadiDateError> {
+/// `solar-positioning`. 18:00 on the place's clock instead above 66° north
+/// or south, or when the sun does not set that day.
+pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    let tz = location.time_zone();
     let fallback = local_datetime(tz, date, START_OF_DAY_FALLBACK);
-    let Some(coordinates) = coordinates else {
-        return Ok(fallback);
-    };
-    let &Coordinates {
+    let Coordinates {
         latitude,
         longitude,
-    } = coordinates;
+    } = location.coordinates();
     if !(-66. ..=66.).contains(&latitude) {
         return Ok(fallback);
     }
@@ -118,7 +112,7 @@ pub fn get_sunset(
         .next_set_from_julian(
             start,
             end,
-            Location {
+            SolarLocation {
                 latitude,
                 longitude,
             },
@@ -132,6 +126,19 @@ pub fn get_sunset(
     }
 }
 
+/// `get_sunset`, or 18:00 on the clock with no coordinates. Only for
+/// `LocalBadiDate`, until it is removed.
+fn sunset_or_fallback(
+    coordinates: &Option<Coordinates>,
+    tz: Tz,
+    date: NaiveDate,
+) -> Result<DateTime<Tz>, BadiDateError> {
+    match coordinates {
+        Some(coordinates) => get_sunset(&Location::new(*coordinates, tz), date),
+        None => Ok(local_datetime(tz, date, START_OF_DAY_FALLBACK)),
+    }
+}
+
 // Computes the next sunset after the passed local DateTime
 pub(crate) fn get_next_sunset(
     coordinates: &Option<Coordinates>,
@@ -139,12 +146,12 @@ pub(crate) fn get_next_sunset(
 ) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = date.timezone();
     let today = date.date_naive();
-    let sunset = get_sunset(coordinates, tz, today)?;
+    let sunset = sunset_or_fallback(coordinates, tz, today)?;
     if date < sunset {
         return Ok(sunset);
     }
     let tomorrow = today.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
-    get_sunset(coordinates, tz, tomorrow)
+    sunset_or_fallback(coordinates, tz, tomorrow)
 }
 
 /// Computes the previous sunset exactly at or before the passed local DateTime
@@ -154,12 +161,12 @@ pub(crate) fn get_last_sunset(
 ) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = date.timezone();
     let today = date.date_naive();
-    let sunset = get_sunset(coordinates, tz, today)?;
+    let sunset = sunset_or_fallback(coordinates, tz, today)?;
     if date >= sunset {
         return Ok(sunset);
     }
     let yesterday = today.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
-    get_sunset(coordinates, tz, yesterday)
+    sunset_or_fallback(coordinates, tz, yesterday)
 }
 
 pub(crate) fn month_and_day_from_doy(
@@ -204,17 +211,16 @@ pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> Result<u16,
 #[cfg(test)]
 mod tests {
     use chrono::{NaiveDate, TimeZone, Timelike, Utc};
-    use chrono_tz::Asia::Tehran;
 
     use super::get_sunset;
-    use crate::Coordinates;
+    use crate::{Coordinates, Location};
 
     // "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
     // sunset at 14:45:56 Universal Time, not rounded.
     #[test]
     fn tehran_sunset_20_march_2026() {
         let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
-        let sunset = get_sunset(&Some(Coordinates::TEHRAN), Tehran, date)
+        let sunset = get_sunset(&Location::TEHRAN, date)
             .unwrap()
             .with_timezone(&Utc);
         let second = Utc.with_ymd_and_hms(2026, 3, 20, 14, 45, 56).unwrap();
@@ -232,7 +238,7 @@ mod tests {
         let oslo = chrono_tz::Europe::Oslo;
         let date = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
         let near_arctic_circle = Coordinates::new(65.9, 14.0).unwrap();
-        let start = get_sunset(&Some(near_arctic_circle), oslo, date).unwrap();
+        let start = get_sunset(&Location::new(near_arctic_circle, oslo), date).unwrap();
         assert_eq!(start, oslo.with_ymd_and_hms(2026, 6, 21, 18, 0, 0).unwrap());
     }
 
@@ -243,11 +249,11 @@ mod tests {
         let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
         for latitude in [66.1, -66.1] {
             let place = Coordinates::new(latitude, 14.0).unwrap();
-            let start = get_sunset(&Some(place), oslo, date).unwrap();
+            let start = get_sunset(&Location::new(place, oslo), date).unwrap();
             assert_eq!(start, oslo.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
         }
         let at_66 = Coordinates::new(66.0, 14.0).unwrap();
-        let sunset = get_sunset(&Some(at_66), oslo, date).unwrap();
+        let sunset = get_sunset(&Location::new(at_66, oslo), date).unwrap();
         assert_ne!(
             sunset,
             oslo.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap()
@@ -258,6 +264,6 @@ mod tests {
     #[test]
     fn sunset_outside_the_astronomy_range_is_err() {
         let date = NaiveDate::from_ymd_opt(7000, 3, 20).unwrap();
-        assert!(get_sunset(&Some(Coordinates::TEHRAN), Tehran, date).is_err());
+        assert!(get_sunset(&Location::TEHRAN, date).is_err());
     }
 }

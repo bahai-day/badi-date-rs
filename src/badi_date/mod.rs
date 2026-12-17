@@ -13,6 +13,9 @@ pub use local_badi_date_like::*;
 mod coordinates;
 pub use coordinates::*;
 
+mod location;
+pub use location::Location;
+
 mod from_datetime;
 pub use from_datetime::*;
 
