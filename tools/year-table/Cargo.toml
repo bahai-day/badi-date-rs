@@ -6,6 +6,7 @@ publish = false
 description = "Generates badi-date's year table (src/year_table.rs) from the astronomy"
 
 [dependencies]
+badi-date = { path = "../.." }
 celestial-core = "0.5.0"
 celestial-ephemeris = "0.5.0"
 celestial-time = "0.5.0"

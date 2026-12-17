@@ -94,7 +94,7 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// `docs/design.md`): the Sun's centre 50′ below a sea-level horizon, from
 /// `solar-positioning`. 18:00 on the clock instead with no coordinates,
 /// above 66° north or south, or when the sun does not set that day.
-pub(crate) fn get_sunset(
+pub fn get_sunset(
     coordinates: &Option<Coordinates>,
     tz: Tz,
     date: NaiveDate,

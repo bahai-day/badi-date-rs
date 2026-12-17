@@ -24,6 +24,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 pub use to_datetime::*;
 
 pub(crate) mod util;
+pub use util::get_sunset;
 
 use crate::{BadiDateError, BahaiEventsProviding, HolyDayProviding};
 use util::*;
