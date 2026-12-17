@@ -81,6 +81,33 @@ pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year)
 }
 
+/// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, up to
+/// `LAST_YEAR_SUPPORTED + 1`.
+pub(crate) fn days_before_year(year: u16) -> Result<i64> {
+    Ok((naw_ruz(year)? - naw_ruz(1)?).num_days())
+}
+
+/// The year and day of the year (Naw-Rúz is day 1) of the day `days` after
+/// Naw-Rúz 1 BE.
+pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
+    if days < 0 || days >= days_before_year(LAST_YEAR_SUPPORTED + 1)? {
+        return Err(BadiDateError::DateNotSupported);
+    }
+    // Years average 365.2425 days, so the guess is within a year of the
+    // answer; the loops correct it.
+    let guess = (days * 10_000 / 3_652_425 + 1).clamp(1, i64::from(LAST_YEAR_SUPPORTED));
+    let mut year = u16::try_from(guess).map_err(|_| BadiDateError::DateNotSupported)?;
+    while days_before_year(year)? > days {
+        year -= 1;
+    }
+    while days_before_year(year + 1)? <= days {
+        year += 1;
+    }
+    let day_of_year = u16::try_from(days - days_before_year(year)? + 1)
+        .map_err(|_| BadiDateError::DateNotSupported)?;
+    Ok((year, day_of_year))
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::NaiveDate;

@@ -26,7 +26,7 @@ In order; each item needs the ones before it.
    tool. Tests: the table against the World Centre table, and every year
    against the astronomy (in the tool). The tool also compares Naw-Rúz with
    Noda Time's table ("How it was checked").
-5. Date arithmetic at chrono's speed: `add_days` through a day count from
+5. **Done.** Date arithmetic at chrono's speed: `add_days` through a day count from
    Naw-Rúz, `add_months` as a counter, no long-jump guards
    (`tests/date_arithmetic.rs`). `add_months` with `Keep` lowers the day
    only in the month landed in ("Arithmetic"); other results stay as today.

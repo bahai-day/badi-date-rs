@@ -36,7 +36,11 @@ fn check_days(start: NaiveBadiDate, days: i32, end: NaiveBadiDate) {
 #[test]
 fn years_have_the_expected_ayyamiha() {
     for (year, a) in YEARS {
-        assert_eq!(BadiMonth::AyyamIHa.number_of_days(year).unwrap(), a, "{year}");
+        assert_eq!(
+            BadiMonth::AyyamIHa.number_of_days(year).unwrap(),
+            a,
+            "{year}"
+        );
     }
 }
 
@@ -126,8 +130,16 @@ fn add_700_days() {
 #[test]
 fn add_days_across_the_years_before_172() {
     let days = |from: &str, to: &str| (gregorian(to) - gregorian(from)).num_days() as i32;
-    check_days(date(1, 1, 1), days("1844-03-21", "2014-03-21"), date(171, 1, 1));
-    check_days(date(1, 1, 1), days("1844-03-21", "1944-03-21"), date(101, 1, 1));
+    check_days(
+        date(1, 1, 1),
+        days("1844-03-21", "2014-03-21"),
+        date(171, 1, 1),
+    );
+    check_days(
+        date(1, 1, 1),
+        days("1844-03-21", "1944-03-21"),
+        date(101, 1, 1),
+    );
     check_days(date(171, 1, 1), 365, date(172, 1, 1));
 }
 
@@ -198,7 +210,9 @@ fn add_days_matches_the_reference_on_every_day() {
     for year in [168, 171, 172, 174, 176, 182, 183, 500] {
         let length = 361 + BadiMonth::AyyamIHa.number_of_days(year).unwrap();
         for day_of_year in 1..=length {
-            let start = date(year, 1, 1).with_year_and_doy(year, day_of_year).unwrap();
+            let start = date(year, 1, 1)
+                .with_year_and_doy(year, day_of_year)
+                .unwrap();
             for days in jumps {
                 assert_eq!(
                     start.add_days(days).unwrap(),
@@ -210,8 +224,8 @@ fn add_days_matches_the_reference_on_every_day() {
     }
 }
 
-// Months: today's results, which clamp the day in every month passed
-// through with `Keep`.
+// Months. With `Keep`, the day is lowered only in the month landed in
+// ("Arithmetic" in docs/design.md).
 
 fn check_months(
     start: NaiveBadiDate,
@@ -275,21 +289,21 @@ fn add_months_from_ayyamiha() {
 #[test]
 fn add_months_through_ayyamiha() {
     for (y, a) in YEARS {
-        // Passing Ayyám-i-Há clamps the day to its length.
-        check_months(date(y, 18, 17), 2, Keep, false, date(y, 19, a));
+        // Passing Ayyám-i-Há does not lower the day.
+        check_months(date(y, 18, 17), 2, Keep, false, date(y, 19, 17));
         check_months(date(y, 18, 17), 2, Keep, true, date(y + 1, 1, 17));
         check_months(date(y, 18, 17), 2, FirstInMonth, false, date(y, 19, 1));
         check_months(date(y, 18, 17), 2, LastInMonth, false, date(y, 19, 19));
         check_months(date(y + 1, 1, 10), -1, Keep, false, date(y, 19, 10));
         check_months(date(y + 1, 1, 10), -2, Keep, false, ayyamiha(y, a));
-        check_months(date(y + 1, 1, 10), -3, Keep, false, date(y, 18, a));
+        check_months(date(y + 1, 1, 10), -3, Keep, false, date(y, 18, 10));
     }
 }
 
 #[test]
 fn add_months_across_years() {
-    for (y, a) in YEARS {
-        check_months(date(y, 1, 10), 20, Keep, false, date(y + 1, 1, a));
+    for (y, _) in YEARS {
+        check_months(date(y, 1, 10), 20, Keep, false, date(y + 1, 1, 10));
         check_months(date(y, 1, 10), 19, Keep, true, date(y + 1, 1, 10));
         check_months(date(y, 1, 10), 20, Keep, true, date(y + 1, 2, 10));
         check_months(date(y, 1, 10), 200, FirstInMonth, false, date(y + 10, 1, 1));
@@ -299,7 +313,7 @@ fn add_months_across_years() {
     }
 }
 
-/// Steps one month at a time, as `add_months` does today.
+/// Steps one month at a time, then sets the day in the month landed in.
 fn reference_add_months(
     start: &NaiveBadiDate,
     months: i32,
@@ -308,10 +322,18 @@ fn reference_add_months(
 ) -> NaiveBadiDate {
     let (mut year, mut month, mut day) = (start.year(), start.month(), start.day());
     for _ in 0..months.unsigned_abs() {
-        let step = if months > 0 { month.next() } else { month.previous() };
+        let step = if months > 0 {
+            month.next()
+        } else {
+            month.previous()
+        };
         month = match step {
             Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
-                if months > 0 { BadiMonth::Month(19) } else { BadiMonth::Month(18) }
+                if months > 0 {
+                    BadiMonth::Month(19)
+                } else {
+                    BadiMonth::Month(18)
+                }
             }
             Some(next) => next,
             None if months > 0 => {
@@ -323,19 +345,21 @@ fn reference_add_months(
                 BadiMonth::Month(19)
             }
         };
-        let length = month.number_of_days(year).unwrap();
-        day = match action {
-            Keep => day.min(length),
-            FirstInMonth => 1,
-            LastInMonth => length,
-        };
     }
+    let length = month.number_of_days(year).unwrap();
+    day = match action {
+        Keep => day.min(length),
+        FirstInMonth => 1,
+        LastInMonth => length,
+    };
     NaiveBadiDate::new(year, month, day).unwrap()
 }
 
 #[test]
 fn add_months_matches_the_reference() {
-    let months = [-41, -40, -21, -20, -19, -2, -1, 1, 2, 19, 20, 21, 40, 41, 400];
+    let months = [
+        -41, -40, -21, -20, -19, -2, -1, 1, 2, 19, 20, 21, 40, 41, 400,
+    ];
     for (y, a) in YEARS {
         let mut starts: Vec<NaiveBadiDate> = (1..=19)
             .flat_map(|m| [date(y, m, 1), date(y, m, 5), date(y, m, 19)])
@@ -355,4 +379,52 @@ fn add_months_matches_the_reference() {
             }
         }
     }
+}
+
+// Speed: a jump across the whole range costs no more than a short one, as
+// in chrono.
+
+#[test]
+fn long_jumps_are_fast() {
+    let start = std::time::Instant::now();
+    for _ in 0..1000 {
+        date(1, 1, 1).add_days(400_000).unwrap();
+        date(1155, 19, 19).add_days(-400_000).unwrap();
+        date(1, 1, 1).add_months(20_000, Keep, false).unwrap();
+        date(1155, 19, 19).add_months(-20_000, Keep, true).unwrap();
+    }
+    assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
+}
+
+// Years: the same month and day ("Arithmetic" in docs/design.md).
+
+#[test]
+fn add_years_keeps_month_and_day() {
+    check_years(date(183, 5, 10), 10, date(193, 5, 10));
+    check_years(date(183, 19, 19), -100, date(83, 19, 19));
+    check_years(ayyamiha(183, 4), 1, ayyamiha(184, 4));
+    check_years(date(1, 1, 1), 1154, date(1155, 1, 1));
+}
+
+/// `start + years == end`, and back again.
+fn check_years(start: NaiveBadiDate, years: i32, end: NaiveBadiDate) {
+    assert_eq!(start.add_years(years).unwrap(), end, "{start:?} + {years}");
+    assert_eq!(end.add_years(-years).unwrap(), start, "{end:?} - {years}");
+}
+
+// 5 Ayyám-i-Há becomes 4 Ayyám-i-Há in a year that has 4, as in Noda Time
+// and Time4J.
+#[test]
+fn add_years_from_the_fifth_day_of_ayyamiha() {
+    assert_eq!(ayyamiha(182, 5).add_years(1).unwrap(), ayyamiha(183, 4));
+    assert_eq!(ayyamiha(182, 5).add_years(-11).unwrap(), ayyamiha(171, 4));
+    assert_eq!(ayyamiha(182, 5).add_years(-14).unwrap(), ayyamiha(168, 5));
+}
+
+#[test]
+fn add_years_outside_the_range_is_err() {
+    assert!(date(1155, 1, 1).add_years(1).is_err());
+    assert!(date(1, 1, 1).add_years(-1).is_err());
+    assert!(date(1, 1, 1).add_years(i32::MAX).is_err());
+    assert!(date(1155, 1, 1).add_years(i32::MIN).is_err());
 }

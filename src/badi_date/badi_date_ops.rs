@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{BadiDateError, BadiDateLike, BadiMonth, LAST_YEAR_SUPPORTED};
+use crate::{
+    BadiDateError, BadiDateLike, BadiMonth, LAST_YEAR_SUPPORTED,
+    badi_year::{days_before_year, year_and_day_of_year},
+};
 
 /// Determines resulting day in a returned [`BadiDateLike`][`crate::BadiDateLike`] copy when adding/subtracting [`BadiMonth`]s
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -44,6 +47,9 @@ where
         day_change_action: DayChangeAction,
         skip_ayyamiha: bool,
     ) -> Result<T, BadiDateError>;
+    /// Add (subtract if negative) a number of `years`, keeping the month and
+    /// day. 5 Ayyám-i-Há becomes 4 Ayyám-i-Há in a year that has 4.
+    fn add_years(&self, years: i32) -> Result<T, BadiDateError>;
     /// Convenience method to goto previous Badi month
     fn previous_month(&self, skip_ayyamiha: bool) -> Result<T, BadiDateError>;
     /// Convenience method to goto next Badi month
@@ -117,92 +123,49 @@ where
         if months == 0 {
             return Ok(self.clone());
         }
-        // Longer than the whole supported range: fail at once, without
-        // working out every year on the way.
-        if months.unsigned_abs() > u32::from(LAST_YEAR_SUPPORTED) * 20 {
-            return Err(BadiDateError::DateNotSupported);
-        }
-        let positive = months > 0;
-        let mut day = self.day();
-        let mut month = self.month();
-        let mut year = self.year();
-        for _ in 0..months.unsigned_abs() {
-            if positive {
-                match month.next() {
-                    Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
-                        month = BadiMonth::AyyamIHa
-                            .next()
-                            .ok_or(BadiDateError::MonthInvalid(BadiMonth::AyyamIHa))?;
-                    }
-                    Some(next) => month = next,
-                    None => {
-                        month = BadiMonth::first();
-                        year = next_year(year)?;
-                    }
-                }
-            } else {
-                match month.previous() {
-                    Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
-                        month = BadiMonth::AyyamIHa
-                            .previous()
-                            .ok_or(BadiDateError::MonthInvalid(BadiMonth::AyyamIHa))?;
-                    }
-                    Some(previous) => month = previous,
-                    None => {
-                        month = BadiMonth::last();
-                        year = previous_year(year)?;
-                    }
-                }
-            }
-            match day_change_action {
-                DayChangeAction::Keep => day = day.min(month.number_of_days(year)?),
-                DayChangeAction::FirstInMonth => day = 1,
-                DayChangeAction::LastInMonth => day = month.number_of_days(year)?,
-            };
-        }
+        // Count months from the start of 0 BE: 20 a year (Ayyám-i-Há is the
+        // 19th), or 19 when skipping it. Skipping from Ayyám-i-Há, it counts
+        // as Mulk going forward and as ‘Alá’ going back.
+        let per_year: i64 = if skip_ayyamiha { 19 } else { 20 };
+        let index: i64 = match self.month() {
+            BadiMonth::Month(month) if month <= 18 => i64::from(month) - 1,
+            BadiMonth::AyyamIHa if skip_ayyamiha && months > 0 => 17,
+            BadiMonth::AyyamIHa => 18,
+            BadiMonth::Month(_) => per_year - 1,
+        };
+        let count = i64::from(self.year()) * per_year + index + i64::from(months);
+        let year = u16::try_from(count.div_euclid(per_year))
+            .ok()
+            .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
+            .ok_or(BadiDateError::DateNotSupported)?;
+        let month = match count.rem_euclid(per_year) {
+            index if index < 18 => BadiMonth::Month(index as u8 + 1),
+            18 if !skip_ayyamiha => BadiMonth::AyyamIHa,
+            _ => BadiMonth::Month(19),
+        };
+        let length = month.number_of_days(year)?;
+        let day = match day_change_action {
+            DayChangeAction::Keep => self.day().min(length),
+            DayChangeAction::FirstInMonth => 1,
+            DayChangeAction::LastInMonth => length,
+        };
         self.with_ymd(year, month, day)
     }
 
     fn add_days(&self, days: i32) -> Result<T, BadiDateError> {
-        if days == 0 {
-            return Ok(self.clone());
-        }
-        // Longer than the whole supported range: fail at once, without
-        // working out every year on the way.
-        if days.unsigned_abs() > u32::from(LAST_YEAR_SUPPORTED) * 366 {
-            return Err(BadiDateError::DateNotSupported);
-        }
-        let positive = days > 0;
-        let mut day = self.day();
-        let mut month = self.month();
-        let mut year = self.year();
-        for _ in 0..days.unsigned_abs() {
-            if positive {
-                if day < month.number_of_days(year)? {
-                    day += 1;
-                } else {
-                    day = 1;
-                    match month.next() {
-                        Some(next) => month = next,
-                        None => {
-                            month = BadiMonth::first();
-                            year = next_year(year)?;
-                        }
-                    }
-                }
-            } else if day > 1 {
-                day -= 1;
-            } else {
-                match month.previous() {
-                    Some(previous) => month = previous,
-                    None => {
-                        month = BadiMonth::last();
-                        year = previous_year(year)?;
-                    }
-                }
-                day = month.number_of_days(year)?;
-            }
-        }
+        let count =
+            days_before_year(self.year())? + i64::from(self.day_of_year()) - 1 + i64::from(days);
+        let (year, day_of_year) = year_and_day_of_year(count)?;
+        self.with_year_and_doy(year, day_of_year)
+    }
+
+    fn add_years(&self, years: i32) -> Result<T, BadiDateError> {
+        let year = u16::try_from(i64::from(self.year()) + i64::from(years))
+            .ok()
+            .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
+            .ok_or(BadiDateError::DateNotSupported)?;
+        let month = self.month();
+        let day = self.day().min(month.number_of_days(year)?);
         self.with_ymd(year, month, day)
     }
 
@@ -295,7 +258,7 @@ mod tests {
                 DayChangeAction::Keep,
                 false
             )?,
-            NaiveBadiDate::new(180, BadiMonth::Month(19), 4)?
+            NaiveBadiDate::new(180, BadiMonth::Month(19), 17)?
         );
         assert_eq!(
             NaiveBadiDate::new(180, BadiMonth::Month(18), 17)?.add_months(
