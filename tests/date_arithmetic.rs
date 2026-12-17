@@ -428,3 +428,80 @@ fn add_years_outside_the_range_is_err() {
     assert!(date(1, 1, 1).add_years(i32::MAX).is_err());
     assert!(date(1155, 1, 1).add_years(i32::MIN).is_err());
 }
+
+// Edge cases, each answer written out. Days of Ayyám-i-Há: 56 BE 4 (1900 is
+// not a Gregorian leap year), 156 BE 5 (2000 is), 172 BE 4 (ends 29 February
+// 2016), 173 BE 4, 174 BE 5 (ends 1 March 2018), 176 BE 4, 182 BE 5,
+// 183 BE 4.
+
+#[test]
+fn add_days_across_a_leap_day() {
+    check_days(ayyamiha(172, 3), 2, date(172, 19, 1));
+    check_days(date(172, 18, 19), 5, date(172, 19, 1));
+}
+
+#[test]
+fn add_days_across_century_years() {
+    check_days(date(56, 18, 19), 5, date(56, 19, 1));
+    check_days(date(156, 18, 19), 6, date(156, 19, 1));
+    check_days(date(56, 1, 1), 365, date(57, 1, 1));
+    check_days(date(156, 1, 1), 366, date(157, 1, 1));
+}
+
+// Naw-Rúz moves between 20 and 21 March, so years from 172 BE have 365 or
+// 366 days in no fixed pattern.
+#[test]
+fn add_days_by_years_of_different_lengths() {
+    check_days(date(171, 1, 1), 365, date(172, 1, 1));
+    check_days(date(172, 1, 1), 365, date(173, 1, 1));
+    check_days(date(173, 1, 1), 365, date(174, 1, 1));
+    check_days(date(174, 1, 1), 366, date(175, 1, 1));
+    check_days(date(171, 19, 19), 1, date(172, 1, 1));
+    check_days(date(172, 19, 19), 1, date(173, 1, 1));
+}
+
+#[test]
+fn adding_nothing_changes_nothing() {
+    for start in [date(1, 1, 1), ayyamiha(174, 5), date(1155, 19, 19)] {
+        assert_eq!(start.add_days(0).unwrap(), start);
+        assert_eq!(start.add_years(0).unwrap(), start);
+        for action in [Keep, FirstInMonth, LastInMonth] {
+            for skip in [false, true] {
+                assert_eq!(start.add_months(0, action, skip).unwrap(), start);
+            }
+        }
+    }
+}
+
+#[test]
+fn add_months_from_the_fifth_day_of_ayyamiha() {
+    check_months(ayyamiha(182, 5), 1, Keep, false, date(182, 19, 5));
+    check_months(ayyamiha(182, 5), -1, Keep, false, date(182, 18, 5));
+    check_months(ayyamiha(182, 5), 20, Keep, false, ayyamiha(183, 4));
+    check_months(ayyamiha(182, 5), 19, Keep, true, date(183, 18, 5));
+    check_months(ayyamiha(182, 5), 20, Keep, true, date(183, 19, 5));
+}
+
+#[test]
+fn add_months_to_the_last_day_of_ayyamiha() {
+    check_months(date(182, 18, 1), 1, LastInMonth, false, ayyamiha(182, 5));
+    check_months(date(183, 18, 1), 1, LastInMonth, false, ayyamiha(183, 4));
+    check_months(date(182, 19, 10), -1, LastInMonth, false, ayyamiha(182, 5));
+    check_months(date(183, 19, 10), -1, LastInMonth, false, ayyamiha(183, 4));
+}
+
+#[test]
+fn add_months_at_the_ends_of_the_range() {
+    check_months(date(1155, 18, 1), 1, Keep, false, ayyamiha(1155, 1));
+    check_months(date(1155, 18, 1), 1, Keep, true, date(1155, 19, 1));
+    assert!(date(1155, 19, 1).add_months(1, Keep, false).is_err());
+    assert!(date(1, 1, 1).add_months(-1, Keep, true).is_err());
+}
+
+#[test]
+fn add_years_across_leap_days_and_172() {
+    check_years(ayyamiha(172, 4), 4, ayyamiha(176, 4));
+    check_years(date(171, 19, 19), 1, date(172, 19, 19));
+    check_years(ayyamiha(156, 4), 100, ayyamiha(256, 4));
+    assert_eq!(ayyamiha(156, 5).add_years(-100).unwrap(), ayyamiha(56, 4));
+}

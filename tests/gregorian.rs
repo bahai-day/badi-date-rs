@@ -45,6 +45,138 @@ fn matches_the_world_centre_table() {
     }
 }
 
+fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
+    date(year, BadiMonth::AyyamIHa, day)
+}
+
+fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
+    date(year, BadiMonth::Month(month), day)
+}
+
+// Edge cases, each answer written out. World Centre table for 172–221 BE;
+// before 172 BE, Naw-Rúz on 21 March and 5 days of Ayyám-i-Há when that
+// February has 29 days ("Supported range").
+
+// A Gregorian leap day in a 4-day Ayyám-i-Há: Ayyám-i-Há ends on 29 February.
+#[test]
+fn leap_day_ends_a_four_day_ayyamiha() {
+    check(ayyamiha(172, 1), gregorian("2016-02-26"));
+    check(ayyamiha(172, 4), gregorian("2016-02-29"));
+    check(month(172, 19, 1), gregorian("2016-03-01"));
+    check(ayyamiha(180, 4), gregorian("2024-02-29"));
+    check(month(180, 19, 1), gregorian("2024-03-01"));
+    check(month(180, 19, 19), gregorian("2024-03-19"));
+    check(month(181, 1, 1), gregorian("2024-03-20"));
+}
+
+// A 5-day Ayyám-i-Há with no Gregorian leap day: it runs into March.
+#[test]
+fn five_day_ayyamiha_in_a_common_year() {
+    check(month(174, 18, 19), gregorian("2018-02-24"));
+    check(ayyamiha(174, 1), gregorian("2018-02-25"));
+    check(ayyamiha(174, 4), gregorian("2018-02-28"));
+    check(ayyamiha(174, 5), gregorian("2018-03-01"));
+    check(month(174, 19, 1), gregorian("2018-03-02"));
+}
+
+// Naw-Rúz on 20 March: the year before ends on 19 March.
+#[test]
+fn naw_ruz_on_20_march() {
+    check(month(172, 19, 19), gregorian("2016-03-19"));
+    check(month(173, 1, 1), gregorian("2016-03-20"));
+    check(month(173, 1, 2), gregorian("2016-03-21"));
+}
+
+// Where the fixed dates end and the World Centre table begins.
+#[test]
+fn from_171_to_172() {
+    check(ayyamiha(171, 1), gregorian("2015-02-26"));
+    check(ayyamiha(171, 4), gregorian("2015-03-01"));
+    check(month(171, 19, 19), gregorian("2015-03-20"));
+    check(month(172, 1, 1), gregorian("2015-03-21"));
+}
+
+// Before 172 BE: 1900 is not a Gregorian leap year (4 days), 2000 and 1848
+// are (5 days).
+#[test]
+fn century_years_before_172() {
+    check(ayyamiha(56, 1), gregorian("1900-02-26"));
+    check(ayyamiha(56, 4), gregorian("1900-03-01"));
+    check(month(56, 19, 1), gregorian("1900-03-02"));
+    check(ayyamiha(156, 4), gregorian("2000-02-29"));
+    check(ayyamiha(156, 5), gregorian("2000-03-01"));
+    check(month(156, 19, 1), gregorian("2000-03-02"));
+    check(ayyamiha(4, 5), gregorian("1848-03-01"));
+    check(month(4, 19, 19), gregorian("1848-03-20"));
+}
+
+// Month boundaries inside a year, and the day before Ayyám-i-Há.
+#[test]
+fn month_boundaries() {
+    check(month(183, 1, 19), gregorian("2026-04-08"));
+    check(month(183, 2, 1), gregorian("2026-04-09"));
+    check(month(183, 18, 19), gregorian("2027-02-25"));
+    check(ayyamiha(183, 1), gregorian("2027-02-26"));
+}
+
+// The first and last supported days ("Supported range"): Naw-Rúz 1156 is
+// 20 March 2999 in the year table.
+#[test]
+fn first_and_last_supported_days() {
+    check(month(1, 1, 1), gregorian("1844-03-21"));
+    check(month(1155, 1, 1), gregorian("2998-03-20"));
+    check(month(1155, 19, 19), gregorian("2999-03-19"));
+    assert!(NaiveBadiDate::try_from(gregorian("2999-03-20")).is_err());
+}
+
+// Converting, then adding days, is the same as adding days, then converting.
+#[test]
+fn conversion_agrees_with_adding_days() {
+    for start in [month(171, 18, 10), ayyamiha(174, 5), month(500, 1, 1)] {
+        let day = NaiveDate::from(start.clone());
+        for days in [-800, -366, -365, -5, -1, 1, 4, 5, 365, 366, 800] {
+            let expected = day
+                .checked_add_signed(chrono::TimeDelta::days(days))
+                .unwrap();
+            assert_eq!(
+                NaiveDate::from(start.add_days(days as i32).unwrap()),
+                expected,
+                "{start:?} + {days}"
+            );
+        }
+    }
+}
+
+// Every valid Badí' date, built with `new` and listed in Badí' order,
+// converts to the next Gregorian day: there are no gaps, no repeats, and no
+// date that fails to convert.
+#[test]
+fn every_valid_date_converts() {
+    let months = (1..=18)
+        .map(BadiMonth::Month)
+        .chain([BadiMonth::AyyamIHa, BadiMonth::Month(19)]);
+    let months: Vec<BadiMonth> = months.collect();
+    let mut expected = gregorian("1844-03-21");
+    let mut count = 0;
+    for year in 1..=1155 {
+        for &month in &months {
+            for day in 1..=19 {
+                let Ok(badi) = NaiveBadiDate::new(year, month, day) else {
+                    continue;
+                };
+                assert_eq!(NaiveDate::from(badi), expected, "{year} {month:?} {day}");
+                expected = expected + Days::new(1);
+                count += 1;
+            }
+        }
+    }
+    assert_eq!(expected, gregorian("2999-03-20"));
+    assert_eq!(
+        count,
+        (gregorian("2999-03-20") - gregorian("1844-03-21")).num_days()
+    );
+}
+
 // Every day of the supported range, one Gregorian day after another, is one
 // Badí' day after another.
 #[test]
