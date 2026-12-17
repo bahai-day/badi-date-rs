@@ -38,7 +38,7 @@ In order; each item needs the ones before it.
 8. **Done.** Clock times in the far north and south ("Clock times in the
    far north and south" in `docs/design.md`): badiDate's regions and times;
    elsewhere beyond 60° north or south, 18:00 (`tests/clock_regions.rs`).
-9. `Location::approximate_from_time_zone`: fetch `zone.tab` and
+9. **Done.** `Location::approximate_from_time_zone`: fetch `zone.tab` and
    `zone1970.tab` from IANA, check them against real places, embed them, and
    map other names (such as `US/Mountain`) to
    their zones.

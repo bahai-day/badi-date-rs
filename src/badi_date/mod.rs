@@ -6,6 +6,8 @@ pub use badi_date_like::*;
 
 mod clock_regions;
 
+mod zone_locations;
+
 mod coordinates;
 pub use coordinates::*;
 

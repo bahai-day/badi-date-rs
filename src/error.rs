@@ -1,3 +1,4 @@
+use chrono_tz::Tz;
 use wherror::Error;
 
 use crate::{BadiMonth, LAST_YEAR_SUPPORTED};
@@ -30,6 +31,10 @@ pub enum BadiDateError {
     /// An astronomical calculation, such as a sunset, failed
     #[error("Astronomical calculation failed: {0}")]
     CalculationFailed(String),
+
+    /// The time zone has no place, such as UTC or a fixed offset
+    #[error("Time zone {0} has no location")]
+    TimeZoneHasNoLocation(Tz),
 }
 
 impl BadiDateError {
@@ -53,9 +58,9 @@ impl BadiDateError {
                 }
                 BadiMonth::AyyamIHa => String::new(),
             },
-            BadiDateError::DayOfYearInvalid { .. } | BadiDateError::CalculationFailed(_) => {
-                self.to_string()
-            }
+            BadiDateError::DayOfYearInvalid { .. }
+            | BadiDateError::CalculationFailed(_)
+            | BadiDateError::TimeZoneHasNoLocation(_) => self.to_string(),
             BadiDateError::DateNotSupported => {
                 format!(
                     "The given date is not supported; year must be in the range [1-{}]",

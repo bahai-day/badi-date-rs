@@ -1,7 +1,7 @@
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
-use crate::Coordinates;
+use crate::{BadiDateError, Coordinates, badi_date::zone_locations::zone_coordinates};
 
 /// A place: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Place and time zone" in `docs/design.md`).
@@ -40,6 +40,21 @@ impl Location {
             approximate: true,
             ..Self::new(coordinates, time_zone)
         }
+    }
+
+    /// The zone's main city, from IANA's `zone.tab`, as an approximate
+    /// place with `time_zone` as its clock. Other names, such as
+    /// `US/Mountain`, give their zone's city.
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::TimeZoneHasNoLocation`] for zones with no place,
+    /// such as UTC and the fixed offsets `Etc/GMT-14` to `Etc/GMT+12`.
+    pub fn approximate_from_time_zone(time_zone: Tz) -> Result<Self, BadiDateError> {
+        Ok(Self::new_approximate(
+            zone_coordinates(time_zone)?,
+            time_zone,
+        ))
     }
 
     /// The same place, marked as approximate.
