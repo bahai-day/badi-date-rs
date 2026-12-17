@@ -26,10 +26,15 @@ pub use to_datetime::*;
 pub(crate) mod util;
 pub use util::get_sunset;
 
-use crate::{BadiDateError, BahaiEventsProviding, HolyDayProviding};
+use crate::{
+    BadiDateError, BahaiEventsProviding, HolyDayProviding,
+    badi_year::{naw_ruz, year_and_day_of_year},
+};
 use util::*;
 
 use std::fmt;
+
+use chrono::{Days, NaiveDate};
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
@@ -108,6 +113,33 @@ impl BadiDateLike for NaiveBadiDate {
     }
 
     fn with_year_and_doy(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
+        let (month, day) = month_and_day_from_doy(year, day_of_year)?;
+        Self::new(year, month, day)
+    }
+}
+
+/// The Gregorian day on which the Badí' date ends; it begins at sunset the
+/// evening before ("Conversions" in `docs/design.md`).
+impl From<NaiveBadiDate> for NaiveDate {
+    fn from(date: NaiveBadiDate) -> Self {
+        // A `NaiveBadiDate` is always in the supported range, so this always
+        // succeeds; the fallback is never reached.
+        naw_ruz(date.year)
+            .ok()
+            .and_then(|naw_ruz| {
+                naw_ruz.checked_add_days(Days::new(u64::from(date.day_of_year - 1)))
+            })
+            .unwrap_or(NaiveDate::MIN)
+    }
+}
+
+/// The Badí' date that ends on the Gregorian day. Outside the supported
+/// range, [`BadiDateError::DateNotSupported`].
+impl TryFrom<NaiveDate> for NaiveBadiDate {
+    type Error = BadiDateError;
+
+    fn try_from(date: NaiveDate) -> Result<Self, Self::Error> {
+        let (year, day_of_year) = year_and_day_of_year((date - naw_ruz(1)?).num_days())?;
         let (month, day) = month_and_day_from_doy(year, day_of_year)?;
         Self::new(year, month, day)
     }

@@ -31,7 +31,7 @@ In order; each item needs the ones before it.
    (`tests/date_arithmetic.rs`). `add_months` with `Keep` lowers the day
    only in the month landed in ("Arithmetic"); other results stay as today.
    New `add_years` (5 Ayyám-i-Há → 4 in a 4-day year).
-6. `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
+6. **Done.** `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
 7. `Location` ("Place and time zone"), `NaiveBadiDateTime` and
    `BadiDateTime`, the other conversions, the sweep tests, checked
    deserializing; remove `LocalBadiDate` and `LocalBadiDateLike`.
