@@ -26,33 +26,30 @@
 //! );
 //! ```
 //!
-//! # Example: create [`LocalBadiDate`] from local [`chrono::DateTime<Tz>`] and geo [`Coordinates`]
+//! # Example: a moment at a place, as a [`BadiDateTime`]
 //!
 //! ```
-//! use badi_date::{LocalBadiDate, BadiMonth, Coordinates, FromDateTime};
+//! use badi_date::{BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
 //! use chrono::TimeZone;
 //! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
-//! let coords = Some(Coordinates::new(39.613319, -105.016647).unwrap());
-//! let date = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-//! let badi_date = LocalBadiDate::from_datetime(date, coords).unwrap();
-//! assert_eq!(
-//!     badi_date,
-//!     LocalBadiDate::new(180, BadiMonth::Month(19), 19, denver, coords).unwrap(),
-//! );
+//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+//! let moment = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
+//! let badi = BadiDateTime::from_datetime(&moment, &littleton).unwrap();
+//! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
 //! ```
 //!
-//! # Example: create [`LocalBadiDate`] from local [`chrono::DateTime<Tz>`] without [`Coordinates`]
+//! # Example: a clock time on a Badí' date, at a place
 //!
 //! ```
-//! use badi_date::{LocalBadiDate, BadiMonth, Coordinates, FromDateTime};
-//! use chrono::TimeZone;
+//! use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
+//! use chrono::NaiveTime;
 //! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
-//! let date = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-//! let badi_date = LocalBadiDate::from_datetime(date, None).unwrap();
-//! assert_eq!(
-//!     LocalBadiDate::new(181, BadiMonth::Month(1), 1, denver, None).unwrap(),
-//!     badi_date,
-//! );
+//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+//! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
+//! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
+//! // One moment, two or none: near sunset a clock time can happen twice or not at all.
+//! let moment = naw_ruz.and_time(seven_pm).and_location(&littleton).unwrap();
+//! assert!(moment.single().is_some());
 //! ```
 
 #![warn(missing_docs)]

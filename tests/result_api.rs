@@ -1,11 +1,8 @@
 //! Date operations return a `Result`: an error when the answer would fall
 //! outside the supported range (1–1155 BE), never a panic.
 
-use badi_date::{
-    BadiDateOps, BadiMonth, DayChangeAction, LocalBadiDate, NaiveBadiDate, ToDateTime,
-};
-use chrono::{NaiveDate, TimeZone};
-use chrono_tz::{America::Santiago, Asia::Tehran};
+use badi_date::{BadiDateOps, BadiMonth, DayChangeAction, Location, NaiveBadiDate};
+use chrono::NaiveTime;
 
 fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
     NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
@@ -108,35 +105,23 @@ fn previous_naw_ruz_before_first_supported_year_is_err() {
     assert_eq!(date(2, 1, 1).previous_naw_ruz().unwrap(), first_day());
 }
 
-// Start, end and midnight of a LocalBadiDate
+// Start and end of a Badí' date at a place
 
 #[test]
-fn local_times_when_daylight_saving_skips_midnight() {
-    // Chile went from 00:00 straight to 01:00 on 8 September 2024 (2 ‘Izzat 181)
-    assert!(
-        Santiago
-            .with_ymd_and_hms(2024, 9, 8, 0, 0, 0)
-            .earliest()
-            .is_none()
-    );
-    let date = LocalBadiDate::new(181, BadiMonth::Month(10), 2, Santiago, None).unwrap();
-    let midnight = date.midnight().unwrap();
-    assert_eq!(
-        midnight.date_naive(),
-        NaiveDate::from_ymd_opt(2024, 9, 8).unwrap()
-    );
-    let start = date.start().unwrap();
-    let end = date.end().unwrap();
-    assert!(start < midnight && midnight < end);
-}
-
-#[test]
-fn local_times_on_first_and_last_supported_days() {
+fn start_and_end_on_first_and_last_supported_days() {
+    let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
     for (year, month, day) in [(1, 1, 1), (1155, 19, 19)] {
-        let date = LocalBadiDate::new(year, BadiMonth::Month(month), day, Tehran, None).unwrap();
-        let start = date.start().unwrap();
-        let midnight = date.midnight().unwrap();
-        let end = date.end().unwrap();
-        assert!(start < midnight && midnight < end);
+        let date = date(year, month, day);
+        let start = date.start(&Location::TEHRAN).unwrap();
+        let at_noon = date.and_time(noon).and_location(&Location::TEHRAN).unwrap();
+        let at_noon = at_noon.single().unwrap();
+        assert!(start < at_noon);
+        assert_eq!(at_noon.date(), date);
     }
+    assert!(date(1, 1, 1).end(&Location::TEHRAN).is_ok());
+    // Its end begins 1156 BE, which is not supported.
+    assert!(matches!(
+        date(1155, 19, 19).end(&Location::TEHRAN),
+        Err(badi_date::BadiDateError::DateNotSupported)
+    ));
 }

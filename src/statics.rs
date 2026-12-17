@@ -1,7 +1,4 @@
-use std::sync::LazyLock;
-
-use chrono::{DateTime, NaiveTime, TimeZone};
-use chrono_tz::{Asia::Tehran, Tz};
+use chrono::NaiveTime;
 
 pub(crate) const YEAR_ONE_IN_GREGORIAN: i32 = 1844;
 pub(crate) const YEAR_ZERO_IN_GREGORIAN: i32 = YEAR_ONE_IN_GREGORIAN - 1;
@@ -26,11 +23,3 @@ pub(crate) const NOON: NaiveTime = match NaiveTime::from_hms_opt(12, 0, 0) {
     Some(time) => time,
     None => NaiveTime::MIN,
 };
-
-/// First supported moment: midnight starting 21 March 1844 in Tehran.
-pub(crate) static FIRST_GREGORIAN_DATE_SUPPORTED: LazyLock<Option<DateTime<Tz>>> =
-    LazyLock::new(|| {
-        Tehran
-            .with_ymd_and_hms(YEAR_ONE_IN_GREGORIAN, 3, 21, 0, 0, 0)
-            .earliest()
-    });

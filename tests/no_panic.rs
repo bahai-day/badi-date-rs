@@ -4,14 +4,11 @@
 use std::cmp::Ordering;
 
 use badi_date::{
-    BadiDateLike, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates, CoordinatesError,
-    FromDateTime, HolyDayProviding, LocalBadiDate, NaiveBadiDate,
+    BadiDateLike, BadiDateTime, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates,
+    CoordinatesError, HolyDayProviding, Location, NaiveBadiDate,
 };
-use chrono::TimeZone;
-use chrono_tz::{
-    America::{Denver, Edmonton, Santiago},
-    Europe::Oslo,
-};
+use chrono::{MappedLocalTime, NaiveDate, NaiveTime, TimeZone};
+use chrono_tz::America::{Denver, Edmonton, Santiago};
 
 fn first_day() -> NaiveBadiDate {
     NaiveBadiDate::new(1, BadiMonth::Month(1), 1).unwrap()
@@ -22,8 +19,8 @@ fn last_day() -> NaiveBadiDate {
     NaiveBadiDate::new(1155, BadiMonth::Month(19), 19).unwrap()
 }
 
-fn denver_coordinates() -> Option<Coordinates> {
-    Some(Coordinates::new(39.613319, -105.016647).unwrap())
+fn littleton() -> Location {
+    Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
 }
 
 // Events and Holy Days at the edges of the supported range
@@ -59,11 +56,11 @@ fn previous_holy_day_before_first_supported_holy_day_is_err() {
 fn from_datetime_after_last_supported_year_is_err() {
     let tehran = chrono_tz::Asia::Tehran;
     let last_evening = tehran.with_ymd_and_hms(2999, 3, 1, 12, 0, 0).unwrap();
-    assert!(LocalBadiDate::from_datetime(last_evening, None).is_ok());
+    assert!(BadiDateTime::from_datetime(&last_evening, &Location::TEHRAN).is_ok());
     for (year, month) in [(2999, 6), (3001, 6)] {
         let date = tehran.with_ymd_and_hms(year, month, 1, 12, 0, 0).unwrap();
         assert!(matches!(
-            LocalBadiDate::from_datetime(date, Some(Coordinates::TEHRAN)),
+            BadiDateTime::from_datetime(&date, &Location::TEHRAN),
             Err(badi_date::BadiDateError::DateNotSupported)
         ));
     }
@@ -97,28 +94,28 @@ fn previous_of_invalid_month_is_none() {
 fn from_datetime_day_after_spring_forward() {
     // 02:30 on 10 March 2024 did not exist in Denver
     let date = Denver.with_ymd_and_hms(2024, 3, 11, 2, 30, 0).unwrap();
-    for coordinates in [denver_coordinates(), None] {
-        assert_eq!(
-            LocalBadiDate::from_datetime(date, coordinates).unwrap(),
-            LocalBadiDate::new(180, BadiMonth::Month(19), 11, Denver, coordinates).unwrap(),
-        );
-    }
+    assert_eq!(
+        BadiDateTime::from_datetime(&date, &littleton())
+            .unwrap()
+            .date(),
+        NaiveBadiDate::new(180, BadiMonth::Month(19), 11).unwrap(),
+    );
 }
 
 #[test]
 fn from_datetime_day_after_fall_back() {
     // 01:30 on 3 November 2024 happened twice in Denver
     let date = Denver.with_ymd_and_hms(2024, 11, 4, 1, 30, 0).unwrap();
-    for coordinates in [denver_coordinates(), None] {
-        assert_eq!(
-            LocalBadiDate::from_datetime(date, coordinates).unwrap(),
-            LocalBadiDate::new(181, BadiMonth::Month(13), 2, Denver, coordinates).unwrap(),
-        );
-    }
+    assert_eq!(
+        BadiDateTime::from_datetime(&date, &littleton())
+            .unwrap()
+            .date(),
+        NaiveBadiDate::new(181, BadiMonth::Month(13), 2).unwrap(),
+    );
 }
 
 #[test]
-fn display_when_daylight_saving_skips_midnight() {
+fn clock_times_when_daylight_saving_skips_midnight() {
     // Chile went from 00:00 straight to 01:00 on 8 September 2024 (2 ‘Izzat 181)
     assert!(
         Santiago
@@ -126,8 +123,22 @@ fn display_when_daylight_saving_skips_midnight() {
             .earliest()
             .is_none()
     );
-    let date = LocalBadiDate::new(181, BadiMonth::Month(10), 2, Santiago, None).unwrap();
-    assert!(date.to_string().starts_with("181-10-02"));
+    let santiago = Location::new(Coordinates::new(-33.4489, -70.6693).unwrap(), Santiago);
+    let date = NaiveBadiDate::new(181, BadiMonth::Month(10), 2).unwrap();
+    assert_eq!(
+        NaiveDate::from(date.clone()),
+        NaiveDate::from_ymd_opt(2024, 9, 8).unwrap()
+    );
+    let at = |h, m| {
+        date.and_time(NaiveTime::from_hms_opt(h, m, 0).unwrap())
+            .and_location(&santiago)
+            .unwrap()
+    };
+    assert!(matches!(at(0, 0), MappedLocalTime::None));
+    assert!(matches!(at(0, 30), MappedLocalTime::None));
+    let one = at(1, 0).single().unwrap();
+    assert_eq!(one.date(), date);
+    assert!(date.start(&santiago).unwrap() < one && one < date.end(&santiago).unwrap());
 }
 
 // Coordinates
@@ -174,13 +185,15 @@ fn deserialized_badi_date_equals_original() {
 }
 
 #[test]
-fn deserialized_local_badi_date_equals_original() {
-    let naw_ruz =
-        LocalBadiDate::new(181, BadiMonth::Month(1), 1, Denver, denver_coordinates()).unwrap();
+fn deserialized_badi_date_time_equals_original() {
+    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1)
+        .unwrap()
+        .start(&littleton())
+        .unwrap();
     let json = serde_json::to_string(&naw_ruz).unwrap();
-    let back: LocalBadiDate = serde_json::from_str(&json).unwrap();
+    let back: BadiDateTime = serde_json::from_str(&json).unwrap();
     assert_eq!(back, naw_ruz);
-    assert_eq!(back.holy_day(), Some(BahaiHolyDay::NawRuz));
+    assert_eq!(back.date().holy_day(), Some(BahaiHolyDay::NawRuz));
 }
 
 #[test]
@@ -201,21 +214,15 @@ fn deserializing_invalid_badi_date_is_err() {
     }
 }
 
-// Equality and ordering of LocalBadiDate
+// Equality and ordering of BadiDateTime
 
 #[test]
-fn local_badi_date_equality_agrees_with_ordering() {
-    // No coordinates, and coordinates above 66° latitude, both start the day at 18:00
-    let arctic = Some(Coordinates::new(70.0, 25.0).unwrap());
-    let no_coordinates = LocalBadiDate::new(181, BadiMonth::Month(1), 1, Oslo, None).unwrap();
-    let in_arctic = LocalBadiDate::new(181, BadiMonth::Month(1), 1, Oslo, arctic).unwrap();
-    assert_eq!(
-        no_coordinates == in_arctic,
-        no_coordinates.cmp(&in_arctic) == Ordering::Equal
-    );
-
-    // Denver and Edmonton share a UTC offset
-    let denver = LocalBadiDate::new(181, BadiMonth::Month(1), 1, Denver, None).unwrap();
-    let edmonton = LocalBadiDate::new(181, BadiMonth::Month(1), 1, Edmonton, None).unwrap();
-    assert_eq!(denver == edmonton, denver.cmp(&edmonton) == Ordering::Equal);
+fn badi_date_time_equality_agrees_with_ordering() {
+    // The same moment in Denver and Edmonton, which share a UTC offset
+    let moment = Denver.with_ymd_and_hms(2024, 3, 20, 12, 0, 0).unwrap();
+    let edmonton = Location::new(Coordinates::new(53.5461, -113.4938).unwrap(), Edmonton);
+    let here = BadiDateTime::from_datetime(&moment, &littleton()).unwrap();
+    let there = BadiDateTime::from_datetime(&moment, &edmonton).unwrap();
+    assert_eq!(here, there);
+    assert_eq!(here.cmp(&there), Ordering::Equal);
 }

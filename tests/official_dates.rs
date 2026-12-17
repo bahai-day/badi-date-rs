@@ -1,15 +1,14 @@
 //! Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
 //! Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/README.md`.
 
-use badi_date::{BadiDateLike, BadiMonth, BahaiHolyDay, LocalBadiDate, ToDateTime};
+use badi_date::{BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate};
 use chrono::{Days, NaiveDate};
-use chrono_tz::UTC;
 
 const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");
 
 /// The Gregorian date on which a Badí' day ends (it begins the sunset before).
-fn gregorian(date: &LocalBadiDate) -> NaiveDate {
-    date.midnight().unwrap().date_naive()
+fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
+    NaiveDate::from(date.clone())
 }
 
 #[test]
@@ -25,7 +24,7 @@ fn matches_official_dates_172_to_221() {
         let cols: Vec<&str> = line.split('\t').collect();
         let year: u16 = cols[0].parse().unwrap();
         years.push(year);
-        let new = |month, day| LocalBadiDate::new(year, month, day, UTC, None).unwrap();
+        let new = |month, day| NaiveBadiDate::new(year, month, day).unwrap();
         let naw_ruz = new(BadiMonth::Month(1), 1);
         let holy_day = |hd: BahaiHolyDay| {
             gregorian(

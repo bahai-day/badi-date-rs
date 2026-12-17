@@ -1,43 +1,29 @@
 use badi_date::{
-    BadiMonth, BahaiHolyDay, Coordinates, FromDateTime, HolyDayProviding, LocalBadiDate,
-    NaiveBadiDate, ToDateTime,
+    BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, HolyDayProviding, Location, NaiveBadiDate,
 };
 use chrono::TimeZone;
 use chrono_tz::Tz;
 
 fn main() {
-    // Replace with your timezone / WGS84 GPS coordinates
+    // Replace with your place: its WGS-84 coordinates and time zone
     let denver: Tz = "America/Denver".parse().unwrap();
-    // ATTENTION! Setting `coordinates` to `None` will return fallback time `badi_date::statics::START_OF_DAY_FALLBACK`
-    let coords = Some(Coordinates::new(39.613319, -105.016647).unwrap());
+    let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 
-    // Test a specific date/time before actual sunset
+    // A specific moment before sunset
     let date = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-    let badi_date = LocalBadiDate::from_datetime(date, coords).unwrap();
+    let badi = BadiDateTime::from_datetime(&date, &littleton).unwrap();
     assert_eq!(
-        LocalBadiDate::new(180, BadiMonth::Month(19), 19, denver, coords).unwrap(),
-        badi_date,
+        badi.date(),
+        NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap()
     );
-    println!("date: {:?}\nbadi_date: {:?}", date, badi_date);
+    println!("date: {date:?}\nbadi: {badi:?}");
 
-    // Test a dynamic date/time
-    let now = chrono::Utc::now().with_timezone(&denver);
-    let badi_now = LocalBadiDate::from_datetime(now, coords).unwrap();
-    let start = badi_now.start().unwrap();
-    let end = badi_now.end().unwrap();
-    assert!(start <= now && end >= now);
-    println!(
-        "now: {:?}\nbadi_now: {:?}\nstart: {:?}\nend: {:?}",
-        now, badi_now, start, end
-    );
-
-    // Test fallback conversion (no coordinates)
-    let badi_fallback = LocalBadiDate::from_datetime(date, None).unwrap();
-    assert_eq!(
-        LocalBadiDate::new(181, BadiMonth::Month(1), 1, denver, None).unwrap(),
-        badi_fallback,
-    );
-    println!("date: {:?}\nbadi_fallback: {:?}", date, badi_fallback);
+    // Now, and the sunsets that begin and end today's Badí' date
+    let now = BadiDateTime::from_datetime(&chrono::Utc::now(), &littleton).unwrap();
+    let start = now.date().start(&littleton).unwrap();
+    let end = now.date().end(&littleton).unwrap();
+    assert!(start <= now && now < end);
+    println!("now: {now:?}\nstart: {start:?}\nend: {end:?}");
 
     // Declaration of the Báb
     let declaration = NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap();

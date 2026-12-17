@@ -1,11 +1,9 @@
-use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
 use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
 
 use crate::{
-    BadiDateError, BadiMonth, Coordinates, Location,
-    badi_year::{ayyamiha_days, naw_ruz},
-    statics::*,
+    BadiDateError, BadiMonth, Coordinates, Location, badi_year::ayyamiha_days, statics::*,
 };
 
 /// Seconds in a day.
@@ -67,25 +65,6 @@ pub(crate) fn local_datetime(tz: Tz, date: NaiveDate, time: NaiveTime) -> DateTi
         .unwrap_or_else(|| tz.from_utc_datetime(&naive))
 }
 
-/// The Badí' year in progress at `date`, and the sunset that began it.
-pub(crate) fn get_sunset_of_last_naw_ruz(
-    coordinates: &Option<Coordinates>,
-    date: DateTime<Tz>,
-) -> Result<(u16, DateTime<Tz>), BadiDateError> {
-    let tz = date.timezone();
-    let year = u16::try_from(date.year() - YEAR_ZERO_IN_GREGORIAN)
-        .map_err(|_| BadiDateError::DateNotSupported)?;
-    for year in [year, year.saturating_sub(1)] {
-        let naw_ruz = naw_ruz(year)?;
-        let naw_ruz_sunset =
-            get_last_sunset(coordinates, local_datetime(tz, naw_ruz, NaiveTime::MIN))?;
-        if naw_ruz_sunset <= date {
-            return Ok((year, naw_ruz_sunset));
-        }
-    }
-    Err(BadiDateError::DateNotSupported)
-}
-
 fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
@@ -128,49 +107,6 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
         Some(sunset) => Ok(from_julian_day(sunset)?.with_timezone(&tz)),
         None => Ok(fallback),
     }
-}
-
-/// `get_sunset`, or 18:00 on the clock with no coordinates. Only for
-/// `LocalBadiDate`, until it is removed.
-fn sunset_or_fallback(
-    coordinates: &Option<Coordinates>,
-    tz: Tz,
-    date: NaiveDate,
-) -> Result<DateTime<Tz>, BadiDateError> {
-    match coordinates {
-        Some(coordinates) => get_sunset(&Location::new(*coordinates, tz), date),
-        None => Ok(local_datetime(tz, date, START_OF_DAY_FALLBACK)),
-    }
-}
-
-// Computes the next sunset after the passed local DateTime
-pub(crate) fn get_next_sunset(
-    coordinates: &Option<Coordinates>,
-    date: DateTime<Tz>,
-) -> Result<DateTime<Tz>, BadiDateError> {
-    let tz = date.timezone();
-    let today = date.date_naive();
-    let sunset = sunset_or_fallback(coordinates, tz, today)?;
-    if date < sunset {
-        return Ok(sunset);
-    }
-    let tomorrow = today.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
-    sunset_or_fallback(coordinates, tz, tomorrow)
-}
-
-/// Computes the previous sunset exactly at or before the passed local DateTime
-pub(crate) fn get_last_sunset(
-    coordinates: &Option<Coordinates>,
-    date: DateTime<Tz>,
-) -> Result<DateTime<Tz>, BadiDateError> {
-    let tz = date.timezone();
-    let today = date.date_naive();
-    let sunset = sunset_or_fallback(coordinates, tz, today)?;
-    if date >= sunset {
-        return Ok(sunset);
-    }
-    let yesterday = today.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
-    sunset_or_fallback(coordinates, tz, yesterday)
 }
 
 pub(crate) fn month_and_day_from_doy(
