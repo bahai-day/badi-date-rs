@@ -66,6 +66,7 @@ dependencies = [
  "chrono-tz",
  "rust-i18n",
  "serde",
+ "serde_json",
  "solar-positioning",
  "wherror",
 ]

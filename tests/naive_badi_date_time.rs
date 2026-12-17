@@ -89,7 +89,7 @@ fn daylight_saving() {
     );
 }
 
-// Above 66° the day begins at 18:00 on the clock.
+// In Norway the day begins at 18:00 on the clock.
 #[test]
 fn far_north() {
     let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);

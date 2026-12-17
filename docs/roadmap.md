@@ -35,19 +35,22 @@ In order; each item needs the ones before it.
 7. **Done.** `Location` ("Place and time zone"), `NaiveBadiDateTime` and
    `BadiDateTime`, the other conversions, the sweep tests, checked
    deserializing; remove `LocalBadiDate` and `LocalBadiDateLike`.
-8. `Location::approximate_from_time_zone`: fetch `zone.tab` and
+8. **Done.** Clock times in the far north and south ("Clock times in the
+   far north and south" in `docs/design.md`): badiDate's regions and times;
+   elsewhere beyond 60° north or south, 18:00 (`tests/clock_regions.rs`).
+9. `Location::approximate_from_time_zone`: fetch `zone.tab` and
    `zone1970.tab` from IANA, check them against real places, embed them, and
    map other names (such as `US/Mountain`) to
    their zones.
-9. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
+10. Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
    `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-10. README, example and CHANGELOG: the method, its sources, and
+11. README, example and CHANGELOG: the method, its sources, and
     "Independence" from `docs/design.md`; notes for apps moving from
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
     command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
     crate documentation.
-11. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
+12. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
@@ -63,8 +66,10 @@ In order; each item needs the ones before it.
 
 ## To research
 
-- Far north: badiDate's per-country regions compared with the crate's 66°.
-  Later, not now.
+- Far north: primary sources (each national Bahá'í community's guidance)
+  for badiDate's regions and clock times, now used by the crate ("When a
+  day begins" in `docs/design.md`); and whether Russia, Greenland or other
+  far-north places have rules of their own.
 - A primary source for Ayyám-i-Há before 172 BE (5 days when February has
   29). The Kitáb-i-Aqdas notes say only "five in a leap year" and point to
   *The Bahá'í World* vol. XVIII, calendar section (note 27:

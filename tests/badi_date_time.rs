@@ -88,40 +88,34 @@ fn date_changes_at_sunset() {
     assert_eq!(start.date(), month(183, 3, 1));
 }
 
-// In Fairbanks (64.8° N) the sun sets after midnight in late June: 00:47
-// on the clock (US Naval Observatory). That sunset ends the Badí' date of
-// the day before, so at 23:00 the sun is still up and the date is the one
-// that ends on that day.
+// A ship at 55° S, 100° W keeping UTC−2 (`Etc/GMT+2`), far ahead of the
+// sun: in late December the sun sets after midnight on its clock, at
+// 03:20 UTC (US Naval Observatory), 01:20 on the ship's clock. That sunset
+// ends the Badí' date of the day before, so just after midnight the sun is
+// still up and the date is the one that ends on the day before.
 #[test]
 fn sunset_after_midnight() {
-    let fairbanks = Location::new(
-        Coordinates::new(64.8378, -147.7164).unwrap(),
-        chrono_tz::America::Anchorage,
+    let ship = Location::new(
+        Coordinates::new(-55.0, -100.0).unwrap(),
+        chrono_tz::Etc::GMTPlus2,
     );
-    let at = |d: u32, h: u32| {
-        let moment = chrono_tz::America::Anchorage
-            .with_ymd_and_hms(2026, 6, d, h, 0, 0)
-            .unwrap();
-        NaiveDate::from(
-            BadiDateTime::from_datetime(&moment, &fairbanks)
-                .unwrap()
-                .date(),
-        )
+    let at = |d: u32, h: u32, m: u32| {
+        let moment = Utc.with_ymd_and_hms(2026, 12, d, h, m, 0).unwrap();
+        let badi = BadiDateTime::from_datetime(&moment, &ship).unwrap();
+        NaiveDate::from(badi.date())
     };
-    let day = |d: u32| NaiveDate::from_ymd_opt(2026, 6, d).unwrap();
-    assert_eq!(at(21, 12), day(21));
-    assert_eq!(at(21, 23), day(21));
-    assert_eq!(at(22, 0), day(21));
-    assert_eq!(at(22, 1), day(22));
+    let day = |d: u32| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+    assert_eq!(at(21, 14, 0), day(21)); // noon on the ship
+    assert_eq!(at(22, 1, 30), day(21)); // 23:30 on 21 December
+    assert_eq!(at(22, 2, 30), day(21)); // 00:30 on 22 December, before sunset
+    assert_eq!(at(22, 3, 30), day(22)); // 01:30 on 22 December, after sunset
     let date = NaiveBadiDate::try_from(day(22)).unwrap();
-    let start = date.start(&fairbanks).unwrap().datetime();
-    let usno = chrono_tz::America::Anchorage
-        .with_ymd_and_hms(2026, 6, 22, 0, 47, 0)
-        .unwrap();
+    let start = date.start(&ship).unwrap().datetime().with_timezone(&Utc);
+    let usno = Utc.with_ymd_and_hms(2026, 12, 22, 3, 20, 0).unwrap();
     assert!((start - usno).abs() < TimeDelta::minutes(1), "{start}");
 }
 
-// "When a day begins": above 66° the day begins at 18:00 on the place's
+// "When a day begins": in Norway the day begins at 18:00 on the place's
 // clock.
 #[test]
 fn far_north_begins_at_18_00() {

@@ -4,6 +4,8 @@ pub use badi_month::BadiMonth;
 mod badi_date_like;
 pub use badi_date_like::*;
 
+mod clock_regions;
+
 mod coordinates;
 pub use coordinates::*;
 

@@ -12,6 +12,7 @@
 - Before designing or analyzing how something works, look at how other open-source Badí' calendar and date-time libraries (chrono first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
 - Keep `docs/roadmap.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.
+- Never turn an exception into a general rule, and never ask whether to. One place's or one case's special handling stays with that place or case.
 - Don't invent constraints. If no rule, design or request forbids something, do the plain, direct thing: reuse code instead of copying it, and make a function public if that's what reusing it takes. Version 0.3.0 may change the public API freely. Don't stretch a rule to cover a case it doesn't name.
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 

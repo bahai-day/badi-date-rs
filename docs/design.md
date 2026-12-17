@@ -183,15 +183,51 @@ A Badí' day begins at sunset at the coordinates. Sunset is as the US Naval
 Observatory defines it: the Sun's centre 50′ below a sea-level
 horizon.[^usno] Sunset times are not rounded. There is no elevation option.
 Computed with the `solar-positioning` crate.[^solar-positioning]
-A day begins at 18:00 instead beyond 66° north or south (66° itself uses sunset), and on days when the sun
-does not set or does not rise. That 18:00 is on the place's clock: clocks are used there because often there is no sunset to go by.
+A sunset just after midnight on the clock belongs to the evening before:
+each evening's sunset is looked for from noon to noon, as SunCalc counts a
+day's sunset from its solar noon.
+
+### Clock times in the far north and south
 
 The Kitáb-i-Aqdas says that "in regions where the days and nights grow long",
 times are "gauged by clocks".[^aqdas-10] This means "territories situated in
 the extreme north or south", and "applies also to
-fasting".[^aqdas-note-17][^synopsis]
-No official source gives a latitude or a clock time; 66° and 18:00 are the
-crate's choices.
+fasting".[^aqdas-note-17][^synopsis] The Universal House of Justice leaves
+the line to each National Spiritual Assembly in "the high latitudes", and
+the clock may also fix "the ending of each day in the Bahá'í
+calendar".[^uhj-1976-1978] No official source gives a latitude.
+
+In these regions the day begins at a clock time, as badiDate maps and times
+them;[^badidate] the polygons are badiDate's, copied unchanged into
+`src/badi_date/clock_regions.txt`:
+
+| Region | Day begins at | Confirmed by |
+|--------|---------------|--------------|
+| Finland | 18:00 standard time (19:00 during daylight saving); sunset during ‘Alá and at Naw-Rúz | the National Spiritual Assembly, 2024[^finland] |
+| Iceland | 18:00 | the national community[^iceland] |
+| Norway, Svalbard included | 18:00 | not confirmed |
+| Sweden: Norrland | 18:00 | not confirmed |
+| Alaska | 18:00 standard time (19:00 during daylight saving) | not confirmed |
+| Canada north of 60° | 18:00 | not confirmed |
+
+**Elsewhere beyond 60° north or south** (the ocean, Greenland, Russia,
+Antarctica) the day begins at 18:00 on the place's clock, every day. Closer
+to the equator, sunset.
+
+60° is a fallback where no national rule is known, chosen from the data;
+no Bahá'í institution has confirmed it:
+
+- The clock rule is confirmed from 59.8° N, Finland's southern
+  edge.[^finland]
+- Every place with a confirmed sunset rule lies closer to the equator:
+  Dublin, 53.3° N, is "too far south for the application of this
+  law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
+- No Bahá'í source was found for any place beyond 55° S; no town lies
+  there.
+- At the June solstice the day lasts 17 hours at Dublin, 19 at 60°, 21 at
+  64°; the sun stops setting at 65.7°. Computed as sunset is above.
+- 66°, which the crate used before, has no source: it comes from Soroosh's
+  Dart library,[^soroosh] where it marks "the poles".
 
 ## Conversions
 
@@ -399,6 +435,40 @@ None.
 
 [^time4j]: Time4J, `base/src/main/java/net/time4j/calendar/bahai/BadiCalendar.java`,
     <https://github.com/MenoData/Time4J>.
+
+[^uhj-1969]: The Universal House of Justice, letter to the National
+    Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
+    Guidance*, "Fasting in High Latitudes",
+    <https://oceanoflights.org/lights-of-guidance-016-en/>.
+
+[^uhj-1976-1978]: Letters written on behalf of the Universal House of
+    Justice, 27 July 1976 and 13 June 1978, in *Notes on Obligatory Prayers
+    and Ablutions*, quoted in *Lights of Guidance*, "In High Latitudes the
+    National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
+    Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
+
+[^finland]: The National Spiritual Assembly of the Bahá'ís of Finland,
+    6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of
+    Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana
+    vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00,
+    in summer time at 19:00),
+    <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
+
+[^iceland]: The Bahá'ís of Iceland, "Bahá'í tímatalið": "hefst því nýr dagur
+    kl. 18:00 á öllum árstíðum" (a new day begins at 18:00 in all seasons),
+    <https://www.bahai.is/baha-i-timatalid>.
+
+[^nz]: The National Spiritual Assembly of the Bahá'ís of New Zealand,
+    guidelines for Local Spiritual Assemblies, "Holy Days", revised 2022:
+    "The Bahá’í day ends and a new one begins at sunset",
+    <https://guidelines.bahai.org.nz/wp-content/uploads/2022/07/GLSA-08-Holy-Days.pdf>.
+
+[^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
+    90c40b8, <https://github.com/Soroosh/badi_date>.
+
+[^badidate]: Jan Greis, badiDate, `src/clockLocations.ts` and
+    `src/localBadiDate.ts`, commit 89baa49, <https://github.com/janrg/badiDate>;
+    its `DOCUMENTATION.md`, "Locations for Which Fixed Times are Used".
 
 [^glittle]: Glen Little, Badí' Calendar browser extension,
     `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.

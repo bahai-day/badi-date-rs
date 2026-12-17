@@ -18,6 +18,11 @@ pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_op
     None => NaiveTime::MIN,
 };
 
+/// Beyond this latitude, north or south, and outside the clock regions,
+/// the day begins at 18:00 ("Clock times in the far north and south" in
+/// `docs/design.md`).
+pub(crate) const CLOCK_LATITUDE: f64 = 60.0;
+
 /// Noon: each evening's sunset is searched for from noon to noon.
 pub(crate) const NOON: NaiveTime = match NaiveTime::from_hms_opt(12, 0, 0) {
     Some(time) => time,

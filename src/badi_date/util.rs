@@ -3,7 +3,10 @@ use chrono_tz::Tz;
 use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
 
 use crate::{
-    BadiDateError, BadiMonth, Coordinates, Location, badi_year::ayyamiha_days, statics::*,
+    BadiDateError, BadiMonth, Coordinates, Location,
+    badi_date::clock_regions::{clock_region, clock_time, uses_clock},
+    badi_year::ayyamiha_days,
+    statics::*,
 };
 
 /// Seconds in a day.
@@ -69,13 +72,16 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
 
-/// The sunset at `location` in the evening of its local `date` ("When a day
-/// begins" in `docs/design.md`): the Sun's centre 50′ below a sea-level
-/// horizon, from `solar-positioning`. 18:00 on the place's clock instead
-/// above 66° north or south, or when the sun does not set that evening.
+/// When the Badí' day begins at `location` in the evening of its local
+/// `date` ("When a day begins" in `docs/design.md`): sunset, the Sun's
+/// centre 50′ below a sea-level horizon, from `solar-positioning`. In the
+/// regions where the Bahá'ís keep clock times, as badiDate maps them, the
+/// clock time instead; elsewhere beyond 60° north or south, 18:00 on the
+/// place's clock.
 ///
 /// The evening runs from noon to noon the next day, so a sunset just after
-/// midnight (Fairbanks in June, 00:47) belongs to the evening before, as
+/// midnight (a ship at 55° S, 100° W keeping UTC−2, in December, about
+/// 01:20) belongs to the evening before, as
 /// SunCalc counts a day's sunset from its solar noon.
 pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
@@ -84,8 +90,10 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
         latitude,
         longitude,
     } = location.coordinates();
-    if !(-66. ..=66.).contains(&latitude) {
-        return Ok(fallback);
+    match clock_region(&location.coordinates())? {
+        Some(region) if uses_clock(region, date) => return clock_time(region, tz, date),
+        None if latitude.abs() > CLOCK_LATITUDE => return Ok(fallback),
+        _ => {}
     }
     let next_date = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
     let start = julian_day(&local_datetime(tz, date, NOON));
@@ -171,33 +179,28 @@ mod tests {
         assert_ne!(sunset.nanosecond(), 0, "not rounded");
     }
 
-    // The sun does not set at 65.9° N in late June: the Sun's centre stays
-    // above 50′ below the horizon. The day begins at 18:00 on the clock.
+    // Murmansk (69° N) is outside the clock regions but beyond 60°: the
+    // day begins at 18:00 on the clock, also when the sun does not set.
     #[test]
     fn no_sunset_begins_at_18_00() {
-        let oslo = chrono_tz::Europe::Oslo;
+        let moscow = chrono_tz::Europe::Moscow;
         let date = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
-        let near_arctic_circle = Coordinates::new(65.9, 14.0).unwrap();
-        let start = get_sunset(&Location::new(near_arctic_circle, oslo), date).unwrap();
-        assert_eq!(start, oslo.with_ymd_and_hms(2026, 6, 21, 18, 0, 0).unwrap());
+        let murmansk = Coordinates::new(68.9585, 33.0827).unwrap();
+        let start = get_sunset(&Location::new(murmansk, moscow), date).unwrap();
+        assert_eq!(
+            start,
+            moscow.with_ymd_and_hms(2026, 6, 21, 18, 0, 0).unwrap()
+        );
     }
 
-    // Above 66° the day begins at 18:00 even when the sun sets.
+    // Beyond 60° south the day begins at 18:00 even when the sun sets.
     #[test]
-    fn above_66_degrees_begins_at_18_00() {
-        let oslo = chrono_tz::Europe::Oslo;
+    fn far_south_begins_at_18_00() {
+        let utc = chrono_tz::UTC;
         let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
-        for latitude in [66.1, -66.1] {
-            let place = Coordinates::new(latitude, 14.0).unwrap();
-            let start = get_sunset(&Location::new(place, oslo), date).unwrap();
-            assert_eq!(start, oslo.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
-        }
-        let at_66 = Coordinates::new(66.0, 14.0).unwrap();
-        let sunset = get_sunset(&Location::new(at_66, oslo), date).unwrap();
-        assert_ne!(
-            sunset,
-            oslo.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap()
-        );
+        let antarctic_coast = Coordinates::new(-67.0, 14.0).unwrap();
+        let start = get_sunset(&Location::new(antarctic_coast, utc), date).unwrap();
+        assert_eq!(start, utc.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
     }
 
     // A failure in the astronomy is an error, never a silent 18:00.

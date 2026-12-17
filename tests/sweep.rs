@@ -16,7 +16,10 @@ fn cases() -> Vec<(&'static str, Location, &'static str)> {
     use chrono_tz::{America, Asia, Australia, Europe, Pacific};
     let littleton = place(39.613319, -105.016647, America::Denver);
     let sydney = place(-33.8688, 151.2093, Australia::Sydney);
+    let ship = place(-55.0, -100.0, chrono_tz::Etc::GMTPlus2);
     let fairbanks = place(64.8378, -147.7164, America::Anchorage);
+    let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
+    let murmansk = place(68.9585, 33.0827, Europe::Moscow);
     let tromso = place(69.6492, 18.9553, Europe::Oslo);
     vec![
         // Sunsets getting later, and earlier (the design's examples).
@@ -36,15 +39,22 @@ fn cases() -> Vec<(&'static str, Location, &'static str)> {
             place(-0.1807, -78.4678, America::Guayaquil),
             "2026-06-21",
         ),
-        // The sun sets after midnight on the clock.
-        ("Fairbanks", fairbanks, "2026-06-21"),
+        // The sun sets after midnight on the clock: a ship keeping UTC−2.
+        ("Ship", ship, "2026-12-21"),
+        ("Ship", ship, "2026-12-22"),
+        // Clock regions: Alaska at 19:00 in summer, 18:00 in winter;
+        // Finland the same, but sunset around ‘Alá (2–20 March 2027);
+        // Norway at 18:00.
         ("Fairbanks", fairbanks, "2026-06-22"),
         ("Fairbanks", fairbanks, "2026-12-21"),
-        // Exactly 66° uses sunset; above it, 18:00, with and without a
-        // sunset.
-        ("66° N", place(66.0, 14.0, Europe::Oslo), "2026-06-21"),
+        ("Helsinki", helsinki, "2026-06-21"),
+        ("Helsinki", helsinki, "2027-03-02"),
+        ("Helsinki", helsinki, "2027-03-21"),
         ("Tromsø", tromso, "2026-06-21"),
         ("Tromsø", tromso, "2026-03-20"),
+        // Outside the regions beyond 60°: 18:00, with and without a sunset.
+        ("Murmansk", murmansk, "2026-03-20"),
+        ("Murmansk", murmansk, "2026-06-21"),
         // Far from the zone's meridian: solar noon near 15:00 on the clock;
         // and a zone at UTC+14.
         (
