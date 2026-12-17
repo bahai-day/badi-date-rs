@@ -19,7 +19,7 @@ In order; each item needs the ones before it.
    `YEAR_SPECIFICS` and moving the 221 BE limit (`LAST_YEAR_SUPPORTED` in
    `src/statics.rs`, its error message and the doc comments that cite it) to
    1155 BE.
-4. The year table ("How the crate computes them" in `docs/design.md`):
+4. **Done.** The year table ("How the crate computes them" in `docs/design.md`):
    `tools/year-table/` generates it from the astronomy, with a README on
    how and from what; the library reads it as constant arrays and keeps
    only sunset. `src/astronomy.rs` and the Sun and Moon crates move to the

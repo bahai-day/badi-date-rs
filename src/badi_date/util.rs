@@ -1,13 +1,44 @@
-use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
-use solar_positioning::{Horizon, Location, SolarEvents};
+use solar_positioning::{Horizon, Location, SolarEvents, delta_t};
 
 use crate::{
     BadiDateError, BadiMonth, Coordinates,
-    astronomy::{delta_t_days, from_julian_day, julian_day},
     badi_year::{ayyamiha_days, naw_ruz},
     statics::*,
 };
+
+/// Seconds in a day.
+const DAY_SECONDS: f64 = 86_400.0;
+
+/// Julian day of the Unix epoch, 1970-01-01 00:00 UTC.
+const UNIX_EPOCH_JULIAN_DAY: f64 = 2_440_587.5;
+
+/// Julian day of J2000.0, 2000-01-01 12:00.
+const J2000: f64 = 2_451_545.0;
+
+/// The moment as a Julian day, in UT (UTC standing in for UT1).
+fn julian_day<T: TimeZone>(moment: &DateTime<T>) -> f64 {
+    let seconds = moment.timestamp() as f64 + f64::from(moment.timestamp_subsec_nanos()) / 1e9;
+    UNIX_EPOCH_JULIAN_DAY + seconds / DAY_SECONDS
+}
+
+/// The moment at a Julian day in UT.
+fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>, BadiDateError> {
+    let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * DAY_SECONDS;
+    let whole = seconds.floor();
+    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as u32;
+    DateTime::from_timestamp(whole as i64, nanos).ok_or_else(|| {
+        BadiDateError::CalculationFailed(format!("Julian day {julian_day} is out of range"))
+    })
+}
+
+/// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.
+/// An error from the start of the year 3000, where its estimate ends.
+fn delta_t_seconds(julian_day: f64) -> Result<f64, BadiDateError> {
+    let decimal_year = 2000.0 + (julian_day - J2000) / 365.25;
+    delta_t::estimate(decimal_year).map_err(calculation_failed)
+}
 
 /// Validate a Badi year, month, and day
 pub(crate) fn validate(year: u16, month: BadiMonth, day: u16) -> Result<(), BadiDateError> {
@@ -82,7 +113,7 @@ pub(crate) fn get_sunset(
     let next_date = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
     let start = julian_day(&local_datetime(tz, date, NaiveTime::MIN));
     let end = julian_day(&local_datetime(tz, next_date, NaiveTime::MIN));
-    let delta_t = delta_t_days(start)? * 86_400.0;
+    let delta_t = delta_t_seconds(start)?;
     let sunset = SolarEvents::new()
         .next_set_from_julian(
             start,

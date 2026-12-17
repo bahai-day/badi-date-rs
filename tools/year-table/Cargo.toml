@@ -1,0 +1,25 @@
+[package]
+name = "year-table"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Generates badi-date's year table (src/year_table.rs) from the astronomy"
+
+[dependencies]
+celestial-core = "0.5.0"
+celestial-ephemeris = "0.5.0"
+celestial-time = "0.5.0"
+chrono = "0.4.46"
+chrono-tz = "0.10.4"
+sofars = "0.6.3"
+solar-positioning = { version = "0.8.0", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+base64 = "0.22"
+
+# The Sun and Moon series are slow unoptimized.
+[profile.dev]
+opt-level = 3
+
+[profile.test]
+opt-level = 3

@@ -18,12 +18,10 @@ use sofars::{
 };
 use solar_positioning::delta_t;
 
-use crate::BadiDateError;
+use crate::Result;
 
-type Result<T> = std::result::Result<T, BadiDateError>;
-
-fn failed(error: impl Display) -> BadiDateError {
-    BadiDateError::CalculationFailed(error.to_string())
+fn failed(error: impl Display) -> String {
+    error.to_string()
 }
 
 /// Julian day of the Unix epoch, 1970-01-01 00:00 UTC.
@@ -210,7 +208,10 @@ impl Eph {
         let earth = self.earth_state(&tdb(tt))?;
         let rotation = true_ecliptic(tt);
         let moon = longitude(&rotation, &self.moon_direction(tt, &earth)?);
-        let sun = longitude(&rotation, &Self::sun_direction(earth.position, earth.velocity));
+        let sun = longitude(
+            &rotation,
+            &Self::sun_direction(earth.position, earth.velocity),
+        );
         Ok(wrap(moon - sun))
     }
 }

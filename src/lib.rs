@@ -62,7 +62,7 @@ rust_i18n::i18n!("locales");
 mod statics;
 use statics::*;
 
-mod astronomy;
+mod year_table;
 
 mod badi_year;
 

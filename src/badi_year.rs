@@ -3,27 +3,21 @@
 //! ("Naw-Rúz and the Twin Holy Birthdays" and "Supported range" in
 //! `docs/design.md`).
 //!
-//! Each is computed once per year and kept.
+//! Read from the year table (`src/year_table.rs`), generated from the
+//! astronomy by `tools/year-table/`.
 
-use std::{
-    collections::HashMap,
-    sync::{LazyLock, RwLock},
-};
-
-use chrono::{DateTime, Days, NaiveDate, Utc};
-use chrono_tz::Asia::Tehran;
+use chrono::NaiveDate;
 
 use crate::{
-    BadiDateError, Coordinates, LAST_YEAR_SUPPORTED, YEAR_ZERO_IN_GREGORIAN,
-    astronomy::{march_equinox, new_moon_after},
-    badi_date::util::get_sunset,
+    BadiDateError, LAST_YEAR_SUPPORTED, YEAR_ZERO_IN_GREGORIAN,
+    year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH},
 };
 
 type Result<T> = std::result::Result<T, BadiDateError>;
 
 /// The first year set by the Universal House of Justice letter of 10 July
 /// 2014; earlier years keep fixed Gregorian dates.
-pub(crate) const FIRST_YEAR_COMPUTED: u16 = 172;
+pub(crate) const FIRST_YEAR_COMPUTED: u16 = FIRST_YEAR;
 
 /// Day of the year of 20 October, counted from 21 March.
 const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
@@ -31,27 +25,12 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 /// Ayyám-i-Há comes after 18 months of 19 days, and 'Alá' after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
-type Cache<T> = LazyLock<RwLock<HashMap<u16, T>>>;
-
-static NAW_RUZ: Cache<NaiveDate> = LazyLock::new(Default::default);
-
-static BIRTH_OF_BAB: Cache<u16> = LazyLock::new(Default::default);
-
-/// The kept value for `year`, or computes and keeps it. A poisoned lock
-/// only means computing again.
-fn cached<T: Copy>(
-    cache: &Cache<T>,
-    year: u16,
-    compute: impl FnOnce(u16) -> Result<T>,
-) -> Result<T> {
-    if let Some(value) = cache.read().ok().and_then(|map| map.get(&year).copied()) {
-        return Ok(value);
-    }
-    let value = compute(year)?;
-    if let Ok(mut map) = cache.write() {
-        map.insert(year, value);
-    }
-    Ok(value)
+/// The entry for `year` in a table that starts at `FIRST_YEAR`.
+fn table_entry<T: Copy>(table: &[T], year: u16) -> Result<T> {
+    table
+        .get(usize::from(year - FIRST_YEAR))
+        .copied()
+        .ok_or(BadiDateError::DateNotSupported)
 }
 
 fn check_year(year: u16, last: u16) -> Result<()> {
@@ -71,13 +50,12 @@ fn gregorian_year(year: u16) -> i32 {
 /// the last supported year.
 pub(crate) fn naw_ruz(year: u16) -> Result<NaiveDate> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
-    cached(&NAW_RUZ, year, |year| {
-        if year < FIRST_YEAR_COMPUTED {
-            return NaiveDate::from_ymd_opt(gregorian_year(year), 3, 21)
-                .ok_or(BadiDateError::DateNotSupported);
-        }
-        tehran_badi_date(march_equinox(gregorian_year(year))?)
-    })
+    let day = if year < FIRST_YEAR {
+        21
+    } else {
+        u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year)?)
+    };
+    NaiveDate::from_ymd_opt(gregorian_year(year), 3, day).ok_or(BadiDateError::DateNotSupported)
 }
 
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
@@ -97,34 +75,10 @@ pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
 /// in Ṭihrán, of the eighth new moon after Naw-Rúz ends.
 pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
-    if year < FIRST_YEAR_COMPUTED {
+    if year < FIRST_YEAR {
         return Ok(BIRTH_OF_BAB_BEFORE_172);
     }
-    cached(&BIRTH_OF_BAB, year, |year| {
-        let naw_ruz = naw_ruz(year)?;
-        let new_moon = new_moon_after(tehran_sunset(naw_ruz)?, 8)?;
-        let birth = tehran_badi_date(new_moon)?
-            .checked_add_days(Days::new(1))
-            .ok_or(BadiDateError::DateNotSupported)?;
-        u16::try_from((birth - naw_ruz).num_days() + 1).map_err(|_| {
-            BadiDateError::CalculationFailed(format!("Birth of the Báb in {year} BE: {birth}"))
-        })
-    })
-}
-
-fn tehran_sunset(date: NaiveDate) -> Result<DateTime<Utc>> {
-    Ok(get_sunset(&Some(Coordinates::TEHRAN), Tehran, date)?.with_timezone(&Utc))
-}
-
-/// The Gregorian day on which the Badí' day in Ṭihrán that holds `moment`
-/// ends. A moment at sunset belongs to the day that begins then.
-fn tehran_badi_date(moment: DateTime<Utc>) -> Result<NaiveDate> {
-    let date = moment.with_timezone(&Tehran).date_naive();
-    if moment < tehran_sunset(date)? {
-        Ok(date)
-    } else {
-        date.succ_opt().ok_or(BadiDateError::DateNotSupported)
-    }
+    table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year)
 }
 
 #[cfg(test)]
@@ -209,5 +163,31 @@ mod tests {
     #[test]
     fn birth_of_bab_before_172_is_20_october() {
         assert_eq!(birth_of_bab(171).unwrap(), 214);
+    }
+
+    // "How the crate computes them": one entry per year for 172–1155 BE,
+    // and Naw-Rúz 1156 too.
+    #[test]
+    fn year_table_covers_the_supported_range() {
+        use crate::{
+            LAST_YEAR_SUPPORTED,
+            year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH},
+        };
+        assert_eq!(FIRST_YEAR, 172);
+        let years = usize::from(LAST_YEAR_SUPPORTED - FIRST_YEAR + 1);
+        assert_eq!(BIRTH_OF_BAB_DAY_OF_YEAR.len(), years);
+        assert_eq!(NAW_RUZ_DAY_IN_MARCH.len(), years + 1);
+    }
+
+    // Every supported year has 4 or 5 days of Ayyám-i-Há, read from the
+    // table at once.
+    #[test]
+    fn every_year_reads_quickly() {
+        let start = std::time::Instant::now();
+        for year in 1..=crate::LAST_YEAR_SUPPORTED {
+            assert!(matches!(ayyamiha_days(year), Ok(4 | 5)), "{year}");
+            assert!(birth_of_bab(year).is_ok(), "{year}");
+        }
+        assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
     }
 }

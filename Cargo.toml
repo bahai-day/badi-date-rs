@@ -10,32 +10,15 @@ keywords = ["bahai", "badi", "calendar", "date"]
 categories = ["date-and-time", "internationalization", "localization"]
 
 [dependencies]
-celestial-core = "0.5"
-celestial-ephemeris = "0.5"
-celestial-time = "0.5"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
 rust-i18n = "4"
 serde = { version = "1", features = ["derive"] }
-sofars = "0.6"
 solar-positioning = { version = "0.8", default-features = false, features = ["std"] }
 wherror = "2"
 
 [dev-dependencies]
 serde_json = "1"
-
-# The Sun and Moon series are slow unoptimized; optimize them in dev and test builds.
-[profile.dev.package.celestial-ephemeris]
-opt-level = 3
-
-[profile.dev.package.sofars]
-opt-level = 3
-
-[profile.dev.package.celestial-core]
-opt-level = 3
-
-[profile.dev.package.celestial-time]
-opt-level = 3
 
 [profile.dev.package.solar-positioning]
 opt-level = 3
