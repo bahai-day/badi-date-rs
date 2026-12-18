@@ -1,8 +1,10 @@
+use chrono::NaiveDate;
 use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BadiDateError,
+    BadiDateError, NaiveBadiDate,
+    badi_date::util::month_and_day_from_doy,
     badi_year::{FIRST_YEAR_COMPUTED, birth_of_bab},
 };
 
@@ -125,6 +127,15 @@ impl BahaiHolyDay {
             }
             _ => Ok(self.fixed_day_of_year()),
         }
+    }
+
+    /// The Gregorian day on which the holy day ends in the Badí‘ `year`; it
+    /// begins at sunset the evening before ("Conversions" in
+    /// `docs/design.md`). [`BadiDateError::DateNotSupported`] outside the
+    /// supported years.
+    pub fn gregorian_date(&self, year: u16) -> Result<NaiveDate, BadiDateError> {
+        let (month, day) = month_and_day_from_doy(year, self.day_of_year(year)?)?;
+        Ok(NaiveDate::from(NaiveBadiDate::new(year, month, day)?))
     }
 
     /// Whether work is to be suspended on this holy day

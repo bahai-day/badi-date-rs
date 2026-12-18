@@ -101,7 +101,8 @@ In order; each item needs the ones before it.
   names as on <https://www.bahai.org/action/devotional-life/calendar>.
 - **Done.** `is_work_suspended` on `BadiDateLike`: whether work is
   suspended on the date (`tests/badi_date_like.rs`).
-- The Gregorian date of a Holy Day in a given year.
+- **Done.** The Gregorian date of a Holy Day in a given year
+  (`BahaiHolyDay::gregorian_date`; `tests/holy_day_dates.rs`).
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the
