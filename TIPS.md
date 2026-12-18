@@ -17,6 +17,8 @@
   searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,
   from `delta_t::estimate(decimal_year)`, which errors after the year 3000.
   Its default features pull in `jiff`; the crate uses `default-features = false`.
+  Search time barely depends on range size: noon to noon about 22 µs, 10 to 40
+  minutes about 11 µs (release).
 - **USNO sunsets to check against:**
   `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
   (JSON, rounded to the minute). The Rambla browser can't run scripts on it; use `curl`.

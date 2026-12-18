@@ -62,7 +62,9 @@ impl NaiveBadiDateTime {
             )
             .filter(|moment| start <= *moment && *moment < end)
             .collect();
-        let at = |moment: &DateTime<Tz>| BadiDateTime::within(*moment, location, self.date());
+        let at = |moment: &DateTime<Tz>| {
+            BadiDateTime::within(*moment, location, self.date(), start, end)
+        };
         // Three or more would need the clock to show the same time three
         // times in one day; no time zone does. The first and last are kept.
         Ok(match moments.as_slice() {

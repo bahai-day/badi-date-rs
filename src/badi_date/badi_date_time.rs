@@ -20,6 +20,10 @@ pub struct BadiDateTime {
     moment: DateTime<Tz>,
     location: Location,
     date: NaiveBadiDate,
+    /// The sunset that begins `date` at `location`.
+    start: DateTime<Tz>,
+    /// The sunset that ends `date` at `location`.
+    end: DateTime<Tz>,
 }
 
 impl BadiDateTime {
@@ -44,15 +48,38 @@ impl BadiDateTime {
             return Err(BadiDateError::DateNotSupported);
         }
         // A moment at sunset belongs to the day that begins then.
-        let ends_on = if moment < get_sunset(location, evening)? {
-            evening
+        let sunset = get_sunset(location, evening)?;
+        if moment < sunset {
+            let day_before = evening.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+            Ok(Self {
+                moment,
+                location,
+                date: NaiveBadiDate::try_from(evening)?,
+                start: get_sunset(location, day_before)?,
+                end: sunset,
+            })
         } else {
-            next_day
-        };
+            Ok(Self {
+                moment,
+                ..Self::at_sunset(location, evening, sunset)?
+            })
+        }
+    }
+
+    /// The date time at `sunset`, the sunset of `evening` at `location`: the
+    /// start of the date that ends on the next day the clock shows.
+    fn at_sunset(
+        location: Location,
+        evening: NaiveDate,
+        sunset: DateTime<Tz>,
+    ) -> Result<Self, BadiDateError> {
+        let ends_on = next_day_shown(location.time_zone(), evening)?;
         Ok(Self {
-            moment,
+            moment: sunset,
             location,
             date: NaiveBadiDate::try_from(ends_on)?,
+            start: sunset,
+            end: get_sunset(location, ends_on)?,
         })
     }
 
@@ -62,12 +89,21 @@ impl BadiDateTime {
         Self::at(Utc::now(), location)
     }
 
-    /// A moment already known to fall within `date` at `location`.
-    pub(crate) fn within(moment: DateTime<Tz>, location: Location, date: NaiveBadiDate) -> Self {
+    /// A moment already known to fall within `date` at `location`, from the
+    /// sunset `start` to the sunset `end`.
+    pub(crate) fn within(
+        moment: DateTime<Tz>,
+        location: Location,
+        date: NaiveBadiDate,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
+    ) -> Self {
         Self {
             moment,
             location,
             date,
+            start,
+            end,
         }
     }
 
@@ -105,19 +141,26 @@ impl BadiDateTime {
     /// The sunset that begins its date at its location
     /// ([`NaiveBadiDate::start`]).
     pub fn start(&self) -> Result<BadiDateTime, BadiDateError> {
-        self.date.start(self.location)
+        Ok(Self {
+            moment: self.start,
+            ..self.clone()
+        })
     }
 
     /// The sunset that ends its date at its location ([`NaiveBadiDate::end`]).
     pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
-        self.date.end(self.location)
+        Self::at_sunset(self.location, NaiveDate::from(self.date()), self.end)
     }
 
     /// The sunrise during its date at its location
     /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
     /// [`Self::end`].
     pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
-        self.date.sunrise(self.location)
+        let moment = get_sunrise(self.location, &self.date, &self.start, &self.end)?;
+        Ok(Self {
+            moment,
+            ..self.clone()
+        })
     }
 
     /// The midnight during its date at its location
@@ -155,12 +198,7 @@ impl NaiveBadiDate {
         let begins_on = NaiveDate::from(self.clone())
             .pred_opt()
             .ok_or(BadiDateError::DateNotSupported)?;
-        let ends_on = next_day_shown(location.time_zone(), begins_on)?;
-        Ok(BadiDateTime {
-            moment: get_sunset(location, begins_on)?,
-            location,
-            date: NaiveBadiDate::try_from(ends_on)?,
-        })
+        BadiDateTime::at_sunset(location, begins_on, get_sunset(location, begins_on)?)
     }
 
     /// The sunset at `location` that ends this date and begins the next one
@@ -169,12 +207,7 @@ impl NaiveBadiDate {
     /// since the next one is not.
     pub fn end(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(self.clone());
-        let next = NaiveBadiDate::try_from(next_day_shown(location.time_zone(), ends_on)?)?;
-        Ok(BadiDateTime {
-            moment: get_sunset(location, ends_on)?,
-            location,
-            date: next,
-        })
+        BadiDateTime::at_sunset(location, ends_on, get_sunset(location, ends_on)?)
     }
 
     /// The sunrise during this date at `location`, on the location's clock:
@@ -182,8 +215,11 @@ impl NaiveBadiDate {
     /// at a clock time ("Clock times in the far north and south" in
     /// `docs/design.md`).
     pub fn sunrise(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let moment = get_sunrise(location, self)?;
-        Ok(BadiDateTime::within(moment, location, self.clone()))
+        let ends_on = NaiveDate::from(self.clone());
+        let begins_on = ends_on.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+        let start = get_sunset(location, begins_on)?;
+        let end = get_sunset(location, ends_on)?;
+        BadiDateTime::within(start, location, self.clone(), start, end).sunrise()
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the

@@ -128,7 +128,7 @@ pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, B
     let next_date = next_day_shown(tz, date)?;
     let start = noon(tz, date)?;
     let end = noon(tz, next_date)?;
-    solar_crossing(location.coordinates(), Crossing::Set, &start, &end)?.ok_or_else(|| {
+    sunset_between(location.coordinates(), &start, &end)?.ok_or_else(|| {
         BadiDateError::CalculationFailed(format!(
             "no sunset at {latitude}, {longitude} between noon on {date} and noon on {next_date} ({tz})"
         ))
@@ -136,13 +136,15 @@ pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, B
 }
 
 /// The sunrise during the Badí‘ `date` at `location`, as badiDate gives it:
-/// the real sunrise between the sunsets that begin and end the date. In the
-/// regions where the Bahá’ís keep clock times, the clock time
-/// (`clock_sunrise`); elsewhere beyond 60° north or south, 06:00 on the
-/// location's clock.
+/// the real sunrise between `start` and `end`, the sunsets that begin and
+/// end the date. In the regions where the Bahá’ís keep clock times, the
+/// clock time (`clock_sunrise`); elsewhere beyond 60° north or south, 06:00
+/// on the location's clock.
 pub(crate) fn get_sunrise(
     location: Location,
     date: &NaiveBadiDate,
+    start: &DateTime<Tz>,
+    end: &DateTime<Tz>,
 ) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
     let coordinates = location.coordinates();
@@ -158,12 +160,7 @@ pub(crate) fn get_sunrise(
         }
         None => {}
     }
-    let begins_on = ending_on
-        .pred_opt()
-        .ok_or(BadiDateError::DateNotSupported)?;
-    let start = get_sunset(location, begins_on)?;
-    let end = get_sunset(location, ending_on)?;
-    solar_crossing(coordinates, Crossing::Rise, &start, &end)?.ok_or_else(|| {
+    solar_crossing(coordinates, Crossing::Rise, start, end)?.ok_or_else(|| {
         BadiDateError::CalculationFailed(format!(
             "no sunrise at {}, {} during {date} ({tz})",
             coordinates.latitude, coordinates.longitude
@@ -208,6 +205,77 @@ fn solar_crossing(
     found
         .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
         .transpose()
+}
+
+/// How far either side of the textbook sunset the precise one is searched
+/// for: 20 minutes, as a fraction of a day. The textbook sunset is within
+/// 3 minutes of the precise one to 60° north and south, 2015 to 2800.
+const GUESS_MARGIN: f64 = 20.0 / 1440.0;
+
+/// The Sun's first set at `coordinates` after `start`, up to and including
+/// `end` (`solar_crossing`). To 60° north and south it searches 20 minutes
+/// either side of the textbook sunset (`estimated_sunset`), which takes
+/// about two thirds of the time; if none is there, the whole range.
+fn sunset_between(
+    coordinates: Coordinates,
+    start: &DateTime<Tz>,
+    end: &DateTime<Tz>,
+) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    if coordinates.latitude.abs() <= CLOCK_LATITUDE
+        && let Some(guess) = estimated_sunset(coordinates, julian_day(start) - GUESS_MARGIN)
+    {
+        let tz = start.timezone();
+        let from = from_julian_day(guess - GUESS_MARGIN)?
+            .with_timezone(&tz)
+            .max(*start);
+        let to = from_julian_day(guess + GUESS_MARGIN)?
+            .with_timezone(&tz)
+            .min(*end);
+        if from < to
+            && let Some(sunset) = solar_crossing(coordinates, Crossing::Set, &from, &to)?
+        {
+            return Ok(Some(sunset));
+        }
+    }
+    solar_crossing(coordinates, Crossing::Set, start, end)
+}
+
+/// The first sunset at `coordinates` from Julian day `from` (UT), by the
+/// sunrise equation (https://en.wikipedia.org/wiki/Sunrise_equation, the
+/// textbook formula SunCalc uses), with the perihelion's drift against the
+/// equinox added: 1.71954° a century, the difference between the Sun's mean
+/// longitude and mean anomaly rates in Meeus, "Astronomical Algorithms",
+/// 2nd ed., chapter 25. `None` where the Sun does not set.
+fn estimated_sunset(coordinates: Coordinates, from: f64) -> Option<f64> {
+    let Coordinates {
+        latitude,
+        longitude,
+    } = coordinates;
+    let day = (from - J2000).floor();
+    // Days in turn until one's sunset is at or after `from`: the first is
+    // always before it and the fourth always after.
+    (-1..=2)
+        .find_map(|offset| {
+            let j_star = day + f64::from(offset) - longitude / 360.0;
+            let anomaly = (357.5291 + 0.985_600_28 * j_star).rem_euclid(360.0);
+            let m = anomaly.to_radians();
+            let centre = 1.9148 * m.sin() + 0.02 * (2.0 * m).sin() + 0.0003 * (3.0 * m).sin();
+            let perihelion = 102.9372 + 1.719_54 / 36_525.0 * j_star;
+            let ecliptic_longitude = (anomaly + centre + 180.0 + perihelion).to_radians();
+            let transit =
+                J2000 + j_star + 0.0053 * m.sin() - 0.0069 * (2.0 * ecliptic_longitude).sin();
+            let sin_declination = ecliptic_longitude.sin() * 23.4397_f64.to_radians().sin();
+            let cos_declination = (1.0 - sin_declination * sin_declination).sqrt();
+            let phi = latitude.to_radians();
+            let cos_hour_angle = ((-0.833_f64).to_radians().sin() - phi.sin() * sin_declination)
+                / (phi.cos() * cos_declination);
+            if !(-1.0..=1.0).contains(&cos_hour_angle) {
+                return Some(None);
+            }
+            let sunset = transit + cos_hour_angle.acos().to_degrees() / 360.0;
+            (sunset >= from).then_some(Some(sunset))
+        })
+        .flatten()
 }
 
 /// Noon on `date` on the clock in `tz`, which must show it once.
@@ -260,9 +328,10 @@ pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> Result<u16,
 
 #[cfg(test)]
 mod tests {
-    use chrono::{NaiveDate, TimeZone, Timelike, Utc};
+    use chrono::{DateTime, NaiveDate, TimeZone, Timelike, Utc};
+    use chrono_tz::Tz;
 
-    use super::get_sunset;
+    use super::{Crossing, estimated_sunset, get_sunset, julian_day, noon, solar_crossing};
     use crate::{Coordinates, Location};
 
     // "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
@@ -303,6 +372,81 @@ mod tests {
         let antarctic_coast = Coordinates::new(-67.0, 14.0).unwrap();
         let start = get_sunset(Location::new(antarctic_coast, utc), date).unwrap();
         assert_eq!(start, utc.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
+    }
+
+    /// Clock noon at `location`, on each 7th day of `year`, with the
+    /// precise sunset from the full noon-to-noon search.
+    fn full_search_sunsets(
+        year: i32,
+        location: Location,
+    ) -> impl Iterator<Item = (DateTime<Tz>, DateTime<Tz>)> {
+        let first = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+        let tz = location.time_zone();
+        (0..365).step_by(7).map(move |day| {
+            let date = first + chrono::TimeDelta::days(day);
+            let start = noon(tz, date).unwrap();
+            let end = noon(tz, date.succ_opt().unwrap()).unwrap();
+            let sunset = solar_crossing(location.coordinates(), Crossing::Set, &start, &end)
+                .unwrap()
+                .unwrap();
+            (start, sunset)
+        })
+    }
+
+    /// Every 10° of latitude to 60° north and south, every 45° of
+    /// longitude, each on the whole-hour zone of its longitude.
+    fn grid() -> impl Iterator<Item = Location> {
+        (-6..=6).flat_map(|latitude| {
+            (-4..4).map(move |step| {
+                let longitude = f64::from(step * 45);
+                let coordinates = Coordinates::new(f64::from(latitude * 10), longitude).unwrap();
+                // Etc/GMT zones count hours west as positive.
+                let tz: Tz = format!("Etc/GMT{:+}", -step * 3).parse().unwrap();
+                Location::new(coordinates, tz)
+            })
+        })
+    }
+
+    // The textbook sunset lands within a few minutes of the precise one
+    // from the table's first year to the end of the crate's range.
+    #[test]
+    fn estimated_sunset_is_within_minutes() {
+        for year in [2015, 2064, 2800] {
+            for location in grid() {
+                for (start, sunset) in full_search_sunsets(year, location) {
+                    let precise = julian_day(&sunset);
+                    let guess = estimated_sunset(location.coordinates(), precise - 0.5).unwrap();
+                    let minutes = (guess - precise).abs() * 1440.0;
+                    assert!(minutes < 4.0, "{location:?} {start}: {minutes} min");
+                }
+            }
+        }
+    }
+
+    // A sunset found near the textbook guess is the one the full
+    // noon-to-noon search finds, to the search's 100 ms.
+    #[test]
+    fn guided_sunset_matches_full_search() {
+        for year in [2015, 2064, 2800] {
+            for location in grid() {
+                for (start, sunset) in full_search_sunsets(year, location) {
+                    let guided = get_sunset(location, start.date_naive()).unwrap();
+                    let gap = (guided - sunset).abs();
+                    assert!(
+                        gap <= chrono::TimeDelta::milliseconds(100),
+                        "{location:?} {start}: {gap}"
+                    );
+                }
+            }
+        }
+    }
+
+    // Where the sun does not set, there is no guess.
+    #[test]
+    fn no_estimate_without_a_sunset() {
+        let north_pole = Coordinates::new(89.0, 0.0).unwrap();
+        let june = julian_day(&Utc.with_ymd_and_hms(2026, 6, 21, 12, 0, 0).unwrap());
+        assert_eq!(estimated_sunset(north_pole, june), None);
     }
 
     // A failure in the astronomy is an error, never a silent 18:00.

@@ -225,6 +225,41 @@ fn now_at_a_place() {
     assert!(now.start().unwrap() <= now && now < now.end().unwrap());
 }
 
+// A date time's start and end are its date's, every 10 minutes for three
+// days: around Littleton's sunsets, and across the Friday Samoa skipped
+// (30 December 2011, "whole_day_clock_changes.rs").
+#[test]
+fn start_and_end_are_the_dates() {
+    let apia = Location::new(
+        Coordinates::new(-13.8333, -171.7667).unwrap(),
+        chrono_tz::Pacific::Apia,
+    );
+    let firsts = [
+        (littleton(), denver(2024, 3, 19, 0, 0, 0)),
+        (
+            apia,
+            chrono_tz::Pacific::Apia
+                .with_ymd_and_hms(2011, 12, 28, 0, 0, 0)
+                .unwrap(),
+        ),
+    ];
+    for (location, first) in firsts {
+        for step in 0..3 * 144 {
+            let moment = first + TimeDelta::minutes(10 * step);
+            let badi = BadiDateTime::at(moment, location).unwrap();
+            let start = badi.date().start(location).unwrap();
+            let end = badi.date().end(location).unwrap();
+            assert_eq!(badi.start().unwrap(), start, "{moment}");
+            assert_eq!(badi.start().unwrap().date(), start.date(), "{moment}");
+            assert_eq!(badi.end().unwrap(), end, "{moment}");
+            assert_eq!(badi.end().unwrap().date(), end.date(), "{moment}");
+            assert_eq!(start.end().unwrap(), end, "{moment}");
+            assert_eq!(end.start().unwrap(), end, "{moment}");
+            assert!(start <= badi && badi < end, "{moment}");
+        }
+    }
+}
+
 // "Equality and order": by the moment. The same moment at two locations is
 // equal, even when their Badí‘ dates differ: noon in Littleton is 21:30 in
 // Ṭihrán, after its sunset.
