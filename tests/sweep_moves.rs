@@ -1,127 +1,146 @@
 //! Moves of a `BadiDateTime` ("Arithmetic" in docs/design.md), at the
-//! locations and seasons of the sunset sweep.
+//! locations and seasons of the sunset sweep. A move keeps the share of the
+//! day: it lands on the date moved to, between its sunsets, as far through
+//! it as the moment was through its own date.
 //!
-//! Whether a move lands on one moment, two or none depends only on the date
-//! moved to and the clock time, so each case moves onto that date by one
-//! day, forward and back, at the clock times where the answer can change:
-//! just before and exactly at the sunset that begins the date and the one
-//! that ends it, and on a daylight-saving change, in the skipped or repeated
-//! hour. How far a move goes is tested on `NaiveBadiDate`
-//! (`tests/date_arithmetic.rs`).
-//!
-//! The expected moments come from another route than the code under test:
-//! the clock time on each nearby Gregorian day, kept when
-//! `BadiDateTime::at` puts it on the date.
+//! The moments moved are at the edges of a date: its starting sunset, a
+//! nanosecond and a second after it, a second and a nanosecond before its
+//! ending sunset, and every ten minutes between, which crosses each
+//! daylight-saving change.
 
-use badi_date::{BadiDateError, BadiDateLike, BadiDateTime, Location, NaiveBadiDate};
-use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
+use badi_date::{BadiDateLike, BadiDateTime, DayChangeAction, Location, NaiveBadiDate};
+use chrono::{DateTime, TimeDelta};
 use chrono_tz::Tz;
 
 mod common;
-use common::{cases, day_at};
+use common::{assert_moved, cases, day_at};
 
-/// Every moment at `location` when its clock shows `time` and its Badí‘
-/// date is `date`.
-fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: Location) -> Vec<DateTime<Tz>> {
-    let ends_on = NaiveDate::from(date.clone());
-    let tz = location.time_zone();
-    (-2..=2)
-        .map(|offset| ends_on + TimeDelta::days(offset))
-        .flat_map(|day| match tz.from_local_datetime(&day.and_time(time)) {
-            MappedLocalTime::Single(a) => vec![a],
-            MappedLocalTime::Ambiguous(a, b) => vec![a, b],
-            MappedLocalTime::None => vec![],
-        })
-        .filter(|&moment| BadiDateTime::at(moment, location).unwrap().date() == *date)
-        .collect()
+/// Whether `date` happens at `location`: a date that would end on a day
+/// the clock skipped begins and ends at the same sunset.
+fn happens(date: &NaiveBadiDate, location: Location) -> bool {
+    date.start(location).unwrap() != date.end(location).unwrap()
 }
 
-/// The clock times where the answer can change on `date`.
-fn edge_times(location: Location, start: DateTime<Tz>, end: DateTime<Tz>) -> Vec<NaiveTime> {
-    let mut times = Vec::new();
-    for sunset in [start, end] {
-        times.push(sunset.time());
-        times.push((sunset - TimeDelta::nanoseconds(1)).time());
+/// Moments at the edges of `date` at `location`, and every ten minutes.
+fn moments_in(date: &NaiveBadiDate, location: Location) -> Vec<DateTime<Tz>> {
+    let start = date.start(location).unwrap().datetime();
+    let end = date.end(location).unwrap().datetime();
+    let mut moments = vec![
+        start,
+        start + TimeDelta::nanoseconds(1),
+        start + TimeDelta::seconds(1),
+        end - TimeDelta::seconds(1),
+        end - TimeDelta::nanoseconds(1),
+    ];
+    let mut moment = start + TimeDelta::minutes(10);
+    while moment < end {
+        moments.push(moment);
+        moment += TimeDelta::minutes(10);
     }
-    // A clock change between the two sunsets: the last clock time before
-    // it, the first after it, and the middle of the hour (or half hour, or
-    // two) the clocks skip or repeat.
-    let tz = location.time_zone();
-    let offset = |moment: DateTime<Tz>| tz.offset_from_utc_datetime(&moment.naive_utc()).fix();
-    if offset(start) != offset(end) {
-        let (mut before, mut after) = (start, end);
-        while after - before > TimeDelta::nanoseconds(1) {
-            let middle = before + (after - before) / 2;
-            if offset(middle) == offset(start) {
-                before = middle;
-            } else {
-                after = middle;
-            }
-        }
-        let (old, new) = (before.time(), after.time());
-        let middle = if old < new {
-            old + (new - old) / 2
-        } else {
-            new + (old - new) / 2
-        };
-        times.extend([old, new, middle]);
-    }
-    times
+    moments
 }
 
+// One day forward onto each case's date, and one day back onto it.
 #[test]
-fn moves_onto_a_date_near_its_edges() {
-    let (mut once, mut twice, mut never) = (0, 0, 0);
+fn a_day_onto_each_date_keeps_the_share() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(location, day);
-        let before = date.previous_day().unwrap();
-        let after = date.next_day().unwrap();
-        for time in edge_times(location, start, end) {
-            let expected = moments_on(&date, time, location);
-            let moves = moments_on(&before, time, location)
-                .into_iter()
-                .map(|moment| ("forward", moment, 1))
-                .chain(
-                    moments_on(&after, time, location)
-                        .into_iter()
-                        .map(|moment| ("back", moment, -1)),
-                );
-            for (direction, moment, days) in moves {
+        let (date, _, _) = day_at(location, day);
+        if !happens(&date, location) {
+            continue;
+        }
+        for (neighbour, forward) in [
+            (date.previous_day().unwrap(), true),
+            (date.next_day().unwrap(), false),
+        ] {
+            if !happens(&neighbour, location) {
+                continue;
+            }
+            for moment in moments_in(&neighbour, location) {
                 let from = BadiDateTime::at(moment, location).unwrap();
-                let context = format!("{name} {day}: {time} {direction} from {moment}");
-                let moved = if days > 0 {
+                assert_eq!(from.date(), neighbour, "{name} {day}: {moment}");
+                let moved = if forward {
                     from.next_day()
                 } else {
                     from.previous_day()
                 };
-                match (expected.as_slice(), moved) {
-                    ([only], Ok(moved)) => {
-                        assert_eq!(moved.datetime(), *only, "{context}");
-                        assert_eq!(moved.date(), date, "{context}");
-                        assert_eq!(moved.time(), time, "{context}");
-                        assert_eq!(moved.location(), location, "{context}");
-                        once += 1;
-                    }
-                    (
-                        [] | [_, _],
-                        Err(BadiDateError::ClockTimeNotSingle {
-                            date: error_date,
-                            time: error_time,
-                        }),
-                    ) => {
-                        assert_eq!(error_date, date, "{context}");
-                        assert_eq!(error_time, time, "{context}");
-                        if expected.is_empty() {
-                            never += 1;
-                        } else {
-                            twice += 1;
-                        }
-                    }
-                    (expected, got) => panic!("{context}: expected {expected:?}, got {got:?}"),
-                }
+                let context = format!("{name} {day}: from {moment}, forward {forward}");
+                assert_moved(&context, &from, moved, &date);
             }
         }
     }
-    // The edges reach all three outcomes.
-    assert!(once > 0 && twice > 0 && never > 0, "{once} {twice} {never}");
+}
+
+// Long moves, and the moves to Feasts, Holy Days and Naw-Rúz, land on the
+// date the same move gives on `NaiveBadiDate`, with the same share.
+#[test]
+fn every_move_keeps_the_share() {
+    type Move = fn(&BadiDateTime) -> Result<BadiDateTime, badi_date::BadiDateError>;
+    type NaiveMove = fn(&NaiveBadiDate) -> Result<NaiveBadiDate, badi_date::BadiDateError>;
+    let moves: [(&str, Move, NaiveMove); 12] = [
+        ("+19 days", |x| x.add_days(19), |x| x.add_days(19)),
+        ("-19 days", |x| x.add_days(-19), |x| x.add_days(-19)),
+        ("+365 days", |x| x.add_days(365), |x| x.add_days(365)),
+        ("+1000 days", |x| x.add_days(1000), |x| x.add_days(1000)),
+        ("-1000 days", |x| x.add_days(-1000), |x| x.add_days(-1000)),
+        (
+            "+1 month",
+            |x| x.add_months(1, DayChangeAction::Keep, false),
+            |x| x.add_months(1, DayChangeAction::Keep, false),
+        ),
+        ("+1 year", |x| x.add_years(1), |x| x.add_years(1)),
+        ("next Feast", |x| x.next_feast(), |x| x.next_feast()),
+        (
+            "previous Feast",
+            |x| x.previous_feast(),
+            |x| x.previous_feast(),
+        ),
+        (
+            "next Holy Day",
+            |x| x.next_holy_day(),
+            |x| x.next_holy_day(),
+        ),
+        ("next Naw-Rúz", |x| x.next_naw_ruz(), |x| x.next_naw_ruz()),
+        ("day 1", |x| x.with_day(1), |x| x.with_day(1)),
+    ];
+    for (name, location, day) in cases() {
+        let (date, _, _) = day_at(location, day);
+        if !happens(&date, location) {
+            continue;
+        }
+        for moment in moments_in(&date, location).into_iter().take(6) {
+            let from = BadiDateTime::at(moment, location).unwrap();
+            for (move_name, move_it, move_naive) in moves {
+                let target = move_naive(&date).unwrap();
+                let context = format!("{name} {day}: {move_name} from {moment}");
+                assert_moved(&context, &from, move_it(&from), &target);
+            }
+        }
+    }
+}
+
+// A day forward and a day back lands where it began, to the nanosecond
+// the share is rounded to each way.
+#[test]
+fn there_and_back() {
+    for (name, location, day) in cases() {
+        let (date, _, _) = day_at(location, day);
+        let around = [date.previous_day().unwrap(), date.next_day().unwrap()];
+        if !happens(&date, location) || around.iter().any(|d| !happens(d, location)) {
+            continue;
+        }
+        for moment in moments_in(&date, location) {
+            let from = BadiDateTime::at(moment, location).unwrap();
+            for back in [
+                from.next_day().unwrap().previous_day().unwrap(),
+                from.previous_day().unwrap().next_day().unwrap(),
+            ] {
+                let gap = (back.datetime() - moment).abs();
+                assert!(
+                    gap <= TimeDelta::nanoseconds(2),
+                    "{name} {day}: {moment}, back at {}",
+                    back.datetime()
+                );
+            }
+        }
+    }
 }

@@ -8,6 +8,9 @@ use badi_date::{
 use chrono::{DateTime, NaiveTime, TimeZone};
 use chrono_tz::{America::Denver, Asia::Tehran, Tz};
 
+mod common;
+use common::assert_moved;
+
 fn littleton() -> Location {
     Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
 }
@@ -132,7 +135,7 @@ fn naive_badi_date_time_matches_its_date() {
 }
 
 // Each method on a `BadiDateTime` gives the same date as on its `.date()`,
-// and keeps the clock time and the `Location`. Noon is always one moment.
+// and keeps the share of the day and the `Location`.
 #[test]
 fn badi_date_time_matches_its_date() {
     for date in dates() {
@@ -153,9 +156,8 @@ fn badi_date_time_matches_its_date() {
                 on_date(&date).ok(),
                 "{name} on {date}"
             );
-            if let Ok(moved) = moved {
-                assert_eq!(moved.time(), noon(), "{name} on {date}");
-                assert_eq!(moved.location(), littleton(), "{name} on {date}");
+            if let Ok(target) = on_date(&date) {
+                assert_moved(&format!("{name} on {date}"), &value, moved, &target);
             }
         }
     }
@@ -165,34 +167,27 @@ fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
     Denver.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap()
 }
 
-// 19:51 on 1 Jamál 183 in Littleton is two moments: a move there is an
-// error, never one of the two.
+// Just after sunset on 29 April 2026 in Littleton (2 Jamál 183 has begun)
+// a day back lands just after the sunset a day earlier, on 1 Jamál, though
+// 19:51 happens twice that date (sunsets getting later).
 #[test]
-fn move_to_a_clock_time_that_happens_twice() {
-    let start = BadiDateTime::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
-    assert_eq!(start.date(), month(183, 3, 2));
-    for moved in [start.previous_day(), start.with_day(1), start.add_days(-1)] {
-        assert!(
-            matches!(moved, Err(BadiDateError::ClockTimeNotSingle { .. })),
-            "{moved:?}"
-        );
+fn a_day_back_just_after_sunset_as_days_lengthen() {
+    let from = BadiDateTime::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
+    assert_eq!(from.date(), month(183, 3, 2));
+    for moved in [from.previous_day(), from.with_day(1), from.add_days(-1)] {
+        assert_moved("1 Jamál", &from, moved, &month(183, 3, 1));
     }
 }
 
-// 18:50 on 1 Mas͟híyyat 183 in Littleton never happens.
+// Just after sunset on 27 September 2026 (2 Mas͟híyyat 183 has begun), a
+// day back lands just after the earlier sunset, on 1 Mas͟híyyat, though
+// 18:50 never happens that date (sunsets getting earlier).
 #[test]
-fn move_to_a_clock_time_that_never_happens() {
-    let start = BadiDateTime::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
-    assert_eq!(start.date(), month(183, 11, 2));
-    for moved in [
-        start.previous_day(),
-        start.with_day(1),
-        start.previous_feast(),
-    ] {
-        assert!(
-            matches!(moved, Err(BadiDateError::ClockTimeNotSingle { .. })),
-            "{moved:?}"
-        );
+fn a_day_back_just_after_sunset_as_days_shorten() {
+    let from = BadiDateTime::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
+    assert_eq!(from.date(), month(183, 11, 2));
+    for moved in [from.previous_day(), from.with_day(1), from.previous_feast()] {
+        assert_moved("1 Mas͟híyyat", &from, moved, &month(183, 11, 1));
     }
 }
 

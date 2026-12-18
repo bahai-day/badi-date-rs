@@ -3,7 +3,7 @@
 
 #![allow(dead_code)]
 
-use badi_date::{Coordinates, Location, NaiveBadiDate};
+use badi_date::{BadiDateError, BadiDateTime, Coordinates, Location, NaiveBadiDate};
 use chrono::{DateTime, NaiveDate, TimeDelta, Timelike};
 use chrono_tz::Tz;
 
@@ -155,6 +155,44 @@ pub fn day_at(location: Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, Da
     let start = date.start(location).unwrap().datetime();
     let end = date.end(location).unwrap().datetime();
     (date, start, end)
+}
+
+/// Where a move of `from` onto `date` lands ("Arithmetic" in
+/// docs/design.md): as far through `date` at `from`'s location, from its
+/// starting sunset to its ending one, as `from` is through its own date,
+/// rounded down to the nanosecond.
+pub fn same_share(from: &BadiDateTime, date: &NaiveBadiDate) -> DateTime<Tz> {
+    let location = from.location();
+    let nanos = |delta: TimeDelta| i128::from(delta.num_nanoseconds().unwrap());
+    let from_start = from.date().start(location).unwrap().datetime();
+    let from_end = from.date().end(location).unwrap().datetime();
+    let start = date.start(location).unwrap().datetime();
+    let end = date.end(location).unwrap().datetime();
+    let into =
+        nanos(from.datetime() - from_start) * nanos(end - start) / nanos(from_end - from_start);
+    start + TimeDelta::nanoseconds(i64::try_from(into).unwrap())
+}
+
+/// A move of `from` gave `moved`: on `date`, between its sunsets, at
+/// `same_share`, at the same location.
+pub fn assert_moved(
+    context: &str,
+    from: &BadiDateTime,
+    moved: Result<BadiDateTime, BadiDateError>,
+    date: &NaiveBadiDate,
+) {
+    let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));
+    let location = from.location();
+    let start = date.start(location).unwrap().datetime();
+    let end = date.end(location).unwrap().datetime();
+    assert_eq!(moved.date(), *date, "{context}");
+    assert!(
+        start <= moved.datetime() && moved.datetime() < end,
+        "{context}: {} outside {start} to {end}",
+        moved.datetime()
+    );
+    assert_eq!(moved.datetime(), same_share(from, date), "{context}");
+    assert_eq!(moved.location(), location, "{context}");
 }
 
 /// Whole minutes from three hours before `around` to three hours after.

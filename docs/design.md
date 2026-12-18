@@ -331,12 +331,20 @@ as the `Err` of the `Result`.
 - `BadiDateTime`: add or subtract a `TimeDelta`. This is exact elapsed time
   with one answer; the Badí‘ date is worked out again at its location.
 - `BadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
-  keeping the clock time and the `Location`, through
-  `NaiveBadiDateTime::and_location`. When the clock time happens twice or
-  never on the new date ("A clock time on a Badí‘ date, at a location"), the
-  move returns `ClockTimeNotSingle` and never picks one of two moments, as
-  chrono's `DateTime::with_day` returns `None` when "the local time at the
-  resulting date does not exist or is ambiguous".[^chrono-with-day]
+  keeping the `Location` and the share of the day: the moment lands as far
+  through the new date, from its starting sunset to its ending one, as it
+  was through its own, rounded down to the nanosecond. A Badí‘ day runs
+  from sunset to sunset, and sunset moves from day to day, so a clock time
+  near sunset falls on the new date twice or never; chrono's
+  `DateTime::with_day` returns `None` in its like case, when "the local
+  time at the resulting date does not exist or is
+  ambiguous".[^chrono-with-day] Keeping the share always lands on the new
+  date, once. Just after sunset stays just after sunset. Moved onto a day
+  with a daylight-saving change, the clock time can shift by part of the
+  change. The one exception is a date that never happens at the location,
+  because its clock skipped the day the date would end on (Samoa, 30
+  December 2011, in "When a day begins"): a move onto it returns
+  `DateNeverHappens` rather than a moment on another date.
 - The same clock time some days later ("7 pm in three days") is a clock time
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
   a `Location`, which returns `Result<MappedLocalTime>`.
@@ -391,7 +399,7 @@ Deserializing checks a value the same way as creating it.
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
-| `ClockTimeNotSingle`   | a `BadiDateTime` move lands on a clock time that happens twice or never ("Arithmetic") |
+| `DateNeverHappens`     | a `BadiDateTime` move lands on a date that never happens at its location ("Arithmetic") |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 
 ## Open questions

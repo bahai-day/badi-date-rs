@@ -1,4 +1,3 @@
-use chrono::NaiveTime;
 use chrono_tz::Tz;
 use wherror::Error;
 
@@ -37,14 +36,10 @@ pub enum BadiDateError {
     #[error("time zone {0} has no location")]
     TimeZoneHasNoLocation(Tz),
 
-    /// The clock time happens twice or never on the date at the location, near
-    /// sunset or at a daylight-saving change
-    #[error("{time} on {date} happens twice or never at this location")]
-    ClockTimeNotSingle {
-        /// The Badí‘ date
-        date: NaiveBadiDate,
-
-        /// The clock time
-        time: NaiveTime,
-    },
+    /// A `BadiDateTime` move lands on a date that never happens at its
+    /// location: the location's clock skipped the day the date would end on,
+    /// as Samoa's skipped Friday 30 December 2011 ("When a day begins" in
+    /// `docs/design.md`)
+    #[error("{0} never happens at this location: its clock skipped the day it ends on")]
+    DateNeverHappens(NaiveBadiDate),
 }

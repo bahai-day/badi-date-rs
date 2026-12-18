@@ -72,6 +72,10 @@ In order; each item needs the ones before it.
 - **Done.** Our own sunset search: straight lines through the Sun's exact
   heights from the textbook guess, to within 20 ms of the crossing; one
   sunset about 7 µs instead of 14. The full search stays as the fallback.
+- **Done.** `BadiDateTime` moves keep the share of the day ("Arithmetic" in
+  `docs/design.md`), so they always land on the new date;
+  `ClockTimeNotSingle` is replaced by `DateNeverHappens`, for a date whose
+  day the location's clock skipped (`tests/sweep_moves.rs`).
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the

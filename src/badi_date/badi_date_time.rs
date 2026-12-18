@@ -232,21 +232,49 @@ impl NaiveBadiDate {
     }
 }
 
-/// Moves keep the clock time and the `Location`. When the clock time
-/// happens twice or never on the new date at the location,
-/// [`BadiDateError::ClockTimeNotSingle`].
+/// Moves keep the `Location` and the share of the day ("Arithmetic" in
+/// `docs/design.md`): the moment lands as far through the new date, from
+/// its starting sunset to its ending one, as it was through its own,
+/// rounded down to the nanosecond. So it always lands on the new date,
+/// whatever the clock shows. A date that never happens at the location
+/// (its clock skipped the day it ends on) is
+/// [`BadiDateError::DateNeverHappens`].
 impl BadiDateLike for BadiDateTime {
     fn date(&self) -> NaiveBadiDate {
         BadiDateTime::date(self)
     }
 
     fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
-        let time = self.time();
-        date.and_time(time)
-            .and_location(self.location)?
-            .single()
-            .ok_or(BadiDateError::ClockTimeNotSingle { date, time })
+        let ends_on = NaiveDate::from(date.clone());
+        let begins_on = ends_on.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+        let start = get_sunset(self.location, begins_on)?;
+        let end = get_sunset(self.location, ends_on)?;
+        let length = nanoseconds(end - start)?;
+        if length == 0 {
+            // The date never happens at the location (`NaiveBadiDate::start`).
+            return Err(BadiDateError::DateNeverHappens(date));
+        }
+        let into = nanoseconds(self.moment - self.start)?;
+        let own_length = nanoseconds(self.end - self.start)?.max(1);
+        // `into` < `own_length`, so the moment lands before `end`.
+        let offset = i64::try_from(into * length / own_length)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
+        Ok(Self::within(
+            start + TimeDelta::nanoseconds(offset),
+            self.location,
+            date,
+            start,
+            end,
+        ))
     }
+}
+
+/// `delta` in nanoseconds, widened so two can be multiplied.
+fn nanoseconds(delta: TimeDelta) -> Result<i128, BadiDateError> {
+    delta
+        .num_nanoseconds()
+        .map(i128::from)
+        .ok_or(BadiDateError::DateNotSupported)
 }
 
 impl From<BadiDateTime> for DateTime<Tz> {

@@ -16,12 +16,12 @@ use crate::{
 /// ("Types" in `docs/design.md`): the parts of the date, Feasts, Holy Days,
 /// events, and moves to another date.
 ///
-/// A move keeps the clock time, and on a `BadiDateTime` the `Location`.
-/// When the clock time happens twice or never on the new date at the location,
-/// a `BadiDateTime` move returns [`BadiDateError::ClockTimeNotSingle`]
-/// ("Arithmetic" in `docs/design.md`). Each move returns
-/// [`BadiDateError::DateNotSupported`] if the result would fall outside the
-/// supported years.
+/// A move on a `NaiveBadiDateTime` keeps the clock time. A move on a
+/// `BadiDateTime` keeps the `Location` and the share of the day, so it
+/// lands on the new date, unless that date never happens at the location
+/// ([`BadiDateError::DateNeverHappens`]; "Arithmetic" in `docs/design.md`).
+/// Each move returns [`BadiDateError::DateNotSupported`] if the result
+/// would fall outside the supported years.
 pub trait BadiDateLike: Clone {
     /// The Badí‘ date.
     fn date(&self) -> NaiveBadiDate;

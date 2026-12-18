@@ -21,6 +21,9 @@ use badi_date::{
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::{America::Sitka, Pacific::Apia, Tz};
 
+mod common;
+use common::assert_moved;
+
 fn apia() -> Location {
     Location::new(Coordinates::new(-13.8333, -171.7667).unwrap(), Apia)
 }
@@ -85,13 +88,17 @@ fn moments_after_thursdays_sunset_are_on_the_next_date() {
 fn a_move_onto_the_skipped_date_is_an_error() {
     let noon_thursday = BadiDateTime::at(local(2011, 12, 29, 12, 0), apia()).unwrap();
     assert_eq!(noon_thursday.date().next_day().unwrap(), masail_19());
-    assert!(matches!(
+    assert_eq!(
         noon_thursday.next_day(),
-        Err(BadiDateError::ClockTimeNotSingle { .. })
-    ));
-    let next = noon_thursday.add_days(2).unwrap();
-    assert_eq!(next.date(), sharaf_1());
-    assert_eq!(next.datetime(), local(2011, 12, 31, 12, 0));
+        Err(BadiDateError::DateNeverHappens(masail_19()))
+    );
+    assert_eq!(
+        noon_thursday.next_day().unwrap_err().to_string(),
+        "168-15-19 never happens at this location: its clock skipped the day it ends on"
+    );
+    // 1 S͟haraf is one whole day long, so noon lands near noon.
+    let next = noon_thursday.add_days(2);
+    assert_moved("1 S͟haraf", &noon_thursday, next, &sharaf_1());
 }
 
 fn sitka() -> Location {
@@ -111,6 +118,25 @@ fn sitka_six(day: &str, before_change: bool) -> DateTime<FixedOffset> {
     offset
         .from_local_datetime(&day.and_hms_opt(18, 0, 0).unwrap())
         .unwrap()
+}
+
+// A day onto the two-day date, and off it, keeps the share: the middle of
+// a one-day date lands a whole day into the two-day one, and back.
+#[test]
+fn moves_onto_and_off_a_date_of_two_days() {
+    let ends_on = |day: &str| NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap();
+    let middle = sitka_six("1867-10-17", true) + TimeDelta::hours(12);
+    let from = BadiDateTime::at(middle, sitka()).unwrap();
+    assert_eq!(from.date(), ends_on("1867-10-18"));
+    let onto = from.next_day();
+    assert_moved("onto", &from, onto.clone(), &ends_on("1867-10-19"));
+    let onto = onto.unwrap();
+    assert_eq!(
+        onto.datetime(),
+        sitka_six("1867-10-18", true) + TimeDelta::hours(24)
+    );
+    assert_moved("off", &onto, onto.next_day(), &ends_on("1867-10-20"));
+    assert_eq!(onto.previous_day().unwrap().datetime(), middle);
 }
 
 #[test]
