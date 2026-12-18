@@ -148,8 +148,6 @@ cargo add badi-date@0.3
 
 ## Usage
 
-(See [`examples/basic.rs`](examples/basic.rs); run it with `cargo run --example basic`.)
-
 ```bash
 cargo new test_badi_date
 cd test_badi_date
