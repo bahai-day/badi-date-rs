@@ -78,6 +78,8 @@ In order; each item needs the ones before it.
   day the location's clock skipped (`tests/sweep_moves.rs`).
 - **Done.** `BadiDateTime::after_sunset`: the time elapsed since the sunset
   that began its date ("Conversions" in `docs/design.md`).
+- **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
+  sunset ("Conversions" in `docs/design.md`).
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the

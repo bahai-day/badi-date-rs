@@ -197,7 +197,19 @@ International Date Line at midnight on Thursday 29 December 2011, so its
 clocks went from Thursday to Saturday.[^samoa] The Badí‘ date that would end
 on Friday 30 December, 19 Masá’il 168, never happens there: it begins and
 ends at Thursday's sunset, and 1 S͟haraf 168 runs from Thursday's sunset to
-Saturday's.
+Saturday's. The time zone database (as chrono-tz builds it) has whole days
+skipped six times since 1844: Manila, Guam, Palau, Kosrae and Saipan on
+31 December 1844; Kwajalein on 21 August 1993; Kiritimati, Kanton and
+Enderbury on 31 December 1994; Samoa and Tokelau on 30 December 2011.
+
+A day the clock repeated makes the date that ends on it two days long. When
+Alaska passed to the United States, every Alaska zone went from 19 October
+1867 back to 18 October.[^sitka] Alaska's day begins at 18:00, so the date
+that ends on 19 October runs from the first 18:00 on 18 October to 18:00 on
+19 October: 48 hours. It is the only whole day the database repeats since
+1844. Two clocks went back across midnight by a few hours: Goose Bay by
+2 hours (29–30 October 1988) and Casey Station by 3 hours (4–5 March 2010);
+the date that holds the repeated hours is that much longer.
 
 ### Clock times in the far north and south
 
@@ -258,6 +270,7 @@ no Bahá’í institution has confirmed it:
 | `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the location's clock |
 | `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
 | `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
+| `BadiDateTime`                  | day_length                          | nothing                   | the time elapsed from the sunset that begins its date to the one that ends it, a `TimeDelta`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
 | `BadiDateTime`                  | after_sunset                        | nothing                   | the time elapsed since the sunset that began its date, a `TimeDelta`; "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
 | `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
 | chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
@@ -467,6 +480,13 @@ None.
 [^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
 
 [^chrono]: chrono documentation, <https://docs.rs/chrono>.
+
+[^sitka]: IANA time zone database, file `northamerica` (chrono-tz 0.10.4),
+    "Alaska": Alaska switched "from east-of-GMT to west-of-GMT days, when
+    the US bought it from Russia", at the transfer at Sitka on 18 October
+    1867; "Sitka workers … celebrated two Sundays that week". Each Alaska
+    zone's first rule ends on "1867 Oct 19"; Sitka's offset goes from
+    +14:58:47 to −9:01:13 at 15:30.
 
 [^samoa]: Samoa, International Date Line Act 2011, quoted in the IANA time
     zone database, file `australasia`: "changed Samoa from UT -11 to +13,

@@ -156,6 +156,15 @@ impl BadiDateTime {
         self.moment - self.start
     }
 
+    /// How long its date lasts at its location: the time elapsed from the
+    /// sunset that begins it ([`Self::start`]) to the one that ends it
+    /// ([`Self::end`]). Close to 24 hours where the sun sets; where the day
+    /// begins at a clock time, 23 or 25 hours across a daylight-saving
+    /// change.
+    pub fn day_length(&self) -> TimeDelta {
+        self.end - self.start
+    }
+
     /// The sunset that ends its date at its location ([`NaiveBadiDate::end`]).
     pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
         Self::at_sunset(self.location, NaiveDate::from(self.date()), self.end)

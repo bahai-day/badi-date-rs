@@ -247,6 +247,52 @@ fn after_sunset() {
     );
 }
 
+// The length of the date, from the sunset that begins it to the one that
+// ends it. Known answers where the day begins at 18:00 on the clock
+// ("Clock times in the far north and south" in docs/design.md): 24 hours
+// in Tromsø, 23 when Norway's clocks go forward (29 March 2026) and 25
+// when they go back (25 October 2026); 48 for the date that held Sitka's
+// repeated day in 1867 ("whole_day_clock_changes.rs"). Where the sun sets,
+// within a few minutes of 24 hours, and longer than any moment's
+// `after_sunset`.
+#[test]
+fn day_length() {
+    let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);
+    let sitka = Location::new(
+        Coordinates::new(57.0531, -135.33).unwrap(),
+        chrono_tz::America::Sitka,
+    );
+    let ends_on =
+        |y, m, d| NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(y, m, d).unwrap()).unwrap();
+    let cases = [
+        (tromso, ends_on(2026, 6, 21), 24),
+        (tromso, ends_on(2026, 3, 29), 23),
+        (tromso, ends_on(2026, 10, 25), 25),
+        (sitka, ends_on(1867, 10, 19), 48),
+    ];
+    for (location, date, hours) in cases {
+        let start = date.start(location).unwrap().datetime();
+        for into in [TimeDelta::zero(), TimeDelta::hours(1), TimeDelta::hours(20)] {
+            let moment = BadiDateTime::at(start + into, location).unwrap();
+            assert_eq!(
+                moment.day_length(),
+                TimeDelta::hours(hours),
+                "{date} {into}"
+            );
+        }
+    }
+    for date in [month(183, 1, 1), month(183, 11, 1), month(183, 16, 1)] {
+        let start = date.start(littleton()).unwrap().datetime();
+        let moment = BadiDateTime::at(start + TimeDelta::hours(5), littleton()).unwrap();
+        let length = moment.day_length();
+        assert!(
+            (length - TimeDelta::hours(24)).abs() < TimeDelta::minutes(5),
+            "{date}: {length}"
+        );
+        assert!(moment.after_sunset() < length, "{date}");
+    }
+}
+
 // The current moment at a location, on its clock, within its Badí‘ date.
 #[test]
 fn now_at_a_place() {
