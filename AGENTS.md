@@ -14,6 +14,7 @@
 - Every piece of information has one home. Never copy it to a second place; point to it.
 - Never turn an exception into a general rule, and never ask whether to. One place's or one case's special handling stays with that place or case.
 - Don't invent constraints. If no rule, design or request forbids something, do the plain, direct thing: reuse code instead of copying it, and make a function public if that's what reusing it takes. Version 0.3.0 may change the public API freely. Don't stretch a rule to cover a case it doesn't name.
+- `README.md` is generated from the crate docs in `src/lib.rs` with `just readme`. Work on the crate docs, never on the README. Edit the README only when Tom asks you to change the text around the generated part.
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 
 ## Where things live

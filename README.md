@@ -119,7 +119,7 @@ cargo add chrono-tz@0.10
 `main.rs`
 ```rust
 use badi_date::{
-    BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, HolyDayProviding, Location, NaiveBadiDate,
+    BadiDateLike, BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, Location, NaiveBadiDate,
 };
 use chrono::TimeZone;
 use chrono_tz::Tz;
