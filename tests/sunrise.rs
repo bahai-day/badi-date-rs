@@ -88,7 +88,7 @@ fn real_sunrises_around_the_world() {
 #[test]
 fn sunrise_of_a_badi_date_time() {
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
-    let moment = BadiDateTime::from_datetime(noon, Location::TEHRAN).unwrap();
+    let moment = BadiDateTime::at(noon, Location::TEHRAN).unwrap();
     let today = moment.sunrise().unwrap();
     near(
         today.datetime(),

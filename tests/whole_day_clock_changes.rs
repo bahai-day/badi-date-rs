@@ -76,14 +76,14 @@ fn moments_after_thursdays_sunset_are_on_the_next_date() {
         local(2011, 12, 31, 8, 0),
         local(2011, 12, 31, 15, 0),
     ] {
-        let badi = BadiDateTime::from_datetime(moment, apia()).unwrap();
+        let badi = BadiDateTime::at(moment, apia()).unwrap();
         assert_eq!(badi.date(), sharaf_1(), "{moment}");
     }
 }
 
 #[test]
 fn a_move_onto_the_skipped_date_is_an_error() {
-    let noon_thursday = BadiDateTime::from_datetime(local(2011, 12, 29, 12, 0), apia()).unwrap();
+    let noon_thursday = BadiDateTime::at(local(2011, 12, 29, 12, 0), apia()).unwrap();
     assert_eq!(noon_thursday.date().next_day().unwrap(), masail_19());
     assert!(matches!(
         noon_thursday.next_day(),
@@ -147,7 +147,7 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     // 20:00 on 18 October, the first time and the second, is the same date.
     for before_change in [true, false] {
         let evening = sitka_six("1867-10-18", before_change) + TimeDelta::hours(2);
-        let badi = BadiDateTime::from_datetime(evening, sitka()).unwrap();
+        let badi = BadiDateTime::at(evening, sitka()).unwrap();
         assert_eq!(badi.date(), ends_on("1867-10-19"), "{evening}");
     }
 }

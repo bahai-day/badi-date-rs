@@ -26,7 +26,7 @@ impl BadiDateTime {
     /// The moment at `location`, on its clock, with the Badí‘ date in
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
-    pub fn from_datetime<T: TimeZone>(
+    pub fn at<T: TimeZone>(
         moment: DateTime<T>,
         location: Location,
     ) -> Result<Self, BadiDateError> {
@@ -59,10 +59,10 @@ impl BadiDateTime {
         })
     }
 
-    /// The current moment at `location` ([`Self::from_datetime`] with
+    /// The current moment at `location` ([`Self::at`] with
     /// [`Utc::now`]).
     pub fn now(location: Location) -> Result<Self, BadiDateError> {
-        Self::from_datetime(Utc::now(), location)
+        Self::at(Utc::now(), location)
     }
 
     /// A moment already known to fall within `date` at `location`.
@@ -135,7 +135,7 @@ impl BadiDateTime {
             .moment
             .checked_add_signed(delta)
             .ok_or(BadiDateError::DateNotSupported)?;
-        Self::from_datetime(moment, self.location)
+        Self::at(moment, self.location)
     }
 
     /// The moment `delta` earlier, at the same place.
@@ -144,7 +144,7 @@ impl BadiDateTime {
             .moment
             .checked_sub_signed(delta)
             .ok_or(BadiDateError::DateNotSupported)?;
-        Self::from_datetime(moment, self.location)
+        Self::at(moment, self.location)
     }
 }
 
@@ -195,7 +195,7 @@ impl NaiveBadiDate {
     pub fn midnight(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(self.clone());
         let moment = local_datetime(location.time_zone(), ends_on, NaiveTime::MIN);
-        BadiDateTime::from_datetime(moment, location)
+        BadiDateTime::at(moment, location)
     }
 }
 
@@ -265,12 +265,12 @@ impl Serialize for BadiDateTime {
     }
 }
 
-/// Deserializes through [`BadiDateTime::from_datetime`], so the Badí‘ date
+/// Deserializes through [`BadiDateTime::at`], so the Badí‘ date
 /// is worked out again and checked.
 impl<'de> Deserialize<'de> for BadiDateTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let Fields { moment, location } =
             Fields::<DateTime<FixedOffset>>::deserialize(deserializer)?;
-        Self::from_datetime(moment, location).map_err(serde::de::Error::custom)
+        Self::at(moment, location).map_err(serde::de::Error::custom)
     }
 }

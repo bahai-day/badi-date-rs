@@ -28,7 +28,7 @@
 //! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
 //! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 //! let moment = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-//! let badi = BadiDateTime::from_datetime(moment, littleton).unwrap();
+//! let badi = BadiDateTime::at(moment, littleton).unwrap();
 //! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
 //! ```
 //!

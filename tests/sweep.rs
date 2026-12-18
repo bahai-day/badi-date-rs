@@ -34,7 +34,7 @@ fn moment_to_date() {
         let before = neighbour(location, day, -1);
         let after = neighbour(location, day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let got = BadiDateTime::from_datetime(moment, location)
+            let got = BadiDateTime::at(moment, location)
                 .unwrap()
                 .date();
             let expected = if moment < start {
@@ -47,7 +47,7 @@ fn moment_to_date() {
             assert_eq!(&got, expected, "{name} {day}: {moment}");
         }
         let at = |moment| {
-            BadiDateTime::from_datetime(moment, location)
+            BadiDateTime::at(moment, location)
                 .unwrap()
                 .date()
         };
@@ -71,7 +71,7 @@ fn round_trip() {
     for (name, location, day) in cases() {
         let (_, start, end) = day_at(location, day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let badi = BadiDateTime::from_datetime(moment, location).unwrap();
+            let badi = BadiDateTime::at(moment, location).unwrap();
             let back = badi.naive().and_location(location).unwrap();
             let found = match &back {
                 MappedLocalTime::Single(a) => a == &badi,

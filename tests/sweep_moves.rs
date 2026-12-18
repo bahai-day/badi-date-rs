@@ -11,7 +11,7 @@
 //!
 //! The expected moments come from another route than the code under test:
 //! the clock time on each nearby Gregorian day, kept when
-//! `BadiDateTime::from_datetime` puts it on the date.
+//! `BadiDateTime::at` puts it on the date.
 
 use badi_date::{BadiDateError, BadiDateLike, BadiDateTime, Location, NaiveBadiDate};
 use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
@@ -33,7 +33,7 @@ fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: Location) -> Vec<
             MappedLocalTime::None => vec![],
         })
         .filter(|&moment| {
-            BadiDateTime::from_datetime(moment, location)
+            BadiDateTime::at(moment, location)
                 .unwrap()
                 .date()
                 == *date
@@ -92,7 +92,7 @@ fn moves_onto_a_date_near_its_edges() {
                         .map(|moment| ("back", moment, -1)),
                 );
             for (direction, moment, days) in moves {
-                let from = BadiDateTime::from_datetime(moment, location).unwrap();
+                let from = BadiDateTime::at(moment, location).unwrap();
                 let context = format!("{name} {day}: {time} {direction} from {moment}");
                 let moved = if days > 0 {
                     from.next_day()

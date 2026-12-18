@@ -123,7 +123,7 @@ fn far_north() {
 #[test]
 fn from_a_moment_and_back() {
     let moment = denver(2026, 4, 27, 21, 0);
-    let badi = BadiDateTime::from_datetime(moment, littleton()).unwrap();
+    let badi = BadiDateTime::at(moment, littleton()).unwrap();
     let naive = badi.naive();
     assert_eq!(naive.date(), month(183, 3, 1));
     assert_eq!(naive.time(), time(21, 0));

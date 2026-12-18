@@ -79,7 +79,7 @@ fn utc(d: u32, h: u32, mi: u32) -> DateTime<Utc> {
 #[test]
 fn one_moment_at_five_places() {
     let at = |moment: DateTime<Utc>, location: Location| {
-        BadiDateTime::from_datetime(moment, location)
+        BadiDateTime::at(moment, location)
             .unwrap()
             .date()
     };

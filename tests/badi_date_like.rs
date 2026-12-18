@@ -169,7 +169,7 @@ fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
 // error, never one of the two.
 #[test]
 fn move_to_a_clock_time_that_happens_twice() {
-    let start = BadiDateTime::from_datetime(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
+    let start = BadiDateTime::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
     assert_eq!(start.date(), month(183, 3, 2));
     for moved in [start.previous_day(), start.with_day(1), start.add_days(-1)] {
         assert!(
@@ -182,7 +182,7 @@ fn move_to_a_clock_time_that_happens_twice() {
 // 18:50 on 1 Mas͟híyyat 183 in Littleton never happens.
 #[test]
 fn move_to_a_clock_time_that_never_happens() {
-    let start = BadiDateTime::from_datetime(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
+    let start = BadiDateTime::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
     assert_eq!(start.date(), month(183, 11, 2));
     for moved in [
         start.previous_day(),
