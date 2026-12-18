@@ -48,7 +48,10 @@ fn backward_to_the_first_day() {
     let days: Vec<NaiveBadiDate> = date(1, BadiMonth::Month(1), 2).iter_days().rev().collect();
     assert_eq!(
         days,
-        [date(1, BadiMonth::Month(1), 2), date(1, BadiMonth::Month(1), 1)]
+        [
+            date(1, BadiMonth::Month(1), 2),
+            date(1, BadiMonth::Month(1), 1)
+        ]
     );
 }
 

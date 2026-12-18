@@ -236,3 +236,34 @@ fn start_end_and_midnight_of_a_badi_date_time() {
         );
     }
 }
+
+// Work is suspended on the nine Holy Days, not on the two Significant
+// Dates, a Feast or a day of the Fast. Dates for 183 B.E. from
+// https://www.bahai.org/action/devotional-life/calendar.
+#[test]
+fn is_work_suspended() {
+    let day =
+        |text: &str| NaiveBadiDate::try_from(text.parse::<chrono::NaiveDate>().unwrap()).unwrap();
+    for suspended in [
+        "2026-03-21", // Naw-Rúz
+        "2026-04-21", // First Day of Riḍván
+        "2026-05-24", // Declaration of the Báb
+        "2026-11-10", // Birth of the Báb
+        "2026-11-11", // Birth of Bahá’u’lláh
+    ] {
+        assert!(day(suspended).is_work_suspended(), "{suspended}");
+    }
+    for not_suspended in [
+        "2026-11-26", // Day of the Covenant
+        "2026-11-28", // Ascension of ‘Abdu’l-Bahá
+        "2026-04-09", // Feast of Jalál
+        "2027-03-05", // the Fast
+        "2026-03-22", // no event
+    ] {
+        assert!(!day(not_suspended).is_work_suspended(), "{not_suspended}");
+    }
+    // The same on the other date types.
+    let naw_ruz = day("2026-03-21");
+    assert!(naw_ruz.and_time(NaiveTime::MIN).is_work_suspended());
+    assert!(naw_ruz.midnight(littleton()).unwrap().is_work_suspended());
+}

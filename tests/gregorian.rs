@@ -53,7 +53,11 @@ fn naw_ruz_of_a_year() {
     for line in OFFICIAL.lines().skip(1) {
         let cols: Vec<&str> = line.split('\t').collect();
         let year: u16 = cols[0].parse().unwrap();
-        assert_eq!(badi_date::naw_ruz(year).unwrap(), gregorian(cols[1]), "{year}");
+        assert_eq!(
+            badi_date::naw_ruz(year).unwrap(),
+            gregorian(cols[1]),
+            "{year}"
+        );
     }
     assert_eq!(badi_date::naw_ruz(1).unwrap(), gregorian("1844-03-21"));
     assert_eq!(badi_date::naw_ruz(171).unwrap(), gregorian("2014-03-21"));

@@ -59,12 +59,11 @@ fn badi_month_ala() {
 // the Ascension of ‘Abdu’l-Bahá (28 November).
 #[test]
 fn gregorian_month_november_2026() {
-    let days: Vec<(NaiveDate, BTreeSet<BahaiEvent>)> =
-        BahaiEvent::in_gregorian_month(2026, 11)
-            .unwrap()
-            .into_iter()
-            .map(|(d, e)| (NaiveDate::from(d), e))
-            .collect();
+    let days: Vec<(NaiveDate, BTreeSet<BahaiEvent>)> = BahaiEvent::in_gregorian_month(2026, 11)
+        .unwrap()
+        .into_iter()
+        .map(|(d, e)| (NaiveDate::from(d), e))
+        .collect();
     assert_eq!(
         days,
         [
@@ -142,10 +141,7 @@ fn range_across_naw_ruz() {
             (from.clone(), set([BahaiEvent::Fast])),
             (
                 date(183, BadiMonth::Month(1), 1),
-                set([
-                    BahaiEvent::Feast,
-                    BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)
-                ])
+                set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
             ),
         ]
     );

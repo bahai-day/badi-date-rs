@@ -56,7 +56,8 @@ impl BahaiEvent {
         if !(1..=12).contains(&month) {
             return Err(BadiDateError::GregorianMonthInvalid(month));
         }
-        let first = NaiveDate::from_ymd_opt(year, month, 1).ok_or(BadiDateError::DateNotSupported)?;
+        let first =
+            NaiveDate::from_ymd_opt(year, month, 1).ok_or(BadiDateError::DateNotSupported)?;
         let last = first
             .checked_add_months(Months::new(1))
             .and_then(|next| next.pred_opt())

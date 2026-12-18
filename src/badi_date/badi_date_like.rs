@@ -61,6 +61,13 @@ pub trait BadiDateLike: Clone {
         self.day() == 1 && self.month() != BadiMonth::AyyamIHa
     }
 
+    /// Whether work is suspended on this date: one of the nine Holy Days
+    /// ([`BahaiHolyDay::work_suspended`][`crate::BahaiHolyDay::work_suspended`])
+    fn is_work_suspended(&self) -> bool {
+        self.holy_day()
+            .is_some_and(|holy_day| holy_day.work_suspended())
+    }
+
     /// Returns a copy with the given `year` (checks input for validity)
     fn with_year(&self, year: u16) -> Result<Self, BadiDateError> {
         self.with_ymd(year, self.month(), self.day())
