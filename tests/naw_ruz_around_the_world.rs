@@ -57,7 +57,7 @@ fn places() -> [(&'static str, Location, &'static str); 5] {
 #[test]
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in places() {
-        let start = naw_ruz().start(&location).unwrap().datetime();
+        let start = naw_ruz().start(location).unwrap().datetime();
         assert_eq!(start.date_naive().to_string(), "2026-03-20", "{name}");
         let usno = start
             .date_naive()
@@ -78,8 +78,8 @@ fn utc(d: u32, h: u32, mi: u32) -> DateTime<Utc> {
 // has not: worked out from each place's clock and the sunsets above.
 #[test]
 fn one_moment_at_five_places() {
-    let at = |moment: DateTime<Utc>, location: &Location| {
-        BadiDateTime::from_datetime(&moment, location)
+    let at = |moment: DateTime<Utc>, location: Location| {
+        BadiDateTime::from_datetime(moment, location)
             .unwrap()
             .date()
     };
@@ -89,30 +89,30 @@ fn one_moment_at_five_places() {
     // in Ṭihrán; 16:00 in Sydney; 23:00 the night before in Littleton and
     // Quito.
     let first = utc(20, 5, 0);
-    assert_eq!(at(first, &kiritimati), naw_ruz());
-    for location in [&tehran, &sydney, &littleton, &quito] {
+    assert_eq!(at(first, kiritimati), naw_ruz());
+    for location in [tehran, sydney, littleton, quito] {
         assert_eq!(at(first, location), ala_19(), "{location:?}");
     }
 
     // Around Ṭihrán's sunset: 18:15 is still 19 ‘Alá’, 18:17 Naw-Rúz.
-    assert_eq!(at(utc(20, 14, 45), &tehran), ala_19());
-    assert_eq!(at(utc(20, 14, 47), &tehran), naw_ruz());
+    assert_eq!(at(utc(20, 14, 45), tehran), ala_19());
+    assert_eq!(at(utc(20, 14, 47), tehran), naw_ruz());
 
     // 15:00 UTC: 18:30 in Ṭihrán, 02:00 on 21 March in Sydney, 05:00 on
     // 21 March in Kiritimati: Naw-Rúz. 09:00 in Littleton, 10:00 in Quito:
     // still 19 ‘Alá’.
     let second = utc(20, 15, 0);
-    for location in [&tehran, &sydney, &kiritimati] {
+    for location in [tehran, sydney, kiritimati] {
         assert_eq!(at(second, location), naw_ruz(), "{location:?}");
     }
-    for location in [&littleton, &quito] {
+    for location in [littleton, quito] {
         assert_eq!(at(second, location), ala_19(), "{location:?}");
     }
 
     // 02:00 UTC on 21 March: 20:00 on 20 March in Littleton, 21:00 in
     // Quito, both after sunset: Naw-Rúz everywhere.
     let third = utc(21, 2, 0);
-    for location in [&tehran, &sydney, &kiritimati, &littleton, &quito] {
+    for location in [tehran, sydney, kiritimati, littleton, quito] {
         assert_eq!(at(third, location), naw_ruz(), "{location:?}");
     }
 }

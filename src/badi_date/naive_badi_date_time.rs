@@ -39,7 +39,7 @@ impl NaiveBadiDateTime {
     /// failed sunset or a date the crate cannot place.
     pub fn and_location(
         &self,
-        location: &Location,
+        location: Location,
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
         let ends_on = NaiveDate::from(self.date.clone());
         let begins_on = ends_on.pred_opt().ok_or(BadiDateError::DateNotSupported)?;

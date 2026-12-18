@@ -30,7 +30,7 @@ fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
 
 /// The moments `date` at `t` maps to in Littleton.
 fn moments(date: NaiveBadiDate, t: NaiveTime) -> MappedLocalTime<DateTime<Tz>> {
-    match date.and_time(t).and_location(&littleton()).unwrap() {
+    match date.and_time(t).and_location(littleton()).unwrap() {
         MappedLocalTime::Single(a) => MappedLocalTime::Single(a.datetime()),
         MappedLocalTime::Ambiguous(a, b) => MappedLocalTime::Ambiguous(a.datetime(), b.datetime()),
         MappedLocalTime::None => MappedLocalTime::None,
@@ -98,7 +98,7 @@ fn far_north() {
     let date = ending("2026-06-21");
     let at = |t| {
         date.and_time(t)
-            .and_location(&tromso)
+            .and_location(tromso)
             .unwrap()
             .single()
             .unwrap()
@@ -123,12 +123,12 @@ fn far_north() {
 #[test]
 fn from_a_moment_and_back() {
     let moment = denver(2026, 4, 27, 21, 0);
-    let badi = BadiDateTime::from_datetime(&moment, &littleton()).unwrap();
+    let badi = BadiDateTime::from_datetime(moment, littleton()).unwrap();
     let naive = badi.naive();
     assert_eq!(naive.date(), month(183, 3, 1));
     assert_eq!(naive.time(), time(21, 0));
     assert_eq!(
-        naive.and_location(&littleton()).unwrap(),
+        naive.and_location(littleton()).unwrap(),
         MappedLocalTime::Single(badi)
     );
 }

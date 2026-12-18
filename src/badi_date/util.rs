@@ -106,7 +106,7 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// A day the place's clock skipped (Samoa, Friday 30 December 2011) has no
 /// evening: its sunset is the one before, so the Badí‘ date that would end
 /// on it never happens there.
-pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
     if !clock_shows(tz, date) {
         let day_before = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
@@ -141,7 +141,7 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
 /// (`clock_sunrise`); elsewhere beyond 60° north or south, 06:00 on the
 /// place's clock.
 pub(crate) fn get_sunrise(
-    location: &Location,
+    location: Location,
     date: &NaiveBadiDate,
 ) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn tehran_sunset_20_march_2026() {
         let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
-        let sunset = get_sunset(&Location::TEHRAN, date)
+        let sunset = get_sunset(Location::TEHRAN, date)
             .unwrap()
             .with_timezone(&Utc);
         let second = Utc.with_ymd_and_hms(2026, 3, 20, 14, 45, 56).unwrap();
@@ -286,7 +286,7 @@ mod tests {
         let moscow = chrono_tz::Europe::Moscow;
         let date = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
         let murmansk = Coordinates::new(68.9585, 33.0827).unwrap();
-        let start = get_sunset(&Location::new(murmansk, moscow), date).unwrap();
+        let start = get_sunset(Location::new(murmansk, moscow), date).unwrap();
         assert_eq!(
             start,
             moscow.with_ymd_and_hms(2026, 6, 21, 18, 0, 0).unwrap()
@@ -299,7 +299,7 @@ mod tests {
         let utc = chrono_tz::UTC;
         let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
         let antarctic_coast = Coordinates::new(-67.0, 14.0).unwrap();
-        let start = get_sunset(&Location::new(antarctic_coast, utc), date).unwrap();
+        let start = get_sunset(Location::new(antarctic_coast, utc), date).unwrap();
         assert_eq!(start, utc.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
     }
 
@@ -307,6 +307,6 @@ mod tests {
     #[test]
     fn sunset_outside_the_astronomy_range_is_err() {
         let date = NaiveDate::from_ymd_opt(7000, 3, 20).unwrap();
-        assert!(get_sunset(&Location::TEHRAN, date).is_err());
+        assert!(get_sunset(Location::TEHRAN, date).is_err());
     }
 }

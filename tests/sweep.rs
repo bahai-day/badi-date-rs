@@ -13,7 +13,7 @@ use common::{cases, day_at, minutes_around};
 /// The date `days` (1 or −1) from the one ending on `day`, among the dates
 /// that happen at the place: those ending on a day its clock shows (Samoa
 /// skipped 30 December 2011).
-fn neighbour(location: &Location, day: &str, days: i64) -> NaiveBadiDate {
+fn neighbour(location: Location, day: &str, days: i64) -> NaiveBadiDate {
     let tz = location.time_zone();
     let mut day = day.parse::<NaiveDate>().unwrap() + TimeDelta::days(days);
     let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
@@ -30,11 +30,11 @@ fn neighbour(location: &Location, day: &str, days: i64) -> NaiveBadiDate {
 #[test]
 fn moment_to_date() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(&location, day);
-        let before = neighbour(&location, day, -1);
-        let after = neighbour(&location, day, 1);
+        let (date, start, end) = day_at(location, day);
+        let before = neighbour(location, day, -1);
+        let after = neighbour(location, day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let got = BadiDateTime::from_datetime(&moment, &location)
+            let got = BadiDateTime::from_datetime(moment, location)
                 .unwrap()
                 .date();
             let expected = if moment < start {
@@ -47,7 +47,7 @@ fn moment_to_date() {
             assert_eq!(&got, expected, "{name} {day}: {moment}");
         }
         let at = |moment| {
-            BadiDateTime::from_datetime(&moment, &location)
+            BadiDateTime::from_datetime(moment, location)
                 .unwrap()
                 .date()
         };
@@ -69,10 +69,10 @@ fn moment_to_date() {
 #[test]
 fn round_trip() {
     for (name, location, day) in cases() {
-        let (_, start, end) = day_at(&location, day);
+        let (_, start, end) = day_at(location, day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let badi = BadiDateTime::from_datetime(&moment, &location).unwrap();
-            let back = badi.naive().and_location(&location).unwrap();
+            let badi = BadiDateTime::from_datetime(moment, location).unwrap();
+            let back = badi.naive().and_location(location).unwrap();
             let found = match &back {
                 MappedLocalTime::Single(a) => a == &badi,
                 MappedLocalTime::Ambiguous(a, b) => a == &badi || b == &badi,
@@ -90,7 +90,7 @@ fn round_trip() {
 #[test]
 fn through_one_day() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(&location, day);
+        let (date, start, end) = day_at(location, day);
         let first_clock = start
             .time()
             .with_second(0)
@@ -106,7 +106,7 @@ fn through_one_day() {
         let mut returned = BTreeSet::new();
         for minute in 0..24 * 60 {
             let clock: NaiveTime = first_clock + TimeDelta::minutes(minute);
-            let moments: Vec<DateTime<Tz>> = match date.and_time(clock).and_location(&location) {
+            let moments: Vec<DateTime<Tz>> = match date.and_time(clock).and_location(location) {
                 Ok(MappedLocalTime::Single(a)) => vec![a.datetime()],
                 Ok(MappedLocalTime::Ambiguous(a, b)) => vec![a.datetime(), b.datetime()],
                 Ok(MappedLocalTime::None) => vec![],

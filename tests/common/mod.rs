@@ -150,7 +150,7 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
 }
 
 /// The Badí‘ date that ends on `day`, and its start and end at `location`.
-pub fn day_at(location: &Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, DateTime<Tz>) {
+pub fn day_at(location: Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, DateTime<Tz>) {
     let date = NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap();
     let start = date.start(location).unwrap().datetime();
     let end = date.end(location).unwrap().datetime();

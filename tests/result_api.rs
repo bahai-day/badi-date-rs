@@ -112,16 +112,16 @@ fn start_and_end_on_first_and_last_supported_days() {
     let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
     for (year, month, day) in [(1, 1, 1), (1155, 19, 19)] {
         let date = date(year, month, day);
-        let start = date.start(&Location::TEHRAN).unwrap();
-        let at_noon = date.and_time(noon).and_location(&Location::TEHRAN).unwrap();
+        let start = date.start(Location::TEHRAN).unwrap();
+        let at_noon = date.and_time(noon).and_location(Location::TEHRAN).unwrap();
         let at_noon = at_noon.single().unwrap();
         assert!(start < at_noon);
         assert_eq!(at_noon.date(), date);
     }
-    assert!(date(1, 1, 1).end(&Location::TEHRAN).is_ok());
+    assert!(date(1, 1, 1).end(Location::TEHRAN).is_ok());
     // Its end begins 1156 BE, which is not supported.
     assert!(matches!(
-        date(1155, 19, 19).end(&Location::TEHRAN),
+        date(1155, 19, 19).end(Location::TEHRAN),
         Err(badi_date::BadiDateError::DateNotSupported)
     ));
 }

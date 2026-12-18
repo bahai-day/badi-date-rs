@@ -19,12 +19,12 @@ fn ending(y: i32, m: u32, d: u32) -> NaiveBadiDate {
 }
 
 /// The sunrise during the Badí‘ date that ends in the evening of `y-m-d`.
-fn sunrise(location: &Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
+fn sunrise(location: Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
     ending(y, m, d).sunrise(location).unwrap().datetime()
 }
 
 /// `hour`:`minute` on the clock at `location` on `y-m-d`.
-fn clock(location: &Location, y: i32, m: u32, d: u32, hour: u32, minute: u32) -> DateTime<Tz> {
+fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32, minute: u32) -> DateTime<Tz> {
     location
         .time_zone()
         .with_ymd_and_hms(y, m, d, hour, minute, 0)
@@ -41,7 +41,7 @@ fn near<T: TimeZone>(moment: DateTime<Tz>, minute: DateTime<T>) {
 #[test]
 fn real_sunrise_in_tehran() {
     near(
-        sunrise(&Location::TEHRAN, 2026, 3, 20),
+        sunrise(Location::TEHRAN, 2026, 3, 20),
         Utc.with_ymd_and_hms(2026, 3, 20, 2, 38, 0).unwrap(),
     );
 }
@@ -59,24 +59,24 @@ fn real_sunrises_around_the_world() {
     let edmonton = place(53.5461, -113.4938, America::Edmonton);
     let utc = |y, m, d, h, mi| Utc.with_ymd_and_hms(y, m, d, h, mi, 0).unwrap();
     let cases = [
-        (&haifa, (2026, 6, 21), utc(2026, 6, 21, 2, 32)),
-        (&haifa, (2026, 12, 21), utc(2026, 12, 21, 4, 38)),
-        (&haifa, (2027, 3, 10), utc(2027, 3, 10, 3, 57)),
-        (&littleton, (2026, 6, 21), utc(2026, 6, 21, 11, 33)),
-        (&littleton, (2026, 12, 21), utc(2026, 12, 21, 14, 17)),
-        (&littleton, (2027, 3, 10), utc(2027, 3, 10, 13, 19)),
-        (&sydney, (2026, 6, 22), utc(2026, 6, 21, 21, 0)),
-        (&sydney, (2026, 12, 21), utc(2026, 12, 20, 18, 41)),
-        (&sydney, (2027, 3, 11), utc(2027, 3, 10, 19, 51)),
-        (&nairobi, (2026, 6, 21), utc(2026, 6, 21, 3, 33)),
-        (&nairobi, (2026, 12, 21), utc(2026, 12, 21, 3, 25)),
-        (&nairobi, (2027, 3, 10), utc(2027, 3, 10, 3, 39)),
-        (&stockholm, (2026, 6, 21), utc(2026, 6, 21, 1, 31)),
-        (&stockholm, (2026, 12, 21), utc(2026, 12, 21, 7, 43)),
-        (&stockholm, (2027, 3, 10), utc(2027, 3, 10, 5, 20)),
-        (&edmonton, (2026, 6, 21), utc(2026, 6, 21, 11, 4)),
-        (&edmonton, (2026, 12, 21), utc(2026, 12, 21, 15, 48)),
-        (&edmonton, (2027, 3, 10), utc(2027, 3, 10, 14, 1)),
+        (haifa, (2026, 6, 21), utc(2026, 6, 21, 2, 32)),
+        (haifa, (2026, 12, 21), utc(2026, 12, 21, 4, 38)),
+        (haifa, (2027, 3, 10), utc(2027, 3, 10, 3, 57)),
+        (littleton, (2026, 6, 21), utc(2026, 6, 21, 11, 33)),
+        (littleton, (2026, 12, 21), utc(2026, 12, 21, 14, 17)),
+        (littleton, (2027, 3, 10), utc(2027, 3, 10, 13, 19)),
+        (sydney, (2026, 6, 22), utc(2026, 6, 21, 21, 0)),
+        (sydney, (2026, 12, 21), utc(2026, 12, 20, 18, 41)),
+        (sydney, (2027, 3, 11), utc(2027, 3, 10, 19, 51)),
+        (nairobi, (2026, 6, 21), utc(2026, 6, 21, 3, 33)),
+        (nairobi, (2026, 12, 21), utc(2026, 12, 21, 3, 25)),
+        (nairobi, (2027, 3, 10), utc(2027, 3, 10, 3, 39)),
+        (stockholm, (2026, 6, 21), utc(2026, 6, 21, 1, 31)),
+        (stockholm, (2026, 12, 21), utc(2026, 12, 21, 7, 43)),
+        (stockholm, (2027, 3, 10), utc(2027, 3, 10, 5, 20)),
+        (edmonton, (2026, 6, 21), utc(2026, 6, 21, 11, 4)),
+        (edmonton, (2026, 12, 21), utc(2026, 12, 21, 15, 48)),
+        (edmonton, (2027, 3, 10), utc(2027, 3, 10, 14, 1)),
     ];
     for (location, (y, m, d), usno) in cases {
         near(sunrise(location, y, m, d), usno);
@@ -88,7 +88,7 @@ fn real_sunrises_around_the_world() {
 #[test]
 fn sunrise_of_a_badi_date_time() {
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
-    let moment = BadiDateTime::from_datetime(&noon, &Location::TEHRAN).unwrap();
+    let moment = BadiDateTime::from_datetime(noon, Location::TEHRAN).unwrap();
     let today = moment.sunrise().unwrap();
     near(
         today.datetime(),
@@ -110,12 +110,12 @@ fn six_on_the_clock() {
     let umea = place(63.8258, 20.2630, Europe::Stockholm);
     for location in [reykjavik, tromso, umea] {
         assert_eq!(
-            sunrise(&location, 2026, 6, 21),
-            clock(&location, 2026, 6, 21, 6, 0)
+            sunrise(location, 2026, 6, 21),
+            clock(location, 2026, 6, 21, 6, 0)
         );
         assert_eq!(
-            sunrise(&location, 2026, 12, 21),
-            clock(&location, 2026, 12, 21, 6, 0)
+            sunrise(location, 2026, 12, 21),
+            clock(location, 2026, 12, 21, 6, 0)
         );
     }
 }
@@ -125,8 +125,8 @@ fn six_on_the_clock() {
 fn canada() {
     let whitehorse = place(60.7212, -135.0568, America::Whitehorse);
     assert_eq!(
-        sunrise(&whitehorse, 2026, 6, 21),
-        clock(&whitehorse, 2026, 6, 21, 6, 30)
+        sunrise(whitehorse, 2026, 6, 21),
+        clock(whitehorse, 2026, 6, 21, 6, 30)
     );
 }
 
@@ -135,12 +135,12 @@ fn canada() {
 fn alaska() {
     let fairbanks = place(64.8378, -147.7164, America::Anchorage);
     assert_eq!(
-        sunrise(&fairbanks, 2026, 6, 21),
-        clock(&fairbanks, 2026, 6, 21, 7, 0)
+        sunrise(fairbanks, 2026, 6, 21),
+        clock(fairbanks, 2026, 6, 21, 7, 0)
     );
     assert_eq!(
-        sunrise(&fairbanks, 2026, 12, 21),
-        clock(&fairbanks, 2026, 12, 21, 6, 0)
+        sunrise(fairbanks, 2026, 12, 21),
+        clock(fairbanks, 2026, 12, 21, 6, 0)
     );
 }
 
@@ -150,17 +150,17 @@ fn alaska() {
 fn finland() {
     let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
     assert_eq!(
-        sunrise(&helsinki, 2026, 6, 21),
-        clock(&helsinki, 2026, 6, 21, 7, 0)
+        sunrise(helsinki, 2026, 6, 21),
+        clock(helsinki, 2026, 6, 21, 7, 0)
     );
     assert_eq!(
-        sunrise(&helsinki, 2026, 12, 21),
-        clock(&helsinki, 2026, 12, 21, 6, 0)
+        sunrise(helsinki, 2026, 12, 21),
+        clock(helsinki, 2026, 12, 21, 6, 0)
     );
     assert_eq!(ending(2027, 3, 10).month(), BadiMonth::Month(19));
     near(
-        sunrise(&helsinki, 2027, 3, 10),
-        clock(&helsinki, 2027, 3, 10, 6, 53),
+        sunrise(helsinki, 2027, 3, 10),
+        clock(helsinki, 2027, 3, 10, 6, 53),
     );
 }
 
@@ -169,12 +169,12 @@ fn finland() {
 fn elsewhere_beyond_60_degrees() {
     let murmansk = place(68.9585, 33.0827, Europe::Moscow);
     assert_eq!(
-        sunrise(&murmansk, 2026, 12, 21),
-        clock(&murmansk, 2026, 12, 21, 6, 0)
+        sunrise(murmansk, 2026, 12, 21),
+        clock(murmansk, 2026, 12, 21, 6, 0)
     );
     let antarctic_coast = place(-67.0, 14.0, Tz::UTC);
     assert_eq!(
-        sunrise(&antarctic_coast, 2026, 3, 20),
-        clock(&antarctic_coast, 2026, 3, 20, 6, 0)
+        sunrise(antarctic_coast, 2026, 3, 20),
+        clock(antarctic_coast, 2026, 3, 20, 6, 0)
     );
 }

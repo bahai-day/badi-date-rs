@@ -11,12 +11,12 @@ fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
 }
 
 /// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.
-fn begins(location: &Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
+fn begins(location: Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
     get_sunset(location, NaiveDate::from_ymd_opt(y, m, d).unwrap()).unwrap()
 }
 
 /// `hour`:00 on the clock at `location` on `y-m-d`.
-fn clock(location: &Location, y: i32, m: u32, d: u32, hour: u32) -> DateTime<Tz> {
+fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32) -> DateTime<Tz> {
     location
         .time_zone()
         .with_ymd_and_hms(y, m, d, hour, 0, 0)
@@ -35,20 +35,20 @@ fn alaska() {
     let anchorage = place(61.2181, -149.9003, America::Anchorage);
     let juneau = place(58.3019, -134.4197, America::Juneau);
     assert_eq!(
-        begins(&fairbanks, 2026, 6, 21),
-        clock(&fairbanks, 2026, 6, 21, 19)
+        begins(fairbanks, 2026, 6, 21),
+        clock(fairbanks, 2026, 6, 21, 19)
     );
     assert_eq!(
-        begins(&fairbanks, 2026, 12, 21),
-        clock(&fairbanks, 2026, 12, 21, 18)
+        begins(fairbanks, 2026, 12, 21),
+        clock(fairbanks, 2026, 12, 21, 18)
     );
     assert_eq!(
-        begins(&anchorage, 2026, 6, 21),
-        clock(&anchorage, 2026, 6, 21, 19)
+        begins(anchorage, 2026, 6, 21),
+        clock(anchorage, 2026, 6, 21, 19)
     );
     assert_eq!(
-        begins(&juneau, 2026, 6, 21),
-        clock(&juneau, 2026, 6, 21, 19)
+        begins(juneau, 2026, 6, 21),
+        clock(juneau, 2026, 6, 21, 19)
     );
 }
 
@@ -59,26 +59,26 @@ fn canada() {
     let yellowknife = place(62.4540, -114.3718, America::Yellowknife);
     let edmonton = place(53.5461, -113.4938, America::Edmonton);
     assert_eq!(
-        begins(&whitehorse, 2026, 6, 21),
-        clock(&whitehorse, 2026, 6, 21, 18)
+        begins(whitehorse, 2026, 6, 21),
+        clock(whitehorse, 2026, 6, 21, 18)
     );
     assert_eq!(
-        begins(&yellowknife, 2026, 6, 21),
-        clock(&yellowknife, 2026, 6, 21, 18)
+        begins(yellowknife, 2026, 6, 21),
+        clock(yellowknife, 2026, 6, 21, 18)
     );
-    assert!(is_sunset(begins(&edmonton, 2026, 6, 21)));
+    assert!(is_sunset(begins(edmonton, 2026, 6, 21)));
 }
 
 #[test]
 fn iceland() {
     let reykjavik = place(64.1466, -21.9426, Atlantic::Reykjavik);
     assert_eq!(
-        begins(&reykjavik, 2026, 6, 21),
-        clock(&reykjavik, 2026, 6, 21, 18)
+        begins(reykjavik, 2026, 6, 21),
+        clock(reykjavik, 2026, 6, 21, 18)
     );
     assert_eq!(
-        begins(&reykjavik, 2026, 12, 21),
-        clock(&reykjavik, 2026, 12, 21, 18)
+        begins(reykjavik, 2026, 12, 21),
+        clock(reykjavik, 2026, 12, 21, 18)
     );
 }
 
@@ -88,15 +88,15 @@ fn norway() {
     let oslo = place(59.9139, 10.7522, Europe::Oslo);
     let tromso = place(69.6492, 18.9553, Europe::Oslo);
     let longyearbyen = place(78.2232, 15.6267, Arctic::Longyearbyen);
-    assert_eq!(begins(&oslo, 2026, 6, 21), clock(&oslo, 2026, 6, 21, 18));
-    assert_eq!(begins(&oslo, 2026, 12, 21), clock(&oslo, 2026, 12, 21, 18));
+    assert_eq!(begins(oslo, 2026, 6, 21), clock(oslo, 2026, 6, 21, 18));
+    assert_eq!(begins(oslo, 2026, 12, 21), clock(oslo, 2026, 12, 21, 18));
     assert_eq!(
-        begins(&tromso, 2026, 6, 21),
-        clock(&tromso, 2026, 6, 21, 18)
+        begins(tromso, 2026, 6, 21),
+        clock(tromso, 2026, 6, 21, 18)
     );
     assert_eq!(
-        begins(&longyearbyen, 2026, 6, 21),
-        clock(&longyearbyen, 2026, 6, 21, 18)
+        begins(longyearbyen, 2026, 6, 21),
+        clock(longyearbyen, 2026, 6, 21, 18)
     );
 }
 
@@ -105,8 +105,8 @@ fn norway() {
 fn sweden() {
     let umea = place(63.8258, 20.2630, Europe::Stockholm);
     let stockholm = place(59.3293, 18.0686, Europe::Stockholm);
-    assert_eq!(begins(&umea, 2026, 6, 21), clock(&umea, 2026, 6, 21, 18));
-    assert!(is_sunset(begins(&stockholm, 2026, 6, 21)));
+    assert_eq!(begins(umea, 2026, 6, 21), clock(umea, 2026, 6, 21, 18));
+    assert!(is_sunset(begins(stockholm, 2026, 6, 21)));
 }
 
 // Finland: 18:00 standard time, so 19:00 in summer, except that every
@@ -117,30 +117,30 @@ fn sweden() {
 fn finland() {
     let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
     assert_eq!(
-        begins(&helsinki, 2026, 6, 21),
-        clock(&helsinki, 2026, 6, 21, 19)
+        begins(helsinki, 2026, 6, 21),
+        clock(helsinki, 2026, 6, 21, 19)
     );
     assert_eq!(
-        begins(&helsinki, 2026, 12, 21),
-        clock(&helsinki, 2026, 12, 21, 18)
+        begins(helsinki, 2026, 12, 21),
+        clock(helsinki, 2026, 12, 21, 18)
     );
     assert_eq!(
-        begins(&helsinki, 2027, 2, 28),
-        clock(&helsinki, 2027, 2, 28, 18)
+        begins(helsinki, 2027, 2, 28),
+        clock(helsinki, 2027, 2, 28, 18)
     );
     // 182 BE has 5 days of Ayyám-i-Há, 25 February to 1 March 2026
     // (World Centre table): the 5th begins at 18:00, the Fast at sunset.
     assert_eq!(
-        begins(&helsinki, 2026, 2, 28),
-        clock(&helsinki, 2026, 2, 28, 18)
+        begins(helsinki, 2026, 2, 28),
+        clock(helsinki, 2026, 2, 28, 18)
     );
-    assert!(is_sunset(begins(&helsinki, 2026, 3, 1)));
-    assert!(is_sunset(begins(&helsinki, 2027, 3, 1)));
-    assert!(is_sunset(begins(&helsinki, 2027, 3, 2)));
-    assert!(is_sunset(begins(&helsinki, 2027, 3, 20)));
+    assert!(is_sunset(begins(helsinki, 2026, 3, 1)));
+    assert!(is_sunset(begins(helsinki, 2027, 3, 1)));
+    assert!(is_sunset(begins(helsinki, 2027, 3, 2)));
+    assert!(is_sunset(begins(helsinki, 2027, 3, 20)));
     assert_eq!(
-        begins(&helsinki, 2027, 3, 21),
-        clock(&helsinki, 2027, 3, 21, 18)
+        begins(helsinki, 2027, 3, 21),
+        clock(helsinki, 2027, 3, 21, 18)
     );
 }
 
@@ -152,12 +152,12 @@ fn elsewhere_beyond_60_degrees() {
     let antarctic_coast = place(-67.0, 14.0, Tz::UTC);
     for (m, d) in [(3, 20), (6, 21)] {
         assert_eq!(
-            begins(&murmansk, 2026, m, d),
-            clock(&murmansk, 2026, m, d, 18)
+            begins(murmansk, 2026, m, d),
+            clock(murmansk, 2026, m, d, 18)
         );
         assert_eq!(
-            begins(&antarctic_coast, 2026, m, d),
-            clock(&antarctic_coast, 2026, m, d, 18)
+            begins(antarctic_coast, 2026, m, d),
+            clock(antarctic_coast, 2026, m, d, 18)
         );
     }
 }
@@ -168,7 +168,7 @@ fn elsewhere_beyond_60_degrees() {
 fn south_pole() {
     let pole = place(-90.0, 0.0, chrono_tz::Antarctica::McMurdo);
     for (m, d) in [(3, 20), (6, 21), (12, 21)] {
-        assert_eq!(begins(&pole, 2026, m, d), clock(&pole, 2026, m, d, 18));
+        assert_eq!(begins(pole, 2026, m, d), clock(pole, 2026, m, d, 18));
     }
 }
 
@@ -178,16 +178,16 @@ fn south_pole() {
 fn line_at_60_degrees() {
     let north = |latitude| place(latitude, -45.0, America::Nuuk);
     let south = |latitude| place(latitude, -45.0, Tz::UTC);
-    assert!(is_sunset(begins(&north(60.0), 2026, 3, 20)));
-    assert!(is_sunset(begins(&south(-60.0), 2026, 3, 20)));
+    assert!(is_sunset(begins(north(60.0), 2026, 3, 20)));
+    assert!(is_sunset(begins(south(-60.0), 2026, 3, 20)));
     let beyond_north = north(60.01);
     assert_eq!(
-        begins(&beyond_north, 2026, 3, 20),
-        clock(&beyond_north, 2026, 3, 20, 18)
+        begins(beyond_north, 2026, 3, 20),
+        clock(beyond_north, 2026, 3, 20, 18)
     );
     let beyond_south = south(-60.01);
     assert_eq!(
-        begins(&beyond_south, 2026, 3, 20),
-        clock(&beyond_south, 2026, 3, 20, 18)
+        begins(beyond_south, 2026, 3, 20),
+        clock(beyond_south, 2026, 3, 20, 18)
     );
 }

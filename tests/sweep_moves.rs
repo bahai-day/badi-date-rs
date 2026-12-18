@@ -22,7 +22,7 @@ use common::{cases, day_at};
 
 /// Every moment at `location` when its clock shows `time` and its Badí‘
 /// date is `date`.
-fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: &Location) -> Vec<DateTime<Tz>> {
+fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: Location) -> Vec<DateTime<Tz>> {
     let ends_on = NaiveDate::from(date.clone());
     let tz = location.time_zone();
     (-2..=2)
@@ -32,7 +32,7 @@ fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: &Location) -> Vec
             MappedLocalTime::Ambiguous(a, b) => vec![a, b],
             MappedLocalTime::None => vec![],
         })
-        .filter(|moment| {
+        .filter(|&moment| {
             BadiDateTime::from_datetime(moment, location)
                 .unwrap()
                 .date()
@@ -42,7 +42,7 @@ fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: &Location) -> Vec
 }
 
 /// The clock times where the answer can change on `date`.
-fn edge_times(location: &Location, start: DateTime<Tz>, end: DateTime<Tz>) -> Vec<NaiveTime> {
+fn edge_times(location: Location, start: DateTime<Tz>, end: DateTime<Tz>) -> Vec<NaiveTime> {
     let mut times = Vec::new();
     for sunset in [start, end] {
         times.push(sunset.time());
@@ -78,21 +78,21 @@ fn edge_times(location: &Location, start: DateTime<Tz>, end: DateTime<Tz>) -> Ve
 fn moves_onto_a_date_near_its_edges() {
     let (mut once, mut twice, mut never) = (0, 0, 0);
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(&location, day);
+        let (date, start, end) = day_at(location, day);
         let before = date.previous_day().unwrap();
         let after = date.next_day().unwrap();
-        for time in edge_times(&location, start, end) {
-            let expected = moments_on(&date, time, &location);
-            let moves = moments_on(&before, time, &location)
+        for time in edge_times(location, start, end) {
+            let expected = moments_on(&date, time, location);
+            let moves = moments_on(&before, time, location)
                 .into_iter()
                 .map(|moment| ("forward", moment, 1))
                 .chain(
-                    moments_on(&after, time, &location)
+                    moments_on(&after, time, location)
                         .into_iter()
                         .map(|moment| ("back", moment, -1)),
                 );
             for (direction, moment, days) in moves {
-                let from = BadiDateTime::from_datetime(&moment, &location).unwrap();
+                let from = BadiDateTime::from_datetime(moment, location).unwrap();
                 let context = format!("{name} {day}: {time} {direction} from {moment}");
                 let moved = if days > 0 {
                     from.next_day()
@@ -104,7 +104,7 @@ fn moves_onto_a_date_near_its_edges() {
                         assert_eq!(moved.datetime(), *only, "{context}");
                         assert_eq!(moved.date(), date, "{context}");
                         assert_eq!(moved.time(), time, "{context}");
-                        assert_eq!(moved.location(), &location, "{context}");
+                        assert_eq!(moved.location(), location, "{context}");
                         once += 1;
                     }
                     (

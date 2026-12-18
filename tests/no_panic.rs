@@ -56,11 +56,11 @@ fn previous_holy_day_before_first_supported_holy_day_is_err() {
 fn from_datetime_after_last_supported_year_is_err() {
     let tehran = chrono_tz::Asia::Tehran;
     let last_evening = tehran.with_ymd_and_hms(2999, 3, 1, 12, 0, 0).unwrap();
-    assert!(BadiDateTime::from_datetime(&last_evening, &Location::TEHRAN).is_ok());
+    assert!(BadiDateTime::from_datetime(last_evening, Location::TEHRAN).is_ok());
     for (year, month) in [(2999, 6), (3001, 6)] {
         let date = tehran.with_ymd_and_hms(year, month, 1, 12, 0, 0).unwrap();
         assert!(matches!(
-            BadiDateTime::from_datetime(&date, &Location::TEHRAN),
+            BadiDateTime::from_datetime(date, Location::TEHRAN),
             Err(badi_date::BadiDateError::DateNotSupported)
         ));
     }
@@ -95,7 +95,7 @@ fn from_datetime_day_after_spring_forward() {
     // 02:30 on 10 March 2024 did not exist in Denver
     let date = Denver.with_ymd_and_hms(2024, 3, 11, 2, 30, 0).unwrap();
     assert_eq!(
-        BadiDateTime::from_datetime(&date, &littleton())
+        BadiDateTime::from_datetime(date, littleton())
             .unwrap()
             .date(),
         NaiveBadiDate::new(180, BadiMonth::Month(19), 11).unwrap(),
@@ -107,7 +107,7 @@ fn from_datetime_day_after_fall_back() {
     // 01:30 on 3 November 2024 happened twice in Denver
     let date = Denver.with_ymd_and_hms(2024, 11, 4, 1, 30, 0).unwrap();
     assert_eq!(
-        BadiDateTime::from_datetime(&date, &littleton())
+        BadiDateTime::from_datetime(date, littleton())
             .unwrap()
             .date(),
         NaiveBadiDate::new(181, BadiMonth::Month(13), 2).unwrap(),
@@ -131,14 +131,14 @@ fn clock_times_when_daylight_saving_skips_midnight() {
     );
     let at = |h, m| {
         date.and_time(NaiveTime::from_hms_opt(h, m, 0).unwrap())
-            .and_location(&santiago)
+            .and_location(santiago)
             .unwrap()
     };
     assert!(matches!(at(0, 0), MappedLocalTime::None));
     assert!(matches!(at(0, 30), MappedLocalTime::None));
     let one = at(1, 0).single().unwrap();
     assert_eq!(one.date(), date);
-    assert!(date.start(&santiago).unwrap() < one && one < date.end(&santiago).unwrap());
+    assert!(date.start(santiago).unwrap() < one && one < date.end(santiago).unwrap());
 }
 
 // Coordinates
@@ -188,7 +188,7 @@ fn deserialized_badi_date_equals_original() {
 fn deserialized_badi_date_time_equals_original() {
     let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1)
         .unwrap()
-        .start(&littleton())
+        .start(littleton())
         .unwrap();
     let json = serde_json::to_string(&naw_ruz).unwrap();
     let back: BadiDateTime = serde_json::from_str(&json).unwrap();
@@ -221,8 +221,8 @@ fn badi_date_time_equality_agrees_with_ordering() {
     // The same moment in Denver and Edmonton, which share a UTC offset
     let moment = Denver.with_ymd_and_hms(2024, 3, 20, 12, 0, 0).unwrap();
     let edmonton = Location::new(Coordinates::new(53.5461, -113.4938).unwrap(), Edmonton);
-    let here = BadiDateTime::from_datetime(&moment, &littleton()).unwrap();
-    let there = BadiDateTime::from_datetime(&moment, &edmonton).unwrap();
+    let here = BadiDateTime::from_datetime(moment, littleton()).unwrap();
+    let there = BadiDateTime::from_datetime(moment, edmonton).unwrap();
     assert_eq!(here, there);
     assert_eq!(here.cmp(&there), Ordering::Equal);
 }
@@ -236,7 +236,7 @@ fn leap_second_clock_time() {
     let date = NaiveBadiDate::new(183, BadiMonth::Month(1), 1).unwrap();
     let naive = date.and_time(leap);
     assert_eq!(naive.next_day().unwrap().time(), leap);
-    if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(&littleton) {
+    if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(littleton) {
         let _ = moment.next_day();
         let _ = moment.next_feast();
     }

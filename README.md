@@ -32,7 +32,7 @@ use chrono::TimeZone;
 let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
 let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 let moment = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-let badi = BadiDateTime::from_datetime(&moment, &littleton).unwrap();
+let badi = BadiDateTime::from_datetime(moment, littleton).unwrap();
 assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
 ```
 
@@ -46,7 +46,7 @@ let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(),
 let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
 let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 // One moment, two or none: near sunset a clock time can happen twice or not at all.
-let moment = naw_ruz.and_time(seven_pm).and_location(&littleton).unwrap();
+let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
 assert!(moment.single().is_some());
 ```
 
