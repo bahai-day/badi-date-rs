@@ -150,6 +150,7 @@ use statics::*;
 mod year_table;
 
 mod badi_year;
+pub use badi_year::naw_ruz;
 
 mod events;
 pub use events::*;

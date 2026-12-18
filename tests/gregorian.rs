@@ -45,6 +45,29 @@ fn matches_the_world_centre_table() {
     }
 }
 
+// Naw-Rúz of a year as a Gregorian date: the World Centre table for
+// 172–221 BE, 21 March before 172 BE, and 20 March 2999 for 1156 BE, which
+// ends the last supported year ("Supported range").
+#[test]
+fn naw_ruz_of_a_year() {
+    for line in OFFICIAL.lines().skip(1) {
+        let cols: Vec<&str> = line.split('\t').collect();
+        let year: u16 = cols[0].parse().unwrap();
+        assert_eq!(badi_date::naw_ruz(year).unwrap(), gregorian(cols[1]), "{year}");
+    }
+    assert_eq!(badi_date::naw_ruz(1).unwrap(), gregorian("1844-03-21"));
+    assert_eq!(badi_date::naw_ruz(171).unwrap(), gregorian("2014-03-21"));
+    assert_eq!(badi_date::naw_ruz(1156).unwrap(), gregorian("2999-03-20"));
+    assert!(matches!(
+        badi_date::naw_ruz(0),
+        Err(BadiDateError::DateNotSupported)
+    ));
+    assert!(matches!(
+        badi_date::naw_ruz(1157),
+        Err(BadiDateError::DateNotSupported)
+    ));
+}
+
 fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
     date(year, BadiMonth::AyyamIHa, day)
 }

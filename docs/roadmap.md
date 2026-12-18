@@ -80,12 +80,18 @@ In order; each item needs the ones before it.
   that began its date ("Conversions" in `docs/design.md`).
 - **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
   sunset ("Conversions" in `docs/design.md`).
+- **Done.** Naw-Rúz of a year as a Gregorian date, public (`naw_ruz`;
+  `tests/gregorian.rs`).
+- Walking through days, like chrono's `NaiveDate::iter_days`.
+- The official events for a Badí‘ month, a Gregorian month or a date range.
+- The 20 months in year order, stepped with `BadiMonth::first` and `next`.
+- The Gregorian date of a Holy Day in a given year.
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the
   position of a year in each and the names of the 19 years of a Váḥid.
 - Weekday names.
-- Formatting and parsing dates as text.
+- Formatting and parsing dates as text, such as "5 Qawl 183".
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.
