@@ -19,7 +19,7 @@ fn main() {
     println!("date: {date:?}\nbadi: {badi:?}");
 
     // Now, and the sunsets that begin and end today's Badí‘ date
-    let now = BadiDateTime::from_datetime(chrono::Utc::now(), littleton).unwrap();
+    let now = BadiDateTime::now(littleton).unwrap();
     let start = now.date().start(littleton).unwrap();
     let end = now.date().end(littleton).unwrap();
     assert!(start <= now && now < end);

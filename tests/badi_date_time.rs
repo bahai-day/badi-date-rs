@@ -210,6 +210,18 @@ fn sunset_from_another_time_zone() {
     assert_eq!(before.date(), month(183, 2, 19));
 }
 
+// The current moment at a place, on its clock, within its Badí‘ date.
+#[test]
+fn now_at_a_place() {
+    let before = Utc::now();
+    let now = BadiDateTime::now(littleton()).unwrap();
+    let after = Utc::now();
+    assert!(before <= now.datetime() && now.datetime() <= after);
+    assert_eq!(now.datetime().timezone(), Denver);
+    assert_eq!(now.location(), littleton());
+    assert!(now.start().unwrap() <= now && now < now.end().unwrap());
+}
+
 // "Equality and order": by the moment. The same moment at two places is
 // equal, even when their Badí‘ dates differ: noon in Littleton is 21:30 in
 // Ṭihrán, after its sunset.

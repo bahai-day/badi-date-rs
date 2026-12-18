@@ -1,6 +1,6 @@
 use std::{cmp::Ordering, hash::Hash};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone};
+use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -57,6 +57,12 @@ impl BadiDateTime {
             location,
             date: NaiveBadiDate::try_from(ends_on)?,
         })
+    }
+
+    /// The current moment at `location` ([`Self::from_datetime`] with
+    /// [`Utc::now`]).
+    pub fn now(location: Location) -> Result<Self, BadiDateError> {
+        Self::from_datetime(Utc::now(), location)
     }
 
     /// A moment already known to fall within `date` at `location`.
