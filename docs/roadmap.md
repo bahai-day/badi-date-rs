@@ -69,6 +69,9 @@ In order; each item needs the ones before it.
 - **Done.** Faster sunset: the textbook sunset as a guess, then a narrow
   search around it. `BadiDateTime` keeps the sunsets that begin and end its
   date, so `start()`, `end()` and `sunrise()` reuse them.
+- **Done.** Our own sunset search: straight lines through the Sun's exact
+  heights from the textbook guess, to within 20 ms of the crossing; one
+  sunset about 7 µs instead of 14. The full search stays as the fallback.
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the

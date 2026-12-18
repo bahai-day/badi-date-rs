@@ -1,6 +1,8 @@
 use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
-use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
+use solar_positioning::{
+    Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
+};
 
 use crate::{
     BadiDateError, BadiMonth, Coordinates, Location, NaiveBadiDate,
@@ -207,37 +209,96 @@ fn solar_crossing(
         .transpose()
 }
 
-/// How far either side of the textbook sunset the precise one is searched
-/// for: 20 minutes, as a fraction of a day. The textbook sunset is within
-/// 3 minutes of the precise one to 60° north and south, 2015 to 2800.
+/// How far the Sun's centre is above the sunset horizon (50′ below a
+/// sea-level horizon), in degrees, at `coordinates` at Julian day
+/// `julian_day` (UT): SPA from `solar-positioning`, unrefracted and
+/// topocentric, as its sunset search uses.
+fn sun_above_horizon(
+    coordinates: Coordinates,
+    julian_day: f64,
+    delta_t: f64,
+) -> Result<f64, BadiDateError> {
+    let time = JulianDate::new(julian_day, delta_t).map_err(calculation_failed)?;
+    let location = SolarLocation {
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+    };
+    let position = SolarPositions::new()
+        .at_from_julian(time, location, 0.0, None)
+        .map_err(calculation_failed)?;
+    Ok(position.elevation_angle() - Horizon::SunriseSunset.elevation_angle())
+}
+
+/// How far from the textbook sunset the precise one may be: 20 minutes, as
+/// a fraction of a day. The textbook sunset is within 3 minutes of the
+/// precise one to 60° north and south, 2015 to 2800.
 const GUESS_MARGIN: f64 = 20.0 / 1440.0;
 
+/// The second point of the first straight line: 30 seconds after the
+/// guess, as a fraction of a day.
+const FIRST_STEP: f64 = 30.0 / DAY_SECONDS;
+
+/// The search stops when a step is shorter than this: 0.01 seconds, as a
+/// fraction of a day.
+const STEP_PRECISION: f64 = 0.01 / DAY_SECONDS;
+
+/// Straight lines before the search gives up.
+const MAX_STEPS: usize = 8;
+
 /// The Sun's first set at `coordinates` after `start`, up to and including
-/// `end` (`solar_crossing`). To 60° north and south it searches 20 minutes
-/// either side of the textbook sunset (`estimated_sunset`), which takes
-/// about two thirds of the time; if none is there, the whole range.
+/// `end` (`solar_crossing`). To 60° north and south, from the textbook
+/// sunset (`estimated_sunset`) by `sunset_near`; if that finds none in the
+/// range, the whole range by `solar_crossing`.
 fn sunset_between(
     coordinates: Coordinates,
     start: &DateTime<Tz>,
     end: &DateTime<Tz>,
 ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    let from = julian_day(start);
     if coordinates.latitude.abs() <= CLOCK_LATITUDE
-        && let Some(guess) = estimated_sunset(coordinates, julian_day(start) - GUESS_MARGIN)
+        && let Some(guess) = estimated_sunset(coordinates, from - GUESS_MARGIN)
+        && let Some(sunset) = sunset_near(coordinates, guess, delta_t_seconds(from)?)?
     {
-        let tz = start.timezone();
-        let from = from_julian_day(guess - GUESS_MARGIN)?
-            .with_timezone(&tz)
-            .max(*start);
-        let to = from_julian_day(guess + GUESS_MARGIN)?
-            .with_timezone(&tz)
-            .min(*end);
-        if from < to
-            && let Some(sunset) = solar_crossing(coordinates, Crossing::Set, &from, &to)?
-        {
+        let sunset = from_julian_day(sunset)?.with_timezone(&start.timezone());
+        if *start < sunset && sunset <= *end {
             return Ok(Some(sunset));
         }
     }
     solar_crossing(coordinates, Crossing::Set, start, end)
+}
+
+/// The sunset within 20 minutes of `guess` (Julian day, UT) at
+/// `coordinates`: straight lines through the Sun's exact heights
+/// (`sun_above_horizon`), each from the last two points to where it
+/// crosses the horizon, until a step is under 0.01 seconds. Near sunset the
+/// Sun sinks at an almost steady rate, so a few heights are enough.
+/// `None` if the Sun is not setting there or the steps do not settle.
+fn sunset_near(
+    coordinates: Coordinates,
+    guess: f64,
+    delta_t: f64,
+) -> Result<Option<f64>, BadiDateError> {
+    let (mut before, mut last) = (guess, guess + FIRST_STEP);
+    let mut height_before = sun_above_horizon(coordinates, before, delta_t)?;
+    let mut height = sun_above_horizon(coordinates, last, delta_t)?;
+    for _ in 0..MAX_STEPS {
+        // Setting: the height falls as time goes on.
+        let slope = (height - height_before) / (last - before);
+        if slope >= 0.0 || !slope.is_finite() {
+            return Ok(None);
+        }
+        let next = last - height / slope;
+        if (next - guess).abs() > GUESS_MARGIN {
+            return Ok(None);
+        }
+        if (next - last).abs() < STEP_PRECISION {
+            return Ok(Some(next));
+        }
+        (before, height_before) = (last, height);
+        last = next;
+        height = sun_above_horizon(coordinates, last, delta_t)?;
+    }
+    Ok(None)
 }
 
 /// The first sunset at `coordinates` from Julian day `from` (UT), by the
@@ -331,7 +392,10 @@ mod tests {
     use chrono::{DateTime, NaiveDate, TimeZone, Timelike, Utc};
     use chrono_tz::Tz;
 
-    use super::{Crossing, estimated_sunset, get_sunset, julian_day, noon, solar_crossing};
+    use super::{
+        Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, estimated_sunset, get_sunset,
+        julian_day, noon, solar_crossing, sun_above_horizon, sunset_near,
+    };
     use crate::{Coordinates, Location};
 
     // "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
@@ -423,19 +487,42 @@ mod tests {
         }
     }
 
-    // A sunset found near the textbook guess is the one the full
-    // noon-to-noon search finds, to the search's 100 ms.
+    // The sunset is where the Sun's centre crosses the horizon: above it
+    // 20 ms before, below it 20 ms after.
     #[test]
-    fn guided_sunset_matches_full_search() {
+    fn sunset_is_where_the_sun_crosses() {
+        let margin = 0.02 / DAY_SECONDS;
         for year in [2015, 2064, 2800] {
             for location in grid() {
+                let coordinates = location.coordinates();
+                for (start, _) in full_search_sunsets(year, location) {
+                    let sunset = julian_day(&get_sunset(location, start.date_naive()).unwrap());
+                    let delta_t = delta_t_seconds(sunset).unwrap();
+                    let before = sun_above_horizon(coordinates, sunset - margin, delta_t).unwrap();
+                    let after = sun_above_horizon(coordinates, sunset + margin, delta_t).unwrap();
+                    // Seconds off: the height over its rate of change.
+                    let off = 0.02 * (before + after) / (before - after);
+                    assert!(before > 0.0 && after < 0.0, "{location:?} {start}: {off} s");
+                }
+            }
+        }
+    }
+
+    // To 60° north and south the search from the guess finds every sunset
+    // itself, without falling back to the full search.
+    #[test]
+    fn search_from_the_guess_finds_every_sunset() {
+        for year in [2015, 2064, 2800] {
+            for location in grid() {
+                let coordinates = location.coordinates();
                 for (start, sunset) in full_search_sunsets(year, location) {
-                    let guided = get_sunset(location, start.date_naive()).unwrap();
-                    let gap = (guided - sunset).abs();
-                    assert!(
-                        gap <= chrono::TimeDelta::milliseconds(100),
-                        "{location:?} {start}: {gap}"
-                    );
+                    let from = julian_day(&start);
+                    let guess = estimated_sunset(coordinates, from - GUESS_MARGIN).unwrap();
+                    let found = sunset_near(coordinates, guess, delta_t_seconds(from).unwrap())
+                        .unwrap()
+                        .unwrap_or_else(|| panic!("{location:?} {start}: none"));
+                    let gap = (found - julian_day(&sunset)).abs() * DAY_SECONDS;
+                    assert!(gap <= 0.11, "{location:?} {start}: {gap} s");
                 }
             }
         }
