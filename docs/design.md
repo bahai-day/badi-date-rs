@@ -258,6 +258,7 @@ no Bahá’í institution has confirmed it:
 | `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the location's clock |
 | `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
 | `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
+| `BadiDateTime`                  | after_sunset                        | nothing                   | the time elapsed since the sunset that began its date, a `TimeDelta`; "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
 | `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
 | chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
 | `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the location's clock; any other clock with `with_timezone` |
@@ -471,6 +472,13 @@ None.
     zone database, file `australasia`: "changed Samoa from UT -11 to +13,
     effective '12 o'clock midnight, on Thursday 29th December 2011'",
     <http://www.parliament.gov.ws/images/ACTS/International_Date_Line_Act__2011_-_Eng.pdf>.
+
+[^bayan-declaration]: The Báb, Persian Bayán 2:7: "when two hours and eleven
+    minutes had passed on the eve of the fifth of Jamádíyu’l-Avval, 1260 A.H.",
+    *Selections from the Writings of the Báb*,
+    <https://www.bahai.org/r/280033641>; "the clock registered two hours and
+    eleven minutes after sunset", *The Dawn-Breakers*, ch. 3,
+    <https://reference.bahai.org/en/t/nz/DB/db-22.html>.
 
 [^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
     for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.

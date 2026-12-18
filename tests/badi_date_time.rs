@@ -213,6 +213,40 @@ fn sunset_from_another_time_zone() {
     assert_eq!(before.date(), month(183, 2, 19));
 }
 
+// The time after the sunset that began the date, as the Báb dates His
+// Declaration "when two hours and eleven minutes had passed on the eve"
+// (Persian Bayán 2:7; "two hours and eleven minutes after sunset" in
+// The Dawn-Breakers). Known answers: zero at sunset, 2 h 11 min at
+// 2 h 11 min after it, and 10 hours at 10 hours after it. It is elapsed
+// time, not the clock's difference: on the date that ends 1 November 2026
+// in Littleton the clocks go back an hour at 2:00, so 10 hours after
+// sunset the clock shows only 9 hours later.
+#[test]
+fn after_sunset() {
+    let declaration = TimeDelta::hours(2) + TimeDelta::minutes(11);
+    let ten_hours = TimeDelta::hours(10);
+    let clock_change =
+        NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap()).unwrap();
+    let cases = [
+        (Location::TEHRAN, month(183, 4, 8)),
+        (littleton(), month(183, 1, 1)),
+        (littleton(), clock_change.clone()),
+    ];
+    for (location, date) in cases {
+        let start = date.start(location).unwrap().datetime();
+        let at = |moment| BadiDateTime::at(moment, location).unwrap().after_sunset();
+        assert_eq!(at(start), TimeDelta::zero(), "{date}");
+        assert_eq!(at(start + declaration), declaration, "{date}");
+        assert_eq!(at(start + ten_hours), ten_hours, "{date}");
+    }
+    let start = clock_change.start(littleton()).unwrap().datetime();
+    let later = start + ten_hours;
+    assert_eq!(
+        later.naive_local() - start.naive_local(),
+        TimeDelta::hours(9)
+    );
+}
+
 // The current moment at a location, on its clock, within its Badí‘ date.
 #[test]
 fn now_at_a_place() {

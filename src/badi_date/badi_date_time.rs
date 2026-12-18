@@ -147,6 +147,15 @@ impl BadiDateTime {
         })
     }
 
+    /// The time elapsed since the sunset that began its date
+    /// ([`Self::start`]), as the Báb dates His Declaration "when two hours
+    /// and eleven minutes had passed on the eve" (Persian Bayán 2:7; sources
+    /// in "Conversions" in `docs/design.md`). Elapsed time, so a
+    /// daylight-saving change in between does not alter it.
+    pub fn after_sunset(&self) -> TimeDelta {
+        self.moment - self.start
+    }
+
     /// The sunset that ends its date at its location ([`NaiveBadiDate::end`]).
     pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
         Self::at_sunset(self.location, NaiveDate::from(self.date()), self.end)
