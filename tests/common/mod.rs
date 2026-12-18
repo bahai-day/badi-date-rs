@@ -55,6 +55,12 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
     let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
     let murmansk = place(68.9585, 33.0827, Europe::Moscow);
     let tromso = place(69.6492, 18.9553, Europe::Oslo);
+    let apia = place(-13.8333, -171.7667, Pacific::Apia);
+    let santiago = place(-33.4489, -70.6693, America::Santiago);
+    let lord_howe = place(-31.5553, 159.0821, Australia::Lord_Howe);
+    let troll = place(-72.0117, 2.5350, chrono_tz::Antarctica::Troll);
+    let mcmurdo = place(-77.8463, 166.6682, chrono_tz::Antarctica::McMurdo);
+    let far_from_zone = place(51.5074, -0.1278, America::Chicago);
     vec![
         // Sunsets getting later, and earlier (the design's examples).
         ("Littleton", littleton, "2026-04-28"),
@@ -101,6 +107,37 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
             place(1.8721, -157.4278, Pacific::Kiritimati),
             "2026-03-20",
         ),
+        // Samoa skipped 30 December 2011, going from UTC−10 to UTC+14.
+        ("Apia", apia, "2011-12-29"),
+        ("Apia", apia, "2011-12-30"),
+        ("Apia", apia, "2011-12-31"),
+        // Ṭihrán's clocks skipped midnight the night after Naw-Rúz 177.
+        ("Ṭihrán", Location::TEHRAN, "2020-03-20"),
+        ("Ṭihrán", Location::TEHRAN, "2020-03-21"),
+        // Daylight saving at midnight (Santiago), of 30 minutes (Lord Howe
+        // Island), and of two hours beyond 60° S (Troll); NZ time beyond
+        // 60° S (McMurdo).
+        ("Santiago", santiago, "2026-04-05"),
+        ("Santiago", santiago, "2026-09-06"),
+        ("Lord Howe", lord_howe, "2026-04-05"),
+        ("Lord Howe", lord_howe, "2026-10-04"),
+        ("Troll", troll, "2026-03-29"),
+        ("Troll", troll, "2026-10-25"),
+        ("McMurdo", mcmurdo, "2026-04-05"),
+        ("McMurdo", mcmurdo, "2026-09-27"),
+        // Clock regions where the day begins at 18:00 standard time and
+        // 19:00 in daylight saving, on the days the clocks change.
+        ("Fairbanks", fairbanks, "2026-03-08"),
+        ("Fairbanks", fairbanks, "2026-11-01"),
+        ("Helsinki", helsinki, "2026-03-29"),
+        ("Helsinki", helsinki, "2026-10-25"),
+        // The open Arctic Ocean, on UTC.
+        ("Arctic Ocean", place(85.0, 0.0, chrono_tz::UTC), "2026-06-21"),
+        ("Arctic Ocean", place(85.0, 0.0, chrono_tz::UTC), "2026-12-21"),
+        // A place far from its zone: London on Chicago's clock, where the
+        // winter sunset falls before noon on the clock.
+        ("London on Chicago time", far_from_zone, "2026-06-21"),
+        ("London on Chicago time", far_from_zone, "2026-12-21"),
     ]
 }
 

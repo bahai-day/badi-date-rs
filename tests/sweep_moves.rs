@@ -43,13 +43,28 @@ fn edge_times(location: &Location, start: DateTime<Tz>, end: DateTime<Tz>) -> Ve
         times.push(sunset.time());
         times.push((sunset - TimeDelta::nanoseconds(1)).time());
     }
-    // A daylight-saving change between the two sunsets: the hours where
-    // clocks skip or repeat (01:00–03:00 in the zones swept).
+    // A clock change between the two sunsets: the last clock time before
+    // it, the first after it, and the middle of the hour (or half hour, or
+    // two) the clocks skip or repeat.
     let tz = location.time_zone();
     let offset = |moment: DateTime<Tz>| tz.offset_from_utc_datetime(&moment.naive_utc()).fix();
     if offset(start) != offset(end) {
-        times.push(NaiveTime::from_hms_opt(1, 30, 0).unwrap());
-        times.push(NaiveTime::from_hms_opt(2, 30, 0).unwrap());
+        let (mut before, mut after) = (start, end);
+        while after - before > TimeDelta::nanoseconds(1) {
+            let middle = before + (after - before) / 2;
+            if offset(middle) == offset(start) {
+                before = middle;
+            } else {
+                after = middle;
+            }
+        }
+        let (old, new) = (before.time(), after.time());
+        let middle = if old < new {
+            old + (new - old) / 2
+        } else {
+            new + (old - new) / 2
+        };
+        times.extend([old, new, middle]);
     }
     times
 }
