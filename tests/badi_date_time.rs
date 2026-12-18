@@ -2,8 +2,8 @@
 // "Conversions", "Equality and order" and "Arithmetic" in docs/design.md.
 
 use badi_date::{BadiDateError, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
-use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
-use chrono_tz::{America::Denver, Europe::Oslo, Tz};
+use chrono::{DateTime, FixedOffset, NaiveDate, TimeDelta, TimeZone, Utc};
+use chrono_tz::{America::Denver, Asia::Tokyo, Europe::Oslo, Tz};
 
 fn littleton() -> Location {
     Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
@@ -138,6 +138,73 @@ fn moment_on_the_places_clock() {
     assert_eq!(DateTime::<Tz>::from(badi.clone()), utc);
     assert_eq!(badi.date(), month(183, 3, 1));
     assert_eq!(badi.location(), &littleton());
+}
+
+fn tokyo_place() -> Location {
+    Location::new(Coordinates::new(35.6895, 139.6917).unwrap(), Tokyo)
+}
+
+/// `moment`, written on any clock, gives `expected` at Littleton: the same
+/// moment, on Littleton's clock, with Littleton's Badí‘ date.
+fn same_at_littleton<T: TimeZone>(moment: &DateTime<T>, expected: &BadiDateTime) {
+    let badi = BadiDateTime::from_datetime(moment, &littleton()).unwrap();
+    assert_eq!(badi.datetime(), expected.datetime(), "{moment:?}");
+    assert_eq!(badi.datetime().timezone(), Denver, "{moment:?}");
+    assert_eq!(badi.date(), expected.date(), "{moment:?}");
+    assert_eq!(badi.location(), &littleton(), "{moment:?}");
+}
+
+// "Place and time zone": the place's clock wins. 18:00 on 19 March 2024 in
+// Littleton is 09:00 on 20 March in Tokyo, the next calendar day there, and
+// 05:30 on 20 March at UTC+05:30. Written on any of these clocks, it is
+// 18:00 in Littleton, before sunset, on 19 Mulk 180.
+#[test]
+fn moment_from_another_time_zone() {
+    let here = denver(2024, 3, 19, 18, 0, 0);
+    let expected = BadiDateTime::from_datetime(&here, &littleton()).unwrap();
+    assert_eq!(expected.date(), month(180, 19, 19));
+
+    let tokyo = here.with_timezone(&Tokyo);
+    assert_eq!(tokyo, Tokyo.with_ymd_and_hms(2024, 3, 20, 9, 0, 0).unwrap());
+    same_at_littleton(&tokyo, &expected);
+
+    let utc = here.with_timezone(&Utc);
+    same_at_littleton(&utc, &expected);
+
+    let india = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
+    let fixed = here.with_timezone(&india);
+    assert_eq!(fixed, india.with_ymd_and_hms(2024, 3, 20, 5, 30, 0).unwrap());
+    same_at_littleton(&fixed, &expected);
+}
+
+// The same moment at Tokyo gives Tokyo's date: 09:00 on 20 March 2024 is
+// after Tokyo's sunset of 19 March, on Naw-Rúz 181. The moment's own clock
+// never picks the place.
+#[test]
+fn place_not_clock_picks_the_date() {
+    let moment = denver(2024, 3, 19, 18, 0, 0);
+    let at_tokyo = BadiDateTime::from_datetime(&moment, &tokyo_place()).unwrap();
+    assert_eq!(at_tokyo.date(), month(181, 1, 1));
+    assert_eq!(at_tokyo.datetime().timezone(), Tokyo);
+    let tokyo_clock = moment.with_timezone(&Tokyo);
+    let at_littleton = BadiDateTime::from_datetime(&tokyo_clock, &littleton()).unwrap();
+    assert_eq!(at_littleton.date(), month(180, 19, 19));
+}
+
+// Littleton's sunset, written on Tokyo's and UTC's clocks: a second before
+// is still the day before; at sunset the new date begins.
+#[test]
+fn sunset_from_another_time_zone() {
+    let start = month(183, 3, 1).start(&littleton()).unwrap();
+    let second = TimeDelta::seconds(1);
+    let tokyo = start.datetime().with_timezone(&Tokyo);
+    same_at_littleton(&tokyo, &start);
+    let before = BadiDateTime::from_datetime(&(tokyo - second), &littleton()).unwrap();
+    assert_eq!(before.date(), month(183, 2, 19));
+    let utc = start.datetime().with_timezone(&Utc);
+    same_at_littleton(&utc, &start);
+    let before = BadiDateTime::from_datetime(&(utc - second), &littleton()).unwrap();
+    assert_eq!(before.date(), month(183, 2, 19));
 }
 
 // "Equality and order": by the moment. The same moment at two places is
