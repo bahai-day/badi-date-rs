@@ -82,13 +82,12 @@ impl BadiMonth {
 
     /// Return `self` if month is valid, otherwise [`BadiDateError::MonthInvalid`]
     pub fn validate(&self) -> Result<Self, BadiDateError> {
-        if match *self {
-            BadiMonth::Month(month) => (1..=19).contains(&month),
-            BadiMonth::AyyamIHa => true,
-        } {
-            return Ok(*self);
+        match *self {
+            BadiMonth::Month(month) if !(1..=19).contains(&month) => {
+                Err(BadiDateError::MonthInvalid(month))
+            }
+            _ => Ok(*self),
         }
-        Err(BadiDateError::MonthInvalid(*self))
     }
 
     /// Max number of days in the month (year required to compute Ayyám-i-Há days).

@@ -5,18 +5,18 @@ use wherror::Error;
 use crate::{BadiMonth, LAST_YEAR_SUPPORTED, NaiveBadiDate};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
-#[derive(Debug, Error)]
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
 pub enum BadiDateError {
-    /// The day number passed in for a given [`BadiMonth`] is invalid for that month
-    #[error("ERROR: Invalid Badi month: day {1} is not in the range [1-{2}] for {0:?}")]
+    /// The day is not in the month: the month, the day, and the month's number of days
+    #[error("day {1} is not in {month}, which has days 1–{2}", month = .0.description())]
     DayInvalid(BadiMonth, u16, u16),
 
-    /// The [`BadiMonth`] itself is invalid (due to an invalid day number)
-    #[error("ERROR: {0:?} is not in the range [1-19]")]
-    MonthInvalid(BadiMonth),
+    /// The month number is not 1–19
+    #[error("month {0} is not in the range 1–19")]
+    MonthInvalid(u8),
 
     /// The day of the year is not in the given Badí‘ year
-    #[error("ERROR: day of year {day_of_year} is not in the range [1-{days_in_year}]")]
+    #[error("day of year {day_of_year} is not in the range 1–{days_in_year}")]
     DayOfYearInvalid {
         /// The day of the year that was passed in
         day_of_year: u16,
@@ -26,15 +26,15 @@ pub enum BadiDateError {
     },
 
     /// The date passed in is not in the supported range
-    #[error("The given date is not supported; year must be in the range [1-{LAST_YEAR_SUPPORTED}]")]
+    #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,
 
     /// An astronomical calculation, such as a sunset, failed
-    #[error("Astronomical calculation failed: {0}")]
+    #[error("astronomical calculation failed: {0}")]
     CalculationFailed(String),
 
     /// The time zone has no location, such as UTC or a fixed offset
-    #[error("Time zone {0} has no location")]
+    #[error("time zone {0} has no location")]
     TimeZoneHasNoLocation(Tz),
 
     /// The clock time happens twice or never on the date at the location, near
@@ -47,39 +47,4 @@ pub enum BadiDateError {
         /// The clock time
         time: NaiveTime,
     },
-}
-
-impl BadiDateError {
-    /// Message associated with the [`BadiDateError`]
-    pub fn message(&self) -> String {
-        match self {
-            BadiDateError::DayInvalid(month, day, max_day) => {
-                format!(
-                    "ERROR: Invalid Badi month: day {} is not in the range [1-{}] for {}",
-                    day,
-                    max_day,
-                    month.description()
-                )
-            }
-            BadiDateError::MonthInvalid(month) => match month {
-                BadiMonth::Month(month) => {
-                    format!(
-                        "ERROR: BadiMonth::Month({}) is not in the range [1-19]",
-                        month
-                    )
-                }
-                BadiMonth::AyyamIHa => String::new(),
-            },
-            BadiDateError::DayOfYearInvalid { .. }
-            | BadiDateError::CalculationFailed(_)
-            | BadiDateError::TimeZoneHasNoLocation(_)
-            | BadiDateError::ClockTimeNotSingle { .. } => self.to_string(),
-            BadiDateError::DateNotSupported => {
-                format!(
-                    "The given date is not supported; year must be in the range [1-{}]",
-                    LAST_YEAR_SUPPORTED
-                )
-            }
-        }
-    }
 }

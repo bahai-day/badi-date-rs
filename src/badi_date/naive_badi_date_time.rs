@@ -36,7 +36,7 @@ impl NaiveBadiDateTime {
     /// date ("A clock time on a Badí‘ date, at a location" in
     /// `docs/design.md`): one, two (earliest first) or none, as from
     /// chrono's `NaiveDateTime::and_local_timezone`. Errors only for a
-    /// failed sunset or a date the crate cannot location.
+    /// failed sunset or a date outside the supported years.
     pub fn and_location(
         &self,
         location: Location,

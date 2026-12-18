@@ -112,9 +112,7 @@ assert!(moment.single().is_some());
 
 The Bahá’í calendar, known as the Badí‘ calendar, is a **solar** calendar that simplifies the year with 19 months of 19 days each, with 4 or 5 intercalary days known as Ayyám-i-Há between months 18 and 19, and starts with year 1 on sunset, Naw-Rúz, 21 March, 1844.
 
-Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00 **). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
-
-- [x] ** checked: the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)
+Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00; the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
 
 The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
 ```text
@@ -173,13 +171,14 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
    | --- | --- |
    | `BadiDate` | `NaiveBadiDate` |
    | `LocalBadiDate::from_datetime(dt, coords)` | `BadiDateTime::at(dt, location)` |
-   | `LocalBadiDate::new(y, m, d, tz, coords)` | `location.with_ymd_and_hms(y, m, d, h, min, s)?` (pick the clock time; one, two or no moments, as in chrono) |
+   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?`, then pass the location where you need it: `.start(location)?`, `.end(location)?`, `.sunrise(location)?`, `.midnight(location)?`. For a clock time on that date: `location.with_ymd_and_hms(y, m, d, h, min, s)?` (one, two or no moments, as in chrono) |
    | `LocalBadiDate` (type) | `BadiDateTime` |
    | `tz.now()` then `from_datetime` | `BadiDateTime::now(location)` |
    | `.timezone()` | `.location().time_zone()` |
    | `.coordinates()` | `.location().coordinates()` (no longer an `Option`) |
    | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start()?.datetime()`, etc. |
    | `u8` for years | `u16` |
+   | `error.message()` | `error.to_string()` |
 
 5. **Add `?`.** These now return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `start`, `end`, `midnight`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`.
 
@@ -200,9 +199,9 @@ let tomorrow = badi.next_day()?;
 
 ## CHANGELOG
 
-### See CHANGELOG.md for breaking changes 0.1 -> 0.2.
+See [CHANGELOG.md](CHANGELOG.md).
 
-This crate is a work-in-progress and its API is likely to change! It is tested against the official dates, and at edge cases such as daylight-saving changes, sunsets after midnight, and the far north and south.
+The crate is tested against the official dates, and at edge cases such as daylight-saving changes, sunsets after midnight, and the far north and south.
 
 ## Installation
 
@@ -221,8 +220,6 @@ cargo add chrono-tz@0.10
 ```
 
 ## Contributions / Feedback Welcome
-
-- [ ] TODO: Add CONTRIBUTING.md file
 
 Contributions / feedback / **test cases** in interesting locations are very welcome. Please also let me know if any documentation is not clear.
 
