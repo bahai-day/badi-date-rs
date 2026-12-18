@@ -6,7 +6,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime,
-    badi_date::util::local_datetime, get_sunset, statics::NOON,
+    badi_date::util::{local_datetime, next_day_shown},
+    get_sunset,
+    statics::NOON,
 };
 
 /// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí‘
@@ -37,7 +39,9 @@ impl BadiDateTime {
         } else {
             day
         };
-        let next_day = evening.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+        // The date that begins at the evening's sunset ends on the next day
+        // the clock shows (`get_sunset`: a skipped day has no evening).
+        let next_day = next_day_shown(location.time_zone(), evening)?;
         // Check the range before any sunset is computed.
         if NaiveBadiDate::try_from(evening).is_err() && NaiveBadiDate::try_from(next_day).is_err() {
             return Err(BadiDateError::DateNotSupported);
@@ -133,24 +137,31 @@ impl BadiDateTime {
 
 impl NaiveBadiDate {
     /// The sunset at `location` that begins this date, on the place's clock.
+    ///
+    /// A date that would end on a day the place's clock skipped (Samoa,
+    /// 30 December 2011) never happens there: it begins and ends at the
+    /// same sunset, and the date in progress from then is the next one.
     pub fn start(&self, location: &Location) -> Result<BadiDateTime, BadiDateError> {
         let begins_on = NaiveDate::from(self.clone())
             .pred_opt()
             .ok_or(BadiDateError::DateNotSupported)?;
+        let ends_on = next_day_shown(location.time_zone(), begins_on)?;
         Ok(BadiDateTime {
             moment: get_sunset(location, begins_on)?,
             location: *location,
-            date: self.clone(),
+            date: NaiveBadiDate::try_from(ends_on)?,
         })
     }
 
-    /// The sunset at `location` that ends this date and begins the next, on
-    /// the place's clock. [`BadiDateError::DateNotSupported`] for the last
-    /// supported date, since the next one is not.
+    /// The sunset at `location` that ends this date and begins the next one
+    /// that happens there, on the place's clock.
+    /// [`BadiDateError::DateNotSupported`] for the last supported date,
+    /// since the next one is not.
     pub fn end(&self, location: &Location) -> Result<BadiDateTime, BadiDateError> {
-        let next = self.next_day()?;
+        let ends_on = NaiveDate::from(self.clone());
+        let next = NaiveBadiDate::try_from(next_day_shown(location.time_zone(), ends_on)?)?;
         Ok(BadiDateTime {
-            moment: get_sunset(location, NaiveDate::from(self.clone()))?,
+            moment: get_sunset(location, ends_on)?,
             location: *location,
             date: next,
         })

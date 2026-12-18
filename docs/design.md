@@ -189,7 +189,15 @@ horizon.[^usno] Sunset times are not rounded. There is no elevation option.
 Computed with the `solar-positioning` crate.[^solar-positioning]
 A sunset just after midnight on the clock belongs to the evening before:
 each evening's sunset is looked for from noon to noon, as SunCalc counts a
-day's sunset from its solar noon.
+day's sunset from its solar noon. If no sunset is found there, the result
+is `CalculationFailed`, never a guessed time.
+
+A day the place's clock skipped has no evening. Samoa moved across the
+International Date Line at midnight on Thursday 29 December 2011, so its
+clocks went from Thursday to Saturday.[^samoa] The Badí‘ date that would end
+on Friday 30 December, 19 Masá’il 168, never happens there: it begins and
+ends at Thursday's sunset, and 1 S͟haraf 168 runs from Thursday's sunset to
+Saturday's.
 
 ### Clock times in the far north and south
 
@@ -443,6 +451,11 @@ None.
 [^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
 
 [^chrono]: chrono documentation, <https://docs.rs/chrono>.
+
+[^samoa]: Samoa, International Date Line Act 2011, quoted in the IANA time
+    zone database, file `australasia`: "changed Samoa from UT -11 to +13,
+    effective '12 o'clock midnight, on Thursday 29th December 2011'",
+    <http://www.parliament.gov.ws/images/ACTS/International_Date_Line_Act__2011_-_Eng.pdf>.
 
 [^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
     for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.

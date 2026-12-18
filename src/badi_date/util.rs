@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
 use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
 
@@ -68,6 +68,25 @@ pub(crate) fn local_datetime(tz: Tz, date: NaiveDate, time: NaiveTime) -> DateTi
         .unwrap_or_else(|| tz.from_utc_datetime(&naive))
 }
 
+/// Whether the clock in `tz` shows `date` at all. A zone that moved across
+/// the date line skipped a whole day: Samoa's clocks went from Thursday
+/// 29 December 2011 to Saturday 31 December.
+fn clock_shows(tz: Tz, date: NaiveDate) -> bool {
+    !matches!(
+        tz.from_local_datetime(&date.and_time(NOON)),
+        MappedLocalTime::None
+    )
+}
+
+/// The first day after `date` that the clock in `tz` shows.
+pub(crate) fn next_day_shown(tz: Tz, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+    let mut next = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+    while !clock_shows(tz, next) {
+        next = next.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+    }
+    Ok(next)
+}
+
 fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
     BadiDateError::CalculationFailed(error.to_string())
 }
@@ -83,21 +102,32 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// midnight (a ship at 55° S, 100° W keeping UTC−2, in December, about
 /// 01:20) belongs to the evening before, as
 /// SunCalc counts a day's sunset from its solar noon.
+///
+/// A day the place's clock skipped (Samoa, Friday 30 December 2011) has no
+/// evening: its sunset is the one before, so the Badí‘ date that would end
+/// on it never happens there.
 pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
     let tz = location.time_zone();
-    let fallback = local_datetime(tz, date, START_OF_DAY_FALLBACK);
+    if !clock_shows(tz, date) {
+        let day_before = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+        return get_sunset(location, day_before);
+    }
     let Coordinates {
         latitude,
         longitude,
     } = location.coordinates();
     match clock_region(&location.coordinates())? {
         Some(region) if uses_clock(region, date) => return clock_time(region, tz, date),
-        None if latitude.abs() > CLOCK_LATITUDE => return Ok(fallback),
+        None if latitude.abs() > CLOCK_LATITUDE => {
+            return Ok(local_datetime(tz, date, START_OF_DAY_FALLBACK));
+        }
         _ => {}
     }
-    let next_date = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
-    let start = julian_day(&local_datetime(tz, date, NOON));
-    let end = julian_day(&local_datetime(tz, next_date, NOON));
+    // The evening runs to the next noon the clock shows, across a skipped
+    // day.
+    let next_date = next_day_shown(tz, date)?;
+    let start = julian_day(&noon(tz, date)?);
+    let end = julian_day(&noon(tz, next_date)?);
     let delta_t = delta_t_seconds(start)?;
     let sunset = SolarEvents::new()
         .next_set_from_julian(
@@ -111,10 +141,21 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
             Horizon::SunriseSunset,
         )
         .map_err(calculation_failed)?;
-    match sunset {
-        Some(sunset) => Ok(from_julian_day(sunset)?.with_timezone(&tz)),
-        None => Ok(fallback),
-    }
+    let sunset = sunset.ok_or_else(|| {
+        BadiDateError::CalculationFailed(format!(
+            "no sunset at {latitude}, {longitude} between noon on {date} and noon on {next_date} ({tz})"
+        ))
+    })?;
+    Ok(from_julian_day(sunset)?.with_timezone(&tz))
+}
+
+/// Noon on `date` on the clock in `tz`, which must show it once.
+fn noon(tz: Tz, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    tz.from_local_datetime(&date.and_time(NOON))
+        .single()
+        .ok_or_else(|| {
+            BadiDateError::CalculationFailed(format!("noon on {date} is not one moment in {tz}"))
+        })
 }
 
 pub(crate) fn month_and_day_from_doy(

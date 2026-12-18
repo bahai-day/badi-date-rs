@@ -3,22 +3,36 @@
 
 use std::collections::BTreeSet;
 
-use badi_date::{BadiDateLike, BadiDateTime};
-use chrono::{DateTime, MappedLocalTime, NaiveTime, TimeDelta, Timelike};
+use badi_date::{BadiDateTime, Location, NaiveBadiDate};
+use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
 
 mod common;
 use common::{cases, day_at, minutes_around};
 
+/// The date `days` (1 or −1) from the one ending on `day`, among the dates
+/// that happen at the place: those ending on a day its clock shows (Samoa
+/// skipped 30 December 2011).
+fn neighbour(location: &Location, day: &str, days: i64) -> NaiveBadiDate {
+    let tz = location.time_zone();
+    let mut day = day.parse::<NaiveDate>().unwrap() + TimeDelta::days(days);
+    let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
+    while let MappedLocalTime::None = tz.from_local_datetime(&day.and_time(noon)) {
+        day += TimeDelta::days(days);
+    }
+    NaiveBadiDate::try_from(day).unwrap()
+}
+
 // 1. Moment to date: the Badí‘ date never goes backward, and changes
 // exactly once, at sunset: the day before until the start, then the date,
-// then the next from the end.
+// then the next from the end. A date that never happens at the place
+// begins and ends at the same sunset.
 #[test]
 fn moment_to_date() {
     for (name, location, day) in cases() {
         let (date, start, end) = day_at(&location, day);
-        let before = date.add_days(-1).unwrap();
-        let after = date.add_days(1).unwrap();
+        let before = neighbour(&location, day, -1);
+        let after = neighbour(&location, day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
             let got = BadiDateTime::from_datetime(&moment, &location)
                 .unwrap()
@@ -37,14 +51,16 @@ fn moment_to_date() {
                 .unwrap()
                 .date()
         };
-        assert_eq!(at(start), date, "{name} {day}: start");
         assert_eq!(
             at(start - TimeDelta::nanoseconds(1)),
             before,
             "{name} {day}"
         );
         assert_eq!(at(end), after, "{name} {day}: end");
-        assert_eq!(at(end - TimeDelta::nanoseconds(1)), date, "{name} {day}");
+        if start < end {
+            assert_eq!(at(start), date, "{name} {day}: start");
+            assert_eq!(at(end - TimeDelta::nanoseconds(1)), date, "{name} {day}");
+        }
     }
 }
 
