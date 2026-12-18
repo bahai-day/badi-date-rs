@@ -7,6 +7,40 @@ use badi_date::{Coordinates, Location, NaiveBadiDate};
 use chrono::{DateTime, NaiveDate, TimeDelta, Timelike};
 use chrono_tz::Tz;
 
+/// One year of the World Centre table (`docs/README.md`): the Gregorian
+/// days on which each date ends.
+pub struct OfficialYear {
+    pub year: u16,
+    pub naw_ruz: NaiveDate,
+    pub birth_bab: NaiveDate,
+    pub birth_bahaullah: NaiveDate,
+    pub ayyamiha_start: NaiveDate,
+    pub ayyamiha_end: NaiveDate,
+}
+
+/// The World Centre table for 172–221 BE.
+pub fn official_years() -> Vec<OfficialYear> {
+    let mut lines = include_str!("../../docs/bahai-org-dates-172-221.tsv").lines();
+    assert_eq!(
+        lines.next(),
+        Some("year\tnaw_ruz\tbirth_bab\tbirth_bahaullah\tayyamiha_start\tayyamiha_end")
+    );
+    lines
+        .map(|line| {
+            let cols: Vec<&str> = line.split('\t').collect();
+            let date = |col: usize| cols[col].parse::<NaiveDate>().unwrap();
+            OfficialYear {
+                year: cols[0].parse().unwrap(),
+                naw_ruz: date(1),
+                birth_bab: date(2),
+                birth_bahaullah: date(3),
+                ayyamiha_start: date(4),
+                ayyamiha_end: date(5),
+            }
+        })
+        .collect()
+}
+
 pub fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }

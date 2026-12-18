@@ -4,7 +4,8 @@
 use badi_date::{BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate};
 use chrono::{Days, NaiveDate};
 
-const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");
+mod common;
+use common::official_years;
 
 /// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
 fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
@@ -13,16 +14,10 @@ fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
 
 #[test]
 fn matches_official_dates_172_to_221() {
-    let mut lines = OFFICIAL.lines();
-    assert_eq!(
-        lines.next(),
-        Some("year\tnaw_ruz\tbirth_bab\tbirth_bahaullah\tayyamiha_start\tayyamiha_end")
-    );
     let mut years = Vec::new();
     let mut mismatches = Vec::new();
-    for line in lines {
-        let cols: Vec<&str> = line.split('\t').collect();
-        let year: u16 = cols[0].parse().unwrap();
+    for official in official_years() {
+        let year = official.year;
         years.push(year);
         let new = |month, day| NaiveBadiDate::new(year, month, day).unwrap();
         let naw_ruz = new(BadiMonth::Month(1), 1);
@@ -34,17 +29,30 @@ fn matches_official_dates_172_to_221() {
             )
         };
         let got = [
-            ("naw_ruz", gregorian(&naw_ruz)),
-            ("birth_bab", holy_day(BahaiHolyDay::BirthOfTheBab)),
-            ("birth_bahaullah", holy_day(BahaiHolyDay::BirthOfBahaullah)),
-            ("ayyamiha_start", gregorian(&new(BadiMonth::AyyamIHa, 1))),
+            ("naw_ruz", gregorian(&naw_ruz), official.naw_ruz),
+            (
+                "birth_bab",
+                holy_day(BahaiHolyDay::BirthOfTheBab),
+                official.birth_bab,
+            ),
+            (
+                "birth_bahaullah",
+                holy_day(BahaiHolyDay::BirthOfBahaullah),
+                official.birth_bahaullah,
+            ),
+            (
+                "ayyamiha_start",
+                gregorian(&new(BadiMonth::AyyamIHa, 1)),
+                official.ayyamiha_start,
+            ),
             (
                 "ayyamiha_end",
                 gregorian(&new(BadiMonth::Month(19), 1)) - Days::new(1),
+                official.ayyamiha_end,
             ),
         ];
-        for ((name, got), want) in got.iter().zip(&cols[1..]) {
-            if got.to_string() != *want {
+        for (name, got, want) in got {
+            if got != want {
                 mismatches.push(format!("{year} {name}: official {want}, crate {got}"));
             }
         }
