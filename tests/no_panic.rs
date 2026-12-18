@@ -226,3 +226,18 @@ fn badi_date_time_equality_agrees_with_ordering() {
     assert_eq!(here, there);
     assert_eq!(here.cmp(&there), Ordering::Equal);
 }
+
+// chrono can hold a leap second, 23:59:60, as a clock time. Placing it and
+// moving it return a value or an error, never a panic.
+#[test]
+fn leap_second_clock_time() {
+    let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
+    let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver);
+    let date = NaiveBadiDate::new(183, BadiMonth::Month(1), 1).unwrap();
+    let naive = date.and_time(leap);
+    assert_eq!(naive.next_day().unwrap().time(), leap);
+    if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(&littleton) {
+        let _ = moment.next_day();
+        let _ = moment.next_feast();
+    }
+}

@@ -202,6 +202,46 @@ fn from_a_holy_day_to_a_feast() {
     }
 }
 
+// The twelve days of Riḍván, 13 Jalál to 5 Jamál: Holy Days on the first,
+// ninth and twelfth; the eighth, 1 Jamál, is the Feast of Jamál. Moving by
+// days from the first lands on each.
+#[test]
+fn ridvan() {
+    for year in FIRST..=LAST {
+        let first = in_month(official(year).naw_ruz, 2, 13);
+        let first_date = badi(first);
+        for day in 1..=12_u16 {
+            let gregorian_day = first + Days::new(u64::from(day) - 1);
+            let date = badi(gregorian_day);
+            let context = format!("{year}, day {day} of Riḍván, {gregorian_day}");
+            let (month, day_of_month) = if day <= 7 {
+                (2, 12 + day)
+            } else {
+                (3, day - 7)
+            };
+            assert_eq!(
+                date.month(),
+                badi_date::BadiMonth::Month(month),
+                "{context}"
+            );
+            assert_eq!(date.day(), day_of_month, "{context}");
+            let holy_day = match day {
+                1 => Some(BahaiHolyDay::Ridvan1st),
+                9 => Some(BahaiHolyDay::Ridvan9th),
+                12 => Some(BahaiHolyDay::Ridvan12th),
+                _ => None,
+            };
+            assert_eq!(date.holy_day(), holy_day, "{context}");
+            assert_eq!(date.is_feast(), day == 8, "{context}");
+            assert_eq!(
+                first_date.add_days(i32::from(day) - 1).unwrap(),
+                date,
+                "{context}"
+            );
+        }
+    }
+}
+
 // Ayyám-i-Há has 4 or 5 days as the table says; the Feast of ‘Alá’ and the
 // Fast begin the day after, and the Fast ends the day before Naw-Rúz.
 #[test]
@@ -230,7 +270,10 @@ fn ayyamiha_and_the_fast() {
             let date = badi(day);
             assert_eq!(date.events(), Some(BTreeSet::from([BahaiEvent::AyyamIHa])));
             assert_eq!(gregorian(&date.previous_feast().unwrap()), mulk_1);
-            assert_eq!(gregorian(&date.previous_or_current_feast().unwrap()), mulk_1);
+            assert_eq!(
+                gregorian(&date.previous_or_current_feast().unwrap()),
+                mulk_1
+            );
             assert_eq!(gregorian(&date.next_feast().unwrap()), day_after(end));
             day = day_after(day);
         }
@@ -242,15 +285,15 @@ fn ayyamiha_and_the_fast() {
         let (last_of_ayyamiha, _) = ala_1.previous_day_with_events().unwrap();
         assert_eq!(gregorian(&last_of_ayyamiha), end, "{year}");
         let last_of_fast = badi(day_before(next_naw_ruz));
-        assert_eq!(last_of_fast.events(), Some(BTreeSet::from([BahaiEvent::Fast])));
+        assert_eq!(
+            last_of_fast.events(),
+            Some(BTreeSet::from([BahaiEvent::Fast]))
+        );
         let (naw_ruz, events) = last_of_fast.next_day_with_events().unwrap();
         assert_eq!(gregorian(&naw_ruz), next_naw_ruz, "{year}");
         assert_eq!(
             events,
-            BTreeSet::from([
-                BahaiEvent::Feast,
-                BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)
-            ])
+            BTreeSet::from([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
         );
         assert_eq!(
             (end - gregorian(&last_of_fast)).num_days(),

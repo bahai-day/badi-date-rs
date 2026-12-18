@@ -132,8 +132,16 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         ("Helsinki", helsinki, "2026-03-29"),
         ("Helsinki", helsinki, "2026-10-25"),
         // The open Arctic Ocean, on UTC.
-        ("Arctic Ocean", place(85.0, 0.0, chrono_tz::UTC), "2026-06-21"),
-        ("Arctic Ocean", place(85.0, 0.0, chrono_tz::UTC), "2026-12-21"),
+        (
+            "Arctic Ocean",
+            place(85.0, 0.0, chrono_tz::UTC),
+            "2026-06-21",
+        ),
+        (
+            "Arctic Ocean",
+            place(85.0, 0.0, chrono_tz::UTC),
+            "2026-12-21",
+        ),
         // A place far from its zone: London on Chicago's clock, where the
         // winter sunset falls before noon on the clock.
         ("London on Chicago time", far_from_zone, "2026-06-21"),

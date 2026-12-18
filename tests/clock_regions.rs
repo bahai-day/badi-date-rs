@@ -128,6 +128,13 @@ fn finland() {
         begins(&helsinki, 2027, 2, 28),
         clock(&helsinki, 2027, 2, 28, 18)
     );
+    // 182 BE has 5 days of Ayyám-i-Há, 25 February to 1 March 2026
+    // (World Centre table): the 5th begins at 18:00, the Fast at sunset.
+    assert_eq!(
+        begins(&helsinki, 2026, 2, 28),
+        clock(&helsinki, 2026, 2, 28, 18)
+    );
+    assert!(is_sunset(begins(&helsinki, 2026, 3, 1)));
     assert!(is_sunset(begins(&helsinki, 2027, 3, 1)));
     assert!(is_sunset(begins(&helsinki, 2027, 3, 2)));
     assert!(is_sunset(begins(&helsinki, 2027, 3, 20)));

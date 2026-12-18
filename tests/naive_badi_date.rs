@@ -61,3 +61,63 @@ fn ayyam_i_ha_between_mulk_and_ala() {
     assert!(mulk < ayyam_i_ha);
     assert!(ayyam_i_ha < ala);
 }
+
+// The builders at their edges, as chrono's `test_date_with_fields`. Ayyám-i-Há
+// has 5 days in 182 and 187 BE and 4 in 183 BE (World Centre table), so 182
+// and 187 have 366 days and 183 has 365.
+#[test]
+fn with_fields_at_their_edges() {
+    let ayyamiha = BadiMonth::AyyamIHa;
+    let d = date(182, ayyamiha, 5);
+    assert!(d.with_year(183).is_err());
+    assert_eq!(d.with_year(187).unwrap(), date(187, ayyamiha, 5));
+    assert_eq!(d.with_year(182).unwrap(), d);
+    assert!(d.with_year(0).is_err());
+    assert!(d.with_year(1156).is_err());
+    assert!(d.with_year(u16::MAX).is_err());
+
+    assert!(d.with_day(0).is_err());
+    assert_eq!(d.with_day(1).unwrap(), date(182, ayyamiha, 1));
+    assert!(d.with_day(6).is_err());
+    assert!(d.with_day(u16::MAX).is_err());
+    assert!(date(183, ayyamiha, 1).with_day(5).is_err());
+
+    assert_eq!(
+        d.with_month(BadiMonth::Month(1)).unwrap(),
+        date(182, BadiMonth::Month(1), 5)
+    );
+    for month in [0, 20, u8::MAX] {
+        assert!(d.with_month(BadiMonth::Month(month)).is_err(), "{month}");
+    }
+    let mulk_19 = date(183, BadiMonth::Month(18), 19);
+    assert!(mulk_19.with_month(ayyamiha).is_err());
+    assert_eq!(
+        mulk_19.with_month(BadiMonth::Month(19)).unwrap(),
+        date(183, BadiMonth::Month(19), 19)
+    );
+
+    assert_eq!(
+        d.with_year_and_doy(182, 1).unwrap(),
+        date(182, BadiMonth::Month(1), 1)
+    );
+    assert_eq!(
+        d.with_year_and_doy(182, 342).unwrap(),
+        date(182, BadiMonth::Month(18), 19)
+    );
+    assert_eq!(
+        d.with_year_and_doy(182, 343).unwrap(),
+        date(182, ayyamiha, 1)
+    );
+    assert_eq!(
+        d.with_year_and_doy(182, 366).unwrap(),
+        date(182, BadiMonth::Month(19), 19)
+    );
+    assert_eq!(
+        d.with_year_and_doy(183, 365).unwrap(),
+        date(183, BadiMonth::Month(19), 19)
+    );
+    assert!(d.with_year_and_doy(183, 366).is_err());
+    assert!(d.with_year_and_doy(182, 367).is_err());
+    assert!(d.with_year_and_doy(182, 0).is_err());
+    assert!(d.with_year_and_doy(182, u16::MAX).is_err());
+}

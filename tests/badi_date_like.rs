@@ -43,17 +43,32 @@ type Move<T> = (&'static str, Box<dyn Fn(&T) -> Result<T, BadiDateError>>);
 fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
     vec![
         ("with_year", Box::new(|d: &T| d.with_year(182))),
-        ("with_month", Box::new(|d: &T| d.with_month(BadiMonth::Month(7)))),
+        (
+            "with_month",
+            Box::new(|d: &T| d.with_month(BadiMonth::Month(7))),
+        ),
         ("with_day", Box::new(|d: &T| d.with_day(3))),
-        ("with_ymd", Box::new(|d: &T| d.with_ymd(182, BadiMonth::AyyamIHa, 1))),
-        ("with_year_and_doy", Box::new(|d: &T| d.with_year_and_doy(182, 100))),
+        (
+            "with_ymd",
+            Box::new(|d: &T| d.with_ymd(182, BadiMonth::AyyamIHa, 1)),
+        ),
+        (
+            "with_year_and_doy",
+            Box::new(|d: &T| d.with_year_and_doy(182, 100)),
+        ),
         ("next_feast", Box::new(|d: &T| d.next_feast())),
         ("previous_feast", Box::new(|d: &T| d.previous_feast())),
-        ("previous_or_current_feast", Box::new(|d: &T| d.previous_or_current_feast())),
+        (
+            "previous_or_current_feast",
+            Box::new(|d: &T| d.previous_or_current_feast()),
+        ),
         ("next_naw_ruz", Box::new(|d: &T| d.next_naw_ruz())),
         ("previous_naw_ruz", Box::new(|d: &T| d.previous_naw_ruz())),
         ("add_days", Box::new(|d: &T| d.add_days(-40))),
-        ("add_months", Box::new(|d: &T| d.add_months(3, DayChangeAction::LastInMonth, false))),
+        (
+            "add_months",
+            Box::new(|d: &T| d.add_months(3, DayChangeAction::LastInMonth, false)),
+        ),
         ("add_years", Box::new(|d: &T| d.add_years(2))),
         ("next_month", Box::new(|d: &T| d.next_month(true))),
         ("previous_month", Box::new(|d: &T| d.previous_month(false))),
@@ -61,8 +76,14 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
         ("previous_day", Box::new(|d: &T| d.previous_day())),
         ("next_holy_day", Box::new(|d: &T| d.next_holy_day())),
         ("previous_holy_day", Box::new(|d: &T| d.previous_holy_day())),
-        ("next_day_with_events", Box::new(|d: &T| Ok(d.next_day_with_events()?.0))),
-        ("previous_day_with_events", Box::new(|d: &T| Ok(d.previous_day_with_events()?.0))),
+        (
+            "next_day_with_events",
+            Box::new(|d: &T| Ok(d.next_day_with_events()?.0)),
+        ),
+        (
+            "previous_day_with_events",
+            Box::new(|d: &T| Ok(d.previous_day_with_events()?.0)),
+        ),
     ]
 }
 
@@ -163,7 +184,11 @@ fn move_to_a_clock_time_that_happens_twice() {
 fn move_to_a_clock_time_that_never_happens() {
     let start = BadiDateTime::from_datetime(&denver(2026, 9, 27, 18, 50), &littleton()).unwrap();
     assert_eq!(start.date(), month(183, 11, 2));
-    for moved in [start.previous_day(), start.with_day(1), start.previous_feast()] {
+    for moved in [
+        start.previous_day(),
+        start.with_day(1),
+        start.previous_feast(),
+    ] {
         assert!(
             matches!(moved, Err(BadiDateError::ClockTimeNotSingle { .. })),
             "{moved:?}"
