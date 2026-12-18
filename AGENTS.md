@@ -22,4 +22,5 @@
 - Design spec: `docs/design.md`.
 - Planned features and topics to research: `docs/roadmap.md`.
 - Research notes: `research/`, temporary and git-ignored.
+- Backups: `backups/`, git-ignored, with the same folder path as the original (`backups/src/lib.rs.bak-<label>`). Never put a backup beside the original.
 - Tips: `TIPS.md`. Short pointers and hints found by research: where things are, how a dependency behaves. Never current state, plans, conclusions, rules or general knowledge. Split by topic past about 25 tips.

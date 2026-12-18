@@ -32,14 +32,14 @@ In order; each item needs the ones before it.
    only in the month landed in ("Arithmetic"); other results stay as today.
    New `add_years` (5 Ayyám-i-Há → 4 in a 4-day year).
 6. **Done.** `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions").
-7. **Done.** `Location` ("Place and time zone"), `NaiveBadiDateTime` and
+7. **Done.** `Location` ("Location and time zone"), `NaiveBadiDateTime` and
    `BadiDateTime`, the other conversions, the sweep tests, checked
    deserializing; remove `LocalBadiDate` and `LocalBadiDateLike`.
 8. **Done.** Clock times in the far north and south ("Clock times in the
    far north and south" in `docs/design.md`): badiDate's regions and times;
    elsewhere beyond 60° north or south, 18:00 (`tests/clock_regions.rs`).
 9. **Done.** `Location::approximate_from_time_zone`: fetch `zone.tab` and
-   `zone1970.tab` from IANA, check them against real places, embed them, and
+   `zone1970.tab` from IANA, check them against real locations, embed them, and
    map other names (such as `US/Mountain`) to
    their zones.
 10. **Done.** Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
@@ -49,7 +49,7 @@ In order; each item needs the ones before it.
     `docs/design.md`), on `NaiveBadiDate`, `NaiveBadiDateTime` and
     `BadiDateTime`: the parts, Feasts, Holy Days, events and moves, written
     once; `BadiDateOps`, `HolyDayProviding` and `BahaiEventsProviding`
-    removed. `BadiDateTime` moves keep the clock time and place, or return
+    removed. `BadiDateTime` moves keep the clock time and location, or return
     `ClockTimeNotSingle` ("Arithmetic"). `NaiveBadiDate::midnight`, and
     `start()`, `end()` and `midnight()` on `BadiDateTime` ("Conversions").
 12. README, example and CHANGELOG: the method, its sources, and
@@ -76,14 +76,14 @@ In order; each item needs the ones before it.
 ## To research
 
 - The time zone from coordinates alone, as an optional feature, so an app
-  can pass only a place. Needs time zone shapes: compare the existing Rust
+  can pass only a location. Needs time zone shapes: compare the existing Rust
   crates on size, compile time, accuracy and data source. The app must
   still be able to pass its own clock (ships, stations, border towns).
 
 - Far north: primary sources (each national Bahá’í community's guidance)
   for badiDate's regions and clock times, now used by the crate ("When a
   day begins" in `docs/design.md`); and whether Russia, Greenland or other
-  far-north places have rules of their own.
+  far-north locations have rules of their own.
 - A primary source for Ayyám-i-Há before 172 BE (5 days when February has
   29). The Kitáb-i-Aqdas notes say only "five in a leap year" and point to
   *The Bahá’í World* vol. XVIII, calendar section (note 27:

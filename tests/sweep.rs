@@ -1,4 +1,4 @@
-//! "Sweep tests" in docs/design.md: at several places and seasons, every
+//! "Sweep tests" in docs/design.md: at several locations and seasons, every
 //! minute across sunset.
 
 use std::collections::BTreeSet;
@@ -11,7 +11,7 @@ mod common;
 use common::{cases, day_at, minutes_around};
 
 /// The date `days` (1 or −1) from the one ending on `day`, among the dates
-/// that happen at the place: those ending on a day its clock shows (Samoa
+/// that happen at the location: those ending on a day its clock shows (Samoa
 /// skipped 30 December 2011).
 fn neighbour(location: Location, day: &str, days: i64) -> NaiveBadiDate {
     let tz = location.time_zone();
@@ -25,7 +25,7 @@ fn neighbour(location: Location, day: &str, days: i64) -> NaiveBadiDate {
 
 // 1. Moment to date: the Badí‘ date never goes backward, and changes
 // exactly once, at sunset: the day before until the start, then the date,
-// then the next from the end. A date that never happens at the place
+// then the next from the end. A date that never happens at the location
 // begins and ends at the same sunset.
 #[test]
 fn moment_to_date() {
@@ -65,7 +65,7 @@ fn moment_to_date() {
 }
 
 // 2. Round trip: moment, then date and clock time, then back at the same
-// place gives the same moment, alone or as one of two.
+// location gives the same moment, alone or as one of two.
 #[test]
 fn round_trip() {
     for (name, location, day) in cases() {

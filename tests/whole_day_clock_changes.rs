@@ -1,4 +1,4 @@
-// Days a place's clock skipped or repeated ("When a day begins" in
+// Days a location's clock skipped or repeated ("When a day begins" in
 // docs/design.md).
 //
 // Samoa moved across the International Date Line at midnight on Thursday

@@ -33,13 +33,13 @@ pub enum BadiDateError {
     #[error("Astronomical calculation failed: {0}")]
     CalculationFailed(String),
 
-    /// The time zone has no place, such as UTC or a fixed offset
+    /// The time zone has no location, such as UTC or a fixed offset
     #[error("Time zone {0} has no location")]
     TimeZoneHasNoLocation(Tz),
 
-    /// The clock time happens twice or never on the date at the place, near
+    /// The clock time happens twice or never on the date at the location, near
     /// sunset or at a daylight-saving change
-    #[error("{time} on {date} happens twice or never at this place")]
+    #[error("{time} on {date} happens twice or never at this location")]
     ClockTimeNotSingle {
         /// The Badí‘ date
         date: NaiveBadiDate,

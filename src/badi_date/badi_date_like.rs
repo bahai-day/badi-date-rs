@@ -17,7 +17,7 @@ use crate::{
 /// events, and moves to another date.
 ///
 /// A move keeps the clock time, and on a `BadiDateTime` the `Location`.
-/// When the clock time happens twice or never on the new date at the place,
+/// When the clock time happens twice or never on the new date at the location,
 /// a `BadiDateTime` move returns [`BadiDateError::ClockTimeNotSingle`]
 /// ("Arithmetic" in `docs/design.md`). Each move returns
 /// [`BadiDateError::DateNotSupported`] if the result would fall outside the

@@ -1,5 +1,5 @@
 //! Moves of a `BadiDateTime` ("Arithmetic" in docs/design.md), at the
-//! places and seasons of the sunset sweep.
+//! locations and seasons of the sunset sweep.
 //!
 //! Whether a move lands on one moment, two or none depends only on the date
 //! moved to and the clock time, so each case moves onto that date by one

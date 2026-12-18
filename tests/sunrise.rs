@@ -9,7 +9,7 @@ use badi_date::{BadiDateLike, BadiDateTime, BadiMonth, Coordinates, Location, Na
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
 use chrono_tz::{America, Atlantic, Europe, Tz};
 
-fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
+fn location(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
@@ -51,12 +51,12 @@ fn real_sunrise_in_tehran() {
 #[test]
 fn real_sunrises_around_the_world() {
     use chrono_tz::{Africa, Asia, Australia};
-    let haifa = place(32.8184, 34.9885, Asia::Jerusalem);
-    let littleton = place(39.613319, -105.016647, America::Denver);
-    let sydney = place(-33.8688, 151.2093, Australia::Sydney);
-    let nairobi = place(-1.2921, 36.8219, Africa::Nairobi);
-    let stockholm = place(59.3293, 18.0686, Europe::Stockholm);
-    let edmonton = place(53.5461, -113.4938, America::Edmonton);
+    let haifa = location(32.8184, 34.9885, Asia::Jerusalem);
+    let littleton = location(39.613319, -105.016647, America::Denver);
+    let sydney = location(-33.8688, 151.2093, Australia::Sydney);
+    let nairobi = location(-1.2921, 36.8219, Africa::Nairobi);
+    let stockholm = location(59.3293, 18.0686, Europe::Stockholm);
+    let edmonton = location(53.5461, -113.4938, America::Edmonton);
     let utc = |y, m, d, h, mi| Utc.with_ymd_and_hms(y, m, d, h, mi, 0).unwrap();
     let cases = [
         (haifa, (2026, 6, 21), utc(2026, 6, 21, 2, 32)),
@@ -83,7 +83,7 @@ fn real_sunrises_around_the_world() {
     }
 }
 
-// On a `BadiDateTime`, the sunrise of its date at its place, on the same
+// On a `BadiDateTime`, the sunrise of its date at its location, on the same
 // date; the next date's sunrise comes from its end.
 #[test]
 fn sunrise_of_a_badi_date_time() {
@@ -105,9 +105,9 @@ fn sunrise_of_a_badi_date_time() {
 // Iceland, Norway, Sweden's Norrland: 06:00 on the clock.
 #[test]
 fn six_on_the_clock() {
-    let reykjavik = place(64.1466, -21.9426, Atlantic::Reykjavik);
-    let tromso = place(69.6492, 18.9553, Europe::Oslo);
-    let umea = place(63.8258, 20.2630, Europe::Stockholm);
+    let reykjavik = location(64.1466, -21.9426, Atlantic::Reykjavik);
+    let tromso = location(69.6492, 18.9553, Europe::Oslo);
+    let umea = location(63.8258, 20.2630, Europe::Stockholm);
     for location in [reykjavik, tromso, umea] {
         assert_eq!(
             sunrise(location, 2026, 6, 21),
@@ -123,7 +123,7 @@ fn six_on_the_clock() {
 // Canada north of 60°: 06:30 on the clock.
 #[test]
 fn canada() {
-    let whitehorse = place(60.7212, -135.0568, America::Whitehorse);
+    let whitehorse = location(60.7212, -135.0568, America::Whitehorse);
     assert_eq!(
         sunrise(whitehorse, 2026, 6, 21),
         clock(whitehorse, 2026, 6, 21, 6, 30)
@@ -133,7 +133,7 @@ fn canada() {
 // Alaska: 06:00 standard time, so 07:00 while daylight saving is in effect.
 #[test]
 fn alaska() {
-    let fairbanks = place(64.8378, -147.7164, America::Anchorage);
+    let fairbanks = location(64.8378, -147.7164, America::Anchorage);
     assert_eq!(
         sunrise(fairbanks, 2026, 6, 21),
         clock(fairbanks, 2026, 6, 21, 7, 0)
@@ -148,7 +148,7 @@ fn alaska() {
 // during ‘Alá, 2–20 March 2027 (World Centre table).
 #[test]
 fn finland() {
-    let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
+    let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
     assert_eq!(
         sunrise(helsinki, 2026, 6, 21),
         clock(helsinki, 2026, 6, 21, 7, 0)
@@ -167,12 +167,12 @@ fn finland() {
 // Elsewhere beyond 60°: 06:00 on the clock, also in the polar night.
 #[test]
 fn elsewhere_beyond_60_degrees() {
-    let murmansk = place(68.9585, 33.0827, Europe::Moscow);
+    let murmansk = location(68.9585, 33.0827, Europe::Moscow);
     assert_eq!(
         sunrise(murmansk, 2026, 12, 21),
         clock(murmansk, 2026, 12, 21, 6, 0)
     );
-    let antarctic_coast = place(-67.0, 14.0, Tz::UTC);
+    let antarctic_coast = location(-67.0, 14.0, Tz::UTC);
     assert_eq!(
         sunrise(antarctic_coast, 2026, 3, 20),
         clock(antarctic_coast, 2026, 3, 20, 6, 0)

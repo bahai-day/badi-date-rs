@@ -9,6 +9,16 @@
 //! Nothing in this crate panics. Operations that could leave the supported
 //! years (1–1155 BE) return a [`Result`] with a [`BadiDateError`].
 //!
+//! # The three date types
+//!
+//! They follow chrono's three. "Naive" means no location is attached.
+//!
+//! | Type | Holds | Use it for | Like chrono's |
+//! |---|---|---|---|
+//! | [`NaiveBadiDate`] | a Badí‘ date | a calendar, a Holy Day | [`NaiveDate`](https://docs.rs/chrono/latest/chrono/struct.NaiveDate.html) |
+//! | [`NaiveBadiDateTime`] | a Badí‘ date and a clock time | a clock time announced on a date ("noon on 17 Raḥmat") | [`NaiveDateTime`](https://docs.rs/chrono/latest/chrono/struct.NaiveDateTime.html) |
+//! | [`BadiDateTime`] | one moment at a location, and the Badí‘ date in progress there | now, a time from a database | [`DateTime`](https://docs.rs/chrono/latest/chrono/struct.DateTime.html) |
+//!
 //! # Example: create [`NaiveBadiDate`]
 //!
 //! ```
@@ -20,7 +30,7 @@
 //! );
 //! ```
 //!
-//! # Example: moments, sunsets and Holy Days at a place, as a [`BadiDateTime`]
+//! # Example: moments, sunsets and Holy Days at a location, as a [`BadiDateTime`]
 //!
 //! ```
 //! use badi_date::{
@@ -29,7 +39,7 @@
 //! use chrono::TimeZone;
 //! use chrono_tz::Tz;
 //!
-//! // Replace with your place: its WGS-84 coordinates and time zone
+//! // Replace with your location: its WGS-84 coordinates and time zone
 //! let denver: Tz = "America/Denver".parse().unwrap();
 //! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 //!
@@ -74,7 +84,7 @@
 //! assert!(!ascension.holy_day().unwrap().work_suspended());
 //! ```
 //!
-//! # Example: a clock time on a Badí‘ date, at a place
+//! # Example: a clock time on a Badí‘ date, at a location
 //!
 //! ```
 //! use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
@@ -119,7 +129,7 @@
 //!
 //! Naw-Rúz falls on the Badí‘ day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
 //!
-//! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
+//! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s location in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
 //!
 //! ## Sources
 //!

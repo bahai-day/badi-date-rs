@@ -1,5 +1,7 @@
 # badi-date
 
+Upgrading from 0.2? See [Migrating from 0.2 to 0.3](#migrating-from-02-to-03).
+
 <!-- cargo-rdme start -->
 
 A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
@@ -13,6 +15,16 @@ page; later years are unconfirmed.
 Nothing in this crate panics. Operations that could leave the supported
 years (1–1155 BE) return a [`Result`](https://doc.rust-lang.org/stable/core/result/enum.Result.html) with a [`BadiDateError`](https://docs.rs/badi-date/latest/badi_date/enum.BadiDateError.html).
 
+## The three date types
+
+They follow chrono's three. "Naive" means no location is attached.
+
+| Type | Holds | Use it for | Like chrono's |
+|---|---|---|---|
+| [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html) | a Badí‘ date | a calendar, a Holy Day | [`NaiveDate`](https://docs.rs/chrono/latest/chrono/struct.NaiveDate.html) |
+| [`NaiveBadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDateTime.html) | a Badí‘ date and a clock time | a clock time announced on a date ("noon on 17 Raḥmat") | [`NaiveDateTime`](https://docs.rs/chrono/latest/chrono/struct.NaiveDateTime.html) |
+| [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | one moment at a location, and the Badí‘ date in progress there | now, a time from a database | [`DateTime`](https://docs.rs/chrono/latest/chrono/struct.DateTime.html) |
+
 ## Example: create [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html)
 
 ```rust
@@ -24,7 +36,7 @@ assert_eq!(
 );
 ```
 
-## Example: moments, sunsets and Holy Days at a place, as a [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
+## Example: moments, sunsets and Holy Days at a location, as a [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
 
 ```rust
 use badi_date::{
@@ -33,7 +45,7 @@ use badi_date::{
 use chrono::TimeZone;
 use chrono_tz::Tz;
 
-// Replace with your place: its WGS-84 coordinates and time zone
+// Replace with your location: its WGS-84 coordinates and time zone
 let denver: Tz = "America/Denver".parse().unwrap();
 let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
 
@@ -78,7 +90,7 @@ assert_eq!(
 assert!(!ascension.holy_day().unwrap().work_suspended());
 ```
 
-## Example: a clock time on a Badí‘ date, at a place
+## Example: a clock time on a Badí‘ date, at a location
 
 ```rust
 use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
@@ -123,7 +135,7 @@ badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
 
 Naw-Rúz falls on the Badí‘ day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
 
-> “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s place in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
+> “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s location in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
 
 ### Sources
 
@@ -134,9 +146,57 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
 
 <!-- cargo-rdme end -->
 
+## Migrating from 0.2 to 0.3
+
+1. **Update:** `cargo add badi-date@0.3`. If you used the `now` crate only for `tz.now()`, `cargo remove now`.
+
+2. **Imports:** replace your `use badi_date::{...}` line with:
+   ```rust
+   use badi_date::prelude::*;
+   ```
+   The traits `BadiDateOps`, `HolyDayProviding`, `FromDateTime`, `ToDateTime` and `LocalBadiDateLike` are gone; their methods are now on `BadiDateLike`.
+
+3. **Define your location once.** In 0.2 you passed a time zone and `Option<Coordinates>` around; in 0.3 they are one `Location`:
+   ```rust
+   let location = Location::new(Coordinates::new(39.613319, -105.016647)?, denver);
+   // 0.2's `None` (no coordinates): use the time zone's main city instead
+   let location = Location::approximate_from_time_zone(denver)?;
+   ```
+
+4. **Search and replace** (whole words):
+
+   | 0.2 | 0.3 |
+   | --- | --- |
+   | `BadiDate` | `NaiveBadiDate` |
+   | `LocalBadiDate::from_datetime(dt, coords)` | `BadiDateTime::at(dt, location)` |
+   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?.start(location)?` |
+   | `LocalBadiDate` (type) | `BadiDateTime` |
+   | `tz.now()` then `from_datetime` | `BadiDateTime::now(location)` |
+   | `.timezone()` | `.location().time_zone()` |
+   | `.coordinates()` | `.location().coordinates()` (no longer an `Option`) |
+   | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start()?.datetime()`, etc. |
+   | `u8` for years | `u16` |
+
+5. **Add `?`.** These now return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `start`, `end`, `midnight`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`.
+
+Before and after:
+```rust
+// 0.2
+let coords = Some(Coordinates::new(39.613319, -105.016647).unwrap());
+let badi = LocalBadiDate::from_datetime(date, coords).unwrap();
+let sunset = badi.end();
+let tomorrow = badi.next_day();
+
+// 0.3
+let location = Location::new(Coordinates::new(39.613319, -105.016647)?, denver);
+let badi = BadiDateTime::at(date, location)?;
+let sunset = badi.end()?.datetime();
+let tomorrow = badi.next_day()?;
+```
+
 ## CHANGELOG
 
-### See CHANGELOG.md for breaking changes 0.1 -> 0.2 and 0.2 -> 0.3.
+### See CHANGELOG.md for breaking changes 0.1 -> 0.2.
 
 This crate is a work-in-progress and its API is likely to change! It is tested against the official dates, and at edge cases such as daylight-saving changes, sunsets after midnight, and the far north and south.
 

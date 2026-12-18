@@ -1,5 +1,5 @@
 //! Shared astronomy for the formula checks: VSOP2013 + ELP/MPP02
-//! (celestial-ephemeris) with the apparent place from SOFA (sofars).
+//! (celestial-ephemeris) with the apparent location from SOFA (sofars).
 //! All astronomy is crate calls; only vector sums and bisection are ours.
 
 use std::error::Error;

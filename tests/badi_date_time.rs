@@ -1,4 +1,4 @@
-// Rules: "Types", "Place and time zone", "When a day begins",
+// Rules: "Types", "Location and time zone", "When a day begins",
 // "Conversions", "Equality and order" and "Arithmetic" in docs/design.md.
 
 use badi_date::{BadiDateError, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate};
@@ -61,7 +61,7 @@ fn date_in_progress() {
     }
 }
 
-// "A clock time on a Badí‘ date, at a place": the sunsets in Littleton as
+// "A clock time on a Badí‘ date, at a location": the sunsets in Littleton as
 // the crate computes them.
 #[test]
 fn start_and_end_in_littleton() {
@@ -115,7 +115,7 @@ fn sunset_after_midnight() {
     assert!((start - usno).abs() < TimeDelta::minutes(1), "{start}");
 }
 
-// "When a day begins": in Norway the day begins at 18:00 on the place's
+// "When a day begins": in Norway the day begins at 18:00 on the location's
 // clock.
 #[test]
 fn far_north_begins_at_18_00() {
@@ -128,7 +128,7 @@ fn far_north_begins_at_18_00() {
     );
 }
 
-// "Place and time zone": a moment on any clock is put on the place's clock.
+// "Location and time zone": a moment on any clock is put on the location's clock.
 #[test]
 fn moment_on_the_places_clock() {
     let utc = Utc.with_ymd_and_hms(2026, 4, 28, 2, 0, 0).unwrap();
@@ -157,7 +157,7 @@ where
     assert_eq!(badi.location(), littleton(), "{moment:?}");
 }
 
-// "Place and time zone": the place's clock wins. 18:00 on 19 March 2024 in
+// "Location and time zone": the location's clock wins. 18:00 on 19 March 2024 in
 // Littleton is 09:00 on 20 March in Tokyo, the next calendar day there, and
 // 05:30 on 20 March at UTC+05:30. Written on any of these clocks, it is
 // 18:00 in Littleton, before sunset, on 19 Mulk 180.
@@ -182,7 +182,7 @@ fn moment_from_another_time_zone() {
 
 // The same moment at Tokyo gives Tokyo's date: 09:00 on 20 March 2024 is
 // after Tokyo's sunset of 19 March, on Naw-Rúz 181. The moment's own clock
-// never picks the place.
+// never picks the location.
 #[test]
 fn place_not_clock_picks_the_date() {
     let moment = denver(2024, 3, 19, 18, 0, 0);
@@ -210,7 +210,7 @@ fn sunset_from_another_time_zone() {
     assert_eq!(before.date(), month(183, 2, 19));
 }
 
-// The current moment at a place, on its clock, within its Badí‘ date.
+// The current moment at a location, on its clock, within its Badí‘ date.
 #[test]
 fn now_at_a_place() {
     let before = Utc::now();
@@ -222,7 +222,7 @@ fn now_at_a_place() {
     assert!(now.start().unwrap() <= now && now < now.end().unwrap());
 }
 
-// "Equality and order": by the moment. The same moment at two places is
+// "Equality and order": by the moment. The same moment at two locations is
 // equal, even when their Badí‘ dates differ: noon in Littleton is 21:30 in
 // Ṭihrán, after its sunset.
 #[test]

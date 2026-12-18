@@ -1,4 +1,4 @@
-// Rules: "Types", "A clock time on a Badí‘ date, at a place" and
+// Rules: "Types", "A clock time on a Badí‘ date, at a location" and
 // "Arithmetic" in docs/design.md.
 
 use badi_date::{
@@ -223,7 +223,7 @@ fn midnight_matches_0_2_7() {
 }
 
 // `start()`, `end()` and `midnight()` on a `BadiDateTime` are those of its
-// date at its place.
+// date at its location.
 #[test]
 fn start_end_and_midnight_of_a_badi_date_time() {
     for date in dates() {

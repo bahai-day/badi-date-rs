@@ -1,6 +1,6 @@
 //! The March equinox and new moons ("How the crate computes them" in
 //! `docs/design.md`): VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
-//! the apparent place from SOFA (`sofars`). Ported from `tools/verify/src/lib.rs`.
+//! the apparent location from SOFA (`sofars`). Ported from `tools/verify/src/lib.rs`.
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
 use std::{f64::consts::TAU, fmt::Display};

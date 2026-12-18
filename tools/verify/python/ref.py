@@ -17,8 +17,8 @@ print("kind\ttt_jd\tdelta_t_s\tutc")
 t, y = almanac.find_discrete(t0, t1, almanac.seasons(eph))
 for ti, yi in zip(t, y):
     if yi == 0:
-        print(f"equinox\t{ti.tt:.9f}\t{ti.delta_t:.3f}\t{ti.utc_iso(places=3)}")
+        print(f"equinox\t{ti.tt:.9f}\t{ti.delta_t:.3f}\t{ti.utc_iso(locations=3)}")
 t, y = almanac.find_discrete(t0, t1, almanac.moon_phases(eph))
 for ti, yi in zip(t, y):
     if yi == 0:
-        print(f"newmoon\t{ti.tt:.9f}\t{ti.delta_t:.3f}\t{ti.utc_iso(places=3)}")
+        print(f"newmoon\t{ti.tt:.9f}\t{ti.delta_t:.3f}\t{ti.utc_iso(locations=3)}")

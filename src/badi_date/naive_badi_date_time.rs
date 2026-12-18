@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{BadiDateError, BadiDateLike, BadiDateTime, Location, NaiveBadiDate, get_sunset};
 
-/// A Badí‘ date and a clock time, with no place: like chrono's
+/// A Badí‘ date and a clock time, with no location: like chrono's
 /// `NaiveDateTime` ("Types" in `docs/design.md`).
 ///
 /// Equal when the date and the clock time match. Not ordered: whether 7 pm
@@ -33,10 +33,10 @@ impl NaiveBadiDateTime {
     }
 
     /// The moments at `location` when its clock shows this time on this
-    /// date ("A clock time on a Badí‘ date, at a place" in
+    /// date ("A clock time on a Badí‘ date, at a location" in
     /// `docs/design.md`): one, two (earliest first) or none, as from
     /// chrono's `NaiveDateTime::and_local_timezone`. Errors only for a
-    /// failed sunset or a date the crate cannot place.
+    /// failed sunset or a date the crate cannot location.
     pub fn and_location(
         &self,
         location: Location,

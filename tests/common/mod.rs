@@ -1,4 +1,4 @@
-//! Places, seasons and minutes around sunset shared by the sweep tests
+//! Locations, seasons and minutes around sunset shared by the sweep tests
 //! ("Sweep tests" in docs/design.md).
 
 #![allow(dead_code)]
@@ -41,26 +41,26 @@ pub fn official_years() -> Vec<OfficialYear> {
         .collect()
 }
 
-pub fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
+pub fn location(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
-/// Places and the Gregorian days whose Badí‘ dates are swept.
+/// Locations and the Gregorian days whose Badí‘ dates are swept.
 pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
     use chrono_tz::{America, Asia, Australia, Europe, Pacific};
-    let littleton = place(39.613319, -105.016647, America::Denver);
-    let sydney = place(-33.8688, 151.2093, Australia::Sydney);
-    let ship = place(-55.0, -100.0, chrono_tz::Etc::GMTPlus2);
-    let fairbanks = place(64.8378, -147.7164, America::Anchorage);
-    let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
-    let murmansk = place(68.9585, 33.0827, Europe::Moscow);
-    let tromso = place(69.6492, 18.9553, Europe::Oslo);
-    let apia = place(-13.8333, -171.7667, Pacific::Apia);
-    let santiago = place(-33.4489, -70.6693, America::Santiago);
-    let lord_howe = place(-31.5553, 159.0821, Australia::Lord_Howe);
-    let troll = place(-72.0117, 2.5350, chrono_tz::Antarctica::Troll);
-    let mcmurdo = place(-77.8463, 166.6682, chrono_tz::Antarctica::McMurdo);
-    let far_from_zone = place(51.5074, -0.1278, America::Chicago);
+    let littleton = location(39.613319, -105.016647, America::Denver);
+    let sydney = location(-33.8688, 151.2093, Australia::Sydney);
+    let ship = location(-55.0, -100.0, chrono_tz::Etc::GMTPlus2);
+    let fairbanks = location(64.8378, -147.7164, America::Anchorage);
+    let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
+    let murmansk = location(68.9585, 33.0827, Europe::Moscow);
+    let tromso = location(69.6492, 18.9553, Europe::Oslo);
+    let apia = location(-13.8333, -171.7667, Pacific::Apia);
+    let santiago = location(-33.4489, -70.6693, America::Santiago);
+    let lord_howe = location(-31.5553, 159.0821, Australia::Lord_Howe);
+    let troll = location(-72.0117, 2.5350, chrono_tz::Antarctica::Troll);
+    let mcmurdo = location(-77.8463, 166.6682, chrono_tz::Antarctica::McMurdo);
+    let far_from_zone = location(51.5074, -0.1278, America::Chicago);
     vec![
         // Sunsets getting later, and earlier (the design's examples).
         ("Littleton", littleton, "2026-04-28"),
@@ -76,7 +76,7 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         ("Sydney", sydney, "2026-12-21"),
         (
             "Quito",
-            place(-0.1807, -78.4678, America::Guayaquil),
+            location(-0.1807, -78.4678, America::Guayaquil),
             "2026-06-21",
         ),
         // The sun sets after midnight on the clock: a ship keeping UTC−2.
@@ -99,12 +99,12 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         // and a zone at UTC+14.
         (
             "Kashgar",
-            place(39.4704, 75.9898, Asia::Shanghai),
+            location(39.4704, 75.9898, Asia::Shanghai),
             "2026-06-21",
         ),
         (
             "Kiritimati",
-            place(1.8721, -157.4278, Pacific::Kiritimati),
+            location(1.8721, -157.4278, Pacific::Kiritimati),
             "2026-03-20",
         ),
         // Samoa skipped 30 December 2011, going from UTC−10 to UTC+14.
@@ -134,15 +134,15 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         // The open Arctic Ocean, on UTC.
         (
             "Arctic Ocean",
-            place(85.0, 0.0, chrono_tz::UTC),
+            location(85.0, 0.0, chrono_tz::UTC),
             "2026-06-21",
         ),
         (
             "Arctic Ocean",
-            place(85.0, 0.0, chrono_tz::UTC),
+            location(85.0, 0.0, chrono_tz::UTC),
             "2026-12-21",
         ),
-        // A place far from its zone: London on Chicago's clock, where the
+        // A location far from its zone: London on Chicago's clock, where the
         // winter sunset falls before noon on the clock.
         ("London on Chicago time", far_from_zone, "2026-06-21"),
         ("London on Chicago time", far_from_zone, "2026-12-21"),

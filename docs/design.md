@@ -12,7 +12,7 @@ The rules come from the Universal House of Justice's letter of 10 July
 - A Badí‘ day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
   as the point of reference. So a Badí‘ **date** is the same everywhere. Only
-  the clock times at which it begins and ends depend on the place.
+  the clock times at which it begins and ends depend on the location.
 - bahai.org lists each Badí‘ date by the Gregorian day it ends on; it began at
   sunset the evening before ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)). The crate does
   the same.
@@ -107,19 +107,19 @@ its table; that does not mean the World Centre used them.
 ## Types
 
 The types mirror chrono's, so anyone who knows chrono knows what each holds.
-"Naive" means no place is attached. No type holds optional coordinates.
+"Naive" means no location is attached. No type holds optional coordinates.
 
-| badi-date           | Holds                                     | Like chrono's   |
-|---------------------|-------------------------------------------|-----------------|
-| `NaiveBadiDate`     | a Badí‘ date                              | `NaiveDate`     |
-| `NaiveBadiDateTime` | a Badí‘ date and a clock time             | `NaiveDateTime` |
-| `BadiDateTime`      | one moment, at a place (`Location`)       | `DateTime<Tz>`  |
-| `Location`          | a place: `Coordinates` and its time zone  |                 |
-| `Coordinates`       | latitude and longitude (WGS-84)           |                 |
+| badi-date           | Holds                                        | Like chrono's   |
+|---------------------|----------------------------------------------|-----------------|
+| `NaiveBadiDate`     | a Badí‘ date                                 | `NaiveDate`     |
+| `NaiveBadiDateTime` | a Badí‘ date and a clock time                | `NaiveDateTime` |
+| `BadiDateTime`      | one moment, at a location (`Location`)       | `DateTime<Tz>`  |
+| `Location`          | a location: `Coordinates` and its time zone  |                 |
+| `Coordinates`       | latitude and longitude (WGS-84)              |                 |
 
 - Years are `u16`, so they can reach 1155 BE ("Supported range").
 - Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
-- There is no "date with a place" type. A date needs no place, and a moment
+- There is no "date with a location" type. A date needs no location, and a moment
   needs a time. chrono deprecated its `Date<Tz>` for the same reason.
 - One trait, `BadiDateLike`, gives all three date types the same methods,
   as chrono's `Datelike` does for `NaiveDate`, `NaiveDateTime` and
@@ -135,30 +135,30 @@ Which to use:
 - A date (a calendar, a Holy Day): `NaiveBadiDate`.
 - A clock time announced on a date ("noon on 17 Raḥmat"): `NaiveBadiDateTime`.
 
-## Place and time zone
+## Location and time zone
 
-A `Location` is a place: its coordinates, its time zone (chrono-tz's `Tz`),
+A `Location` is a location: its coordinates, its time zone (chrono-tz's `Tz`),
 and whether it is known or approximate. `Coordinates` is just a point.
 
 - **The coordinates** decide when each Badí‘ day begins there.
-- **The time zone is the place's clock.** It reads clock times given there
+- **The time zone is the location's clock.** It reads clock times given there
   ("7 pm on 1 Jamál") and sets the 18:00 start where there is no sunset.
 - A `BadiDateTime` holds a moment and a `Location`. A moment passed in on any
-  clock is converted to the place's clock. To show it on another clock, use
+  clock is converted to the location's clock. To show it on another clock, use
   chrono's `with_timezone`.
 - A location is required: known, or approximate. There is no
-  coordinate-free mode and no special value such as 0, 0 (a real place in the
+  coordinate-free mode and no special value such as 0, 0 (a real location in the
   Gulf of Guinea).
-- A Gregorian calendar day needs no place: it maps to a `NaiveBadiDate`.
+- A Gregorian calendar day needs no location: it maps to a `NaiveBadiDate`.
 
 | Constructor                              | Gives | Errors |
 |------------------------------------------|-------|--------|
 | `Coordinates::new(latitude, longitude)`  | a point | `LatitudeInvalid` outside −90…90, `LongitudeInvalid` outside −180…180 (NaN and infinity included) |
-| `Location::new(coordinates, tz)` | a known place | none |
-| `Location::new_approximate(coordinates, tz)` | an approximate place (such as a phone's approximate location) | none |
-| `Location::approximate_from_time_zone(tz)` | the zone's main city, from IANA's `zone.tab`, or `zone1970.tab` for zones `zone.tab` does not list;[^iana] approximate. `zone1970.tab` merges some zones: Oslo, Stockholm and Copenhagen all get Berlin's coordinates | `TimeZoneHasNoLocation` for zones with no place |
+| `Location::new(coordinates, tz)` | a known location | none |
+| `Location::new_approximate(coordinates, tz)` | an approximate location (such as a phone's approximate location) | none |
+| `Location::approximate_from_time_zone(tz)` | the zone's main city, from IANA's `zone.tab`, or `zone1970.tab` for zones `zone.tab` does not list;[^iana] approximate. `zone1970.tab` merges some zones: Oslo, Stockholm and Copenhagen all get Berlin's coordinates | `TimeZoneHasNoLocation` for zones with no location |
 
-`Location::is_approximate()` is `true` for an approximate place, and `false`
+`Location::is_approximate()` is `true` for an approximate location, and `false`
 otherwise. `.approximate()` marks an existing `Location` as approximate.
 `BadiDateTime::is_approximate()` asks its `Location`; it holds no flag of
 its own. (Not `Deref`: Rust's API guidelines keep that for smart
@@ -169,13 +169,13 @@ pointers.[^rust-deref])
 | Calendar page, Holy Day list    | nothing                               | `NaiveBadiDate` only |
 | App with location on            | coordinates and the device's zone     | `Location::new` |
 | App with location off, web page | the device's or browser's zone        | `Location::approximate_from_time_zone` |
-| Server that knows only UTC      | nothing usable                        | an error; ask the user for a zone or a place |
+| Server that knows only UTC      | nothing usable                        | an error; ask the user for a zone or a location |
 | Virtual Feast in another city   | that city                             | that city's `Location`; show the moment on your own clock with chrono's `with_timezone` |
 | Ship, polar station             | position and the clock it keeps (such as `Etc/GMT+7`) | `Location::new` |
 
 `Location::TEHRAN` is 35.6892 N, 51.3890 E, with chrono-tz's `Asia::Tehran`.
 
-Time zones with no place (tz 2025b, in chrono-tz 0.10.4): `Etc/UTC`,
+Time zones with no location (tz 2025b, in chrono-tz 0.10.4): `Etc/UTC`,
 `Etc/GMT` and their other names (`UTC`, `UCT`, `Universal`, `Zulu`, `GMT`,
 `GMT0`, `GMT+0`, `GMT-0`, `Greenwich`, and `Etc/` forms), and the 26 fixed
 offsets `Etc/GMT-14` to `Etc/GMT+12`. `Greenwich` is UTC, not London.
@@ -192,7 +192,7 @@ each evening's sunset is looked for from noon to noon, as SunCalc counts a
 day's sunset from its solar noon. If no sunset is found there, the result
 is `CalculationFailed`, never a guessed time.
 
-A day the place's clock skipped has no evening. Samoa moved across the
+A day the location's clock skipped has no evening. Samoa moved across the
 International Date Line at midnight on Thursday 29 December 2011, so its
 clocks went from Thursday to Saturday.[^samoa] The Badí‘ date that would end
 on Friday 30 December, 19 Masá’il 168, never happens there: it begins and
@@ -223,13 +223,13 @@ them;[^badidate] the polygons are badiDate's, copied unchanged into
 | Canada north of 60° | 18:00 | not confirmed |
 
 **Elsewhere beyond 60° north or south** (the ocean, Greenland, Russia,
-Antarctica) the day begins at 18:00 on the place's clock, every day. Closer
+Antarctica) the day begins at 18:00 on the location's clock, every day. Closer
 to the equator, sunset.
 
 The day's sunrise follows badiDate:[^badidate] in these regions 06:00 on the
 clock; in Canada 06:30; in Alaska and Finland 06:00 standard time (07:00
 during daylight saving); in Finland during ‘Alá the real sunrise. Elsewhere
-beyond 60°, 06:00 on the place's clock. Closer to the equator, the real
+beyond 60°, 06:00 on the location's clock. Closer to the equator, the real
 sunrise between the sunsets that begin and end the day, measured as sunset
 is.
 
@@ -238,10 +238,10 @@ no Bahá’í institution has confirmed it:
 
 - The clock rule is confirmed from 59.8° N, Finland's southern
   edge.[^finland]
-- Every place with a confirmed sunset rule lies closer to the equator:
+- Every location with a confirmed sunset rule lies closer to the equator:
   Dublin, 53.3° N, is "too far south for the application of this
   law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
-- No Bahá’í source was found for any place beyond 55° S; no town lies
+- No Bahá’í source was found for any location beyond 55° S; no town lies
   there.
 - At the June solstice the day lasts 17 hours at Dublin, 19 at 60°, 21 at
   64°; the sun stops setting at 65.7°. Computed as sunset is above.
@@ -255,20 +255,20 @@ no Bahá’í institution has confirmed it:
 | `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing                   | the Gregorian day the Badí‘ date ends on |
 | Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí‘ date that ends on that day |
 | `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing                   | always |
-| `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the place's clock |
-| `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the place's clock; if a daylight-saving change skips midnight, the first moment of that day |
+| `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the location's clock |
+| `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
 | `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
 | `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
-| chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the place's clock; its Badí‘ date is the one in progress there |
-| `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the place's clock; any other clock with `with_timezone` |
-| `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the place |
+| chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
+| `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the location's clock; any other clock with `with_timezone` |
+| `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the location |
 
 `NaiveBadiDate` to `NaiveDate` always works, so it is `From`; the other way
 fails outside the supported range, so it is `TryFrom`, with
 `DateNotSupported`. Rust's rule for `From`: "This trait must not fail. […]
 If the conversion can fail or is not perfect, use `TryFrom`."[^rust-from]
 
-### A clock time on a Badí‘ date, at a place
+### A clock time on a Badí‘ date, at a location
 
 A Badí‘ date covers the evening of one Gregorian day, after sunset, and the
 next Gregorian day until sunset. A clock time *t* on that date is:
@@ -314,7 +314,7 @@ as the `Err` of the `Result`.
   whether 7 pm comes before or after noon on the same date depends on where
   the sun sets.
 - `BadiDateTime`: equal and ordered by the moment, like chrono's `DateTime`.
-  The same moment at two places is equal.
+  The same moment at two locations is equal.
 
 ## Arithmetic
 
@@ -333,7 +333,7 @@ as the `Err` of the `Result`.
 - `BadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
   keeping the clock time and the `Location`, through
   `NaiveBadiDateTime::and_location`. When the clock time happens twice or
-  never on the new date ("A clock time on a Badí‘ date, at a place"), the
+  never on the new date ("A clock time on a Badí‘ date, at a location"), the
   move returns `ClockTimeNotSingle` and never picks one of two moments, as
   chrono's `DateTime::with_day` returns `None` when "the local time at the
   resulting date does not exist or is ambiguous".[^chrono-with-day]
@@ -343,7 +343,7 @@ as the `Err` of the `Result`.
 
 ## Sweep tests
 
-At several places and seasons, every minute across sunset:
+At several locations and seasons, every minute across sunset:
 
 1. Moment to date: the Badí‘ date never goes backward, and changes exactly
    once, at sunset.
@@ -390,7 +390,7 @@ Deserializing checks a value the same way as creating it.
 | `MonthInvalid`         | the month is not 1–19 or Ayyám-i-Há |
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
-| `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no place |
+| `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
 | `ClockTimeNotSingle`   | a `BadiDateTime` move lands on a clock time that happens twice or never ("Arithmetic") |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 

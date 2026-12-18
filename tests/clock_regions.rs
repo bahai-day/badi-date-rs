@@ -6,7 +6,7 @@ use badi_date::{Coordinates, Location, get_sunset};
 use chrono::{DateTime, NaiveDate, TimeZone, Timelike};
 use chrono_tz::{America, Arctic, Atlantic, Europe, Tz};
 
-fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
+fn location(latitude: f64, longitude: f64, tz: Tz) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
@@ -31,9 +31,9 @@ fn is_sunset(moment: DateTime<Tz>) -> bool {
 // Alaska: 18:00 standard time, so 19:00 while daylight saving is in effect.
 #[test]
 fn alaska() {
-    let fairbanks = place(64.8378, -147.7164, America::Anchorage);
-    let anchorage = place(61.2181, -149.9003, America::Anchorage);
-    let juneau = place(58.3019, -134.4197, America::Juneau);
+    let fairbanks = location(64.8378, -147.7164, America::Anchorage);
+    let anchorage = location(61.2181, -149.9003, America::Anchorage);
+    let juneau = location(58.3019, -134.4197, America::Juneau);
     assert_eq!(
         begins(fairbanks, 2026, 6, 21),
         clock(fairbanks, 2026, 6, 21, 19)
@@ -55,9 +55,9 @@ fn alaska() {
 // Canada north of 60°: 18:00 on the clock.
 #[test]
 fn canada() {
-    let whitehorse = place(60.7212, -135.0568, America::Whitehorse);
-    let yellowknife = place(62.4540, -114.3718, America::Yellowknife);
-    let edmonton = place(53.5461, -113.4938, America::Edmonton);
+    let whitehorse = location(60.7212, -135.0568, America::Whitehorse);
+    let yellowknife = location(62.4540, -114.3718, America::Yellowknife);
+    let edmonton = location(53.5461, -113.4938, America::Edmonton);
     assert_eq!(
         begins(whitehorse, 2026, 6, 21),
         clock(whitehorse, 2026, 6, 21, 18)
@@ -71,7 +71,7 @@ fn canada() {
 
 #[test]
 fn iceland() {
-    let reykjavik = place(64.1466, -21.9426, Atlantic::Reykjavik);
+    let reykjavik = location(64.1466, -21.9426, Atlantic::Reykjavik);
     assert_eq!(
         begins(reykjavik, 2026, 6, 21),
         clock(reykjavik, 2026, 6, 21, 18)
@@ -85,9 +85,9 @@ fn iceland() {
 // Norway, Svalbard included: 18:00 on the clock, summer and winter.
 #[test]
 fn norway() {
-    let oslo = place(59.9139, 10.7522, Europe::Oslo);
-    let tromso = place(69.6492, 18.9553, Europe::Oslo);
-    let longyearbyen = place(78.2232, 15.6267, Arctic::Longyearbyen);
+    let oslo = location(59.9139, 10.7522, Europe::Oslo);
+    let tromso = location(69.6492, 18.9553, Europe::Oslo);
+    let longyearbyen = location(78.2232, 15.6267, Arctic::Longyearbyen);
     assert_eq!(begins(oslo, 2026, 6, 21), clock(oslo, 2026, 6, 21, 18));
     assert_eq!(begins(oslo, 2026, 12, 21), clock(oslo, 2026, 12, 21, 18));
     assert_eq!(
@@ -103,8 +103,8 @@ fn norway() {
 // Sweden: 18:00 in Norrland only.
 #[test]
 fn sweden() {
-    let umea = place(63.8258, 20.2630, Europe::Stockholm);
-    let stockholm = place(59.3293, 18.0686, Europe::Stockholm);
+    let umea = location(63.8258, 20.2630, Europe::Stockholm);
+    let stockholm = location(59.3293, 18.0686, Europe::Stockholm);
     assert_eq!(begins(umea, 2026, 6, 21), clock(umea, 2026, 6, 21, 18));
     assert!(is_sunset(begins(stockholm, 2026, 6, 21)));
 }
@@ -115,7 +115,7 @@ fn sweden() {
 // is 21 March (World Centre table).
 #[test]
 fn finland() {
-    let helsinki = place(60.1699, 24.9384, Europe::Helsinki);
+    let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
     assert_eq!(
         begins(helsinki, 2026, 6, 21),
         clock(helsinki, 2026, 6, 21, 19)
@@ -148,8 +148,8 @@ fn finland() {
 // every day, whether or not the sun sets.
 #[test]
 fn elsewhere_beyond_60_degrees() {
-    let murmansk = place(68.9585, 33.0827, Europe::Moscow);
-    let antarctic_coast = place(-67.0, 14.0, Tz::UTC);
+    let murmansk = location(68.9585, 33.0827, Europe::Moscow);
+    let antarctic_coast = location(-67.0, 14.0, Tz::UTC);
     for (m, d) in [(3, 20), (6, 21)] {
         assert_eq!(
             begins(murmansk, 2026, m, d),
@@ -166,7 +166,7 @@ fn elsewhere_beyond_60_degrees() {
 // in the polar day and the polar night.
 #[test]
 fn south_pole() {
-    let pole = place(-90.0, 0.0, chrono_tz::Antarctica::McMurdo);
+    let pole = location(-90.0, 0.0, chrono_tz::Antarctica::McMurdo);
     for (m, d) in [(3, 20), (6, 21), (12, 21)] {
         assert_eq!(begins(pole, 2026, m, d), clock(pole, 2026, m, d, 18));
     }
@@ -176,8 +176,8 @@ fn south_pole() {
 // southern Greenland, outside the regions, and in the Southern Ocean.
 #[test]
 fn line_at_60_degrees() {
-    let north = |latitude| place(latitude, -45.0, America::Nuuk);
-    let south = |latitude| place(latitude, -45.0, Tz::UTC);
+    let north = |latitude| location(latitude, -45.0, America::Nuuk);
+    let south = |latitude| location(latitude, -45.0, Tz::UTC);
     assert!(is_sunset(begins(north(60.0), 2026, 3, 20)));
     assert!(is_sunset(begins(south(-60.0), 2026, 3, 20)));
     let beyond_north = north(60.01);

@@ -1,4 +1,4 @@
-// Rules: "Place and time zone" in docs/design.md.
+// Rules: "Location and time zone" in docs/design.md.
 
 use badi_date::{BadiDateError, Coordinates, Location};
 use chrono_tz::{America::Denver, Asia::Tehran, Tz};
@@ -9,10 +9,10 @@ fn littleton() -> Coordinates {
 
 #[test]
 fn known_place() {
-    let place = Location::new(littleton(), Denver);
-    assert_eq!(place.coordinates(), littleton());
-    assert_eq!(place.time_zone(), Denver);
-    assert!(!place.is_approximate());
+    let location = Location::new(littleton(), Denver);
+    assert_eq!(location.coordinates(), littleton());
+    assert_eq!(location.time_zone(), Denver);
+    assert!(!location.is_approximate());
 }
 
 #[test]
@@ -35,17 +35,17 @@ fn from_zone(time_zone: Tz) -> Location {
     Location::approximate_from_time_zone(time_zone).unwrap()
 }
 
-/// Whether `place` lies within `degrees` of `latitude`, `longitude`.
-fn near(place: Location, latitude: f64, longitude: f64, degrees: f64) -> bool {
+/// Whether `location` lies within `degrees` of `latitude`, `longitude`.
+fn near(location: Location, latitude: f64, longitude: f64, degrees: f64) -> bool {
     let Coordinates {
         latitude: lat,
         longitude: lon,
-    } = place.coordinates();
+    } = location.coordinates();
     (lat - latitude).abs() < degrees && (lon - longitude).abs() < degrees
 }
 
 // The zone's main city, from IANA's zone.tab (tz 2025b): America/Denver is
-// +394421-1045903, that is 39°44′21″ N, 104°59′03″ W. The place is
+// +394421-1045903, that is 39°44′21″ N, 104°59′03″ W. The location is
 // approximate, and its clock is the zone passed in.
 #[test]
 fn from_time_zone() {
@@ -57,7 +57,7 @@ fn from_time_zone() {
     assert!(near(denver, latitude, longitude, 1e-9), "{denver:?}");
 }
 
-// The coordinates are the real cities: within 0.1° of the places used
+// The coordinates are the real cities: within 0.1° of the locations used
 // elsewhere in the tests and the design.
 #[test]
 fn from_time_zone_real_places() {
@@ -95,7 +95,7 @@ fn from_time_zone_other_names() {
     assert_eq!(from_zone(Tz::EST).coordinates(), panama);
 }
 
-// Exactly the zones the design lists have no place: UTC, GMT and their
+// Exactly the zones the design lists have no location: UTC, GMT and their
 // other names, and the 26 fixed offsets Etc/GMT-14 to Etc/GMT+12.
 #[test]
 fn from_time_zone_no_place() {
@@ -135,9 +135,9 @@ fn from_time_zone_no_place() {
 // "Errors": deserializing checks a value the same way as creating it.
 #[test]
 fn deserializing_checks_coordinates() {
-    let place = Location::new(littleton(), Denver);
-    let json = serde_json::to_string(&place).unwrap();
-    assert_eq!(serde_json::from_str::<Location>(&json).unwrap(), place);
+    let location = Location::new(littleton(), Denver);
+    let json = serde_json::to_string(&location).unwrap();
+    assert_eq!(serde_json::from_str::<Location>(&json).unwrap(), location);
     let bad_latitude = json.replace("39.613319", "91.0");
     assert!(serde_json::from_str::<Location>(&bad_latitude).is_err());
     let bad_longitude = r#"{"latitude":0.0,"longitude":-181.0}"#;

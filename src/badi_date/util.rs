@@ -96,14 +96,14 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// centre 50′ below a sea-level horizon, from `solar-positioning`. In the
 /// regions where the Bahá’ís keep clock times, as badiDate maps them, the
 /// clock time instead; elsewhere beyond 60° north or south, 18:00 on the
-/// place's clock.
+/// location's clock.
 ///
 /// The evening runs from noon to noon the next day, so a sunset just after
 /// midnight (a ship at 55° S, 100° W keeping UTC−2, in December, about
 /// 01:20) belongs to the evening before, as
 /// SunCalc counts a day's sunset from its solar noon.
 ///
-/// A day the place's clock skipped (Samoa, Friday 30 December 2011) has no
+/// A day the location's clock skipped (Samoa, Friday 30 December 2011) has no
 /// evening: its sunset is the one before, so the Badí‘ date that would end
 /// on it never happens there.
 pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
@@ -139,7 +139,7 @@ pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, B
 /// the real sunrise between the sunsets that begin and end the date. In the
 /// regions where the Bahá’ís keep clock times, the clock time
 /// (`clock_sunrise`); elsewhere beyond 60° north or south, 06:00 on the
-/// place's clock.
+/// location's clock.
 pub(crate) fn get_sunrise(
     location: Location,
     date: &NaiveBadiDate,

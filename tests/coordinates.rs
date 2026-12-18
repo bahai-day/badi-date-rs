@@ -1,4 +1,4 @@
-// Rules: "Place and time zone" in docs/design.md. Range checks for finite
+// Rules: "Location and time zone" in docs/design.md. Range checks for finite
 // values are in tests/no_panic.rs.
 
 use badi_date::{Coordinates, CoordinatesError};

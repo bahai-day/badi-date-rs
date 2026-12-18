@@ -1,5 +1,5 @@
 //! March equinoxes and new moons 2015-2064 from VSOP2013 + ELP/MPP02
-//! (celestial-ephemeris) with the apparent place from SOFA (sofars), plus
+//! (celestial-ephemeris) with the apparent location from SOFA (sofars), plus
 //! Ṭihrán sunsets from solar-positioning. All astronomy is crate calls; only
 //! vector sums and bisection are ours.
 //!

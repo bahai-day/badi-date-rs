@@ -1,4 +1,4 @@
-// Rules: "A clock time on a Badí‘ date, at a place", "Equality and order"
+// Rules: "A clock time on a Badí‘ date, at a location", "Equality and order"
 // and "Arithmetic" in docs/design.md.
 
 use badi_date::{
@@ -37,7 +37,7 @@ fn moments(date: NaiveBadiDate, t: NaiveTime) -> MappedLocalTime<DateTime<Tz>> {
     }
 }
 
-// The table in "A clock time on a Badí‘ date, at a place". 1 Jamál 183
+// The table in "A clock time on a Badí‘ date, at a location". 1 Jamál 183
 // begins Mon 27 Apr 2026 19:50:12 and ends Tue 28 Apr 19:51:12.
 #[test]
 fn littleton_one_two_or_none() {
@@ -118,7 +118,7 @@ fn far_north() {
     );
 }
 
-// "Conversions": a moment drops its place to give a date and clock time,
+// "Conversions": a moment drops its location to give a date and clock time,
 // and comes back.
 #[test]
 fn from_a_moment_and_back() {

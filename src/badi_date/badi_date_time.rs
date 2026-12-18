@@ -11,10 +11,10 @@ use crate::{
     statics::NOON,
 };
 
-/// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí‘
+/// One moment, at a location: like chrono's `DateTime<Tz>`, with the Badí‘
 /// date in progress there ("Types" in `docs/design.md`).
 ///
-/// Equal and ordered by the moment: the same moment at two places is equal.
+/// Equal and ordered by the moment: the same moment at two locations is equal.
 #[derive(Clone, Debug)]
 pub struct BadiDateTime {
     moment: DateTime<Tz>,
@@ -74,62 +74,62 @@ impl BadiDateTime {
         }
     }
 
-    /// The Badí‘ date in progress at the place.
+    /// The Badí‘ date in progress at the location.
     pub fn date(&self) -> NaiveBadiDate {
         self.date.clone()
     }
 
-    /// The Badí‘ date and clock time at the place, without the place.
+    /// The Badí‘ date and clock time at the location, without the location.
     pub fn naive(&self) -> NaiveBadiDateTime {
         NaiveBadiDateTime::new(self.date(), self.time())
     }
 
-    /// The clock time at the place.
+    /// The clock time at the location.
     pub fn time(&self) -> NaiveTime {
         self.moment.time()
     }
 
-    /// The moment, on the place's clock. For another clock, use chrono's
+    /// The moment, on the location's clock. For another clock, use chrono's
     /// `with_timezone`.
     pub fn datetime(&self) -> DateTime<Tz> {
         self.moment
     }
 
-    /// The place.
+    /// The location.
     pub fn location(&self) -> Location {
         self.location
     }
 
-    /// Whether the place is approximate.
+    /// Whether the location is approximate.
     pub fn is_approximate(&self) -> bool {
         self.location.is_approximate()
     }
 
-    /// The sunset that begins its date at its place
+    /// The sunset that begins its date at its location
     /// ([`NaiveBadiDate::start`]).
     pub fn start(&self) -> Result<BadiDateTime, BadiDateError> {
         self.date.start(self.location)
     }
 
-    /// The sunset that ends its date at its place ([`NaiveBadiDate::end`]).
+    /// The sunset that ends its date at its location ([`NaiveBadiDate::end`]).
     pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
         self.date.end(self.location)
     }
 
-    /// The sunrise during its date at its place
+    /// The sunrise during its date at its location
     /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
     /// [`Self::end`].
     pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
         self.date.sunrise(self.location)
     }
 
-    /// The midnight during its date at its place
+    /// The midnight during its date at its location
     /// ([`NaiveBadiDate::midnight`]).
     pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
         self.date.midnight(self.location)
     }
 
-    /// The moment `delta` later, at the same place.
+    /// The moment `delta` later, at the same location.
     pub fn checked_add_signed(&self, delta: TimeDelta) -> Result<Self, BadiDateError> {
         let moment = self
             .moment
@@ -138,7 +138,7 @@ impl BadiDateTime {
         Self::at(moment, self.location)
     }
 
-    /// The moment `delta` earlier, at the same place.
+    /// The moment `delta` earlier, at the same location.
     pub fn checked_sub_signed(&self, delta: TimeDelta) -> Result<Self, BadiDateError> {
         let moment = self
             .moment
@@ -149,9 +149,9 @@ impl BadiDateTime {
 }
 
 impl NaiveBadiDate {
-    /// The sunset at `location` that begins this date, on the place's clock.
+    /// The sunset at `location` that begins this date, on the location's clock.
     ///
-    /// A date that would end on a day the place's clock skipped (Samoa,
+    /// A date that would end on a day the location's clock skipped (Samoa,
     /// 30 December 2011) never happens there: it begins and ends at the
     /// same sunset, and the date in progress from then is the next one.
     pub fn start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
@@ -167,7 +167,7 @@ impl NaiveBadiDate {
     }
 
     /// The sunset at `location` that ends this date and begins the next one
-    /// that happens there, on the place's clock.
+    /// that happens there, on the location's clock.
     /// [`BadiDateError::DateNotSupported`] for the last supported date,
     /// since the next one is not.
     pub fn end(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
@@ -180,7 +180,7 @@ impl NaiveBadiDate {
         })
     }
 
-    /// The sunrise during this date at `location`, on the place's clock:
+    /// The sunrise during this date at `location`, on the location's clock:
     /// the real sunrise, or a clock time such as 06:00 where the day begins
     /// at a clock time ("Clock times in the far north and south" in
     /// `docs/design.md`).
@@ -200,7 +200,7 @@ impl NaiveBadiDate {
 }
 
 /// Moves keep the clock time and the `Location`. When the clock time
-/// happens twice or never on the new date at the place,
+/// happens twice or never on the new date at the location,
 /// [`BadiDateError::ClockTimeNotSingle`].
 impl BadiDateLike for BadiDateTime {
     fn date(&self) -> NaiveBadiDate {
@@ -254,7 +254,7 @@ struct Fields<M> {
     location: Location,
 }
 
-/// The moment (RFC 3339, with its offset) and the place.
+/// The moment (RFC 3339, with its offset) and the location.
 impl Serialize for BadiDateTime {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         Fields {
