@@ -101,6 +101,10 @@ let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
 let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 // One moment, two or none: near sunset a clock time can happen twice or not at all.
 let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
+
+// The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
+let same = littleton.with_ymd_and_hms(181, BadiMonth::Month(1), 1, 19, 0, 0).unwrap();
+assert_eq!(same, moment);
 assert!(moment.single().is_some());
 ```
 
@@ -169,7 +173,7 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
    | --- | --- |
    | `BadiDate` | `NaiveBadiDate` |
    | `LocalBadiDate::from_datetime(dt, coords)` | `BadiDateTime::at(dt, location)` |
-   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?.start(location)?` |
+   | `LocalBadiDate::new(y, m, d, tz, coords)` | `location.with_ymd_and_hms(y, m, d, h, min, s)?` (pick the clock time; one, two or no moments, as in chrono) |
    | `LocalBadiDate` (type) | `BadiDateTime` |
    | `tz.now()` then `from_datetime` | `BadiDateTime::now(location)` |
    | `.timezone()` | `.location().time_zone()` |

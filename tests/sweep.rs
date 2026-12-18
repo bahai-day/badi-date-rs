@@ -34,9 +34,7 @@ fn moment_to_date() {
         let before = neighbour(location, day, -1);
         let after = neighbour(location, day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let got = BadiDateTime::at(moment, location)
-                .unwrap()
-                .date();
+            let got = BadiDateTime::at(moment, location).unwrap().date();
             let expected = if moment < start {
                 &before
             } else if moment < end {
@@ -46,11 +44,7 @@ fn moment_to_date() {
             };
             assert_eq!(&got, expected, "{name} {day}: {moment}");
         }
-        let at = |moment| {
-            BadiDateTime::at(moment, location)
-                .unwrap()
-                .date()
-        };
+        let at = |moment| BadiDateTime::at(moment, location).unwrap().date();
         assert_eq!(
             at(start - TimeDelta::nanoseconds(1)),
             before,

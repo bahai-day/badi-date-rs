@@ -176,7 +176,10 @@ fn moment_from_another_time_zone() {
 
     let india = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
     let fixed = here.with_timezone(&india);
-    assert_eq!(fixed, india.with_ymd_and_hms(2024, 3, 20, 5, 30, 0).unwrap());
+    assert_eq!(
+        fixed,
+        india.with_ymd_and_hms(2024, 3, 20, 5, 30, 0).unwrap()
+    );
     same_at_littleton(fixed, &expected);
 }
 

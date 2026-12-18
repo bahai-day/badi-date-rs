@@ -1,7 +1,11 @@
+use chrono::{MappedLocalTime, NaiveTime};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
-use crate::{BadiDateError, Coordinates, badi_date::zone_locations::zone_coordinates};
+use crate::{
+    BadiDateError, BadiDateTime, BadiMonth, Coordinates, NaiveBadiDate,
+    badi_date::zone_locations::zone_coordinates,
+};
 
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Location and time zone" in `docs/design.md`).
@@ -78,5 +82,27 @@ impl Location {
     /// The location's time zone: its clock.
     pub fn time_zone(&self) -> Tz {
         self.time_zone
+    }
+
+    /// The moments at this location when its clock shows `hour:min:sec` on
+    /// the Badí‘ date `year`, `month`, `day`, as chrono's
+    /// `TimeZone::with_ymd_and_hms`: one, two (earliest first) or none
+    /// ([`NaiveBadiDateTime::and_location`](crate::NaiveBadiDateTime::and_location)). A clock time that does not
+    /// exist, such as 24:00, is none, as in chrono. A date not in the
+    /// calendar is an error, as in [`NaiveBadiDate::new`].
+    pub fn with_ymd_and_hms(
+        &self,
+        year: u16,
+        month: BadiMonth,
+        day: u16,
+        hour: u32,
+        min: u32,
+        sec: u32,
+    ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
+        let date = NaiveBadiDate::new(year, month, day)?;
+        match NaiveTime::from_hms_opt(hour, min, sec) {
+            Some(time) => date.and_time(time).and_location(*self),
+            None => Ok(MappedLocalTime::None),
+        }
     }
 }

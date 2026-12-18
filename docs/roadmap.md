@@ -63,6 +63,9 @@ In order; each item needs the ones before it.
 
 - **Done.** The day's sunrise, as badiDate gives it: the real sunrise, or a
   clock time where the day begins at one (`tests/sunrise.rs`).
+- **Done.** `Location::with_ymd_and_hms`, as chrono's
+  `TimeZone::with_ymd_and_hms`, with a Badí‘ year, month and day
+  (`tests/naive_badi_date_time.rs`).
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the

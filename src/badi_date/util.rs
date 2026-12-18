@@ -158,7 +158,9 @@ pub(crate) fn get_sunrise(
         }
         None => {}
     }
-    let begins_on = ending_on.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    let begins_on = ending_on
+        .pred_opt()
+        .ok_or(BadiDateError::DateNotSupported)?;
     let start = get_sunset(location, begins_on)?;
     let end = get_sunset(location, ending_on)?;
     solar_crossing(coordinates, Crossing::Rise, &start, &end)?.ok_or_else(|| {

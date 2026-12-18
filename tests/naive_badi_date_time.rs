@@ -57,6 +57,50 @@ fn littleton_one_two_or_none() {
     );
 }
 
+// `Location::with_ymd_and_hms`, as chrono's `TimeZone::with_ymd_and_hms`:
+// the same one, two or none as a date, then a clock time, then a location.
+#[test]
+fn with_ymd_and_hms_one_two_or_none() {
+    let at = |m, d, h, mi| {
+        littleton()
+            .with_ymd_and_hms(183, BadiMonth::Month(m), d, h, mi, 0)
+            .unwrap()
+    };
+    assert_eq!(
+        at(3, 1, 19, 0),
+        month(183, 3, 1)
+            .and_time(time(19, 0))
+            .and_location(littleton())
+            .unwrap()
+    );
+    assert_eq!(
+        at(3, 1, 19, 51),
+        month(183, 3, 1)
+            .and_time(time(19, 51))
+            .and_location(littleton())
+            .unwrap()
+    );
+    assert!(matches!(at(3, 1, 19, 51), MappedLocalTime::Ambiguous(..)));
+    assert_eq!(at(11, 1, 18, 50), MappedLocalTime::None);
+}
+
+// A day not in the month is an error; a clock time that does not exist is
+// none, as in chrono.
+#[test]
+fn with_ymd_and_hms_invalid() {
+    assert!(
+        littleton()
+            .with_ymd_and_hms(183, BadiMonth::Month(3), 20, 19, 0, 0)
+            .is_err()
+    );
+    assert_eq!(
+        littleton()
+            .with_ymd_and_hms(183, BadiMonth::Month(3), 1, 24, 0, 0)
+            .unwrap(),
+        MappedLocalTime::None
+    );
+}
+
 // Noon is always on the Gregorian day the date ends on; so is midnight, and
 // the evening is the day before.
 #[test]

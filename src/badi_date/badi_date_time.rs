@@ -26,10 +26,7 @@ impl BadiDateTime {
     /// The moment at `location`, on its clock, with the Badí‘ date in
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
-    pub fn at<T: TimeZone>(
-        moment: DateTime<T>,
-        location: Location,
-    ) -> Result<Self, BadiDateError> {
+    pub fn at<T: TimeZone>(moment: DateTime<T>, location: Location) -> Result<Self, BadiDateError> {
         let moment = moment.with_timezone(&location.time_zone());
         // Each evening runs from noon to noon (`get_sunset`): before noon,
         // the evening is the day before's.

@@ -95,6 +95,10 @@
 //! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 //! // One moment, two or none: near sunset a clock time can happen twice or not at all.
 //! let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
+//!
+//! // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
+//! let same = littleton.with_ymd_and_hms(181, BadiMonth::Month(1), 1, 19, 0, 0).unwrap();
+//! assert_eq!(same, moment);
 //! assert!(moment.single().is_some());
 //! ```
 //!

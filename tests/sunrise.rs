@@ -34,7 +34,10 @@ fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32, minute: u32) -> 
 /// `moment` is within a minute of the rounded USNO time `minute`.
 fn near<T: TimeZone>(moment: DateTime<Tz>, minute: DateTime<T>) {
     let off = (moment - minute.with_timezone(&moment.timezone())).abs();
-    assert!(off <= TimeDelta::minutes(1), "{moment}, expected {minute:?}");
+    assert!(
+        off <= TimeDelta::minutes(1),
+        "{moment}, expected {minute:?}"
+    );
 }
 
 // Ṭihrán: the morning of 20 March 2026, 02:38 UT.

@@ -46,10 +46,7 @@ fn alaska() {
         begins(anchorage, 2026, 6, 21),
         clock(anchorage, 2026, 6, 21, 19)
     );
-    assert_eq!(
-        begins(juneau, 2026, 6, 21),
-        clock(juneau, 2026, 6, 21, 19)
-    );
+    assert_eq!(begins(juneau, 2026, 6, 21), clock(juneau, 2026, 6, 21, 19));
 }
 
 // Canada north of 60°: 18:00 on the clock.
@@ -90,10 +87,7 @@ fn norway() {
     let longyearbyen = location(78.2232, 15.6267, Arctic::Longyearbyen);
     assert_eq!(begins(oslo, 2026, 6, 21), clock(oslo, 2026, 6, 21, 18));
     assert_eq!(begins(oslo, 2026, 12, 21), clock(oslo, 2026, 12, 21, 18));
-    assert_eq!(
-        begins(tromso, 2026, 6, 21),
-        clock(tromso, 2026, 6, 21, 18)
-    );
+    assert_eq!(begins(tromso, 2026, 6, 21), clock(tromso, 2026, 6, 21, 18));
     assert_eq!(
         begins(longyearbyen, 2026, 6, 21),
         clock(longyearbyen, 2026, 6, 21, 18)

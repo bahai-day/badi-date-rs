@@ -79,11 +79,10 @@ fn utc(d: u32, h: u32, mi: u32) -> DateTime<Utc> {
 #[test]
 fn one_moment_at_five_places() {
     let at = |moment: DateTime<Utc>, location: Location| {
-        BadiDateTime::at(moment, location)
-            .unwrap()
-            .date()
+        BadiDateTime::at(moment, location).unwrap().date()
     };
-    let [tehran, littleton, sydney, quito, kiritimati] = locations().map(|(_, location, _)| location);
+    let [tehran, littleton, sydney, quito, kiritimati] =
+        locations().map(|(_, location, _)| location);
 
     // 05:00 UTC: 19:00 on 20 March in Kiritimati, after its sunset; 08:30
     // in Ṭihrán; 16:00 in Sydney; 23:00 the night before in Littleton and

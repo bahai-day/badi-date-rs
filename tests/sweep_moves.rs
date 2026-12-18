@@ -32,12 +32,7 @@ fn moments_on(date: &NaiveBadiDate, time: NaiveTime, location: Location) -> Vec<
             MappedLocalTime::Ambiguous(a, b) => vec![a, b],
             MappedLocalTime::None => vec![],
         })
-        .filter(|&moment| {
-            BadiDateTime::at(moment, location)
-                .unwrap()
-                .date()
-                == *date
-        })
+        .filter(|&moment| BadiDateTime::at(moment, location).unwrap().date() == *date)
         .collect()
 }
 

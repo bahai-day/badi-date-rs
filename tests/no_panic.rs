@@ -95,9 +95,7 @@ fn from_datetime_day_after_spring_forward() {
     // 02:30 on 10 March 2024 did not exist in Denver
     let date = Denver.with_ymd_and_hms(2024, 3, 11, 2, 30, 0).unwrap();
     assert_eq!(
-        BadiDateTime::at(date, littleton())
-            .unwrap()
-            .date(),
+        BadiDateTime::at(date, littleton()).unwrap().date(),
         NaiveBadiDate::new(180, BadiMonth::Month(19), 11).unwrap(),
     );
 }
@@ -107,9 +105,7 @@ fn from_datetime_day_after_fall_back() {
     // 01:30 on 3 November 2024 happened twice in Denver
     let date = Denver.with_ymd_and_hms(2024, 11, 4, 1, 30, 0).unwrap();
     assert_eq!(
-        BadiDateTime::at(date, littleton())
-            .unwrap()
-            .date(),
+        BadiDateTime::at(date, littleton()).unwrap().date(),
         NaiveBadiDate::new(181, BadiMonth::Month(13), 2).unwrap(),
     );
 }
