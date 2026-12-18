@@ -29,7 +29,7 @@ pub(crate) mod util;
 pub use util::get_sunset;
 
 use crate::{
-    BadiDateError,
+    BadiDateError, LAST_YEAR_SUPPORTED,
     badi_year::{naw_ruz, year_and_day_of_year},
 };
 use util::*;
@@ -74,7 +74,56 @@ impl NaiveBadiDate {
             day_of_year,
         })
     }
+
+    /// Walks through the days from this date, like chrono's
+    /// `NaiveDate::iter_days`: forward to the last supported day, or
+    /// backward with `rev()` to the first.
+    pub fn iter_days(&self) -> NaiveBadiDateDaysIterator {
+        NaiveBadiDateDaysIterator {
+            value: Some(self.clone()),
+        }
+    }
 }
+
+/// The days from a date, one at a time ([`NaiveBadiDate::iter_days`]).
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct NaiveBadiDateDaysIterator {
+    value: Option<NaiveBadiDate>,
+}
+
+impl Iterator for NaiveBadiDateDaysIterator {
+    type Item = NaiveBadiDate;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let current = self.value.take()?;
+        self.value = current.next_day().ok();
+        Some(current)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // The days up to the Naw-Rúz after the last supported year. That
+        // Naw-Rúz is always in the year table, so the fallback is never
+        // reached.
+        let days = self.value.clone().map_or(0, |date| {
+            naw_ruz(LAST_YEAR_SUPPORTED + 1)
+                .map_or(0, |end| (end - NaiveDate::from(date)).num_days())
+        });
+        let days = usize::try_from(days).unwrap_or(0);
+        (days, Some(days))
+    }
+}
+
+impl ExactSizeIterator for NaiveBadiDateDaysIterator {}
+
+impl DoubleEndedIterator for NaiveBadiDateDaysIterator {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        let current = self.value.take()?;
+        self.value = current.previous_day().ok();
+        Some(current)
+    }
+}
+
+impl std::iter::FusedIterator for NaiveBadiDateDaysIterator {}
 
 impl BadiDateLike for NaiveBadiDate {
     fn date(&self) -> NaiveBadiDate {
