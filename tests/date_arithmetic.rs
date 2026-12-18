@@ -3,7 +3,7 @@
 //! against the World Centre table, and every day of several years checked
 //! against a simple reference.
 
-use badi_date::{BadiDateLike, BadiDateOps, BadiMonth, DayChangeAction, NaiveBadiDate};
+use badi_date::{BadiDateLike, BadiMonth, DayChangeAction, NaiveBadiDate};
 use chrono::NaiveDate;
 
 const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");

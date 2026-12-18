@@ -29,7 +29,7 @@ pub(crate) mod util;
 pub use util::get_sunset;
 
 use crate::{
-    BadiDateError, BahaiEventsProviding, HolyDayProviding,
+    BadiDateError,
     badi_year::{naw_ruz, year_and_day_of_year},
 };
 use util::*;
@@ -77,46 +77,12 @@ impl NaiveBadiDate {
 }
 
 impl BadiDateLike for NaiveBadiDate {
-    fn year(&self) -> u16 {
-        self.year
+    fn date(&self) -> NaiveBadiDate {
+        self.clone()
     }
 
-    fn month(&self) -> BadiMonth {
-        self.month
-    }
-
-    fn day(&self) -> u16 {
-        self.day
-    }
-
-    fn day_of_year(&self) -> u16 {
-        self.day_of_year
-    }
-
-    fn with_day(&self, day: u16) -> Result<NaiveBadiDate, BadiDateError> {
-        Self::new(self.year, self.month, day)
-    }
-
-    fn with_month(&self, month: BadiMonth) -> Result<NaiveBadiDate, BadiDateError> {
-        Self::new(self.year, month, self.day)
-    }
-
-    fn with_year(&self, year: u16) -> Result<Self, BadiDateError> {
-        Self::new(year, self.month, self.day)
-    }
-
-    fn with_ymd(
-        &self,
-        year: u16,
-        month: BadiMonth,
-        day: u16,
-    ) -> Result<NaiveBadiDate, BadiDateError> {
-        Self::new(year, month, day)
-    }
-
-    fn with_year_and_doy(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
-        let (month, day) = month_and_day_from_doy(year, day_of_year)?;
-        Self::new(year, month, day)
+    fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
+        Ok(date)
     }
 }
 
@@ -146,10 +112,6 @@ impl TryFrom<NaiveDate> for NaiveBadiDate {
         Self::new(year, month, day)
     }
 }
-
-impl HolyDayProviding for NaiveBadiDate {}
-
-impl BahaiEventsProviding for NaiveBadiDate {}
 
 impl fmt::Display for NaiveBadiDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

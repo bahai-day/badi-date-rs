@@ -1,7 +1,9 @@
 // Rules: "A clock time on a Badí‘ date, at a place", "Equality and order"
 // and "Arithmetic" in docs/design.md.
 
-use badi_date::{BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate, NaiveBadiDateTime};
+use badi_date::{
+    BadiDateLike, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate, NaiveBadiDateTime,
+};
 use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeZone, Utc};
 use chrono_tz::{America::Denver, Europe::Oslo, Tz};
 

@@ -2,7 +2,7 @@ use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeZone};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
-use crate::{BadiDateError, BadiDateOps, BadiDateTime, Location, NaiveBadiDate, get_sunset};
+use crate::{BadiDateError, BadiDateLike, BadiDateTime, Location, NaiveBadiDate, get_sunset};
 
 /// A Badí‘ date and a clock time, with no place: like chrono's
 /// `NaiveDateTime` ("Types" in `docs/design.md`).
@@ -30,11 +30,6 @@ impl NaiveBadiDateTime {
     /// The clock time.
     pub fn time(&self) -> NaiveTime {
         self.time
-    }
-
-    /// The same clock time, `days` days later (earlier if negative).
-    pub fn add_days(&self, days: i32) -> Result<Self, BadiDateError> {
-        Ok(Self::new(self.date.add_days(days)?, self.time))
     }
 
     /// The moments at `location` when its clock shows this time on this
@@ -74,6 +69,17 @@ impl NaiveBadiDateTime {
             [only] => MappedLocalTime::Single(at(only)),
             [first, .., last] => MappedLocalTime::Ambiguous(at(first), at(last)),
         })
+    }
+}
+
+/// Moves keep the clock time.
+impl BadiDateLike for NaiveBadiDateTime {
+    fn date(&self) -> NaiveBadiDate {
+        NaiveBadiDateTime::date(self)
+    }
+
+    fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
+        Ok(Self::new(date, self.time))
     }
 }
 

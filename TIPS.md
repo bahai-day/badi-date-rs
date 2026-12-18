@@ -42,3 +42,6 @@
   (sh, kh, gh, dh, th, zh, ch) are written in this crate with U+035F between
   the letters (S͟haraf, Mas͟híyyat).
 - **Semver check:** `cargo semver-checks` is installed.
+- **README sync:** `cargo rdme --check` always fails, because `just readme`
+  rewrites the docs.rs links after `cargo rdme`. To check, run
+  `just readme` and `git diff`.

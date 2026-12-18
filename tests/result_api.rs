@@ -1,7 +1,7 @@
 //! Date operations return a `Result`: an error when the answer would fall
 //! outside the supported range (1–1155 BE), never a panic.
 
-use badi_date::{BadiDateOps, BadiMonth, DayChangeAction, Location, NaiveBadiDate};
+use badi_date::{BadiDateLike, BadiMonth, DayChangeAction, Location, NaiveBadiDate};
 use chrono::NaiveTime;
 
 fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {

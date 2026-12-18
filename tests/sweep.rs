@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use badi_date::{BadiDateOps, BadiDateTime, Coordinates, Location, NaiveBadiDate};
+use badi_date::{BadiDateLike, BadiDateTime, Coordinates, Location, NaiveBadiDate};
 use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, Timelike};
 use chrono_tz::Tz;
 

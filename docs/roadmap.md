@@ -45,12 +45,19 @@ In order; each item needs the ones before it.
 10. **Done.** Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
    `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
-11. README, example and CHANGELOG: the method, its sources, and
+11. **Done.** One shared trait, `BadiDateLike` ("Types" in
+    `docs/design.md`), on `NaiveBadiDate`, `NaiveBadiDateTime` and
+    `BadiDateTime`: the parts, Feasts, Holy Days, events and moves, written
+    once; `BadiDateOps`, `HolyDayProviding` and `BahaiEventsProviding`
+    removed. `BadiDateTime` moves keep the clock time and place, or return
+    `ClockTimeNotSingle` ("Arithmetic"). `NaiveBadiDate::midnight`, and
+    `start()`, `end()` and `midnight()` on `BadiDateTime` ("Conversions").
+12. README, example and CHANGELOG: the method, its sources, and
     "Independence" from `docs/design.md`; notes for apps moving from
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
     command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
     crate documentation.
-12. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
+13. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
 
 ## Later
 

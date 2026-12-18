@@ -121,8 +121,12 @@ The types mirror chrono's, so anyone who knows chrono knows what each holds.
 - Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
 - There is no "date with a place" type. A date needs no place, and a moment
   needs a time. chrono deprecated its `Date<Tz>` for the same reason.
-- Holy Days, Feasts, the Fast and Ayyám-i-Há are methods on `NaiveBadiDate`.
-  They need no place.
+- One trait, `BadiDateLike`, gives all three date types the same methods,
+  as chrono's `Datelike` does for `NaiveDate`, `NaiveDateTime` and
+  `DateTime`: the parts of the date, Feasts, Holy Days, the Fast and
+  Ayyám-i-Há, and the moves to another date ("Arithmetic"). One import is
+  enough. Each type gives only its date and how to put itself on another
+  date; every other method is written once, on the date.
 
 Which to use:
 
@@ -237,6 +241,8 @@ no Bahá’í institution has confirmed it:
 | Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí‘ date that ends on that day |
 | `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing                   | always |
 | `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the place's clock |
+| `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the place's clock; if a daylight-saving change skips midnight, the first moment of that day |
+| `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
 | `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
 | chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the place's clock; its Badí‘ date is the one in progress there |
 | `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the place's clock; any other clock with `with_timezone` |
@@ -305,10 +311,17 @@ as the `Err` of the `Result`.
   becomes 4 Ayyám-i-Há in a year that has 4, as Noda Time and Time4J
   do,[^noda][^time4j] and as chrono turns 29 February + 12 months into
   28 February.
-- `NaiveBadiDateTime`: add or subtract whole days, keeping the clock time.
-  Hours and minutes need a `Location`.
+- `NaiveBadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
+  keeping the clock time. Hours and minutes need a `Location`.
 - `BadiDateTime`: add or subtract a `TimeDelta`. This is exact elapsed time
   with one answer; the Badí‘ date is worked out again at its location.
+- `BadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
+  keeping the clock time and the `Location`, through
+  `NaiveBadiDateTime::and_location`. When the clock time happens twice or
+  never on the new date ("A clock time on a Badí‘ date, at a place"), the
+  move returns `ClockTimeNotSingle` and never picks one of two moments, as
+  chrono's `DateTime::with_day` returns `None` when "the local time at the
+  resulting date does not exist or is ambiguous".[^chrono-with-day]
 - The same clock time some days later ("7 pm in three days") is a clock time
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
   a `Location`, which returns `Result<MappedLocalTime>`.
@@ -363,6 +376,7 @@ Deserializing checks a value the same way as creating it.
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no place |
+| `ClockTimeNotSingle`   | a `BadiDateTime` move lands on a clock time that happens twice or never ("Arithmetic") |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 
 ## Open questions
@@ -429,6 +443,9 @@ None.
 [^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
 
 [^chrono]: chrono documentation, <https://docs.rs/chrono>.
+
+[^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
+    for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.
 
 [^noda]: Noda Time, `src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs`,
     <https://github.com/nodatime/nodatime>.

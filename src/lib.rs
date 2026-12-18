@@ -12,7 +12,7 @@
 //! # Example: create [`NaiveBadiDate`]
 //!
 //! ```
-//! use badi_date::{NaiveBadiDate, BadiMonth, BadiDateOps};
+//! use badi_date::{NaiveBadiDate, BadiMonth, BadiDateLike};
 //! let badi_date = NaiveBadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
 //! assert_eq!(
 //!     NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),

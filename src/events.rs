@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AYYAMIHA_DAY_1, BadiDateError, BadiDateLike, BadiDateOps, BadiMonth, BahaiHolyDay,
-    HolyDayProviding, NaiveBadiDate, badi_year::ayyamiha_days,
+    AYYAMIHA_DAY_1, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate,
+    badi_year::ayyamiha_days,
 };
 
 /// Bahá’í event occurring on a given `NaiveBadiDate`.
@@ -45,64 +45,6 @@ impl BahaiEvent {
             events.entry(doy).or_default().insert(BahaiEvent::AyyamIHa);
         }
         Ok(events)
-    }
-}
-
-/// Provides methods to get the current, previous, and next Bahá’í event(s)
-pub trait BahaiEventsProviding: HolyDayProviding + BadiDateLike {
-    /// Gets the event(s) for `self.day` if there is one
-    fn events(&self) -> Option<BTreeSet<BahaiEvent>> {
-        let mut events: BTreeSet<BahaiEvent> = BTreeSet::new();
-        if let Some(holy_day) = self.holy_day() {
-            events.insert(BahaiEvent::HolyDay(holy_day));
-        }
-        match self.month() {
-            BadiMonth::AyyamIHa => {
-                events.insert(BahaiEvent::AyyamIHa);
-            }
-            BadiMonth::Month(month) => {
-                if self.day() == 1 {
-                    events.insert(BahaiEvent::Feast);
-                }
-                if month == 19 {
-                    events.insert(BahaiEvent::Fast);
-                }
-            }
-        };
-        if events.is_empty() {
-            None
-        } else {
-            Some(events)
-        }
-    }
-
-    /// Gets the next day with Bahá’í event(s) and the event(s) on that day.
-    fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
-        let mut next_day = self.add_days(1)?;
-        for _ in 0..2 {
-            let year = next_day.year();
-            let events = BahaiEvent::events_for_year(year)?.split_off(&next_day.day_of_year());
-            if let Some((doy, events)) = events.first_key_value() {
-                return Ok((next_day.with_year_and_doy(year, *doy)?, events.clone()));
-            }
-            next_day = next_day.next_naw_ruz()?;
-        }
-        Err(BadiDateError::DateNotSupported)
-    }
-
-    /// Gets the previous day with Bahá’í event(s) and the event(s) on that day.
-    fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
-        let mut prev_day = self.add_days(-1)?;
-        for _ in 0..2 {
-            let year = prev_day.year();
-            let mut events = BahaiEvent::events_for_year(year)?;
-            events.split_off(&prev_day.day_of_year().saturating_add(1));
-            if let Some((doy, events)) = events.last_key_value() {
-                return Ok((prev_day.with_year_and_doy(year, *doy)?, events.clone()));
-            }
-            prev_day = prev_day.with_year_and_doy(year, 1)?.add_days(-1)?;
-        }
-        Err(BadiDateError::DateNotSupported)
     }
 }
 

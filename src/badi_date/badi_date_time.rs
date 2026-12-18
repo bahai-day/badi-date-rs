@@ -4,7 +4,10 @@ use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone};
 use chrono_tz::Tz;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{BadiDateError, Location, NaiveBadiDate, NaiveBadiDateTime, get_sunset, statics::NOON};
+use crate::{
+    BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime,
+    badi_date::util::local_datetime, get_sunset, statics::NOON,
+};
 
 /// One moment, at a place: like chrono's `DateTime<Tz>`, with the Badí‘
 /// date in progress there ("Types" in `docs/design.md`).
@@ -92,6 +95,23 @@ impl BadiDateTime {
         self.location.is_approximate()
     }
 
+    /// The sunset that begins its date at its place
+    /// ([`NaiveBadiDate::start`]).
+    pub fn start(&self) -> Result<BadiDateTime, BadiDateError> {
+        self.date.start(&self.location)
+    }
+
+    /// The sunset that ends its date at its place ([`NaiveBadiDate::end`]).
+    pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
+        self.date.end(&self.location)
+    }
+
+    /// The midnight during its date at its place
+    /// ([`NaiveBadiDate::midnight`]).
+    pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
+        self.date.midnight(&self.location)
+    }
+
     /// The moment `delta` later, at the same place.
     pub fn checked_add_signed(&self, delta: TimeDelta) -> Result<Self, BadiDateError> {
         let moment = self
@@ -128,12 +148,38 @@ impl NaiveBadiDate {
     /// the place's clock. [`BadiDateError::DateNotSupported`] for the last
     /// supported date, since the next one is not.
     pub fn end(&self, location: &Location) -> Result<BadiDateTime, BadiDateError> {
-        let next = crate::BadiDateOps::add_days(self, 1)?;
+        let next = self.next_day()?;
         Ok(BadiDateTime {
             moment: get_sunset(location, NaiveDate::from(self.clone()))?,
             location: *location,
             date: next,
         })
+    }
+
+    /// The midnight that begins the Gregorian day this date ends on, on the
+    /// clock at `location`. If a daylight-saving change skips midnight, the
+    /// first moment of that day.
+    pub fn midnight(&self, location: &Location) -> Result<BadiDateTime, BadiDateError> {
+        let ends_on = NaiveDate::from(self.clone());
+        let moment = local_datetime(location.time_zone(), ends_on, NaiveTime::MIN);
+        BadiDateTime::from_datetime(&moment, location)
+    }
+}
+
+/// Moves keep the clock time and the `Location`. When the clock time
+/// happens twice or never on the new date at the place,
+/// [`BadiDateError::ClockTimeNotSingle`].
+impl BadiDateLike for BadiDateTime {
+    fn date(&self) -> NaiveBadiDate {
+        BadiDateTime::date(self)
+    }
+
+    fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
+        let time = self.time();
+        date.and_time(time)
+            .and_location(&self.location)?
+            .single()
+            .ok_or(BadiDateError::ClockTimeNotSingle { date, time })
     }
 }
 

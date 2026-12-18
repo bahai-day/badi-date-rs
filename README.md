@@ -16,7 +16,7 @@ years (1–1155 BE) return a [`Result`](https://doc.rust-lang.org/stable/core/re
 ## Example: create [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html)
 
 ```rust
-use badi_date::{NaiveBadiDate, BadiMonth, BadiDateOps};
+use badi_date::{NaiveBadiDate, BadiMonth, BadiDateLike};
 let badi_date = NaiveBadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
 assert_eq!(
     NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),

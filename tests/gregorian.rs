@@ -1,7 +1,7 @@
 //! `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions" in
 //! docs/design.md): a Badí‘ date maps to the Gregorian day it ends on.
 
-use badi_date::{BadiDateError, BadiDateOps, BadiMonth, NaiveBadiDate};
+use badi_date::{BadiDateError, BadiDateLike, BadiMonth, NaiveBadiDate};
 use chrono::{Days, NaiveDate};
 
 const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");

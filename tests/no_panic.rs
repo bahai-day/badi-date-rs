@@ -4,8 +4,8 @@
 use std::cmp::Ordering;
 
 use badi_date::{
-    BadiDateLike, BadiDateTime, BadiMonth, BahaiEventsProviding, BahaiHolyDay, Coordinates,
-    CoordinatesError, HolyDayProviding, Location, NaiveBadiDate,
+    BadiDateLike, BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, CoordinatesError, Location,
+    NaiveBadiDate,
 };
 use chrono::{MappedLocalTime, NaiveDate, NaiveTime, TimeZone};
 use chrono_tz::America::{Denver, Edmonton, Santiago};

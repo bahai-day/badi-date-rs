@@ -1,7 +1,8 @@
+use chrono::NaiveTime;
 use chrono_tz::Tz;
 use wherror::Error;
 
-use crate::{BadiMonth, LAST_YEAR_SUPPORTED};
+use crate::{BadiMonth, LAST_YEAR_SUPPORTED, NaiveBadiDate};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
 #[derive(Debug, Error)]
@@ -35,6 +36,17 @@ pub enum BadiDateError {
     /// The time zone has no place, such as UTC or a fixed offset
     #[error("Time zone {0} has no location")]
     TimeZoneHasNoLocation(Tz),
+
+    /// The clock time happens twice or never on the date at the place, near
+    /// sunset or at a daylight-saving change
+    #[error("{time} on {date} happens twice or never at this place")]
+    ClockTimeNotSingle {
+        /// The Badí‘ date
+        date: NaiveBadiDate,
+
+        /// The clock time
+        time: NaiveTime,
+    },
 }
 
 impl BadiDateError {
@@ -60,7 +72,8 @@ impl BadiDateError {
             },
             BadiDateError::DayOfYearInvalid { .. }
             | BadiDateError::CalculationFailed(_)
-            | BadiDateError::TimeZoneHasNoLocation(_) => self.to_string(),
+            | BadiDateError::TimeZoneHasNoLocation(_)
+            | BadiDateError::ClockTimeNotSingle { .. } => self.to_string(),
             BadiDateError::DateNotSupported => {
                 format!(
                     "The given date is not supported; year must be in the range [1-{}]",
