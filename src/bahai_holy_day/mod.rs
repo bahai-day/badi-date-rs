@@ -1,6 +1,5 @@
+use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
-
-use rust_i18n::t;
 
 use crate::{
     BadiDateError,
@@ -81,9 +80,22 @@ impl BahaiHolyDay {
         }
     }
 
-    /// English name of the holy day
-    pub fn english(&self) -> String {
-        self.name("en")
+    /// English name of the holy day, as on
+    /// <https://www.bahai.org/action/devotional-life/calendar>
+    pub fn english(&self) -> &'static str {
+        match self {
+            BahaiHolyDay::NawRuz => "Naw-Rúz",
+            BahaiHolyDay::Ridvan1st => "First Day of Riḍván",
+            BahaiHolyDay::Ridvan9th => "Ninth Day of Riḍván",
+            BahaiHolyDay::Ridvan12th => "Twelfth Day of Riḍván",
+            BahaiHolyDay::DeclarationOfTheBab => "Declaration of the Báb",
+            BahaiHolyDay::AscensionOfBahaullah => "Ascension of Bahá’u’lláh",
+            BahaiHolyDay::MartyrdomOfTheBab => "Martyrdom of the Báb",
+            BahaiHolyDay::BirthOfTheBab => "Birth of the Báb",
+            BahaiHolyDay::BirthOfBahaullah => "Birth of Bahá’u’lláh",
+            BahaiHolyDay::DayOfTheCovenant => "Day of the Covenant",
+            BahaiHolyDay::AscensionOfAbdulBaha => "Ascension of ‘Abdu’l-Bahá",
+        }
     }
 
     /// Whether this is one of the Twin Holy Birthdays in a year before
@@ -96,23 +108,11 @@ impl BahaiHolyDay {
         ) && year < FIRST_YEAR_COMPUTED
     }
 
-    /// Name of the holy day in the given `locale`
-    /// TODO: Currently only "en" is available
-    pub fn name(&self, locale: &str) -> String {
-        match self {
-            BahaiHolyDay::NawRuz => t!("naw_ruz", locale = locale),
-            BahaiHolyDay::Ridvan1st => t!("ridvan_1st", locale = locale),
-            BahaiHolyDay::Ridvan9th => t!("ridvan_9th", locale = locale),
-            BahaiHolyDay::Ridvan12th => t!("ridvan_12th", locale = locale),
-            BahaiHolyDay::DeclarationOfTheBab => t!("declaration_of_the_bab", locale = locale),
-            BahaiHolyDay::AscensionOfBahaullah => t!("ascension_of_bahaullah", locale = locale),
-            BahaiHolyDay::MartyrdomOfTheBab => t!("martyrdom_of_the_bab", locale = locale),
-            BahaiHolyDay::BirthOfTheBab => t!("birth_of_the_bab", locale = locale),
-            BahaiHolyDay::BirthOfBahaullah => t!("birth_of_bahaullah", locale = locale),
-            BahaiHolyDay::DayOfTheCovenant => t!("day_of_the_covenant", locale = locale),
-            BahaiHolyDay::AscensionOfAbdulBaha => t!("ascension_of_abdul_baha", locale = locale),
-        }
-        .to_string()
+    /// Name of the holy day in a language, by its language tag
+    /// (`langid!("en")`). Only English so far; every language falls back to
+    /// it.
+    pub fn name(&self, _language: &LanguageIdentifier) -> &'static str {
+        self.english()
     }
 
     /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`.

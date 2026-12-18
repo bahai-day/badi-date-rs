@@ -94,6 +94,11 @@ In order; each item needs the ones before it.
   Ayyám-i-Há no number
   (<https://www.bahai.org/action/devotional-life/calendar>;
   `tests/badi_month.rs`).
+- **Done.** Names by language (`tests/names.rs`): month and Holy Day names from fixed lists in the
+  code, one per language, chosen by an ICU4X language tag
+  (`icu_locale_core::LanguageIdentifier`, `langid!`); a month falls back to
+  its transliteration, a Holy Day to English. Replaces `rust-i18n`. English
+  names as on <https://www.bahai.org/action/devotional-life/calendar>.
 - **Done.** `is_work_suspended` on `BadiDateLike`: whether work is
   suspended on the date (`tests/badi_date_like.rs`).
 - The Gregorian date of a Holy Day in a given year.

@@ -7,7 +7,7 @@ use badi_date::{BadiDateError, BadiMonth, NaiveBadiDate};
 // The 20 periods of the year in the order bahai.org lists them.
 #[test]
 fn all_in_year_order() {
-    let names: Vec<String> = BadiMonth::ALL
+    let names: Vec<&str> = BadiMonth::ALL
         .iter()
         .map(BadiMonth::transliteration)
         .collect();

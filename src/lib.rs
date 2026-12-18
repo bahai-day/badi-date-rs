@@ -142,7 +142,9 @@
 
 #![warn(missing_docs)]
 
-rust_i18n::i18n!("locales");
+/// Language tags for names, from ICU4X: build one with
+/// `langid!("en")`, or parse one from text.
+pub use icu_locale_core::{LanguageIdentifier, langid};
 
 mod statics;
 use statics::*;

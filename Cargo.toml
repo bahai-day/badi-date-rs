@@ -12,7 +12,7 @@ categories = ["date-and-time", "internationalization", "localization"]
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
-rust-i18n = "4"
+icu_locale_core = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 solar-positioning = { version = "0.8", default-features = false, features = ["std"] }

@@ -1,8 +1,103 @@
-use rust_i18n::t;
+use icu_locale_core::{LanguageIdentifier, subtags};
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
 use crate::{BadiDateError, badi_year::ayyamiha_days};
+
+// The names, one list per language, by month number: Ayyám-i-Há (0), then
+// Bahá (1) to ‘Alá’ (19).
+
+const TRANSLITERATION: [&str; 20] = [
+    "Ayyám-i-Há",
+    "Bahá",
+    "Jalál",
+    "Jamál",
+    "‘Aẓamat",
+    "Núr",
+    "Raḥmat",
+    "Kalimát",
+    "Kamál",
+    "Asmá’",
+    "‘Izzat",
+    "Mas͟híyyat",
+    "‘Ilm",
+    "Qudrat",
+    "Qawl",
+    "Masá’il",
+    "S͟haraf",
+    "Sulṭán",
+    "Mulk",
+    "‘Alá’",
+];
+
+const ENGLISH: [&str; 20] = [
+    "The Days of Há",
+    "Splendour",
+    "Glory",
+    "Beauty",
+    "Grandeur",
+    "Light",
+    "Mercy",
+    "Words",
+    "Perfection",
+    "Names",
+    "Might",
+    "Will",
+    "Knowledge",
+    "Power",
+    "Speech",
+    "Questions",
+    "Honour",
+    "Sovereignty",
+    "Dominion",
+    "Loftiness",
+];
+
+const ARABIC: [&str; 20] = [
+    "ايام الهاء",
+    "بهاء",
+    "جلال",
+    "جمال",
+    "عظمة",
+    "نور",
+    "رحمة",
+    "كلمات",
+    "كمال",
+    "اسماء",
+    "عزة",
+    "مشية",
+    "علم",
+    "قدرة",
+    "قول",
+    "مسائل",
+    "شرف",
+    "سلطان",
+    "ملك",
+    "علاء",
+];
+
+const ADDITIONAL_MEANINGS: [&str; 20] = [
+    "intercalary days",
+    "glory, light, excellence",
+    "majesty",
+    "charm",
+    "glory, majesty, dominion, greatness",
+    "radiance, brightness, splendour, effulgence, illumination",
+    "blessing, grace, favour, loving kindness, providence, compassion",
+    "utterance, the word of God",
+    "excellence, fullness, consummation, maturity",
+    "titles, attributes, designations",
+    "glory, power, exaltation, honour, majesty, grandeur, strength, sovereignty, magnificence",
+    "purpose, the primal will, the will of God",
+    "wisdom, divine knowledge, revelation",
+    "might, authority, dominion, celestial might, omnipotence, transcendent power, indomitable strength, all-pervading power, ascendancy, divine power",
+    "words, testimony",
+    "principles, truths, matters, mysteries, subtleties, obscurities, intricacies, problems",
+    "excellence, glory",
+    "king, lord, majesty, sovereign, monarch, authority, potency, the power of sovereignty, the all-possessing, the most potent of rulers",
+    "sovereignty, kingdom, realm, universe",
+    "glory",
+];
 
 /// One of the 19 Bahá’í months or Ayyám-i-Há, written in year order, like
 /// chrono's `Month`. Numbered 1–19 as on bahai.org; Ayyám-i-Há, which has no
@@ -125,14 +220,21 @@ impl BadiMonth {
         }
     }
 
+    /// The month's entry in a list of names
+    fn in_list(&self, list: &[&'static str; 20]) -> &'static str {
+        list.get(usize::from(self.number()))
+            .copied()
+            .unwrap_or_default()
+    }
+
     /// Arabic name of the month in the Arabic charater set
-    pub fn arabic(&self) -> String {
-        self.name("ar")
+    pub fn arabic(&self) -> &'static str {
+        self.in_list(&ARABIC)
     }
 
     /// English name of the month (as opposed to transliteration)
-    pub fn english(&self) -> String {
-        self.name("en")
+    pub fn english(&self) -> &'static str {
+        self.in_list(&ENGLISH)
     }
 
     /// Shortcut for 'Transliteration (English name)' of the month
@@ -141,36 +243,34 @@ impl BadiMonth {
     }
 
     /// English transliteration of Arabic name of the month
-    pub fn transliteration(&self) -> String {
-        self.name("tl")
+    pub fn transliteration(&self) -> &'static str {
+        self.in_list(&TRANSLITERATION)
     }
 
     /// Additional meanings in authorized English translations of Bahá’í scripture
     /// <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>
-    pub fn additional_meanings(&self) -> String {
-        self.name("extra")
+    pub fn additional_meanings(&self) -> &'static str {
+        self.in_list(&ADDITIONAL_MEANINGS)
     }
 
-    /// Get name of the month in a locale (see /locales/app.yaml):
-    /// en: English
-    /// ar: Arabic
-    /// tl: English transliteration
-    /// extra: Additional meanings (English)
-    pub fn name(&self, locale: &str) -> String {
-        match self {
-            BadiMonth::AyyamIHa => t!("ayyamiha", locale = locale).to_string(),
-            month => {
-                let month_key = format!("month.{}", month.number());
-                t!(&month_key, locale = locale).to_string()
-            }
+    /// Name of the month in a language, by its language tag
+    /// (`langid!("en")`): English or Arabic; in any other language, the
+    /// transliteration. Only the language counts, not the region.
+    pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
+        if language.language == subtags::language!("en") {
+            self.english()
+        } else if language.language == subtags::language!("ar") {
+            self.arabic()
+        } else {
+            self.transliteration()
         }
     }
 
     /// Get a (debug) description of the month
     pub fn description(&self) -> String {
         match self {
-            BadiMonth::AyyamIHa => self.name("tl"),
-            _ => format!("the month of {}", self.name("tl")),
+            BadiMonth::AyyamIHa => self.transliteration().to_string(),
+            _ => format!("the month of {}", self.transliteration()),
         }
     }
 
@@ -216,16 +316,10 @@ impl BadiMonth {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
     use super::*;
 
     #[test]
     fn names() {
-        assert_eq!(
-            HashSet::<&str>::from_iter(vec!["ar", "en", "tl", "extra"]),
-            HashSet::<&str>::from_iter(rust_i18n::available_locales!().iter().map(AsRef::as_ref))
-        );
         assert_eq!("Bahá", BadiMonth::first().transliteration());
         assert_eq!("كلمات", BadiMonth::Kalimat.arabic());
         assert_eq!("Words", BadiMonth::Kalimat.english());
