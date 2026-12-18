@@ -85,7 +85,8 @@ In order; each item needs the ones before it.
 - **Done.** Walking through days, like chrono's `NaiveDate::iter_days`,
   forward to the last supported day or backward to the first
   (`tests/iter_days.rs`).
-- The official events for a Badí‘ month, a Gregorian month or a date range.
+- **Done.** The official events for a Badí‘ month, a Gregorian month or a
+  date range (`tests/events_range.rs`).
 - The 20 months in year order, stepped with `BadiMonth::first` and `next`.
 - The Gregorian date of a Holy Day in a given year.
 - Solar noon. Fast times come from sunrise and sunset.

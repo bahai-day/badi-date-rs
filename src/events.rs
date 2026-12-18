@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use chrono::{Months, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -22,6 +23,50 @@ pub enum BahaiEvent {
 }
 
 impl BahaiEvent {
+    /// The days from `from` to `to`, both included, that have events, each
+    /// with its events. Empty if `to` is before `from`.
+    pub fn between(
+        from: &NaiveBadiDate,
+        to: &NaiveBadiDate,
+    ) -> Vec<(NaiveBadiDate, BTreeSet<BahaiEvent>)> {
+        from.iter_days()
+            .take_while(|day| day <= to)
+            .filter_map(|day| day.events().map(|events| (day, events)))
+            .collect()
+    }
+
+    /// The days of a Badí‘ month, or of Ayyám-i-Há, that have events, each
+    /// with its events.
+    pub fn in_month(
+        year: u16,
+        month: BadiMonth,
+    ) -> Result<Vec<(NaiveBadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
+        let first = NaiveBadiDate::new(year, month, 1)?;
+        let last = NaiveBadiDate::new(year, month, month.number_of_days(year)?)?;
+        Ok(Self::between(&first, &last))
+    }
+
+    /// The days of a Gregorian month that have events, each with its events,
+    /// by the Badí‘ date that ends on each day ("Conversions" in
+    /// `docs/design.md`). The whole month must be in the supported range.
+    pub fn in_gregorian_month(
+        year: i32,
+        month: u32,
+    ) -> Result<Vec<(NaiveBadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
+        if !(1..=12).contains(&month) {
+            return Err(BadiDateError::GregorianMonthInvalid(month));
+        }
+        let first = NaiveDate::from_ymd_opt(year, month, 1).ok_or(BadiDateError::DateNotSupported)?;
+        let last = first
+            .checked_add_months(Months::new(1))
+            .and_then(|next| next.pred_opt())
+            .ok_or(BadiDateError::DateNotSupported)?;
+        Ok(Self::between(
+            &NaiveBadiDate::try_from(first)?,
+            &NaiveBadiDate::try_from(last)?,
+        ))
+    }
+
     pub(crate) fn events_for_year(
         year: u16,
     ) -> Result<BTreeMap<u16, BTreeSet<BahaiEvent>>, BadiDateError> {

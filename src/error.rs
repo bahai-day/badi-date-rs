@@ -14,6 +14,10 @@ pub enum BadiDateError {
     #[error("month {0} is not in the range 1–19")]
     MonthInvalid(u8),
 
+    /// The Gregorian month number is not 1–12
+    #[error("Gregorian month {0} is not in the range 1–12")]
+    GregorianMonthInvalid(u32),
+
     /// The day of the year is not in the given Badí‘ year
     #[error("day of year {day_of_year} is not in the range 1–{days_in_year}")]
     DayOfYearInvalid {
