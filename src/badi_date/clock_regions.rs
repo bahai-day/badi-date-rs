@@ -6,12 +6,13 @@
 
 use std::sync::LazyLock;
 
-use chrono::{DateTime, NaiveDate, TimeDelta};
+use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta};
 use chrono_tz::{OffsetComponents, Tz};
 
 use crate::{
     BadiDateError, BadiDateLike, BadiMonth, Coordinates, NaiveBadiDate,
-    badi_date::util::local_datetime, statics::START_OF_DAY_FALLBACK,
+    badi_date::util::local_datetime,
+    statics::{START_OF_DAY_FALLBACK, SUNRISE_FALLBACK},
 };
 
 /// A region with its own clock time.
@@ -135,14 +136,43 @@ pub(crate) fn clock_time(
     tz: Tz,
     date: NaiveDate,
 ) -> Result<DateTime<Tz>, BadiDateError> {
-    let six = local_datetime(tz, date, START_OF_DAY_FALLBACK);
+    region_time(region, tz, date, START_OF_DAY_FALLBACK)
+}
+
+/// The sunrise during `date`, which ends in the evening of `ending_on`, by
+/// badiDate's `localBadiDate.ts`: 06:00; in Canada 06:30; in Alaska and
+/// Finland 06:00 standard time, so 07:00 during daylight saving. `None` in
+/// Finland during ‘Alá, where the sunrise is the real one.
+pub(crate) fn clock_sunrise(
+    region: ClockRegion,
+    tz: Tz,
+    date: &NaiveBadiDate,
+    ending_on: NaiveDate,
+) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    let time = match region {
+        ClockRegion::Finland if date.month() == BadiMonth::Month(19) => return Ok(None),
+        ClockRegion::Canada => SUNRISE_FALLBACK + TimeDelta::minutes(30),
+        _ => SUNRISE_FALLBACK,
+    };
+    region_time(region, tz, ending_on, time).map(Some)
+}
+
+/// `time` on `date` on the region's clock; in Alaska and Finland in
+/// standard time, so an hour later during daylight saving.
+fn region_time(
+    region: ClockRegion,
+    tz: Tz,
+    date: NaiveDate,
+    time: NaiveTime,
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let moment = local_datetime(tz, date, time);
     let standard_time = matches!(region, ClockRegion::Usa | ClockRegion::Finland);
-    if standard_time && six.offset().dst_offset() != TimeDelta::zero() {
-        return six
+    if standard_time && moment.offset().dst_offset() != TimeDelta::zero() {
+        return moment
             .checked_add_signed(TimeDelta::hours(1))
             .ok_or(BadiDateError::DateNotSupported);
     }
-    Ok(six)
+    Ok(moment)
 }
 
 #[cfg(test)]

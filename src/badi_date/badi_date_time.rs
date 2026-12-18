@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime,
-    badi_date::util::{local_datetime, next_day_shown},
+    badi_date::util::{get_sunrise, local_datetime, next_day_shown},
     get_sunset,
     statics::NOON,
 };
@@ -110,6 +110,13 @@ impl BadiDateTime {
         self.date.end(&self.location)
     }
 
+    /// The sunrise during its date at its place
+    /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
+    /// [`Self::end`].
+    pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
+        self.date.sunrise(&self.location)
+    }
+
     /// The midnight during its date at its place
     /// ([`NaiveBadiDate::midnight`]).
     pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
@@ -165,6 +172,15 @@ impl NaiveBadiDate {
             location: *location,
             date: next,
         })
+    }
+
+    /// The sunrise during this date at `location`, on the place's clock:
+    /// the real sunrise, or a clock time such as 06:00 where the day begins
+    /// at a clock time ("Clock times in the far north and south" in
+    /// `docs/design.md`).
+    pub fn sunrise(&self, location: &Location) -> Result<BadiDateTime, BadiDateError> {
+        let moment = get_sunrise(location, self)?;
+        Ok(BadiDateTime::within(moment, location, self.clone()))
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the

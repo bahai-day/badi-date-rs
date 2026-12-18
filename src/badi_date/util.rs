@@ -3,8 +3,8 @@ use chrono_tz::Tz;
 use solar_positioning::{Horizon, Location as SolarLocation, SolarEvents, delta_t};
 
 use crate::{
-    BadiDateError, BadiMonth, Coordinates, Location,
-    badi_date::clock_regions::{clock_region, clock_time, uses_clock},
+    BadiDateError, BadiMonth, Coordinates, Location, NaiveBadiDate,
+    badi_date::clock_regions::{clock_region, clock_sunrise, clock_time, uses_clock},
     badi_year::ayyamiha_days,
     statics::*,
 };
@@ -126,27 +126,86 @@ pub fn get_sunset(location: &Location, date: NaiveDate) -> Result<DateTime<Tz>, 
     // The evening runs to the next noon the clock shows, across a skipped
     // day.
     let next_date = next_day_shown(tz, date)?;
-    let start = julian_day(&noon(tz, date)?);
-    let end = julian_day(&noon(tz, next_date)?);
-    let delta_t = delta_t_seconds(start)?;
-    let sunset = SolarEvents::new()
-        .next_set_from_julian(
-            start,
-            end,
-            SolarLocation {
-                latitude,
-                longitude,
-            },
-            delta_t,
-            Horizon::SunriseSunset,
-        )
-        .map_err(calculation_failed)?;
-    let sunset = sunset.ok_or_else(|| {
+    let start = noon(tz, date)?;
+    let end = noon(tz, next_date)?;
+    solar_crossing(location.coordinates(), Crossing::Set, &start, &end)?.ok_or_else(|| {
         BadiDateError::CalculationFailed(format!(
             "no sunset at {latitude}, {longitude} between noon on {date} and noon on {next_date} ({tz})"
         ))
-    })?;
-    Ok(from_julian_day(sunset)?.with_timezone(&tz))
+    })
+}
+
+/// The sunrise during the Badí‘ `date` at `location`, as badiDate gives it:
+/// the real sunrise between the sunsets that begin and end the date. In the
+/// regions where the Bahá’ís keep clock times, the clock time
+/// (`clock_sunrise`); elsewhere beyond 60° north or south, 06:00 on the
+/// place's clock.
+pub(crate) fn get_sunrise(
+    location: &Location,
+    date: &NaiveBadiDate,
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let tz = location.time_zone();
+    let coordinates = location.coordinates();
+    let ending_on = NaiveDate::from(date.clone());
+    match clock_region(&coordinates)? {
+        Some(region) => {
+            if let Some(sunrise) = clock_sunrise(region, tz, date, ending_on)? {
+                return Ok(sunrise);
+            }
+        }
+        None if coordinates.latitude.abs() > CLOCK_LATITUDE => {
+            return Ok(local_datetime(tz, ending_on, SUNRISE_FALLBACK));
+        }
+        None => {}
+    }
+    let begins_on = ending_on.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    let start = get_sunset(location, begins_on)?;
+    let end = get_sunset(location, ending_on)?;
+    solar_crossing(coordinates, Crossing::Rise, &start, &end)?.ok_or_else(|| {
+        BadiDateError::CalculationFailed(format!(
+            "no sunrise at {}, {} during {date} ({tz})",
+            coordinates.latitude, coordinates.longitude
+        ))
+    })
+}
+
+/// Which crossing of the horizon.
+#[derive(Clone, Copy)]
+enum Crossing {
+    Rise,
+    Set,
+}
+
+/// The Sun's first rise or set at `coordinates` after `start`, up to and
+/// including `end`: its centre 50′ below a sea-level horizon, from
+/// `solar-positioning`. On `start`'s clock.
+fn solar_crossing(
+    coordinates: Coordinates,
+    crossing: Crossing,
+    start: &DateTime<Tz>,
+    end: &DateTime<Tz>,
+) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    let start_day = julian_day(start);
+    let end_day = julian_day(end);
+    let delta_t = delta_t_seconds(start_day)?;
+    let location = SolarLocation {
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+    };
+    let events = SolarEvents::new();
+    let horizon = Horizon::SunriseSunset;
+    let found = match crossing {
+        Crossing::Rise => {
+            events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
+        }
+        Crossing::Set => {
+            events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
+        }
+    }
+    .map_err(calculation_failed)?;
+    found
+        .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
+        .transpose()
 }
 
 /// Noon on `date` on the clock in `tz`, which must show it once.

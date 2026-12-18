@@ -61,7 +61,9 @@ In order; each item needs the ones before it.
 
 ## Later
 
-- Sunrise and solar noon. Fast times come from sunrise and sunset.
+- **Done.** The day's sunrise, as badiDate gives it: the real sunrise, or a
+  clock time where the day begins at one (`tests/sunrise.rs`).
+- Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - The cycles: Váḥid (19 years) and Kull-i-S͟hay’ (361 years), with the
   position of a year in each and the names of the 19 years of a Váḥid.

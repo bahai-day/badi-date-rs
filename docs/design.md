@@ -226,6 +226,13 @@ them;[^badidate] the polygons are badiDate's, copied unchanged into
 Antarctica) the day begins at 18:00 on the place's clock, every day. Closer
 to the equator, sunset.
 
+The day's sunrise follows badiDate:[^badidate] in these regions 06:00 on the
+clock; in Canada 06:30; in Alaska and Finland 06:00 standard time (07:00
+during daylight saving); in Finland during ‘Alá the real sunrise. Elsewhere
+beyond 60°, 06:00 on the place's clock. Closer to the equator, the real
+sunrise between the sunsets that begin and end the day, measured as sunset
+is.
+
 60° is a fallback where no national rule is known, chosen from the data;
 no Bahá’í institution has confirmed it:
 

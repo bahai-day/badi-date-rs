@@ -18,6 +18,12 @@ pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_op
     None => NaiveTime::MIN,
 };
 
+/// Sunrise (local time) where the day begins at a clock time.
+pub(crate) const SUNRISE_FALLBACK: NaiveTime = match NaiveTime::from_hms_opt(6, 0, 0) {
+    Some(time) => time,
+    None => NaiveTime::MIN,
+};
+
 /// Beyond this latitude, north or south, and outside the clock regions,
 /// the day begins at 18:00 ("Clock times in the far north and south" in
 /// `docs/design.md`).
