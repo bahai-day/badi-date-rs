@@ -75,10 +75,13 @@ impl BahaiEvent {
             .into_iter()
             .map(|(d, h)| (d, BTreeSet::from_iter([BahaiEvent::HolyDay(h)])))
             .collect();
-        for month in 1..=19 {
-            let doy = NaiveBadiDate::new(year, BadiMonth::Month(month), 1)?.day_of_year();
+        for &month in BadiMonth::ALL {
+            if month == BadiMonth::AyyamIHa {
+                continue;
+            }
+            let doy = NaiveBadiDate::new(year, month, 1)?.day_of_year();
             events.entry(doy).or_default().insert(BahaiEvent::Feast);
-            if month == 19 {
+            if month == BadiMonth::Ala {
                 for day_offset in 0..=18 {
                     events
                         .entry(doy + day_offset)
@@ -150,7 +153,7 @@ mod tests {
     fn test_badi_date_events_method() {
         // Naw-Rúz, the first day of the first month.
         let date: NaiveBadiDate =
-            NaiveBadiDate::new(181, BadiMonth::BAHA, 1).expect("Valid NaiveBadiDate");
+            NaiveBadiDate::new(181, BadiMonth::Baha, 1).expect("Valid NaiveBadiDate");
         let events = date
             .events()
             .expect("Should have events on Naw-Rúz (first day of 1st month)");
@@ -158,18 +161,18 @@ mod tests {
         assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
 
         // 10 ‘Izzat (10th month) has no event.
-        let date2 = NaiveBadiDate::new(181, BadiMonth::Month(10), 10).expect("Valid NaiveBadiDate");
+        let date2 = NaiveBadiDate::new(181, BadiMonth::Izzat, 10).expect("Valid NaiveBadiDate");
         assert_eq!(date2.events(), None, "no event on 10 ‘Izzat");
 
         let ridvan_1st =
-            NaiveBadiDate::new(181, BadiMonth::JALAL, 13).expect("Valid NaiveBadiDate");
+            NaiveBadiDate::new(181, BadiMonth::Jalal, 13).expect("Valid NaiveBadiDate");
         let ridvan_1st_events = ridvan_1st
             .events()
             .expect("Should have events on 1st day of Riḍván");
 
         assert!(ridvan_1st_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)));
 
-        let birthday = NaiveBadiDate::new(181, BadiMonth::QUDRAT, 1).expect("Valid NaiveBadiDate");
+        let birthday = NaiveBadiDate::new(181, BadiMonth::Qudrat, 1).expect("Valid NaiveBadiDate");
         let birthday_events = birthday
             .events()
             .expect("Should have events on Birth of Bahá’u’lláh");
@@ -187,7 +190,7 @@ mod tests {
     // order: Feast, Fast, Ayyám-i-Há, then Holy Days.
     #[test]
     fn events_are_sorted() {
-        let naw_ruz = NaiveBadiDate::new(181, BadiMonth::BAHA, 1).unwrap();
+        let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
         let events: std::collections::BTreeSet<BahaiEvent> = naw_ruz.events().unwrap();
         assert_eq!(
             events.into_iter().collect::<Vec<_>>(),
@@ -203,13 +206,13 @@ mod tests {
     // which is also a Feast.
     #[test]
     fn test_next_day_with_events() {
-        let last_day_prev_year = NaiveBadiDate::new(180, BadiMonth::Month(19), 19)
+        let last_day_prev_year = NaiveBadiDate::new(180, BadiMonth::Ala, 19)
             .expect("should be valid last day of year 180");
         let (next_event_day, events) = last_day_prev_year
             .next_day_with_events()
             .expect("Should find an event after last day of year 180");
         assert_eq!(next_event_day.year(), 181);
-        assert_eq!(next_event_day.month(), BadiMonth::Month(1));
+        assert_eq!(next_event_day.month(), BadiMonth::Baha);
         assert_eq!(next_event_day.day(), 1);
         assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
         assert!(events.contains(&BahaiEvent::Feast));
@@ -219,13 +222,13 @@ mod tests {
     // Naw-Rúz, which is also a Feast.
     #[test]
     fn test_previous_day_with_events() {
-        let second_day = NaiveBadiDate::new(181, BadiMonth::Month(1), 2)
+        let second_day = NaiveBadiDate::new(181, BadiMonth::Baha, 2)
             .expect("should be valid second day of the year");
         let (prev_event_day, events) = second_day
             .previous_day_with_events()
             .expect("Should find an event before day=2");
         assert_eq!(prev_event_day.year(), 181);
-        assert_eq!(prev_event_day.month(), BadiMonth::Month(1));
+        assert_eq!(prev_event_day.month(), BadiMonth::Baha);
         assert_eq!(prev_event_day.day(), 1);
         assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
         assert!(events.contains(&BahaiEvent::Feast));

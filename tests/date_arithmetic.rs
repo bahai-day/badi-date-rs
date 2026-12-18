@@ -14,7 +14,7 @@ const OFFICIAL: &str = include_str!("../docs/bahai-org-dates-172-221.tsv");
 const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
 
 fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
 fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
@@ -330,19 +330,19 @@ fn reference_add_months(
         month = match step {
             Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
                 if months > 0 {
-                    BadiMonth::Month(19)
+                    BadiMonth::Ala
                 } else {
-                    BadiMonth::Month(18)
+                    BadiMonth::Mulk
                 }
             }
             Some(next) => next,
             None if months > 0 => {
                 year += 1;
-                BadiMonth::Month(1)
+                BadiMonth::Baha
             }
             None => {
                 year -= 1;
-                BadiMonth::Month(19)
+                BadiMonth::Ala
             }
         };
     }

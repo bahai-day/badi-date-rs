@@ -20,7 +20,7 @@ fn tehran() -> Location {
 }
 
 fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
 fn noon() -> NaiveTime {
@@ -48,7 +48,7 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
         ("with_year", Box::new(|d: &T| d.with_year(182))),
         (
             "with_month",
-            Box::new(|d: &T| d.with_month(BadiMonth::Month(7))),
+            Box::new(|d: &T| d.with_month(BadiMonth::Kalimat)),
         ),
         ("with_day", Box::new(|d: &T| d.with_day(3))),
         (

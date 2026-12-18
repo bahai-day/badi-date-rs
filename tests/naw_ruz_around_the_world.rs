@@ -20,11 +20,11 @@ mod common;
 use common::location;
 
 fn naw_ruz() -> NaiveBadiDate {
-    NaiveBadiDate::new(183, BadiMonth::Month(1), 1).unwrap()
+    NaiveBadiDate::new(183, BadiMonth::Baha, 1).unwrap()
 }
 
 fn ala_19() -> NaiveBadiDate {
-    NaiveBadiDate::new(182, BadiMonth::Month(19), 19).unwrap()
+    NaiveBadiDate::new(182, BadiMonth::Ala, 19).unwrap()
 }
 
 fn locations() -> [(&'static str, Location, &'static str); 5] {

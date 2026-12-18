@@ -14,9 +14,9 @@ macro_rules! call_every_method {
         );
         let _ = (value.is_confirmed(), value.is_feast());
         let _ = value.with_year(182);
-        let _ = value.with_month(badi_date::BadiMonth::Month(2));
+        let _ = value.with_month(badi_date::BadiMonth::Jalal);
         let _ = value.with_day(2);
-        let _ = value.with_ymd(182, badi_date::BadiMonth::Month(2), 2);
+        let _ = value.with_ymd(182, badi_date::BadiMonth::Jalal, 2);
         let _ = value.with_year_and_doy(182, 2);
         let _ = (value.next_feast(), value.previous_feast());
         let _ = value.previous_or_current_feast();
@@ -41,7 +41,7 @@ macro_rules! call_every_method {
 
 #[test]
 fn one_import_is_enough() {
-    let date = badi_date::NaiveBadiDate::new(181, badi_date::BadiMonth::Month(1), 1).unwrap();
+    let date = badi_date::NaiveBadiDate::new(181, badi_date::BadiMonth::Baha, 1).unwrap();
     let time = chrono::NaiveTime::from_hms_opt(12, 0, 0).unwrap();
     let location = badi_date::Location::new(
         badi_date::Coordinates::new(39.613319, -105.016647).unwrap(),

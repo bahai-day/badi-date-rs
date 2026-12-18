@@ -48,7 +48,6 @@ pub(crate) fn validate(year: u16, month: BadiMonth, day: u16) -> Result<(), Badi
     if !(1..=LAST_YEAR_SUPPORTED).contains(&year) {
         return Err(BadiDateError::DateNotSupported);
     }
-    month.validate()?;
     let max_day = month.number_of_days(year)?;
     if day < 1 || day > max_day {
         let err = BadiDateError::DayInvalid(month, day, max_day);
@@ -367,23 +366,21 @@ pub(crate) fn month_and_day_from_doy(
     if doy < AYYAMIHA_DAY_1 {
         let month = (doy_0 / 19 + 1) as u8;
         let day = doy_0 % 19 + 1;
-        Ok((BadiMonth::Month(month), day))
+        Ok((BadiMonth::try_from(month)?, day))
     } else if doy < AYYAMIHA_DAY_1 + ayyamiha_days {
         Ok((BadiMonth::AyyamIHa, doy - AYYAMIHA_DAY_0))
     } else {
         let day: u16 = doy - (AYYAMIHA_DAY_0 + ayyamiha_days);
-        Ok((BadiMonth::Month(19), day))
+        Ok((BadiMonth::Ala, day))
     }
 }
 
 // Computes the absolute 1-based day of the year given Badi year/month/day
 pub(crate) fn day_of_year(year: u16, month: &BadiMonth, day: u16) -> Result<u16, BadiDateError> {
     Ok(match *month {
-        BadiMonth::Month(month) => match month.cmp(&19) {
-            std::cmp::Ordering::Less => 19 * u16::from(month.saturating_sub(1)) + day,
-            _ => AYYAMIHA_DAY_0 + ayyamiha_days(year)? + day,
-        },
         BadiMonth::AyyamIHa => AYYAMIHA_DAY_0 + day,
+        BadiMonth::Ala => AYYAMIHA_DAY_0 + ayyamiha_days(year)? + day,
+        month => 19 * u16::from(month.number().saturating_sub(1)) + day,
     })
 }
 

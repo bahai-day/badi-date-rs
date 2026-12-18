@@ -29,11 +29,11 @@ fn apia() -> Location {
 }
 
 fn masail_19() -> NaiveBadiDate {
-    NaiveBadiDate::new(168, BadiMonth::MASAIL, 19).unwrap()
+    NaiveBadiDate::new(168, BadiMonth::Masail, 19).unwrap()
 }
 
 fn sharaf_1() -> NaiveBadiDate {
-    NaiveBadiDate::new(168, BadiMonth::SHARAF, 1).unwrap()
+    NaiveBadiDate::new(168, BadiMonth::Sharaf, 1).unwrap()
 }
 
 fn local(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
@@ -67,7 +67,7 @@ fn the_next_date_runs_from_thursdays_sunset_to_saturdays() {
         "{length}"
     );
     // The date before ends at Thursday's sunset, where this one begins.
-    let masail_18 = NaiveBadiDate::new(168, BadiMonth::MASAIL, 18).unwrap();
+    let masail_18 = NaiveBadiDate::new(168, BadiMonth::Masail, 18).unwrap();
     assert_eq!(masail_18.end(apia()).unwrap().datetime(), start);
 }
 

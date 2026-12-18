@@ -23,9 +23,9 @@
 //!
 //! ```
 //! use badi_date::{NaiveBadiDate, BadiMonth, BadiDateLike};
-//! let badi_date = NaiveBadiDate::new(181, BadiMonth::Month(19), 19).unwrap();
+//! let badi_date = NaiveBadiDate::new(181, BadiMonth::Ala, 19).unwrap();
 //! assert_eq!(
-//!     NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
+//!     NaiveBadiDate::new(182, BadiMonth::Baha, 1).unwrap(),
 //!     badi_date.add_days(1).unwrap(),
 //! );
 //! ```
@@ -48,7 +48,7 @@
 //! let badi = BadiDateTime::at(date, littleton).unwrap();
 //! assert_eq!(
 //!     badi.date(),
-//!     NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap()
+//!     NaiveBadiDate::new(180, BadiMonth::Ala, 19).unwrap()
 //! );
 //!
 //! // Now, and the sunsets that begin and end today's Badí‘ date
@@ -61,21 +61,21 @@
 //! let approximate = Location::approximate_from_time_zone(denver).unwrap();
 //! assert!(approximate.is_approximate());
 //! let badi = BadiDateTime::at(date, approximate).unwrap();
-//! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Month(19), 19).unwrap());
+//! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Ala, 19).unwrap());
 //!
 //! // Declaration of the Báb
-//! let declaration = NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap();
+//! let declaration = NaiveBadiDate::new(181, BadiMonth::Azamat, 8).unwrap();
 //! assert_eq!(
 //!     declaration.holy_day(),
 //!     Some(BahaiHolyDay::DeclarationOfTheBab),
 //! );
 //! assert!(declaration.holy_day().unwrap().work_suspended());
 //!
-//! let naw_ruz = NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap();
+//! let naw_ruz = NaiveBadiDate::new(182, BadiMonth::Baha, 1).unwrap();
 //! let ascension = naw_ruz.previous_holy_day().unwrap();
 //! assert_eq!(
 //!     ascension,
-//!     NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap()
+//!     NaiveBadiDate::new(181, BadiMonth::Qawl, 6).unwrap()
 //! );
 //! assert_eq!(
 //!     ascension.holy_day(),
@@ -91,13 +91,13 @@
 //! use chrono::NaiveTime;
 //! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
 //! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
-//! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
+//! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
 //! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 //! // One moment, two or none: near sunset a clock time can happen twice or not at all.
 //! let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
 //!
 //! // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
-//! let same = littleton.with_ymd_and_hms(181, BadiMonth::Month(1), 1, 19, 0, 0).unwrap();
+//! let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();
 //! assert_eq!(same, moment);
 //! assert!(moment.single().is_some());
 //! ```

@@ -168,10 +168,7 @@ impl fmt::Display for NaiveBadiDate {
             f,
             "{:0>3}-{:0>2}-{:0>2}",
             self.year,
-            match self.month {
-                BadiMonth::Month(month) => month,
-                BadiMonth::AyyamIHa => 0,
-            },
+            self.month.number(),
             self.day,
         )
     }

@@ -221,7 +221,7 @@ fn ridvan() {
             };
             assert_eq!(
                 date.month(),
-                badi_date::BadiMonth::Month(month),
+                badi_date::BadiMonth::try_from(month).unwrap(),
                 "{context}"
             );
             assert_eq!(date.day(), day_of_month, "{context}");

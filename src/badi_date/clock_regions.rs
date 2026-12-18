@@ -126,7 +126,7 @@ pub(crate) fn uses_clock(region: ClockRegion, date: NaiveDate) -> bool {
     };
     let last_of_ayyamiha = ending.month() == BadiMonth::AyyamIHa
         && BadiMonth::AyyamIHa.number_of_days(ending.year()).ok() == Some(ending.day());
-    !(ending.month() == BadiMonth::Month(19) || last_of_ayyamiha)
+    !(ending.month() == BadiMonth::Ala || last_of_ayyamiha)
 }
 
 /// The clock time the day begins in the evening of `date`: 18:00; in
@@ -150,7 +150,7 @@ pub(crate) fn clock_sunrise(
     ending_on: NaiveDate,
 ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
     let time = match region {
-        ClockRegion::Finland if date.month() == BadiMonth::Month(19) => return Ok(None),
+        ClockRegion::Finland if date.month() == BadiMonth::Ala => return Ok(None),
         ClockRegion::Canada => SUNRISE_FALLBACK + TimeDelta::minutes(30),
         _ => SUNRISE_FALLBACK,
     };

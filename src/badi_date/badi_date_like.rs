@@ -119,19 +119,19 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// The next Naw-Rúz (day 1 of `BadiMonth::Month(1)` of the next `year`)
+    /// The next Naw-Rúz (day 1 of `BadiMonth::Baha` of the next `year`)
     fn next_naw_ruz(&self) -> Result<Self, BadiDateError> {
-        self.with_ymd(next_year(self.year())?, BadiMonth::Month(1), 1)
+        self.with_ymd(next_year(self.year())?, BadiMonth::Baha, 1)
     }
 
-    /// The previous Naw-Rúz (day 1 of `BadiMonth::Month(1)` -- `self.year` is kept if `self` > current Naw-Rúz)
+    /// The previous Naw-Rúz (day 1 of `BadiMonth::Baha` -- `self.year` is kept if `self` > current Naw-Rúz)
     fn previous_naw_ruz(&self) -> Result<Self, BadiDateError> {
         let year = if self.day_of_year() > 1 {
             self.year()
         } else {
             previous_year(self.year())?
         };
-        self.with_ymd(year, BadiMonth::Month(1), 1)
+        self.with_ymd(year, BadiMonth::Baha, 1)
     }
 
     /// Returns a copy with number of days added (subtracted if negative) (increments `month` and `year` accordingly; **includes** [`BadiMonth::AyyamIHa`])
@@ -159,10 +159,10 @@ pub trait BadiDateLike: Clone {
         // as Mulk going forward and as ‘Alá’ going back.
         let per_year: i64 = if skip_ayyamiha { 19 } else { 20 };
         let index: i64 = match self.month() {
-            BadiMonth::Month(month) if month <= 18 => i64::from(month) - 1,
             BadiMonth::AyyamIHa if skip_ayyamiha && months > 0 => 17,
             BadiMonth::AyyamIHa => 18,
-            BadiMonth::Month(_) => per_year - 1,
+            BadiMonth::Ala => per_year - 1,
+            month => i64::from(month.number()) - 1,
         };
         let count = i64::from(self.year()) * per_year + index + i64::from(months);
         let year = u16::try_from(count.div_euclid(per_year))
@@ -170,9 +170,9 @@ pub trait BadiDateLike: Clone {
             .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
             .ok_or(BadiDateError::DateNotSupported)?;
         let month = match count.rem_euclid(per_year) {
-            index if index < 18 => BadiMonth::Month(index as u8 + 1),
+            index if index < 18 => BadiMonth::try_from(index as u8 + 1)?,
             18 if !skip_ayyamiha => BadiMonth::AyyamIHa,
-            _ => BadiMonth::Month(19),
+            _ => BadiMonth::Ala,
         };
         let length = month.number_of_days(year)?;
         let day = match day_change_action {
@@ -277,11 +277,11 @@ pub trait BadiDateLike: Clone {
             BadiMonth::AyyamIHa => {
                 events.insert(BahaiEvent::AyyamIHa);
             }
-            BadiMonth::Month(month) => {
+            month => {
                 if self.day() == 1 {
                     events.insert(BahaiEvent::Feast);
                 }
-                if month == 19 {
+                if month == BadiMonth::Ala {
                     events.insert(BahaiEvent::Fast);
                 }
             }
@@ -331,10 +331,10 @@ mod tests {
 
     #[test]
     fn test_is_feast() {
-        let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 2).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Ala, 2).unwrap();
         assert!(!badi.is_feast());
 
-        let badi = NaiveBadiDate::new(181, BadiMonth::Month(19), 1).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Ala, 1).unwrap();
         assert!(badi.is_feast());
 
         let badi = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 1).unwrap();
@@ -344,12 +344,12 @@ mod tests {
     #[test]
     fn next_and_previous_holy_day() {
         // 2 Nur 181 B.E. / 5 June 2024
-        let badi = NaiveBadiDate::new(181, BadiMonth::Month(5), 2).unwrap();
+        let badi = NaiveBadiDate::new(181, BadiMonth::Nur, 2).unwrap();
         let next_holy_day: NaiveBadiDate = badi.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Martyrdom of the Báb
-            NaiveBadiDate::new(181, BadiMonth::Month(6), 17).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Rahmat, 17).unwrap(),
         );
         assert_eq!(
             next_holy_day.holy_day(),
@@ -360,14 +360,14 @@ mod tests {
         assert_eq!(
             next_holy_day,
             // Birth of the Báb
-            NaiveBadiDate::new(181, BadiMonth::Month(12), 19).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Ilm, 19).unwrap(),
         );
         assert_eq!(next_holy_day.holy_day(), Some(BahaiHolyDay::BirthOfTheBab));
         let next_holy_day: NaiveBadiDate = next_holy_day.next_holy_day().unwrap();
         assert_eq!(
             next_holy_day,
             // Birth of Bahá’u’lláh
-            NaiveBadiDate::new(181, BadiMonth::Month(13), 1).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Qudrat, 1).unwrap(),
         );
         assert_eq!(
             next_holy_day.holy_day(),
@@ -383,19 +383,19 @@ mod tests {
         assert_eq!(
             next_holy_day,
             // Ascension of ‘Abdu’l-Bahá
-            NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Qawl, 6).unwrap(),
         );
         let prev_holy_day = badi.previous_holy_day().unwrap();
         assert_eq!(
             prev_holy_day,
             // Ascension of Bahá’u’lláh
-            NaiveBadiDate::new(181, BadiMonth::Month(4), 13).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Azamat, 13).unwrap(),
         );
         let prev_holy_day = prev_holy_day.previous_holy_day().unwrap();
         assert_eq!(
             prev_holy_day,
             // Declaration of the Báb
-            NaiveBadiDate::new(181, BadiMonth::Month(4), 8).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Azamat, 8).unwrap(),
         );
 
         let badi = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap();
@@ -403,7 +403,7 @@ mod tests {
         assert_eq!(
             next_holy_day,
             // Naw-Rúz
-            NaiveBadiDate::new(182, BadiMonth::Month(1), 1).unwrap(),
+            NaiveBadiDate::new(182, BadiMonth::Baha, 1).unwrap(),
         );
         assert_eq!(next_holy_day.holy_day(), Some(BahaiHolyDay::NawRuz),);
 
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(
             previous_holy_day,
             // Ascension of ‘Abdu’l-Bahá
-            NaiveBadiDate::new(181, BadiMonth::Month(14), 6).unwrap(),
+            NaiveBadiDate::new(181, BadiMonth::Qawl, 6).unwrap(),
         );
         assert_eq!(
             previous_holy_day.holy_day(),

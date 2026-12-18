@@ -18,12 +18,17 @@ use chrono_tz::America::Denver;
 fn main() {
     let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver);
     let cases = [
-        ("twice: sunsets getting later", 3, 19, 51),
-        ("never: sunsets getting earlier", 11, 18, 50),
-        ("once: far from sunset", 3, 12, 0),
+        ("twice: sunsets getting later", BadiMonth::Jamal, 19, 51),
+        (
+            "never: sunsets getting earlier",
+            BadiMonth::Mashiyyat,
+            18,
+            50,
+        ),
+        ("once: far from sunset", BadiMonth::Jamal, 12, 0),
     ];
     for (what, month, hour, minute) in cases {
-        let date = NaiveBadiDate::new(183, BadiMonth::Month(month), 1).unwrap();
+        let date = NaiveBadiDate::new(183, month, 1).unwrap();
         let time = NaiveTime::from_hms_opt(hour, minute, 0).unwrap();
         println!("{time} on {date} in Littleton ({what})");
         // The date's two sunsets: always one moment each.

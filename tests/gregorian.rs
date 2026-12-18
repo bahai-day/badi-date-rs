@@ -23,9 +23,9 @@ fn check(badi: NaiveBadiDate, day: NaiveDate) {
 // "The rule": Naw-Rúz 183 is 21 March 2026. Before 172 BE, 21 March.
 #[test]
 fn naw_ruz() {
-    check(date(183, BadiMonth::Month(1), 1), gregorian("2026-03-21"));
-    check(date(1, BadiMonth::Month(1), 1), gregorian("1844-03-21"));
-    check(date(171, BadiMonth::Month(1), 1), gregorian("2014-03-21"));
+    check(date(183, BadiMonth::Baha, 1), gregorian("2026-03-21"));
+    check(date(1, BadiMonth::Baha, 1), gregorian("1844-03-21"));
+    check(date(171, BadiMonth::Baha, 1), gregorian("2014-03-21"));
 }
 
 // Naw-Rúz and the first and last days of Ayyám-i-Há in the World Centre
@@ -36,7 +36,7 @@ fn matches_the_world_centre_table() {
         let cols: Vec<&str> = line.split('\t').collect();
         let year: u16 = cols[0].parse().unwrap();
         let ayyamiha_days = BadiMonth::AyyamIHa.number_of_days(year).unwrap();
-        check(date(year, BadiMonth::Month(1), 1), gregorian(cols[1]));
+        check(date(year, BadiMonth::Baha, 1), gregorian(cols[1]));
         check(date(year, BadiMonth::AyyamIHa, 1), gregorian(cols[4]));
         check(
             date(year, BadiMonth::AyyamIHa, ayyamiha_days),
@@ -77,7 +77,7 @@ fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
 }
 
 fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    date(year, BadiMonth::Month(month), day)
+    date(year, BadiMonth::try_from(month).unwrap(), day)
 }
 
 // Edge cases, each answer written out. World Centre table for 172–221 BE;
@@ -180,8 +180,8 @@ fn conversion_agrees_with_adding_days() {
 #[test]
 fn every_valid_date_converts() {
     let months = (1..=18)
-        .map(BadiMonth::Month)
-        .chain([BadiMonth::AyyamIHa, BadiMonth::Month(19)]);
+        .map(|number| BadiMonth::try_from(number).unwrap())
+        .chain([BadiMonth::AyyamIHa, BadiMonth::Ala]);
     let months: Vec<BadiMonth> = months.collect();
     let mut expected = gregorian("1844-03-21");
     let mut count = 0;
@@ -208,7 +208,7 @@ fn every_valid_date_converts() {
 // Badí‘ day after another.
 #[test]
 fn every_day_both_ways() {
-    let mut badi = date(1, BadiMonth::Month(1), 1);
+    let mut badi = date(1, BadiMonth::Baha, 1);
     let mut day = gregorian("1844-03-21");
     loop {
         check(badi.clone(), day);
@@ -216,13 +216,13 @@ fn every_day_both_ways() {
         badi = next;
         day = day + Days::new(1);
     }
-    assert_eq!(badi, date(1155, BadiMonth::Month(19), 19));
+    assert_eq!(badi, date(1155, BadiMonth::Ala, 19));
 }
 
 // "Supported range": outside 1–1155 BE, `DateNotSupported`.
 #[test]
 fn outside_the_range_is_err() {
-    let last = NaiveDate::from(date(1155, BadiMonth::Month(19), 19));
+    let last = NaiveDate::from(date(1155, BadiMonth::Ala, 19));
     for day in [
         gregorian("1844-03-20"),
         last + Days::new(1),

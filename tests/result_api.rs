@@ -5,7 +5,7 @@ use badi_date::{BadiDateLike, BadiMonth, DayChangeAction, Location, NaiveBadiDat
 use chrono::NaiveTime;
 
 fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
 fn first_day() -> NaiveBadiDate {

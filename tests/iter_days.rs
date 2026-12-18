@@ -13,10 +13,10 @@ fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
 #[test]
 fn follows_the_gregorian_days() {
     for start in [
-        date(183, BadiMonth::Month(18), 17),
+        date(183, BadiMonth::Mulk, 17),
         date(180, BadiMonth::AyyamIHa, 3),
-        date(182, BadiMonth::Month(19), 15),
-        date(1, BadiMonth::Month(1), 1),
+        date(182, BadiMonth::Ala, 15),
+        date(1, BadiMonth::Baha, 1),
     ] {
         let gregorian = NaiveDate::from(start.clone()).iter_days().take(40);
         let badi = start.iter_days().take(40).map(NaiveDate::from);
@@ -27,15 +27,12 @@ fn follows_the_gregorian_days() {
 // Known dates: the last days of Mulk 183, then Ayyám-i-Há.
 #[test]
 fn known_dates() {
-    let days: Vec<NaiveBadiDate> = date(183, BadiMonth::Month(18), 18)
-        .iter_days()
-        .take(3)
-        .collect();
+    let days: Vec<NaiveBadiDate> = date(183, BadiMonth::Mulk, 18).iter_days().take(3).collect();
     assert_eq!(
         days,
         [
-            date(183, BadiMonth::Month(18), 18),
-            date(183, BadiMonth::Month(18), 19),
+            date(183, BadiMonth::Mulk, 18),
+            date(183, BadiMonth::Mulk, 19),
             date(183, BadiMonth::AyyamIHa, 1),
         ]
     );
@@ -45,13 +42,10 @@ fn known_dates() {
 // start of the supported range.
 #[test]
 fn backward_to_the_first_day() {
-    let days: Vec<NaiveBadiDate> = date(1, BadiMonth::Month(1), 2).iter_days().rev().collect();
+    let days: Vec<NaiveBadiDate> = date(1, BadiMonth::Baha, 2).iter_days().rev().collect();
     assert_eq!(
         days,
-        [
-            date(1, BadiMonth::Month(1), 2),
-            date(1, BadiMonth::Month(1), 1)
-        ]
+        [date(1, BadiMonth::Baha, 2), date(1, BadiMonth::Baha, 1)]
     );
 }
 
@@ -59,9 +53,9 @@ fn backward_to_the_first_day() {
 // knows how many days are left.
 #[test]
 fn forward_to_the_last_day() {
-    let walk = date(1155, BadiMonth::Month(19), 1).iter_days();
+    let walk = date(1155, BadiMonth::Ala, 1).iter_days();
     assert_eq!(walk.len(), 19);
     let days: Vec<NaiveBadiDate> = walk.collect();
     assert_eq!(days.len(), 19);
-    assert_eq!(days.last(), Some(&date(1155, BadiMonth::Month(19), 19)));
+    assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }

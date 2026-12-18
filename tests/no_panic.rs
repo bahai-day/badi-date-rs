@@ -11,12 +11,12 @@ use chrono::{MappedLocalTime, NaiveDate, NaiveTime, TimeZone};
 use chrono_tz::America::{Denver, Edmonton, Santiago};
 
 fn first_day() -> NaiveBadiDate {
-    NaiveBadiDate::new(1, BadiMonth::Month(1), 1).unwrap()
+    NaiveBadiDate::new(1, BadiMonth::Baha, 1).unwrap()
 }
 
 // "Supported range" in docs/design.md: the last day of 1155 BE.
 fn last_day() -> NaiveBadiDate {
-    NaiveBadiDate::new(1155, BadiMonth::Month(19), 19).unwrap()
+    NaiveBadiDate::new(1155, BadiMonth::Ala, 19).unwrap()
 }
 
 fn littleton() -> Location {
@@ -37,7 +37,7 @@ fn previous_day_with_events_before_first_supported_day_is_err() {
 
 #[test]
 fn next_holy_day_after_last_supported_holy_day_is_err() {
-    let ascension = NaiveBadiDate::new(1155, BadiMonth::Month(14), 6).unwrap();
+    let ascension = NaiveBadiDate::new(1155, BadiMonth::Qawl, 6).unwrap();
     assert_eq!(
         ascension.holy_day(),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
@@ -83,9 +83,9 @@ fn day_of_year_after_last_day_of_year_is_err() {
 // Months
 
 #[test]
-fn previous_of_invalid_month_is_none() {
-    assert_eq!(BadiMonth::Month(0).previous(), None);
-    assert_eq!(BadiMonth::Month(20).previous(), None);
+fn month_from_a_bad_number_is_err() {
+    assert!(BadiMonth::try_from(20).is_err());
+    assert!(BadiMonth::try_from(u8::MAX).is_err());
 }
 
 // Daylight-saving changes
@@ -96,7 +96,7 @@ fn from_datetime_day_after_spring_forward() {
     let date = Denver.with_ymd_and_hms(2024, 3, 11, 2, 30, 0).unwrap();
     assert_eq!(
         BadiDateTime::at(date, littleton()).unwrap().date(),
-        NaiveBadiDate::new(180, BadiMonth::Month(19), 11).unwrap(),
+        NaiveBadiDate::new(180, BadiMonth::Ala, 11).unwrap(),
     );
 }
 
@@ -106,7 +106,7 @@ fn from_datetime_day_after_fall_back() {
     let date = Denver.with_ymd_and_hms(2024, 11, 4, 1, 30, 0).unwrap();
     assert_eq!(
         BadiDateTime::at(date, littleton()).unwrap().date(),
-        NaiveBadiDate::new(181, BadiMonth::Month(13), 2).unwrap(),
+        NaiveBadiDate::new(181, BadiMonth::Qudrat, 2).unwrap(),
     );
 }
 
@@ -120,7 +120,7 @@ fn clock_times_when_daylight_saving_skips_midnight() {
             .is_none()
     );
     let santiago = Location::new(Coordinates::new(-33.4489, -70.6693).unwrap(), Santiago);
-    let date = NaiveBadiDate::new(181, BadiMonth::Month(10), 2).unwrap();
+    let date = NaiveBadiDate::new(181, BadiMonth::Izzat, 2).unwrap();
     assert_eq!(
         NaiveDate::from(date.clone()),
         NaiveDate::from_ymd_opt(2024, 9, 8).unwrap()
@@ -173,7 +173,7 @@ fn coordinates_out_of_range_are_err() {
 
 #[test]
 fn deserialized_badi_date_equals_original() {
-    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1).unwrap();
+    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
     let json = serde_json::to_string(&naw_ruz).unwrap();
     let back: NaiveBadiDate = serde_json::from_str(&json).unwrap();
     assert_eq!(back, naw_ruz);
@@ -182,7 +182,7 @@ fn deserialized_badi_date_equals_original() {
 
 #[test]
 fn deserialized_badi_date_time_equals_original() {
-    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Month(1), 1)
+    let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1)
         .unwrap()
         .start(littleton())
         .unwrap();
@@ -229,7 +229,7 @@ fn badi_date_time_equality_agrees_with_ordering() {
 fn leap_second_clock_time() {
     let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
     let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver);
-    let date = NaiveBadiDate::new(183, BadiMonth::Month(1), 1).unwrap();
+    let date = NaiveBadiDate::new(183, BadiMonth::Baha, 1).unwrap();
     let naive = date.and_time(leap);
     assert_eq!(naive.next_day().unwrap().time(), leap);
     if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(littleton) {

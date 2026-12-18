@@ -23,11 +23,11 @@ fn gregorian(text: &str) -> NaiveDate {
 #[test]
 fn badi_month_jalal() {
     assert_eq!(
-        BahaiEvent::in_month(183, BadiMonth::Month(2)).unwrap(),
+        BahaiEvent::in_month(183, BadiMonth::Jalal).unwrap(),
         [
-            (date(183, BadiMonth::Month(2), 1), set([BahaiEvent::Feast])),
+            (date(183, BadiMonth::Jalal, 1), set([BahaiEvent::Feast])),
             (
-                date(183, BadiMonth::Month(2), 13),
+                date(183, BadiMonth::Jalal, 13),
                 set([BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)])
             ),
         ]
@@ -48,7 +48,7 @@ fn badi_month_ayyamiha() {
 // ‘Alá’ 183: all 19 days are the Fast; the first is also its Feast.
 #[test]
 fn badi_month_ala() {
-    let days = BahaiEvent::in_month(183, BadiMonth::Month(19)).unwrap();
+    let days = BahaiEvent::in_month(183, BadiMonth::Ala).unwrap();
     assert_eq!(days.len(), 19);
     assert_eq!(days[0].1, set([BahaiEvent::Feast, BahaiEvent::Fast]));
     assert!(days[1..].iter().all(|(_, e)| *e == set([BahaiEvent::Fast])));
@@ -114,8 +114,8 @@ fn gregorian_month_ends_in_ayyamiha() {
 #[test]
 fn range_over_a_year() {
     let days = BahaiEvent::between(
-        &date(183, BadiMonth::Month(1), 1),
-        &date(183, BadiMonth::Month(19), 19),
+        &date(183, BadiMonth::Baha, 1),
+        &date(183, BadiMonth::Ala, 19),
     );
     let count = |event: fn(&BahaiEvent) -> bool| {
         days.iter()
@@ -133,14 +133,14 @@ fn range_over_a_year() {
 // ends before it starts is empty.
 #[test]
 fn range_across_naw_ruz() {
-    let from = date(182, BadiMonth::Month(19), 19);
-    let to = date(183, BadiMonth::Month(1), 2);
+    let from = date(182, BadiMonth::Ala, 19);
+    let to = date(183, BadiMonth::Baha, 2);
     assert_eq!(
         BahaiEvent::between(&from, &to),
         [
             (from.clone(), set([BahaiEvent::Fast])),
             (
-                date(183, BadiMonth::Month(1), 1),
+                date(183, BadiMonth::Baha, 1),
                 set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
             ),
         ]
@@ -148,14 +148,10 @@ fn range_across_naw_ruz() {
     assert!(BahaiEvent::between(&to, &from).is_empty());
 }
 
-// Bad input: a Badí‘ month past 19, a Gregorian month past 12, and a
-// Gregorian month partly before 1 BE.
+// Bad input: a Gregorian month past 12, and a Gregorian month partly
+// before 1 BE.
 #[test]
 fn bad_input_is_err() {
-    assert_eq!(
-        BahaiEvent::in_month(183, BadiMonth::Month(20)),
-        Err(BadiDateError::MonthInvalid(20))
-    );
     assert_eq!(
         BahaiEvent::in_gregorian_month(2026, 13),
         Err(BadiDateError::GregorianMonthInvalid(13))

@@ -10,7 +10,7 @@ fn littleton() -> Location {
 }
 
 fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
 fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> DateTime<Tz> {

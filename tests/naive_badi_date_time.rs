@@ -12,7 +12,7 @@ fn littleton() -> Location {
 }
 
 fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::Month(month), day).unwrap()
+    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
 /// The Badí‘ date that ends on a Gregorian day.
@@ -63,7 +63,7 @@ fn littleton_one_two_or_none() {
 fn with_ymd_and_hms_one_two_or_none() {
     let at = |m, d, h, mi| {
         littleton()
-            .with_ymd_and_hms(183, BadiMonth::Month(m), d, h, mi, 0)
+            .with_ymd_and_hms(183, BadiMonth::try_from(m).unwrap(), d, h, mi, 0)
             .unwrap()
     };
     assert_eq!(
@@ -90,12 +90,12 @@ fn with_ymd_and_hms_one_two_or_none() {
 fn with_ymd_and_hms_invalid() {
     assert!(
         littleton()
-            .with_ymd_and_hms(183, BadiMonth::Month(3), 20, 19, 0, 0)
+            .with_ymd_and_hms(183, BadiMonth::Jamal, 20, 19, 0, 0)
             .is_err()
     );
     assert_eq!(
         littleton()
-            .with_ymd_and_hms(183, BadiMonth::Month(3), 1, 24, 0, 0)
+            .with_ymd_and_hms(183, BadiMonth::Jamal, 1, 24, 0, 0)
             .unwrap(),
         MappedLocalTime::None
     );

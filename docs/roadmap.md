@@ -87,12 +87,13 @@ In order; each item needs the ones before it.
   (`tests/iter_days.rs`).
 - **Done.** The official events for a Badí‘ month, a Gregorian month or a
   date range (`tests/events_range.rs`).
-- Named months, like chrono's `Month`: `BadiMonth` as 20 named months
-  (Bahá … Mulk, Ayyám-i-Há, ‘Alá’), numbered 1–19 with Ayyám-i-Há 0; a
-  month from a number, and the 20 in year order, through Strum. bahai.org
-  numbers the months 1–19 and gives Ayyám-i-Há no number
-  (<https://www.bahai.org/action/devotional-life/calendar>). To decide: a
-  month saved by name or by number.
+- **Done.** Named months, like chrono's `Month`: `BadiMonth` as 20 named
+  months (Bahá … Mulk, Ayyám-i-Há, ‘Alá’), numbered 1–19 with Ayyám-i-Há
+  0; a month from a number, and the 20 in year order (`BadiMonth::ALL`),
+  through Strum; saved by name. bahai.org numbers the months 1–19 and gives
+  Ayyám-i-Há no number
+  (<https://www.bahai.org/action/devotional-life/calendar>;
+  `tests/badi_month.rs`).
 - **Done.** `is_work_suspended` on `BadiDateLike`: whether work is
   suspended on the date (`tests/badi_date_like.rs`).
 - The Gregorian date of a Holy Day in a given year.

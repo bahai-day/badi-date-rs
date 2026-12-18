@@ -10,7 +10,7 @@ fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
 // past 255.
 #[test]
 fn year_is_u16() {
-    let year: u16 = date(183, BadiMonth::Month(1), 1).year();
+    let year: u16 = date(183, BadiMonth::Baha, 1).year();
     assert_eq!(year, 183);
 }
 
@@ -18,10 +18,10 @@ fn year_is_u16() {
 // later years are calculated and unconfirmed.
 #[test]
 fn confirmed_up_to_221() {
-    assert!(date(1, BadiMonth::Month(1), 1).is_confirmed());
-    assert!(date(221, BadiMonth::Month(19), 19).is_confirmed());
-    assert!(!date(222, BadiMonth::Month(1), 1).is_confirmed());
-    assert!(!date(1155, BadiMonth::Month(19), 19).is_confirmed());
+    assert!(date(1, BadiMonth::Baha, 1).is_confirmed());
+    assert!(date(221, BadiMonth::Ala, 19).is_confirmed());
+    assert!(!date(222, BadiMonth::Baha, 1).is_confirmed());
+    assert!(!date(1155, BadiMonth::Ala, 19).is_confirmed());
 }
 
 // "Supported range": 1155 BE is the last year; nothing after it.
@@ -29,7 +29,7 @@ fn confirmed_up_to_221() {
 fn last_supported_year_is_1155() {
     assert!(NaiveBadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
     assert!(matches!(
-        NaiveBadiDate::new(1156, BadiMonth::Month(1), 1),
+        NaiveBadiDate::new(1156, BadiMonth::Baha, 1),
         Err(badi_date::BadiDateError::DateNotSupported)
     ));
 }
@@ -37,27 +37,27 @@ fn last_supported_year_is_1155() {
 #[test]
 fn equal_when_same_date() {
     assert_eq!(
-        date(183, BadiMonth::Month(4), 8),
-        date(183, BadiMonth::Month(4), 8)
+        date(183, BadiMonth::Azamat, 8),
+        date(183, BadiMonth::Azamat, 8)
     );
     assert_ne!(
-        date(183, BadiMonth::Month(4), 8),
-        date(183, BadiMonth::Month(4), 9)
+        date(183, BadiMonth::Azamat, 8),
+        date(183, BadiMonth::Azamat, 9)
     );
 }
 
 #[test]
 fn ordered_by_year_then_month_then_day() {
-    assert!(date(182, BadiMonth::Month(19), 19) < date(183, BadiMonth::Month(1), 1));
-    assert!(date(183, BadiMonth::Month(2), 19) < date(183, BadiMonth::Month(3), 1));
-    assert!(date(183, BadiMonth::Month(3), 1) < date(183, BadiMonth::Month(3), 2));
+    assert!(date(182, BadiMonth::Ala, 19) < date(183, BadiMonth::Baha, 1));
+    assert!(date(183, BadiMonth::Jalal, 19) < date(183, BadiMonth::Jamal, 1));
+    assert!(date(183, BadiMonth::Jamal, 1) < date(183, BadiMonth::Jamal, 2));
 }
 
 #[test]
 fn ayyam_i_ha_between_mulk_and_ala() {
-    let mulk = date(183, BadiMonth::Month(18), 19);
+    let mulk = date(183, BadiMonth::Mulk, 19);
     let ayyam_i_ha = date(183, BadiMonth::AyyamIHa, 1);
-    let ala = date(183, BadiMonth::Month(19), 1);
+    let ala = date(183, BadiMonth::Ala, 1);
     assert!(mulk < ayyam_i_ha);
     assert!(ayyam_i_ha < ala);
 }
@@ -83,26 +83,23 @@ fn with_fields_at_their_edges() {
     assert!(date(183, ayyamiha, 1).with_day(5).is_err());
 
     assert_eq!(
-        d.with_month(BadiMonth::Month(1)).unwrap(),
-        date(182, BadiMonth::Month(1), 5)
+        d.with_month(BadiMonth::Baha).unwrap(),
+        date(182, BadiMonth::Baha, 5)
     );
-    for month in [0, 20, u8::MAX] {
-        assert!(d.with_month(BadiMonth::Month(month)).is_err(), "{month}");
-    }
-    let mulk_19 = date(183, BadiMonth::Month(18), 19);
+    let mulk_19 = date(183, BadiMonth::Mulk, 19);
     assert!(mulk_19.with_month(ayyamiha).is_err());
     assert_eq!(
-        mulk_19.with_month(BadiMonth::Month(19)).unwrap(),
-        date(183, BadiMonth::Month(19), 19)
+        mulk_19.with_month(BadiMonth::Ala).unwrap(),
+        date(183, BadiMonth::Ala, 19)
     );
 
     assert_eq!(
         d.with_year_and_doy(182, 1).unwrap(),
-        date(182, BadiMonth::Month(1), 1)
+        date(182, BadiMonth::Baha, 1)
     );
     assert_eq!(
         d.with_year_and_doy(182, 342).unwrap(),
-        date(182, BadiMonth::Month(18), 19)
+        date(182, BadiMonth::Mulk, 19)
     );
     assert_eq!(
         d.with_year_and_doy(182, 343).unwrap(),
@@ -110,11 +107,11 @@ fn with_fields_at_their_edges() {
     );
     assert_eq!(
         d.with_year_and_doy(182, 366).unwrap(),
-        date(182, BadiMonth::Month(19), 19)
+        date(182, BadiMonth::Ala, 19)
     );
     assert_eq!(
         d.with_year_and_doy(183, 365).unwrap(),
-        date(183, BadiMonth::Month(19), 19)
+        date(183, BadiMonth::Ala, 19)
     );
     assert!(d.with_year_and_doy(183, 366).is_err());
     assert!(d.with_year_and_doy(182, 367).is_err());

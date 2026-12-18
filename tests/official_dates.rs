@@ -20,7 +20,7 @@ fn matches_official_dates_172_to_221() {
         let year = official.year;
         years.push(year);
         let new = |month, day| NaiveBadiDate::new(year, month, day).unwrap();
-        let naw_ruz = new(BadiMonth::Month(1), 1);
+        let naw_ruz = new(BadiMonth::Baha, 1);
         let holy_day = |hd: BahaiHolyDay| {
             gregorian(
                 &naw_ruz
@@ -47,7 +47,7 @@ fn matches_official_dates_172_to_221() {
             ),
             (
                 "ayyamiha_end",
-                gregorian(&new(BadiMonth::Month(19), 1)) - Days::new(1),
+                gregorian(&new(BadiMonth::Ala, 1)) - Days::new(1),
                 official.ayyamiha_end,
             ),
         ];
@@ -76,7 +76,7 @@ fn badi(text: &str) -> NaiveBadiDate {
 fn from_fixed_dates_to_the_table() {
     assert_eq!(
         badi("2014-03-21"),
-        NaiveBadiDate::new(171, BadiMonth::Month(1), 1).unwrap()
+        NaiveBadiDate::new(171, BadiMonth::Baha, 1).unwrap()
     );
     assert_eq!(
         badi("2014-10-20").holy_day(),
@@ -130,7 +130,7 @@ fn from_fixed_dates_to_the_table() {
         official_172.naw_ruz
     );
     assert_eq!(
-        gregorian(&NaiveBadiDate::new(171, BadiMonth::Month(19), 1).unwrap()),
+        gregorian(&NaiveBadiDate::new(171, BadiMonth::Ala, 1).unwrap()),
         official_172.naw_ruz - Days::new(19)
     );
 }

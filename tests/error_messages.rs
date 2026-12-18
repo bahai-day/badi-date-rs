@@ -4,10 +4,10 @@ use badi_date::{BadiDateError, BadiMonth, Coordinates, CoordinatesError, NaiveBa
 
 #[test]
 fn errors_compare_with_eq() {
-    let error = NaiveBadiDate::new(181, BadiMonth::Month(1), 20).unwrap_err();
+    let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
     assert_eq!(error.clone(), error);
     assert_eq!(
-        NaiveBadiDate::new(1156, BadiMonth::Month(1), 1).unwrap_err(),
+        NaiveBadiDate::new(1156, BadiMonth::Baha, 1).unwrap_err(),
         BadiDateError::DateNotSupported,
     );
     assert_eq!(
@@ -18,7 +18,7 @@ fn errors_compare_with_eq() {
 
 #[test]
 fn day_invalid_names_the_month() {
-    let error = NaiveBadiDate::new(181, BadiMonth::Month(1), 20).unwrap_err();
+    let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
     assert_eq!(
         error.to_string(),
         "day 20 is not in the month of Bahá, which has days 1–19",
@@ -32,7 +32,7 @@ fn day_invalid_names_the_month() {
 
 #[test]
 fn month_invalid_gives_the_number() {
-    let error = NaiveBadiDate::new(181, BadiMonth::Month(20), 1).unwrap_err();
+    let error = BadiMonth::try_from(20).unwrap_err();
     assert_eq!(error, BadiDateError::MonthInvalid(20));
     assert_eq!(error.to_string(), "month 20 is not in the range 1–19");
 }

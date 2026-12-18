@@ -160,7 +160,7 @@ fn finland() {
         sunrise(helsinki, 2026, 12, 21),
         clock(helsinki, 2026, 12, 21, 6, 0)
     );
-    assert_eq!(ending(2027, 3, 10).month(), BadiMonth::Month(19));
+    assert_eq!(ending(2027, 3, 10).month(), BadiMonth::Ala);
     near(
         sunrise(helsinki, 2027, 3, 10),
         clock(helsinki, 2027, 3, 10, 6, 53),
