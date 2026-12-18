@@ -157,24 +157,9 @@ pub fn day_at(location: Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, Da
     (date, start, end)
 }
 
-/// Where a move of `from` onto `date` lands ("Arithmetic" in
-/// docs/design.md): as far through `date` at `from`'s location, from its
-/// starting sunset to its ending one, as `from` is through its own date,
-/// rounded down to the nanosecond.
-pub fn same_share(from: &BadiDateTime, date: &NaiveBadiDate) -> DateTime<Tz> {
-    let location = from.location();
-    let nanos = |delta: TimeDelta| i128::from(delta.num_nanoseconds().unwrap());
-    let from_start = from.date().start(location).unwrap().datetime();
-    let from_end = from.date().end(location).unwrap().datetime();
-    let start = date.start(location).unwrap().datetime();
-    let end = date.end(location).unwrap().datetime();
-    let into =
-        nanos(from.datetime() - from_start) * nanos(end - start) / nanos(from_end - from_start);
-    start + TimeDelta::nanoseconds(i64::try_from(into).unwrap())
-}
-
-/// A move of `from` gave `moved`: on `date`, between its sunsets, at
-/// `same_share`, at the same location.
+/// A move of `from` gave `moved` ("Arithmetic" in docs/design.md): on
+/// `date`, between its sunsets, as far through it as `from` is through its
+/// own date (rounded down to the nanosecond), at the same location.
 pub fn assert_moved(
     context: &str,
     from: &BadiDateTime,
@@ -191,7 +176,21 @@ pub fn assert_moved(
         "{context}: {} outside {start} to {end}",
         moved.datetime()
     );
-    assert_eq!(moved.datetime(), same_share(from, date), "{context}");
+    // The share as fractions of each day, in floating point, not the
+    // library's whole-nanosecond arithmetic. Rounded down to the
+    // nanosecond, the moment is at most one nanosecond before the exact
+    // share, never after it (with a hundredth of a nanosecond for
+    // floating-point rounding).
+    let nanoseconds = |delta: TimeDelta| delta.num_nanoseconds().unwrap() as f64;
+    let from_start = from.date().start(location).unwrap().datetime();
+    let from_end = from.date().end(location).unwrap().datetime();
+    let share = nanoseconds(from.datetime() - from_start) / nanoseconds(from_end - from_start);
+    let exact = share * nanoseconds(end - start);
+    let landed = nanoseconds(moved.datetime() - start);
+    assert!(
+        exact - 1.01 <= landed && landed <= exact + 0.01,
+        "{context}: landed {landed} ns into the date, the share is {exact}"
+    );
     assert_eq!(moved.location(), location, "{context}");
 }
 

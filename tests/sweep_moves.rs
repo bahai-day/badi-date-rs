@@ -70,6 +70,45 @@ fn a_day_onto_each_date_keeps_the_share() {
     }
 }
 
+// Known answers, worked out without the share: a moment at a date's
+// starting sunset lands exactly on the next date's starting sunset, and the
+// moment halfway through a date lands halfway through the next, rounded
+// down to the nanosecond.
+#[test]
+fn sunset_lands_on_sunset_and_halfway_on_halfway() {
+    for (name, location, day) in cases() {
+        let (date, start, end) = day_at(location, day);
+        let next = date.next_day().unwrap();
+        if !happens(&date, location) || !happens(&next, location) {
+            continue;
+        }
+        let next_start = next.start(location).unwrap().datetime();
+        let next_end = next.end(location).unwrap().datetime();
+        let at_sunset = BadiDateTime::at(start, location)
+            .unwrap()
+            .next_day()
+            .unwrap();
+        assert_eq!(at_sunset.datetime(), next_start, "{name} {day}: sunset");
+        // An even length, so halfway is a whole nanosecond.
+        let length = (end - start).num_nanoseconds().unwrap();
+        let length = length - length % 2;
+        let halfway = BadiDateTime::at(start + TimeDelta::nanoseconds(length / 2), location)
+            .unwrap()
+            .next_day()
+            .unwrap();
+        // The day may be a nanosecond longer than `length`, so halfway is
+        // within a nanosecond of half the next day.
+        let next_length = (next_end - next_start).num_nanoseconds().unwrap();
+        let expected = next_start + TimeDelta::nanoseconds(next_length / 2);
+        let gap = (halfway.datetime() - expected).abs();
+        assert!(
+            gap <= TimeDelta::nanoseconds(1),
+            "{name} {day}: halfway landed {}, expected {expected}",
+            halfway.datetime()
+        );
+    }
+}
+
 // Long moves, and the moves to Feasts, Holy Days and Naw-Rúz, land on the
 // date the same move gives on `NaiveBadiDate`, with the same share.
 #[test]

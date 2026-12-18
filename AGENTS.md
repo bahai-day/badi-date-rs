@@ -9,6 +9,7 @@
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
 - Test first: write a failing test, then make it pass.
+- Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
 - Before designing or analyzing how something works, look at how other open-source Badí‘ calendar and date-time libraries (chrono first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
 - Keep `docs/roadmap.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.
