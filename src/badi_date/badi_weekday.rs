@@ -4,10 +4,39 @@
 //! Baháʼí week starts on Saturday, and ends on Friday."
 
 use chrono::Weekday;
+use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::BadiDateError;
+use crate::{
+    BadiDateError,
+    badi_date::names::{in_language, listed},
+};
+
+// The names, one list per language, in week order. Spelled as in Shoghi
+// Effendi's transliteration (‘ for ‘ayn).
+
+const TRANSLITERATION: [&str; 7] = [
+    "Jalál",
+    "Jamál",
+    "Kamál",
+    "Fiḍál",
+    "‘Idál",
+    "Istijlál",
+    "Istiqlál",
+];
+
+const ENGLISH: [&str; 7] = [
+    "Glory",
+    "Beauty",
+    "Perfection",
+    "Grace",
+    "Justice",
+    "Majesty",
+    "Independence",
+];
+
+const ARABIC: [&str; 7] = ["جلال", "جمال", "كمال", "فضال", "عدال", "استجلال", "استقلال"];
 
 /// One of the seven Badí‘ weekdays, written in week order from Jalál
 /// (Saturday) to Istiqlál (Friday), numbered 1–7. A date's weekday is that
@@ -78,5 +107,37 @@ impl BadiWeekday {
     /// The weekday's number, 1–7.
     pub const fn number(self) -> u8 {
         self as u8
+    }
+
+    /// The weekday's entry in a list of names
+    fn in_list(&self, list: &[&'static str; 7]) -> &'static str {
+        listed(list, usize::from(self.number() - 1))
+    }
+
+    /// Transliteration of the Arabic name, such as "Jalál"
+    pub fn transliteration(&self) -> &'static str {
+        self.in_list(&TRANSLITERATION)
+    }
+
+    /// English name (the meaning), such as "Glory"
+    pub fn english(&self) -> &'static str {
+        self.in_list(&ENGLISH)
+    }
+
+    /// Arabic name in Arabic script
+    pub fn arabic(&self) -> &'static str {
+        self.in_list(&ARABIC)
+    }
+
+    /// Name in a language, by its language tag (`langid!("en")`): English
+    /// or Arabic; in any other language, the transliteration. Only the
+    /// language counts, not the region.
+    pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
+        in_language(
+            language,
+            self.english(),
+            self.arabic(),
+            self.transliteration(),
+        )
     }
 }

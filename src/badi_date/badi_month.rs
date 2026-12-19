@@ -1,8 +1,12 @@
-use icu_locale_core::{LanguageIdentifier, subtags};
+use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::{BadiDateError, badi_year::ayyamiha_days};
+use crate::{
+    BadiDateError,
+    badi_date::names::{in_language, listed},
+    badi_year::ayyamiha_days,
+};
 
 // The names, one list per language, by month number: Ayyám-i-Há (0), then
 // Bahá (1) to ‘Alá’ (19).
@@ -222,9 +226,7 @@ impl BadiMonth {
 
     /// The month's entry in a list of names
     fn in_list(&self, list: &[&'static str; 20]) -> &'static str {
-        list.get(usize::from(self.number()))
-            .copied()
-            .unwrap_or_default()
+        listed(list, usize::from(self.number()))
     }
 
     /// Arabic name of the month in the Arabic charater set
@@ -257,13 +259,12 @@ impl BadiMonth {
     /// (`langid!("en")`): English or Arabic; in any other language, the
     /// transliteration. Only the language counts, not the region.
     pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
-        if language.language == subtags::language!("en") {
-            self.english()
-        } else if language.language == subtags::language!("ar") {
-            self.arabic()
-        } else {
-            self.transliteration()
-        }
+        in_language(
+            language,
+            self.english(),
+            self.arabic(),
+            self.transliteration(),
+        )
     }
 
     /// Get a (debug) description of the month

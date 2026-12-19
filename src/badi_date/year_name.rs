@@ -4,10 +4,51 @@
 //! calendar", "Years in a Váḥid",
 //! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>.
 
+use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::BadiDateError;
+use crate::{
+    BadiDateError,
+    badi_date::names::{in_language, listed},
+};
+
+// The names, one list per language, in order. Spelled as in Shoghi
+// Effendi's transliteration (‘ for ‘ayn, ’ for hamza). Wikipedia writes
+// Vahháb in Arabic presentation forms and Badí‘ with a Persian yeh; here
+// they are in plain Arabic letters, as the month names are.
+
+const TRANSLITERATION: [&str; 19] = [
+    "Alif", "Bá’", "Ab", "Dál", "Báb", "Váv", "Abad", "Jád", "Bahá", "Ḥubb", "Bahháj", "Javáb",
+    "Aḥad", "Vahháb", "Vidád", "Badí‘", "Bahí", "Abhá", "Váḥid",
+];
+
+const ENGLISH: [&str; 19] = [
+    "A",
+    "B",
+    "Father",
+    "D",
+    "Gate",
+    "V",
+    "Eternity",
+    "Generosity",
+    "Splendour",
+    "Love",
+    "Delightful",
+    "Answer",
+    "Single",
+    "Bountiful",
+    "Affection",
+    "Beginning",
+    "Luminous",
+    "Most Luminous",
+    "Unity",
+];
+
+const ARABIC: [&str; 19] = [
+    "أ", "ب", "أب", "د", "باب", "و", "أبد", "جاد", "بهاء", "حب", "بهاج", "جواب", "احد", "وهاب",
+    "وداد", "بديع", "بهي", "ابهى", "واحد",
+];
 
 /// One of the 19 named years of a Váḥid, written in order, numbered 1–19.
 /// Saved by name, such as `"Javab"`.
@@ -84,5 +125,37 @@ impl YearName {
     /// The year's number in the Váḥid, 1–19.
     pub const fn number(self) -> u8 {
         self as u8
+    }
+
+    /// The year's entry in a list of names
+    fn in_list(&self, list: &[&'static str; 19]) -> &'static str {
+        listed(list, usize::from(self.number() - 1))
+    }
+
+    /// Transliteration of the Arabic name, such as "Javáb"
+    pub fn transliteration(&self) -> &'static str {
+        self.in_list(&TRANSLITERATION)
+    }
+
+    /// English name (the meaning), such as "Answer"
+    pub fn english(&self) -> &'static str {
+        self.in_list(&ENGLISH)
+    }
+
+    /// Arabic name in Arabic script
+    pub fn arabic(&self) -> &'static str {
+        self.in_list(&ARABIC)
+    }
+
+    /// Name in a language, by its language tag (`langid!("en")`): English
+    /// or Arabic; in any other language, the transliteration. Only the
+    /// language counts, not the region.
+    pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
+        in_language(
+            language,
+            self.english(),
+            self.arabic(),
+            self.transliteration(),
+        )
     }
 }

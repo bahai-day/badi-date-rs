@@ -113,7 +113,9 @@ In order; each item needs the ones before it.
   1–7, to and from chrono's `Weekday`, stored on the date and given by
   `weekday()` on `BadiDateLike` (design: "Weekday and Váḥid";
   `tests/badi_weekday.rs`).
-- Weekday names and the names of the 19 years of a Váḥid.
+- **Done.** Weekday names and the names of the 19 years of a Váḥid:
+  transliteration, English and Arabic, and `name` by language as for
+  months, from one shared helper (`tests/names.rs`).
 - Formatting and parsing dates as text, such as "5 Qawl 183".
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".

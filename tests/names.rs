@@ -2,7 +2,7 @@
 //! transliterations as on
 //! <https://www.bahai.org/action/devotional-life/calendar>.
 
-use badi_date::{BadiMonth, BahaiHolyDay, langid};
+use badi_date::{BadiMonth, BadiWeekday, BahaiHolyDay, YearName, langid};
 
 // The 19 months' English names on bahai.org, in year order.
 #[test]
@@ -97,4 +97,75 @@ fn holy_day_names() {
         assert_eq!(holy_day.name(&langid!("en")), english);
         assert_eq!(holy_day.name(&langid!("de")), english);
     }
+}
+
+// Weekdays and the years of a Váḥid: transliteration, English and Arabic
+// script from Wikipedia, "Bahá’í calendar", "Weekdays" and "Years in a
+// Váḥid", <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>,
+// spelled as in Shoghi Effendi's transliteration (‘ for ‘ayn, ’ for hamza).
+// The year meanings match A. Bolhuis, "The First Kull-i-S͟hay’ of the Bahá’í
+// Era", <https://bahai-library.com/bolhuis_kull_shay>.
+
+#[test]
+fn weekday_names() {
+    let cases = [
+        (BadiWeekday::Jalal, "Jalál", "Glory", "جلال"),
+        (BadiWeekday::Jamal, "Jamál", "Beauty", "جمال"),
+        (BadiWeekday::Kamal, "Kamál", "Perfection", "كمال"),
+        (BadiWeekday::Fidal, "Fiḍál", "Grace", "فضال"),
+        (BadiWeekday::Idal, "‘Idál", "Justice", "عدال"),
+        (BadiWeekday::Istijlal, "Istijlál", "Majesty", "استجلال"),
+        (BadiWeekday::Istiqlal, "Istiqlál", "Independence", "استقلال"),
+    ];
+    assert_eq!(cases.len(), BadiWeekday::ALL.len());
+    for (weekday, transliteration, english, arabic) in cases {
+        assert_eq!(weekday.transliteration(), transliteration);
+        assert_eq!(weekday.english(), english);
+        assert_eq!(weekday.arabic(), arabic);
+        assert_eq!(weekday.name(&langid!("en-GB")), english);
+        assert_eq!(weekday.name(&langid!("ar")), arabic);
+        assert_eq!(weekday.name(&langid!("de")), transliteration);
+    }
+}
+
+#[test]
+fn year_names() {
+    let cases = [
+        (YearName::Alif, "Alif", "A", "أ"),
+        (YearName::Ba, "Bá’", "B", "ب"),
+        (YearName::Ab, "Ab", "Father", "أب"),
+        (YearName::Dal, "Dál", "D", "د"),
+        (YearName::Bab, "Báb", "Gate", "باب"),
+        (YearName::Vav, "Váv", "V", "و"),
+        (YearName::Abad, "Abad", "Eternity", "أبد"),
+        (YearName::Jad, "Jád", "Generosity", "جاد"),
+        (YearName::Baha, "Bahá", "Splendour", "بهاء"),
+        (YearName::Hubb, "Ḥubb", "Love", "حب"),
+        (YearName::Bahhaj, "Bahháj", "Delightful", "بهاج"),
+        (YearName::Javab, "Javáb", "Answer", "جواب"),
+        (YearName::Ahad, "Aḥad", "Single", "احد"),
+        (YearName::Vahhab, "Vahháb", "Bountiful", "وهاب"),
+        (YearName::Vidad, "Vidád", "Affection", "وداد"),
+        (YearName::Badi, "Badí‘", "Beginning", "بديع"),
+        (YearName::Bahi, "Bahí", "Luminous", "بهي"),
+        (YearName::Abha, "Abhá", "Most Luminous", "ابهى"),
+        (YearName::Vahid, "Váḥid", "Unity", "واحد"),
+    ];
+    assert_eq!(cases.len(), YearName::ALL.len());
+    for (year, transliteration, english, arabic) in cases {
+        assert_eq!(year.transliteration(), transliteration);
+        assert_eq!(year.english(), english);
+        assert_eq!(year.arabic(), arabic);
+        assert_eq!(year.name(&langid!("en")), english);
+        assert_eq!(year.name(&langid!("ar")), arabic);
+        assert_eq!(year.name(&langid!("de")), transliteration);
+    }
+}
+
+// The new names are fixed text in the library too.
+#[test]
+fn weekday_and_year_names_are_static() {
+    let weekday: &'static str = BadiWeekday::Jalal.name(&langid!("en"));
+    let year: &'static str = YearName::Javab.transliteration();
+    assert_eq!((weekday, year), ("Glory", "Javáb"));
 }

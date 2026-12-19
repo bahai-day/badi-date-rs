@@ -10,6 +10,8 @@ pub use year_name::YearName;
 mod badi_weekday;
 pub use badi_weekday::BadiWeekday;
 
+mod names;
+
 mod badi_date_like;
 pub use badi_date_like::*;
 
