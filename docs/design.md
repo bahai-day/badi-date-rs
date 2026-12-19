@@ -363,6 +363,82 @@ as the `Err` of the `Result`.
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
   a `Location`, which returns `Result<MappedLocalTime>`.
 
+## Weekday and Váḥid
+
+Built before "Formatting", whose weekday and Váḥid pieces need them.
+
+- `BadiWeekday` names the seven days, Jalál … Istiqlál, numbered 1–7 from
+  Jalál, as `BadiMonth` names the months, and converts to and from chrono's
+  `Weekday`. Jalál is Saturday: a date's weekday is that of the Gregorian
+  day it ends on, as in badiDate and badidatetime.[^badidate-weekday][^badidatetime-weekday]
+- `NaiveBadiDate` stores its weekday, worked out when the date is built
+  from that year's Naw-Rúz and the day of the year. So `weekday()` on
+  `BadiDateLike` returns a `BadiWeekday`, not a `Result`. A date is only
+  ever built by its constructor and never changed in place, so the stored
+  weekday can't go stale. The date-time types hold a `NaiveBadiDate`, so
+  they carry it too.
+- A Váḥid is 19 years and a Kull-i-S͟hay’ is 19 Váḥids, 361 years; the
+  Váḥid runs 1–19 within its Kull-i-S͟hay’.[^bolhuis] So the Kull-i-S͟hay’
+  is (year − 1) ÷ 361 + 1, the Váḥid ((year − 1) ÷ 19) mod 19 + 1, and the
+  year in the Váḥid (year − 1) mod 19 + 1, as in badiDate.[^badidate-weekday]
+  183 BE is year 12 of Váḥid 10 of Kull-i-S͟hay’ 1. These are worked out
+  when asked, not stored.
+- `BadiCycle` holds all three, for a table of years or to keep a year's
+  place in one value. `cycle()` on `BadiDateLike` gives a date's;
+  `BadiCycle::from_year` gives a year's, and `BadiCycle::new` builds one
+  from the three numbers, checking each is in range; both return `Result`.
+  `year()` turns it back into the Badí‘ year: (Kull-i-S͟hay’ − 1) × 361 +
+  (Váḥid − 1) × 19 + the year in the Váḥid. Python's badidatetime and
+  Time4J also build dates from these three numbers.
+- The math is written once, in the code that builds a `BadiCycle`, marked
+  `#[inline]` so other crates can inline it. `kull_i_shay()`, `vahid()` and
+  `year_in_vahid()` on `BadiDateLike` build it and read one field. In an
+  optimized build that compiles to the same machine code as the one
+  field's formula alone: rustc at `opt-level=3` merged the two functions
+  into one.
+- Each of the 19 years of a Váḥid has a name, Alif … Váḥid,[^bolhuis] given
+  by language as month names are.
+
+## Formatting
+
+A format is a list of pieces. Each piece is either text or one part of the
+date:
+
+- the day, the month as a number (Ayyám-i-Há is 0, as in `BadiMonth`), the
+  month's name, the year, the day of the year;
+- the weekday as a number and by name; the Kull-i-S͟hay’, the Váḥid and the
+  year in the Váḥid as numbers, and the year in the Váḥid by name (all from
+  "Weekday and Váḥid");
+- each number piece carries its padding: zeros, spaces or none.
+
+The list of piece kinds is marked as one that can grow, so adding a piece
+later breaks no one's code.
+
+- **Ready-made formats** are constants: fixed lists of pieces written in the
+  code, such as day, month name, year ("5 Qawl 183"). Nothing runs at
+  compile time and nothing can fail.
+- **A format string** in chrono's percent codes is parsed into a list of
+  pieces. Parsing is the only step that can fail, and it returns `Result`.
+  The codes use chrono's letters where the meaning matches, and new letters
+  only for the Badí‘ parts. Anyone can also write the pieces by hand.
+- **Formatting never fails.** Every piece always has an answer: numbers
+  always exist, and a name falls back to the transliteration. Only the
+  writer itself can fail (a file, say); writing into a string can't.
+- **Text** holds fixed text for the constants or text built at runtime for
+  parsed formats, so a comma and a space, or a parenthesis, is just text.
+- **The language** is chosen when formatting, not stored in the format, so
+  one format works in every language. Where word order differs, a
+  ready-made format can have one version per language.
+- **Dates and date-times have separate formats.** A date's format holds
+  only date pieces; a date-time's format holds date pieces and time pieces,
+  formatted by the same code. A time piece can't be put into a date's
+  format, so there is nothing to fail.
+
+Why not chrono's way: chrono's `format` takes a string and checks it only
+when it prints. A bad code, or an hour on a `NaiveDate`, makes the printing
+fail, and `to_string()` then panics.[^chrono-format] This crate never
+panics, so it checks once, when the string is parsed.
+
 ## Sweep tests
 
 At several locations and seasons, every minute across sunset:
@@ -503,6 +579,11 @@ None.
 [^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
     for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.
 
+[^chrono-format]: chrono 0.4.46, `src/format/formatting.rs`,
+    `DelayedFormat::write_to` returns `fmt::Error` for a bad code and for a
+    time piece with no time; Rust's `ToString` panics when `Display` returns
+    an error, <https://doc.rust-lang.org/std/string/trait.ToString.html>.
+
 [^noda]: Noda Time, `src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs`,
     <https://github.com/nodatime/nodatime>.
 
@@ -555,3 +636,18 @@ None.
 
 [^rust-from]: Rust standard library, trait `From`,
     <https://doc.rust-lang.org/std/convert/trait.From.html>.
+
+[^badidate-weekday]: Jan Greis, badiDate, `src/badiDate.ts`, `weekday`:
+    "between 1 (Jalál ~> Saturday) and 7 (Istiqlál ~> Friday)", taken from
+    the Gregorian date "on whose sunset the Badí' date ends"; `yearInVahid`,
+    `vahid` and `kullIShay`; commit 89baa49, <https://github.com/janrg/badiDate>.
+
+[^bolhuis]: A. Bolhuis, "The First Kull-i-Shay' of the Bahá'í Era" (1999):
+    "Each cycle of nineteen years is called Váhid. Nineteen cycles
+    constitute a period called Kull-i-Shay"; its table numbers the Váḥids
+    1–19 and names the 19 years, <https://bahai-library.com/bolhuis_kull_shay>.
+
+[^badidatetime-weekday]: Carl J. Nobile, badidatetime (Python),
+    `badidatetime/datetime.py`, `isoweekday`: "Jalál (Saturday) == 1 ...
+    Istiqlāl (Friday) == 7", commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
