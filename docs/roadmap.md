@@ -136,6 +136,8 @@ In order; each item needs the ones before it.
   marks, apostrophes, hyphens; Arabic letter forms as in Lucene) and with a
   few typing mistakes allowed, as Elasticsearch's fuzziness `AUTO`
   (`tests/read.rs`).
+- **Done.** The formatting and reading errors only with `unstable-format`;
+  `BadiDateError` marked as able to grow (doc tests on `BadiDateError`).
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.

@@ -4,7 +4,38 @@ use wherror::Error;
 use crate::{BadiMonth, LAST_YEAR_SUPPORTED, NaiveBadiDate};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
+///
+/// More errors may be added, so a `match` needs a `_` arm:
+///
+/// ```compile_fail
+/// use badi_date::BadiDateError;
+/// fn name(error: BadiDateError) -> &'static str {
+///     match error {
+///         BadiDateError::DayInvalid(..) => "day",
+///         BadiDateError::MonthInvalid(_) => "month",
+///         BadiDateError::WeekdayInvalid(_) => "weekday",
+///         BadiDateError::VahidInvalid(_) => "Váḥid",
+///         BadiDateError::YearInVahidInvalid(_) => "year in Váḥid",
+///         BadiDateError::GregorianMonthInvalid(_) => "Gregorian month",
+///         BadiDateError::DayOfYearInvalid { .. } => "day of year",
+///         BadiDateError::DateNotSupported => "range",
+///         BadiDateError::CalculationFailed(_) => "calculation",
+///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
+///         BadiDateError::DateNeverHappens(_) => "never happens",
+///     }
+/// }
+/// ```
+#[cfg_attr(
+    not(feature = "unstable-format"),
+    doc = "The errors of formatting and reading text come only with the
+`unstable-format` feature:
+
+```compile_fail
+let _ = badi_date::BadiDateError::TextIncomplete;
+```"
+)]
 #[derive(Clone, Debug, Eq, Error, PartialEq)]
+#[non_exhaustive]
 pub enum BadiDateError {
     /// The day is not in the month: the month, the day, and the month's number of days
     #[error("day {1} is not in {month}, which has days 1–{2}", month = .0.description())]
@@ -42,32 +73,39 @@ pub enum BadiDateError {
 
     /// A format string holds a code that formatting doesn't have
     /// (`docs/format.md`), such as `%b` or a lone `%`
+    #[cfg(feature = "unstable-format")]
     #[error("format code {0} is not supported")]
     FormatCodeInvalid(String),
 
     /// A date's format string holds a time code, such as `%H`
+    #[cfg(feature = "unstable-format")]
     #[error("format code {0} is for a time, and a date's format holds no time")]
     FormatTimeCodeInDate(String),
 
     /// A date's or a naive date-time's format string holds a time zone
     /// code, such as `%Z`
+    #[cfg(feature = "unstable-format")]
     #[error("format code {0} is for a time zone, and this format holds no time zone")]
     FormatZoneCodeWithoutZone(String),
 
     /// Text read with a format doesn't fit it, at this position (in bytes)
+    #[cfg(feature = "unstable-format")]
     #[error("the text doesn't fit the format at position {0}")]
     TextNotMatching(usize),
 
     /// Text read with a format doesn't give a whole date or time
+    #[cfg(feature = "unstable-format")]
     #[error("the text doesn't give a whole date or time")]
     TextIncomplete,
 
     /// Parts of text read with a format disagree, such as a weekday that
     /// isn't the date's
+    #[cfg(feature = "unstable-format")]
     #[error("parts of the text disagree")]
     TextConflicting,
 
     /// Text is left over after the format, from this position (in bytes)
+    #[cfg(feature = "unstable-format")]
     #[error("text is left over after the format, from position {0}")]
     TextTooLong(usize),
 

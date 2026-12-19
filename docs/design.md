@@ -554,6 +554,9 @@ At several locations and seasons, every minute across sunset:
 
 Nothing panics. Every operation that can fail returns a `Result`.
 Deserializing checks a value the same way as creating it.
+`BadiDateError` is marked as able to grow (`#[non_exhaustive]`), so a
+`match` on it needs a `_` arm. The errors of formatting and reading text
+(`Format…`, `Text…`) come only with the `unstable-format` feature.
 
 | Error                  | When |
 |------------------------|------|
