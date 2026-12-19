@@ -129,7 +129,9 @@ In order; each item needs the ones before it.
 - **Done.** Location pieces in a `BadiDateTime`'s format (coordinates,
   known or approximate): checked badiDate and badidatetime, which have no
   such codes; none added ("Formatting" in `docs/design.md`).
-- Reading dates from text, such as "5 Qawl 183".
+- **Done.** Reading dates and naive date-times from text, such as
+  "5 Qawl 183", with the same formats ("Reading dates from text" in
+  `docs/design.md`; `tests/read.rs`).
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.

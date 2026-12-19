@@ -54,6 +54,23 @@ pub enum BadiDateError {
     #[error("format code {0} is for a time zone, and this format holds no time zone")]
     FormatZoneCodeWithoutZone(String),
 
+    /// Text read with a format doesn't fit it, at this position (in bytes)
+    #[error("the text doesn't fit the format at position {0}")]
+    TextNotMatching(usize),
+
+    /// Text read with a format doesn't give a whole date or time
+    #[error("the text doesn't give a whole date or time")]
+    TextIncomplete,
+
+    /// Parts of text read with a format disagree, such as a weekday that
+    /// isn't the date's
+    #[error("parts of the text disagree")]
+    TextConflicting,
+
+    /// Text is left over after the format, from this position (in bytes)
+    #[error("text is left over after the format, from position {0}")]
+    TextTooLong(usize),
+
     /// The date passed in is not in the supported range
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,

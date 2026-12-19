@@ -35,6 +35,8 @@
 mod parse;
 use parse::Holds;
 
+mod read;
+
 use std::{
     borrow::{Borrow, Cow},
     fmt,
@@ -50,7 +52,10 @@ use icu_locale_core::{LanguageIdentifier, langid};
 
 pub use chrono::format::Pad;
 
-use crate::{BadiDateError, BadiDateLike, BadiDateTime, NaiveBadiDate, NaiveBadiDateTime};
+use crate::{
+    BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, NaiveBadiDate,
+    NaiveBadiDateTime, YearName,
+};
 
 /// A number in a date.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -462,6 +467,51 @@ impl DateNumber {
     }
 }
 
+/// A month, weekday or year of a Váḥid: its name in each form.
+trait Named: Copy + 'static {
+    /// Every value, for reading.
+    const ALL: &'static [Self];
+
+    fn name(self, language: &LanguageIdentifier) -> &'static str;
+
+    fn transliteration(self) -> &'static str;
+
+    fn meaning(self, language: &LanguageIdentifier) -> &'static str;
+
+    /// The name in a form.
+    fn in_form(self, form: NameForm, language: &LanguageIdentifier) -> &'static str {
+        match form {
+            NameForm::Language => self.name(language),
+            NameForm::Transliteration => self.transliteration(),
+            NameForm::Meaning => self.meaning(language),
+        }
+    }
+}
+
+macro_rules! named {
+    ($type:ty) => {
+        impl Named for $type {
+            const ALL: &'static [Self] = <$type>::ALL;
+
+            fn name(self, language: &LanguageIdentifier) -> &'static str {
+                <$type>::name(&self, language)
+            }
+
+            fn transliteration(self) -> &'static str {
+                <$type>::transliteration(&self)
+            }
+
+            fn meaning(self, language: &LanguageIdentifier) -> &'static str {
+                <$type>::meaning(&self, language)
+            }
+        }
+    };
+}
+
+named!(BadiMonth);
+named!(BadiWeekday);
+named!(YearName);
+
 impl DateName {
     fn text(
         self,
@@ -469,18 +519,10 @@ impl DateName {
         form: NameForm,
         language: &LanguageIdentifier,
     ) -> &'static str {
-        match (self, form) {
-            (DateName::Month, NameForm::Language) => date.month().name(language),
-            (DateName::Month, NameForm::Transliteration) => date.month().transliteration(),
-            (DateName::Month, NameForm::Meaning) => date.month().meaning(language),
-            (DateName::Weekday, NameForm::Language) => date.weekday().name(language),
-            (DateName::Weekday, NameForm::Transliteration) => date.weekday().transliteration(),
-            (DateName::Weekday, NameForm::Meaning) => date.weekday().meaning(language),
-            (DateName::YearInVahid, NameForm::Language) => date.year_in_vahid().name(language),
-            (DateName::YearInVahid, NameForm::Transliteration) => {
-                date.year_in_vahid().transliteration()
-            }
-            (DateName::YearInVahid, NameForm::Meaning) => date.year_in_vahid().meaning(language),
+        match self {
+            DateName::Month => date.month().in_form(form, language),
+            DateName::Weekday => date.weekday().in_form(form, language),
+            DateName::YearInVahid => date.year_in_vahid().in_form(form, language),
         }
     }
 }
