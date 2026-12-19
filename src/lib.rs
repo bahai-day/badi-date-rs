@@ -160,6 +160,9 @@ pub use events::*;
 mod error;
 pub use error::BadiDateError;
 
+#[cfg(feature = "unstable-format")]
+pub mod format;
+
 pub mod prelude;
 
 mod badi_date;

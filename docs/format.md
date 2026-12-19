@@ -52,6 +52,27 @@ The examples are in English. In Arabic, `%B` gives the Arabic word and
 
 `%0Y` pads the year to 3 digits: 019 for 19 BE.
 
+## Times
+
+A date-time's format also takes chrono's time codes, which print as in
+chrono.[^chrono] Examples are for 14:05:09.026490.
+
+| Code                       | Gives                                   | Example       |
+|----------------------------|-----------------------------------------|---------------|
+| `%H`                       | hour, 2 digits                          | 14            |
+| `%k`                       | hour, space-padded                      | 14            |
+| `%I`                       | hour on a 12-hour clock, 2 digits       | 02            |
+| `%l`                       | hour on a 12-hour clock, space-padded   | " 2"          |
+| `%P` `%p`                  | am or pm; AM or PM                      | pm, PM        |
+| `%M`                       | minute, 2 digits                        | 05            |
+| `%S`                       | second, 2 digits                        | 09            |
+| `%f`                       | nanoseconds, 9 digits                   | 026490000     |
+| `%.f`                      | fraction of a second: 3, 6 or 9 digits, as few as it needs | .026490 |
+| `%.3f` `%.6f` `%.9f`       | fraction of a second: 3, 6 or 9 digits  | .026          |
+| `%R` `%T`                  | `%H:%M`, `%H:%M:%S`                     | 14:05, 14:05:09 |
+
+The padding signs work on the numbers, as on a date's.
+
 ## Errors
 
 Parsing a format string returns an error for:
@@ -59,6 +80,10 @@ Parsing a format string returns an error for:
 - any code not listed here, including the short names `%b`, `%h` and `%a`
   (always 3 letters in strftime), `%y` and `%C` (the year's last two
   digits and its century), and the week numbers `%U`, `%W`, `%V` and `%G`;
+- chrono's time zone codes (`%Z`, `%z`), since a `NaiveBadiDateTime` has
+  no time zone; its locale formats `%X`, `%r` and `%c`; `%+` and `%s`; and
+  `%3f`, `%6f` and `%9f`, whose pieces chrono keeps private;
+- a padding sign on a name, a shortcut or text, as in chrono;
 - a time code in a date's format.
 
 [^chrono]: chrono 0.4.46, `src/format/strftime.rs`, the table of

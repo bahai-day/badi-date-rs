@@ -120,7 +120,10 @@ In order; each item needs the ones before it.
   `docs/design.md`): `name` as the language writes it (the
   transliteration in English), `transliteration`, and `meaning` in the
   language (`tests/names.rs`).
-- Formatting and parsing dates as text, such as "5 Qawl 183".
+- **Done.** Formatting dates and date-times as text, such as "5 Qawl 183",
+  behind the `unstable-format` feature ("Formatting" in `docs/design.md`;
+  codes in `docs/format.md`; `tests/format.rs`).
+- Reading dates from text, such as "5 Qawl 183".
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.

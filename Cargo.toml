@@ -19,5 +19,13 @@ solar-positioning = { version = "0.8", default-features = false, features = ["st
 strum = { version = "0.28", features = ["derive"] }
 wherror = "2"
 
+[features]
+# Formatting dates as text ("Formatting" in docs/design.md); opt-in while
+# the codes can still change.
+unstable-format = []
+
+[package.metadata.docs.rs]
+features = ["unstable-format"]
+
 [profile.dev.package.solar-positioning]
 opt-level = 3

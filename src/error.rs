@@ -40,6 +40,15 @@ pub enum BadiDateError {
         days_in_year: u16,
     },
 
+    /// A format string holds a code that formatting doesn't have
+    /// (`docs/format.md`), such as `%b` or a lone `%`
+    #[error("format code {0} is not supported")]
+    FormatCodeInvalid(String),
+
+    /// A date's format string holds a time code, such as `%H`
+    #[error("format code {0} is for a time, and a date's format holds no time")]
+    FormatTimeCodeInDate(String),
+
     /// The date passed in is not in the supported range
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,

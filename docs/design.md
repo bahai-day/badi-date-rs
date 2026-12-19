@@ -513,6 +513,8 @@ Deserializing checks a value the same way as creating it.
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
 | `DateNeverHappens`     | a `BadiDateTime` move lands on a date that never happens at its location ("Arithmetic") |
+| `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
+| `FormatTimeCodeInDate` | a date's format string holds a time code |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 
 ## Open questions
