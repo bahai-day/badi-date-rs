@@ -420,7 +420,7 @@ date:
   word too, as in badiDate.[^badidate-names] A language the crate has, but
   without its own spelling of the name, uses its own meaning. A language
   the crate doesn't have (such as Japanese) prints the transliteration for
-  every name and every meaning, with no error. With no language chosen,
+  every name and the English meaning, with no error. With no language chosen,
   formatting is in English, as in chrono. Time4J and badiDate both
   give the name as the language writes it by default, and the meaning on
   request.[^time4j-names][^badidate-names] Names: the month, the weekday,

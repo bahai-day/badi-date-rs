@@ -27,20 +27,17 @@ pub(crate) fn name_in(
     }
 }
 
-/// The meaning in the language: in English, the English meaning; in Arabic,
-/// the Arabic word itself, as in badiDate; in a language the crate doesn't
-/// have, the transliteration.
+/// The meaning in the language: in Arabic, the Arabic word itself, as in
+/// badiDate; in English and in a language the crate doesn't have, the
+/// English meaning.
 pub(crate) fn meaning_in(
     language: &LanguageIdentifier,
-    transliteration: &'static str,
     english: &'static str,
     arabic: &'static str,
 ) -> &'static str {
-    if language.language == subtags::language!("en") {
-        english
-    } else if language.language == subtags::language!("ar") {
+    if language.language == subtags::language!("ar") {
         arabic
     } else {
-        transliteration
+        english
     }
 }

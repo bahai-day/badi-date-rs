@@ -156,14 +156,9 @@ impl YearName {
     }
 
     /// Meaning of the name in a language: in English "Answer" for Javáb, in
-    /// Arabic the Arabic word; in a language the crate doesn't have, the
-    /// transliteration.
+    /// Arabic the Arabic word; in a language the crate doesn't have,
+    /// English.
     pub fn meaning(&self, language: &LanguageIdentifier) -> &'static str {
-        meaning_in(
-            language,
-            self.transliteration(),
-            self.english(),
-            self.arabic(),
-        )
+        meaning_in(language, self.english(), self.arabic())
     }
 }

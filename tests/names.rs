@@ -89,15 +89,15 @@ fn month_names_in_arabic() {
     assert_eq!(BadiMonth::Ala.meaning(&langid!("ar")), "علاء");
 }
 
-// A language the crate doesn't have gives the transliteration, for the name
-// and the meaning.
+// A language the crate doesn't have gives the transliteration for the name
+// and English for the meaning.
 #[test]
-fn months_fall_back_to_the_transliteration() {
+fn months_in_a_language_the_crate_does_not_have() {
     for language in [langid!("de"), langid!("ja")] {
         assert_eq!(BadiMonth::Jalal.name(&language), "Jalál");
-        assert_eq!(BadiMonth::Jalal.meaning(&language), "Jalál");
+        assert_eq!(BadiMonth::Jalal.meaning(&language), "Glory");
         assert_eq!(BadiMonth::AyyamIHa.name(&language), "Ayyám-i-Há");
-        assert_eq!(BadiMonth::AyyamIHa.meaning(&language), "Ayyám-i-Há");
+        assert_eq!(BadiMonth::AyyamIHa.meaning(&language), "The Days of Há");
     }
 }
 
@@ -171,7 +171,7 @@ fn weekday_names() {
         assert_eq!(weekday.name(&langid!("ar")), arabic);
         assert_eq!(weekday.meaning(&langid!("ar")), arabic);
         assert_eq!(weekday.name(&langid!("ja")), transliteration);
-        assert_eq!(weekday.meaning(&langid!("ja")), transliteration);
+        assert_eq!(weekday.meaning(&langid!("ja")), english);
     }
 }
 
@@ -208,7 +208,7 @@ fn year_names() {
         assert_eq!(year.name(&langid!("ar")), arabic);
         assert_eq!(year.meaning(&langid!("ar")), arabic);
         assert_eq!(year.name(&langid!("ja")), transliteration);
-        assert_eq!(year.meaning(&langid!("ja")), transliteration);
+        assert_eq!(year.meaning(&langid!("ja")), english);
     }
 }
 

@@ -121,7 +121,7 @@ fn names_in_arabic() {
 }
 
 // A language the crate doesn't have prints the transliteration for every
-// name and meaning, with no error.
+// name and English for every meaning, with no error.
 #[test]
 fn names_in_a_language_the_crate_does_not_have() {
     let format = DateFormat::parse("%B|%=B|%A|%=A|%:Y|%=:Y").unwrap();
@@ -129,7 +129,7 @@ fn names_in_a_language_the_crate_does_not_have() {
         qawl_5()
             .format_localized(&format, &langid!("ja"))
             .to_string(),
-        "Qawl|Qawl|Istiqlál|Istiqlál|Javáb|Javáb"
+        "Qawl|Speech|Istiqlál|Independence|Javáb|Answer"
     );
 }
 
