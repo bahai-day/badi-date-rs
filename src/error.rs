@@ -14,6 +14,10 @@ pub enum BadiDateError {
     #[error("month {0} is not in the range 1–19")]
     MonthInvalid(u8),
 
+    /// The weekday number is not 1–7
+    #[error("weekday {0} is not in the range 1–7")]
+    WeekdayInvalid(u8),
+
     /// The Váḥid number is not 1–19
     #[error("Váḥid {0} is not in the range 1–19")]
     VahidInvalid(u8),

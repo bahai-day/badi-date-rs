@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    BadiCycle, BadiDateError, BadiMonth, BahaiEvent, BahaiHolyDay, DayChangeAction,
+    BadiCycle, BadiDateError, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, DayChangeAction,
     LAST_YEAR_CONFIRMED, LAST_YEAR_SUPPORTED, NaiveBadiDate, YearName,
     badi_date::{
         badi_date_ops::{next_year, previous_year},
@@ -47,6 +47,12 @@ pub trait BadiDateLike: Clone {
     /// The day of the current year (starting with 1 on Naw-Rúz)
     fn day_of_year(&self) -> u16 {
         self.date().day_of_year
+    }
+
+    /// The weekday: that of the Gregorian day the date ends on, Jalál
+    /// (Saturday) … Istiqlál (Friday)
+    fn weekday(&self) -> BadiWeekday {
+        self.date().weekday
     }
 
     /// The year's place in the cycles: Kull-i-S͟hay’, Váḥid and year in the

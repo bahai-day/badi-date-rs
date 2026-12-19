@@ -7,6 +7,9 @@ pub use badi_cycle::BadiCycle;
 mod year_name;
 pub use year_name::YearName;
 
+mod badi_weekday;
+pub use badi_weekday::BadiWeekday;
+
 mod badi_date_like;
 pub use badi_date_like::*;
 
@@ -42,7 +45,7 @@ use util::*;
 
 use std::fmt;
 
-use chrono::{Days, NaiveDate};
+use chrono::{Datelike, Days, NaiveDate};
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
@@ -52,6 +55,15 @@ pub struct NaiveBadiDate {
     day: u16,
     #[serde(skip)]
     day_of_year: u16,
+    #[serde(skip)]
+    weekday: BadiWeekday,
+}
+
+/// The Gregorian day on which the Badí‘ day ends.
+fn ends_on(year: u16, day_of_year: u16) -> Result<NaiveDate, BadiDateError> {
+    naw_ruz(year)?
+        .checked_add_days(Days::new(u64::from(day_of_year.saturating_sub(1))))
+        .ok_or(BadiDateError::DateNotSupported)
 }
 
 /// Deserializes through [`NaiveBadiDate::new`], so the date is checked and `day_of_year` is set
@@ -73,11 +85,13 @@ impl NaiveBadiDate {
     pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         validate(year, month, day)?;
         let day_of_year = day_of_year(year, &month, day)?;
+        let weekday = BadiWeekday::from(ends_on(year, day_of_year)?.weekday());
         Ok(Self {
             year,
             month,
             day,
             day_of_year,
+            weekday,
         })
     }
 
@@ -147,12 +161,7 @@ impl From<NaiveBadiDate> for NaiveDate {
     fn from(date: NaiveBadiDate) -> Self {
         // A `NaiveBadiDate` is always in the supported range, so this always
         // succeeds; the fallback is never reached.
-        naw_ruz(date.year)
-            .ok()
-            .and_then(|naw_ruz| {
-                naw_ruz.checked_add_days(Days::new(u64::from(date.day_of_year - 1)))
-            })
-            .unwrap_or(NaiveDate::MIN)
+        ends_on(date.year, date.day_of_year).unwrap_or(NaiveDate::MIN)
     }
 }
 

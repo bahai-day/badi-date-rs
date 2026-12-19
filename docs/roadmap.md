@@ -109,8 +109,10 @@ In order; each item needs the ones before it.
   (`YearName`, the 19 named years), with `cycle()`, `kull_i_shay()`, `vahid()` and `year_in_vahid()` on
   `BadiDateLike`, and back to a year (design: "Weekday and Váḥid";
   `tests/badi_cycle.rs`).
-- `BadiWeekday`, stored on the date, before formatting (design: "Weekday
-  and Váḥid").
+- **Done.** `BadiWeekday`: Jalál (Saturday) … Istiqlál (Friday), numbered
+  1–7, to and from chrono's `Weekday`, stored on the date and given by
+  `weekday()` on `BadiDateLike` (design: "Weekday and Váḥid";
+  `tests/badi_weekday.rs`).
 - Weekday names and the names of the 19 years of a Váḥid.
 - Formatting and parsing dates as text, such as "5 Qawl 183".
 - More languages.
