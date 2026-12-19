@@ -4,7 +4,7 @@ use strum::{FromRepr, VariantArray};
 
 use crate::{
     BadiDateError,
-    badi_date::names::{in_language, listed},
+    badi_date::names::{listed, meaning_in, name_in},
     badi_year::ayyamiha_days,
 };
 
@@ -255,15 +255,23 @@ impl BadiMonth {
         self.in_list(&ADDITIONAL_MEANINGS)
     }
 
-    /// Name of the month in a language, by its language tag
-    /// (`langid!("en")`): English or Arabic; in any other language, the
+    /// Name of the month as a language writes it, by its language tag
+    /// (`langid!("en")`): in English the transliteration ("Qawl"), in Arabic
+    /// the Arabic word; in a language the crate doesn't have, the
     /// transliteration. Only the language counts, not the region.
     pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
-        in_language(
+        name_in(language, self.transliteration(), self.arabic())
+    }
+
+    /// Meaning of the month's name in a language: in English "Speech" for
+    /// Qawl, in Arabic the Arabic word; in a language the crate doesn't
+    /// have, the transliteration.
+    pub fn meaning(&self, language: &LanguageIdentifier) -> &'static str {
+        meaning_in(
             language,
+            self.transliteration(),
             self.english(),
             self.arabic(),
-            self.transliteration(),
         )
     }
 

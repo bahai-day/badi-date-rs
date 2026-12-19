@@ -416,8 +416,12 @@ date:
   the chosen language writes it, Shoghi Effendi's transliteration (the
   same in every language), and the meaning in the chosen language. In
   English the name is the transliteration, "Qawl", and the meaning
-  "Speech"; in Arabic the name is the Arabic word. A language without its
-  own spelling of the name uses its own meaning. Time4J and badiDate both
+  "Speech"; in Arabic the name is the Arabic word, and the meaning is that
+  word too, as in badiDate.[^badidate-names] A language the crate has, but
+  without its own spelling of the name, uses its own meaning. A language
+  the crate doesn't have (such as Japanese) prints the transliteration for
+  every name and every meaning, with no error. With no language chosen,
+  formatting is in English, as in chrono. Time4J and badiDate both
   give the name as the language writes it by default, and the meaning on
   request.[^time4j-names][^badidate-names] Names: the month, the weekday,
   and the year in the Váḥid (Javáb, "Answer");[^bolhuis]
@@ -663,7 +667,8 @@ None.
 
 [^badidate-names]: Jan Greis, badiDate, `src/locale/*.ts`: each language
     has `month` (the name: "Qawl" in English, the Arabic word in Arabic,
-    "К̣аул" in Russian) and `monthL` (the meaning: "Speech", "Речь");
+    "К̣аул" in Russian) and `monthL` (the meaning: "Speech", "Речь"; in
+    `ar.ts`, `const monthL = month`);
     `MM` prints the name, `MML` the meaning; the default formats print the
     year unpadded (`y`), as in "1 Bahá (Splendour) 172 B.E."
     (`DOCUMENTATION.md`); commit 89baa49, <https://github.com/janrg/badiDate>.

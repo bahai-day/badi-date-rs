@@ -4,13 +4,48 @@
 
 use badi_date::{BadiMonth, BadiWeekday, BahaiHolyDay, YearName, langid};
 
-// The 19 months' English names on bahai.org, in year order.
+// The 19 months' English names on bahai.org, in year order: in English the
+// name is the transliteration.
 #[test]
 fn month_names_in_english() {
-    let english: Vec<&str> = BadiMonth::ALL
+    let names: Vec<&str> = BadiMonth::ALL
         .iter()
         .filter(|month| **month != BadiMonth::AyyamIHa)
         .map(|month| month.name(&langid!("en")))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Bahá",
+            "Jalál",
+            "Jamál",
+            "‘Aẓamat",
+            "Núr",
+            "Raḥmat",
+            "Kalimát",
+            "Kamál",
+            "Asmá’",
+            "‘Izzat",
+            "Mas͟híyyat",
+            "‘Ilm",
+            "Qudrat",
+            "Qawl",
+            "Masá’il",
+            "S͟haraf",
+            "Sulṭán",
+            "Mulk",
+            "‘Alá’",
+        ]
+    );
+}
+
+// The 19 months' English meanings on bahai.org, in year order.
+#[test]
+fn month_meanings_in_english() {
+    let english: Vec<&str> = BadiMonth::ALL
+        .iter()
+        .filter(|month| **month != BadiMonth::AyyamIHa)
+        .map(|month| month.meaning(&langid!("en")))
         .collect();
     assert_eq!(
         english,
@@ -41,32 +76,41 @@ fn month_names_in_english() {
 // Only the language counts: British English is English.
 #[test]
 fn region_is_ignored() {
-    assert_eq!(BadiMonth::Jalal.name(&langid!("en-GB")), "Glory");
+    assert_eq!(BadiMonth::Jalal.name(&langid!("en-GB")), "Jalál");
+    assert_eq!(BadiMonth::Jalal.meaning(&langid!("en-GB")), "Glory");
 }
 
-// Arabic script.
+// Arabic script. The meaning in Arabic is the Arabic word itself, as in
+// badiDate (`src/locale/ar.ts`: `monthL = month`).
 #[test]
 fn month_names_in_arabic() {
     assert_eq!(BadiMonth::Jalal.name(&langid!("ar")), "جلال");
     assert_eq!(BadiMonth::Ala.name(&langid!("ar")), "علاء");
+    assert_eq!(BadiMonth::Ala.meaning(&langid!("ar")), "علاء");
 }
 
-// A language with no list falls back to the transliteration.
+// A language the crate doesn't have gives the transliteration, for the name
+// and the meaning.
 #[test]
 fn months_fall_back_to_the_transliteration() {
-    assert_eq!(BadiMonth::Jalal.name(&langid!("de")), "Jalál");
-    assert_eq!(BadiMonth::AyyamIHa.name(&langid!("de")), "Ayyám-i-Há");
+    for language in [langid!("de"), langid!("ja")] {
+        assert_eq!(BadiMonth::Jalal.name(&language), "Jalál");
+        assert_eq!(BadiMonth::Jalal.meaning(&language), "Jalál");
+        assert_eq!(BadiMonth::AyyamIHa.name(&language), "Ayyám-i-Há");
+        assert_eq!(BadiMonth::AyyamIHa.meaning(&language), "Ayyám-i-Há");
+    }
 }
 
 // The names are fixed text in the library, not built on each call.
 #[test]
 fn names_are_static() {
     let month: &'static str = BadiMonth::Qawl.name(&langid!("en"));
+    let meaning: &'static str = BadiMonth::Qawl.meaning(&langid!("en"));
     let transliteration: &'static str = BadiMonth::Qawl.transliteration();
     let holy_day: &'static str = BahaiHolyDay::NawRuz.name(&langid!("en"));
     assert_eq!(
-        (month, transliteration, holy_day),
-        ("Speech", "Qawl", "Naw-Rúz")
+        (month, meaning, transliteration, holy_day),
+        ("Qawl", "Speech", "Qawl", "Naw-Rúz")
     );
 }
 
@@ -122,9 +166,12 @@ fn weekday_names() {
         assert_eq!(weekday.transliteration(), transliteration);
         assert_eq!(weekday.english(), english);
         assert_eq!(weekday.arabic(), arabic);
-        assert_eq!(weekday.name(&langid!("en-GB")), english);
+        assert_eq!(weekday.name(&langid!("en-GB")), transliteration);
+        assert_eq!(weekday.meaning(&langid!("en-GB")), english);
         assert_eq!(weekday.name(&langid!("ar")), arabic);
-        assert_eq!(weekday.name(&langid!("de")), transliteration);
+        assert_eq!(weekday.meaning(&langid!("ar")), arabic);
+        assert_eq!(weekday.name(&langid!("ja")), transliteration);
+        assert_eq!(weekday.meaning(&langid!("ja")), transliteration);
     }
 }
 
@@ -156,16 +203,19 @@ fn year_names() {
         assert_eq!(year.transliteration(), transliteration);
         assert_eq!(year.english(), english);
         assert_eq!(year.arabic(), arabic);
-        assert_eq!(year.name(&langid!("en")), english);
+        assert_eq!(year.name(&langid!("en")), transliteration);
+        assert_eq!(year.meaning(&langid!("en")), english);
         assert_eq!(year.name(&langid!("ar")), arabic);
-        assert_eq!(year.name(&langid!("de")), transliteration);
+        assert_eq!(year.meaning(&langid!("ar")), arabic);
+        assert_eq!(year.name(&langid!("ja")), transliteration);
+        assert_eq!(year.meaning(&langid!("ja")), transliteration);
     }
 }
 
 // The new names are fixed text in the library too.
 #[test]
 fn weekday_and_year_names_are_static() {
-    let weekday: &'static str = BadiWeekday::Jalal.name(&langid!("en"));
-    let year: &'static str = YearName::Javab.transliteration();
+    let weekday: &'static str = BadiWeekday::Jalal.meaning(&langid!("en"));
+    let year: &'static str = YearName::Javab.name(&langid!("en"));
     assert_eq!((weekday, year), ("Glory", "Javáb"));
 }

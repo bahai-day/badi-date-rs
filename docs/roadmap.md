@@ -116,6 +116,10 @@ In order; each item needs the ones before it.
 - **Done.** Weekday names and the names of the 19 years of a Váḥid:
   transliteration, English and Arabic, and `name` by language as for
   months, from one shared helper (`tests/names.rs`).
+- **Done.** Names in three forms, for formatting ("Formatting" in
+  `docs/design.md`): `name` as the language writes it (the
+  transliteration in English), `transliteration`, and `meaning` in the
+  language (`tests/names.rs`).
 - Formatting and parsing dates as text, such as "5 Qawl 183".
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
