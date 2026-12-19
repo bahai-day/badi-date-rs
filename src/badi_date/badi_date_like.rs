@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    BadiDateError, BadiMonth, BahaiEvent, BahaiHolyDay, DayChangeAction, LAST_YEAR_CONFIRMED,
-    LAST_YEAR_SUPPORTED, NaiveBadiDate,
+    BadiCycle, BadiDateError, BadiMonth, BahaiEvent, BahaiHolyDay, DayChangeAction,
+    LAST_YEAR_CONFIRMED, LAST_YEAR_SUPPORTED, NaiveBadiDate, YearName,
     badi_date::{
         badi_date_ops::{next_year, previous_year},
         util::month_and_day_from_doy,
@@ -47,6 +47,27 @@ pub trait BadiDateLike: Clone {
     /// The day of the current year (starting with 1 on Naw-Rúz)
     fn day_of_year(&self) -> u16 {
         self.date().day_of_year
+    }
+
+    /// The year's place in the cycles: Kull-i-S͟hay’, Váḥid and year in the
+    /// Váḥid
+    fn cycle(&self) -> BadiCycle {
+        BadiCycle::of_year(self.year())
+    }
+
+    /// The Kull-i-S͟hay’ (361 years), from 1
+    fn kull_i_shay(&self) -> u8 {
+        self.cycle().kull_i_shay()
+    }
+
+    /// The Váḥid (19 years) within the Kull-i-S͟hay’ [1 - 19]
+    fn vahid(&self) -> u8 {
+        self.cycle().vahid()
+    }
+
+    /// The named year within the Váḥid, Alif … Váḥid
+    fn year_in_vahid(&self) -> YearName {
+        self.cycle().year_in_vahid()
     }
 
     /// Whether the World Centre has published the dates of this year

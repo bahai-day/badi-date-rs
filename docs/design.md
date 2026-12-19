@@ -383,21 +383,25 @@ Built before "Formatting", whose weekday and Váḥid pieces need them.
   year in the Váḥid (year − 1) mod 19 + 1, as in badiDate.[^badidate-weekday]
   183 BE is year 12 of Váḥid 10 of Kull-i-S͟hay’ 1. These are worked out
   when asked, not stored.
+- Only the years of a Váḥid have names, Alif … Váḥid;[^bolhuis] Váḥids and
+  Kull-i-S͟hay’s are numbered. So the year in the Váḥid is `YearName`, an
+  enum of the 19 names numbered 1–19, built like `BadiMonth`, and can't be
+  out of range. The Váḥid and Kull-i-S͟hay’ are numbers.
 - `BadiCycle` holds all three, for a table of years or to keep a year's
   place in one value. `cycle()` on `BadiDateLike` gives a date's;
   `BadiCycle::from_year` gives a year's, and `BadiCycle::new` builds one
-  from the three numbers, checking each is in range; both return `Result`.
-  `year()` turns it back into the Badí‘ year: (Kull-i-S͟hay’ − 1) × 361 +
-  (Váḥid − 1) × 19 + the year in the Váḥid. Python's badidatetime and
-  Time4J also build dates from these three numbers.
+  from its three parts, checking the Váḥid is 1–19 and the year is
+  supported; both return `Result`. `year()` turns it back into the Badí‘
+  year: (Kull-i-S͟hay’ − 1) × 361 + (Váḥid − 1) × 19 + the year in the
+  Váḥid. Python's badidatetime and Time4J also build dates from these
+  three parts.
 - The math is written once, in the code that builds a `BadiCycle`, marked
   `#[inline]` so other crates can inline it. `kull_i_shay()`, `vahid()` and
   `year_in_vahid()` on `BadiDateLike` build it and read one field. In an
   optimized build that compiles to the same machine code as the one
   field's formula alone: rustc at `opt-level=3` merged the two functions
   into one.
-- Each of the 19 years of a Váḥid has a name, Alif … Váḥid,[^bolhuis] given
-  by language as month names are.
+- The names of the years are given by language as month names are.
 
 ## Formatting
 

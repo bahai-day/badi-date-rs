@@ -33,7 +33,7 @@ fn table_entry<T: Copy>(table: &[T], year: u16) -> Result<T> {
         .ok_or(BadiDateError::DateNotSupported)
 }
 
-fn check_year(year: u16, last: u16) -> Result<()> {
+pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
     if (1..=last).contains(&year) {
         Ok(())
     } else {

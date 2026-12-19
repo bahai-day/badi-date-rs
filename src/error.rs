@@ -14,6 +14,14 @@ pub enum BadiDateError {
     #[error("month {0} is not in the range 1–19")]
     MonthInvalid(u8),
 
+    /// The Váḥid number is not 1–19
+    #[error("Váḥid {0} is not in the range 1–19")]
+    VahidInvalid(u8),
+
+    /// The year of the Váḥid is not 1–19
+    #[error("year {0} of the Váḥid is not in the range 1–19")]
+    YearInVahidInvalid(u8),
+
     /// The Gregorian month number is not 1–12
     #[error("Gregorian month {0} is not in the range 1–12")]
     GregorianMonthInvalid(u32),
