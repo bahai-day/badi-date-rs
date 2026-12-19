@@ -13,7 +13,7 @@
 use std::borrow::Cow;
 
 use badi_date::format::{
-    DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, NameForm, Pad,
+    DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, NaiveDateTimeFormat, NameForm, Pad,
 };
 use badi_date::{
     BadiDateError, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate, langid,
@@ -213,20 +213,31 @@ fn printable() {
     assert_eq!(format!("[{formatted:>12}]"), "[  5 Qawl 183]");
     assert_eq!(format!("[{formatted:<12}]"), "[5 Qawl 183  ]");
     let date_time = qawl_5().and_time(NaiveTime::from_hms_opt(14, 5, 0).unwrap());
-    let formatted = date_time.format(DateTimeFormat::DAY_MONTH_YEAR_TIME);
+    let formatted = date_time.format(NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME);
     assert_eq!(format!("[{formatted:>18}]"), "[  5 Qawl 183 14:05]");
+    let formatted = littleton_qawl_5().format(DateTimeFormat::DAY_MONTH_YEAR_TIME_ZONE);
+    assert_eq!(format!("[{formatted:>22}]"), "[  5 Qawl 183 09:05 MST]");
 }
 
 #[test]
 fn parse_errors() {
     let invalid = [
         "%b", "%h", "%a", "%y", "%C", "%U", "%W", "%V", "%G", "%w", "%D", "%x", "%v", "%Q", "%",
-        "%-", "%~", "%:", "%-B", "%0A", "%_:Y", "%~d", "%=Y", "%~:V", "%:B", "%Z", "%+", "%s",
+        "%-", "%~", "%:", "%-B", "%0A", "%_:Y", "%~d", "%=Y", "%~:V", "%:B", "%+", "%s", "%-Z",
+        "%::::z", "%-z", "%:Z",
     ];
     for code in invalid {
+        let error = Err(BadiDateError::FormatCodeInvalid(code.to_string()));
+        let format = format!("x {code}");
+        assert_eq!(DateFormat::parse(&format), error, "{code}");
         assert_eq!(
-            DateFormat::parse(&format!("x {code}")),
-            Err(BadiDateError::FormatCodeInvalid(code.to_string())),
+            NaiveDateTimeFormat::parse(&format).map(|_| ()),
+            error.clone().map(|_: DateFormat| ()),
+            "{code}"
+        );
+        assert_eq!(
+            DateTimeFormat::parse(&format).map(|_| ()),
+            error.map(|_: DateFormat| ()),
             "{code}"
         );
     }
@@ -242,7 +253,7 @@ fn parse_errors() {
     );
 }
 
-// A time code can't go into a date's format.
+// A time code can't go into a date's format; both date-time formats take it.
 #[test]
 fn time_code_in_a_date_format() {
     for code in [
@@ -251,6 +262,27 @@ fn time_code_in_a_date_format() {
         assert_eq!(
             DateFormat::parse(&format!("%d {code}")),
             Err(BadiDateError::FormatTimeCodeInDate(code.to_string())),
+            "{code}"
+        );
+        assert!(NaiveDateTimeFormat::parse(code).is_ok(), "{code}");
+        assert!(DateTimeFormat::parse(code).is_ok(), "{code}");
+    }
+}
+
+// A zone code can't go into a date's or a naive date-time's format, which
+// have no time zone; a BadiDateTime's format takes it.
+#[test]
+fn zone_code_without_a_zone() {
+    for code in ["%Z", "%z", "%:z", "%::z", "%:::z"] {
+        let error = BadiDateError::FormatZoneCodeWithoutZone(code.to_string());
+        assert_eq!(
+            DateFormat::parse(&format!("%d {code}")),
+            Err(error.clone()),
+            "{code}"
+        );
+        assert_eq!(
+            NaiveDateTimeFormat::parse(&format!("%H {code}")),
+            Err(error),
             "{code}"
         );
         assert!(DateTimeFormat::parse(code).is_ok(), "{code}");
@@ -281,7 +313,7 @@ fn date_time_codes() {
         ("%-d %B %Y, %l:%M %p", "5 Qawl 183,  2:05 PM"),
     ];
     for (code, expected) in cases {
-        let format = DateTimeFormat::parse(code).unwrap();
+        let format = NaiveDateTimeFormat::parse(code).unwrap();
         assert_eq!(date_time.format(&format).to_string(), expected, "{code}");
         // The time codes print as chrono prints them.
         if !code.contains('B') {
@@ -289,38 +321,75 @@ fn date_time_codes() {
         }
     }
     let morning = qawl_5().and_time(NaiveTime::from_hms_opt(0, 7, 0).unwrap());
-    let format = DateTimeFormat::parse("%k|%I|%P").unwrap();
+    let format = NaiveDateTimeFormat::parse("%k|%I|%P").unwrap();
     assert_eq!(morning.format(&format).to_string(), " 0|12|am");
 }
 
-// A date's format works as a date-time's.
+// A date's format works as a date-time's, and a naive date-time's as a
+// BadiDateTime's.
 #[test]
-fn date_format_in_a_date_time() {
+fn smaller_formats_in_larger_ones() {
     let date_time = qawl_5().and_time(NaiveTime::from_hms_opt(14, 5, 0).unwrap());
-    let format = DateTimeFormat::from(DateFormat::DAY_MONTH_YEAR);
+    let format = NaiveDateTimeFormat::from(DateFormat::DAY_MONTH_YEAR);
     assert_eq!(date_time.format(&format).to_string(), "5 Qawl 183");
     assert_eq!(
         date_time
-            .format(DateTimeFormat::DAY_MONTH_YEAR_TIME)
+            .format(NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME)
             .to_string(),
         "5 Qawl 183 14:05"
     );
+    let badi = littleton_qawl_5();
+    let format = DateTimeFormat::from(DateFormat::DAY_MONTH_YEAR);
+    assert_eq!(badi.format(&format).to_string(), "5 Qawl 183");
+    let format = DateTimeFormat::from(NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME);
+    assert_eq!(badi.format(&format).to_string(), "5 Qawl 183 09:05");
 }
 
-// A BadiDateTime prints the clock time at its location.
-#[test]
-fn badi_date_time() {
+/// 9:05 on Friday 27 November 2026 in Littleton, Colorado: 5 Qawl 183, on
+/// Mountain Standard Time, 7 hours behind UTC.
+fn littleton_qawl_5() -> BadiDateTime {
     let denver: Tz = "America/Denver".parse().unwrap();
     let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
     let moment = denver.with_ymd_and_hms(2026, 11, 27, 9, 5, 0).unwrap();
-    let badi = BadiDateTime::at(moment, littleton).unwrap();
-    let format = DateTimeFormat::parse("%A %-d %B %Y %H:%M").unwrap();
+    BadiDateTime::at(moment, littleton).unwrap()
+}
+
+// A BadiDateTime prints its date, the clock time at its location and its
+// time zone.
+#[test]
+fn badi_date_time() {
+    let badi = littleton_qawl_5();
+    let format = DateTimeFormat::parse("%A %-d %B %Y %H:%M %Z").unwrap();
     assert_eq!(
         badi.format(&format).to_string(),
-        "Istiqlál 5 Qawl 183 09:05"
+        "Istiqlál 5 Qawl 183 09:05 MST"
     );
     assert_eq!(
         badi.format_localized(&format, &langid!("ar")).to_string(),
-        "استقلال 5 قول 183 09:05"
+        "استقلال 5 قول 183 09:05 MST"
     );
+    assert_eq!(
+        badi.format(DateTimeFormat::DAY_MONTH_YEAR_TIME_ZONE)
+            .to_string(),
+        "5 Qawl 183 09:05 MST"
+    );
+}
+
+// The zone codes print as chrono prints them for the same moment.
+#[test]
+fn zone_codes() {
+    let badi = littleton_qawl_5();
+    let cases = [
+        ("%Z", "MST"),
+        ("%z", "-0700"),
+        ("%:z", "-07:00"),
+        ("%::z", "-07:00:00"),
+        ("%:::z", "-07"),
+        ("%H:%M%:z", "09:05-07:00"),
+    ];
+    for (code, expected) in cases {
+        let format = DateTimeFormat::parse(code).unwrap();
+        assert_eq!(badi.format(&format).to_string(), expected, "{code}");
+        assert_eq!(badi.datetime().format(code).to_string(), expected, "{code}");
+    }
 }

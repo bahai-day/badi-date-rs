@@ -73,6 +73,20 @@ chrono.[^chrono] Examples are for 14:05:09.026490.
 
 The padding signs work on the numbers, as on a date's.
 
+## Time zones
+
+A `BadiDateTime`'s format also takes chrono's time zone codes, which print
+as in chrono for its moment on the location's clock.[^chrono] Examples are
+for Littleton, Colorado (`America/Denver`) in November.
+
+| Code    | Gives                       | Example   |
+|---------|-----------------------------|-----------|
+| `%Z`    | the zone's abbreviation     | MST       |
+| `%z`    | offset from UTC             | -0700     |
+| `%:z`   | offset with a colon         | -07:00    |
+| `%::z`  | offset with seconds         | -07:00:00 |
+| `%:::z` | offset in hours             | -07       |
+
 ## Errors
 
 Parsing a format string returns an error for:
@@ -80,11 +94,13 @@ Parsing a format string returns an error for:
 - any code not listed here, including the short names `%b`, `%h` and `%a`
   (always 3 letters in strftime), `%y` and `%C` (the year's last two
   digits and its century), and the week numbers `%U`, `%W`, `%V` and `%G`;
-- chrono's time zone codes (`%Z`, `%z`), since a `NaiveBadiDateTime` has
-  no time zone; its locale formats `%X`, `%r` and `%c`; `%+` and `%s`; and
-  `%3f`, `%6f` and `%9f`, whose pieces chrono keeps private;
-- a padding sign on a name, a shortcut or text, as in chrono;
-- a time code in a date's format.
+  chrono's locale formats `%X`, `%r` and `%c`; `%+` and `%s`; and `%3f`,
+  `%6f` and `%9f`, whose pieces chrono keeps private;
+- a padding sign on a name, a shortcut, a time zone code or text, as in
+  chrono;
+- a time code in a date's format;
+- a time zone code in a date's or a `NaiveBadiDateTime`'s format, which
+  have no time zone.
 
 [^chrono]: chrono 0.4.46, `src/format/strftime.rs`, the table of
     specifiers and the padding modifiers `%-?`, `%_?` and `%0?`; `%+` is

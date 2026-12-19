@@ -123,6 +123,11 @@ In order; each item needs the ones before it.
 - **Done.** Formatting dates and date-times as text, such as "5 Qawl 183",
   behind the `unstable-format` feature ("Formatting" in `docs/design.md`;
   codes in `docs/format.md`; `tests/format.rs`).
+- **Done.** A format for each type: `DateFormat`, `NaiveDateTimeFormat`
+  and `DateTimeFormat`, the last with chrono's time zone codes, formatted
+  from the `BadiDateTime` itself (`tests/format.rs`).
+- Location pieces in a `BadiDateTime`'s format (coordinates, known or
+  approximate): first check badiDate and badidatetime for such codes.
 - Reading dates from text, such as "5 Qawl 183".
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".

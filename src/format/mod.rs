@@ -8,7 +8,7 @@
 //! with `format_localized`.
 //!
 //! ```
-//! use badi_date::format::{DateFormat, DateTimeFormat};
+//! use badi_date::format::{DateFormat, NaiveDateTimeFormat};
 //! use badi_date::{BadiMonth, NaiveBadiDate, langid};
 //! use chrono::NaiveTime;
 //!
@@ -26,13 +26,14 @@
 //! );
 //!
 //! let evening = date.and_time(NaiveTime::from_hms_opt(19, 30, 0).unwrap());
-//! let format = DateTimeFormat::parse("%-d %B %Y, %H:%M").unwrap();
+//! let format = NaiveDateTimeFormat::parse("%-d %B %Y, %H:%M").unwrap();
 //! assert_eq!(evening.format(&format).to_string(), "5 Qawl 183, 19:30");
 //! ```
 //!
 #![doc = include_str!("../../docs/format.md")]
 
 mod parse;
+use parse::Holds;
 
 use std::{
     borrow::{Borrow, Cow},
@@ -145,8 +146,35 @@ pub enum TimeItem {
     Fraction9,
 }
 
-/// One piece of a date-time's format: a date piece (or text) or a time
-/// piece.
+/// One piece of a time zone, as chrono prints it.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum ZoneItem {
+    /// The zone's abbreviation, such as "MST" (`%Z`)
+    Name,
+    /// The offset from UTC, such as "-0700" (`%z`)
+    Offset,
+    /// The offset with a colon, such as "-07:00" (`%:z`)
+    OffsetColon,
+    /// The offset with seconds, such as "-07:00:00" (`%::z`)
+    OffsetDoubleColon,
+    /// The offset in hours, such as "-07" (`%:::z`)
+    OffsetTripleColon,
+}
+
+/// One piece of a [`NaiveBadiDateTime`]'s format: a date piece (or text)
+/// or a time piece.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum NaiveDateTimeItem {
+    /// A date piece, or text
+    Date(DateItem),
+    /// A time piece
+    Time(TimeItem),
+}
+
+/// One piece of a [`BadiDateTime`]'s format: a date piece (or text), a time
+/// piece or a time zone piece.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum DateTimeItem {
@@ -154,18 +182,28 @@ pub enum DateTimeItem {
     Date(DateItem),
     /// A time piece
     Time(TimeItem),
+    /// A time zone piece
+    Zone(ZoneItem),
 }
 
-/// A date's format: a list of date pieces. Build one from a format string
-/// with [`DateFormat::parse`], from pieces with [`DateFormat::new`], or use
-/// a ready-made one.
+/// A [`NaiveBadiDate`]'s format: a list of date pieces. Build one from a
+/// format string with [`DateFormat::parse`], from pieces with
+/// [`DateFormat::new`], or use a ready-made one.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DateFormat {
     items: Cow<'static, [DateItem]>,
 }
 
-/// A date-time's format: a list of date and time pieces. A date's format
-/// becomes one with `DateTimeFormat::from`.
+/// A [`NaiveBadiDateTime`]'s format: a list of date and time pieces. A
+/// date's format becomes one with `NaiveDateTimeFormat::from`.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct NaiveDateTimeFormat {
+    items: Cow<'static, [NaiveDateTimeItem]>,
+}
+
+/// A [`BadiDateTime`]'s format: a list of date, time and time zone pieces.
+/// A date's or a naive date-time's format becomes one with
+/// `DateTimeFormat::from`.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DateTimeFormat {
     items: Cow<'static, [DateTimeItem]>,
@@ -221,13 +259,15 @@ impl DateFormat {
     /// A format from a format string, such as `"%-d %B %Y"`
     /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
     /// formatting doesn't have, [`BadiDateError::FormatTimeCodeInDate`] for
-    /// a time code.
+    /// a time code, [`BadiDateError::FormatZoneCodeWithoutZone`] for a time
+    /// zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        let items = parse::parse(format, false)?
+        // Only date pieces come back.
+        let items = parse::parse(format, Holds::Date)?
             .into_iter()
             .filter_map(|item| match item {
                 DateTimeItem::Date(item) => Some(item),
-                DateTimeItem::Time(_) => None,
+                _ => None,
             })
             .collect();
         Ok(Self::new(items))
@@ -247,10 +287,82 @@ impl FromStr for DateFormat {
     }
 }
 
-impl DateTimeFormat {
+const HOUR: TimeItem = TimeItem::Number(TimeNumber::Hour, Pad::Zero);
+const MINUTE: TimeItem = TimeItem::Number(TimeNumber::Minute, Pad::Zero);
+
+impl NaiveDateTimeFormat {
     /// Day, month name, year, hour and minute: "5 Qawl 183 14:05"
     /// (`%-d %B %Y %H:%M`)
-    pub const DAY_MONTH_YEAR_TIME: DateTimeFormat = DateTimeFormat {
+    pub const DAY_MONTH_YEAR_TIME: NaiveDateTimeFormat = NaiveDateTimeFormat {
+        items: Cow::Borrowed(&[
+            NaiveDateTimeItem::Date(DAY),
+            NaiveDateTimeItem::Date(text(" ")),
+            NaiveDateTimeItem::Date(MONTH_NAME),
+            NaiveDateTimeItem::Date(text(" ")),
+            NaiveDateTimeItem::Date(YEAR),
+            NaiveDateTimeItem::Date(text(" ")),
+            NaiveDateTimeItem::Time(HOUR),
+            NaiveDateTimeItem::Date(text(":")),
+            NaiveDateTimeItem::Time(MINUTE),
+        ]),
+    };
+
+    /// A format from pieces written by hand.
+    pub fn new(items: Vec<NaiveDateTimeItem>) -> Self {
+        Self {
+            items: Cow::Owned(items),
+        }
+    }
+
+    /// A format from a format string, such as `"%-d %B %Y %H:%M"`
+    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
+    /// formatting doesn't have, [`BadiDateError::FormatZoneCodeWithoutZone`]
+    /// for a time zone code.
+    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
+        // Only date and time pieces come back.
+        let items = parse::parse(format, Holds::NaiveDateTime)?
+            .into_iter()
+            .filter_map(|item| match item {
+                DateTimeItem::Date(item) => Some(NaiveDateTimeItem::Date(item)),
+                DateTimeItem::Time(item) => Some(NaiveDateTimeItem::Time(item)),
+                DateTimeItem::Zone(_) => None,
+            })
+            .collect();
+        Ok(Self::new(items))
+    }
+
+    /// The pieces.
+    pub fn items(&self) -> &[NaiveDateTimeItem] {
+        &self.items
+    }
+}
+
+impl FromStr for NaiveDateTimeFormat {
+    type Err = BadiDateError;
+
+    fn from_str(format: &str) -> Result<Self, Self::Err> {
+        Self::parse(format)
+    }
+}
+
+/// A date's format as a naive date-time's: the same date pieces.
+impl From<DateFormat> for NaiveDateTimeFormat {
+    fn from(format: DateFormat) -> Self {
+        Self::new(
+            format
+                .items
+                .into_owned()
+                .into_iter()
+                .map(NaiveDateTimeItem::Date)
+                .collect(),
+        )
+    }
+}
+
+impl DateTimeFormat {
+    /// Day, month name, year, hour, minute and time zone:
+    /// "5 Qawl 183 09:05 MST" (`%-d %B %Y %H:%M %Z`)
+    pub const DAY_MONTH_YEAR_TIME_ZONE: DateTimeFormat = DateTimeFormat {
         items: Cow::Borrowed(&[
             DateTimeItem::Date(DAY),
             DateTimeItem::Date(text(" ")),
@@ -258,9 +370,11 @@ impl DateTimeFormat {
             DateTimeItem::Date(text(" ")),
             DateTimeItem::Date(YEAR),
             DateTimeItem::Date(text(" ")),
-            DateTimeItem::Time(TimeItem::Number(TimeNumber::Hour, Pad::Zero)),
+            DateTimeItem::Time(HOUR),
             DateTimeItem::Date(text(":")),
-            DateTimeItem::Time(TimeItem::Number(TimeNumber::Minute, Pad::Zero)),
+            DateTimeItem::Time(MINUTE),
+            DateTimeItem::Date(text(" ")),
+            DateTimeItem::Zone(ZoneItem::Name),
         ]),
     };
 
@@ -271,11 +385,11 @@ impl DateTimeFormat {
         }
     }
 
-    /// A format from a format string, such as `"%-d %B %Y %H:%M"`
+    /// A format from a format string, such as `"%-d %B %Y %H:%M %Z"`
     /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
     /// formatting doesn't have.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        Ok(Self::new(parse::parse(format, true)?))
+        Ok(Self::new(parse::parse(format, Holds::DateTime)?))
     }
 
     /// The pieces.
@@ -292,7 +406,7 @@ impl FromStr for DateTimeFormat {
     }
 }
 
-/// A date's format as a date-time's: the same date pieces.
+/// A date's format as a [`BadiDateTime`]'s: the same date pieces.
 impl From<DateFormat> for DateTimeFormat {
     fn from(format: DateFormat) -> Self {
         Self::new(
@@ -301,6 +415,24 @@ impl From<DateFormat> for DateTimeFormat {
                 .into_owned()
                 .into_iter()
                 .map(DateTimeItem::Date)
+                .collect(),
+        )
+    }
+}
+
+/// A naive date-time's format as a [`BadiDateTime`]'s: the same date and
+/// time pieces.
+impl From<NaiveDateTimeFormat> for DateTimeFormat {
+    fn from(format: NaiveDateTimeFormat) -> Self {
+        Self::new(
+            format
+                .items
+                .into_owned()
+                .into_iter()
+                .map(|item| match item {
+                    NaiveDateTimeItem::Date(item) => DateTimeItem::Date(item),
+                    NaiveDateTimeItem::Time(item) => DateTimeItem::Time(item),
+                })
                 .collect(),
         )
     }
@@ -406,6 +538,27 @@ impl TimeItem {
     }
 }
 
+impl ZoneItem {
+    /// The same piece in chrono, which prints it.
+    fn chrono_item(self) -> Item<'static> {
+        Item::Fixed(match self {
+            ZoneItem::Name => Fixed::TimezoneName,
+            ZoneItem::Offset => Fixed::TimezoneOffset,
+            ZoneItem::OffsetColon => Fixed::TimezoneOffsetColon,
+            ZoneItem::OffsetDoubleColon => Fixed::TimezoneOffsetDoubleColon,
+            ZoneItem::OffsetTripleColon => Fixed::TimezoneOffsetTripleColon,
+        })
+    }
+
+    /// chrono prints these pieces of any moment with a time zone, so this
+    /// never fails.
+    fn write(self, date_time: &BadiDateTime, out: &mut String) -> fmt::Result {
+        let item = self.chrono_item();
+        let moment = date_time.datetime();
+        write!(out, "{}", moment.format_with_items(std::iter::once(item)))
+    }
+}
+
 /// A date formatted in a language; print it with `format!` or
 /// `to_string()`. From [`NaiveBadiDate::format`]. Holds its format by
 /// value (a ready-made one) or by reference (a parsed one), as chrono's
@@ -417,13 +570,22 @@ pub struct FormattedDate<F> {
     language: LanguageIdentifier,
 }
 
-/// A date-time formatted in a language; print it with `format!` or
-/// `to_string()`. From `format` on [`NaiveBadiDateTime`] or
-/// [`BadiDateTime`]. Holds its format by value or by reference.
+/// A naive date-time formatted in a language; print it with `format!` or
+/// `to_string()`. From [`NaiveBadiDateTime::format`]. Holds its format by
+/// value or by reference.
+#[derive(Clone, Debug)]
+pub struct FormattedNaiveDateTime<F> {
+    date_time: NaiveBadiDateTime,
+    format: F,
+    language: LanguageIdentifier,
+}
+
+/// A [`BadiDateTime`] formatted in a language; print it with `format!` or
+/// `to_string()`. From [`BadiDateTime::format`]. Holds its format by value
+/// or by reference.
 #[derive(Clone, Debug)]
 pub struct FormattedDateTime<F> {
-    date: NaiveBadiDate,
-    time: NaiveTime,
+    date_time: BadiDateTime,
     format: F,
     language: LanguageIdentifier,
 }
@@ -440,13 +602,30 @@ impl<F: Borrow<DateFormat>> fmt::Display for FormattedDate<F> {
 }
 
 /// Width and alignment apply to the whole text, as in chrono.
+impl<F: Borrow<NaiveDateTimeFormat>> fmt::Display for FormattedNaiveDateTime<F> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut out = String::new();
+        let date = self.date_time.date();
+        for item in self.format.borrow().items() {
+            match item {
+                NaiveDateTimeItem::Date(item) => item.write(&date, &self.language, &mut out)?,
+                NaiveDateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
+            }
+        }
+        f.pad(&out)
+    }
+}
+
+/// Width and alignment apply to the whole text, as in chrono.
 impl<F: Borrow<DateTimeFormat>> fmt::Display for FormattedDateTime<F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut out = String::new();
+        let date = self.date_time.date();
         for item in self.format.borrow().items() {
             match item {
-                DateTimeItem::Date(item) => item.write(&self.date, &self.language, &mut out)?,
-                DateTimeItem::Time(item) => item.write(self.time, &mut out)?,
+                DateTimeItem::Date(item) => item.write(&date, &self.language, &mut out)?,
+                DateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
+                DateTimeItem::Zone(item) => item.write(&self.date_time, &mut out)?,
             }
         }
         f.pad(&out)
@@ -478,20 +657,19 @@ impl NaiveBadiDate {
 impl NaiveBadiDateTime {
     /// The date and clock time as text in English. Pass a ready-made format
     /// by value or a parsed one by reference.
-    pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> FormattedDateTime<F> {
+    pub fn format<F: Borrow<NaiveDateTimeFormat>>(&self, format: F) -> FormattedNaiveDateTime<F> {
         self.format_localized(format, &langid!("en"))
     }
 
     /// The date and clock time as text in a language, by its language tag
     /// (`langid!("ar")`).
-    pub fn format_localized<F: Borrow<DateTimeFormat>>(
+    pub fn format_localized<F: Borrow<NaiveDateTimeFormat>>(
         &self,
         format: F,
         language: &LanguageIdentifier,
-    ) -> FormattedDateTime<F> {
-        FormattedDateTime {
-            date: self.date(),
-            time: self.time(),
+    ) -> FormattedNaiveDateTime<F> {
+        FormattedNaiveDateTime {
+            date_time: self.clone(),
             format,
             language: language.clone(),
         }
@@ -499,19 +677,24 @@ impl NaiveBadiDateTime {
 }
 
 impl BadiDateTime {
-    /// The date and the clock time at its location as text in English.
-    /// Pass a ready-made format by value or a parsed one by reference.
+    /// The date, the clock time at its location and its time zone as text
+    /// in English. Pass a ready-made format by value or a parsed one by
+    /// reference.
     pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> FormattedDateTime<F> {
-        self.naive().format(format)
+        self.format_localized(format, &langid!("en"))
     }
 
-    /// The date and the clock time at its location as text in a language,
-    /// by its language tag (`langid!("ar")`).
+    /// The date, the clock time at its location and its time zone as text
+    /// in a language, by its language tag (`langid!("ar")`).
     pub fn format_localized<F: Borrow<DateTimeFormat>>(
         &self,
         format: F,
         language: &LanguageIdentifier,
     ) -> FormattedDateTime<F> {
-        self.naive().format_localized(format, language)
+        FormattedDateTime {
+            date_time: self.clone(),
+            format,
+            language: language.clone(),
+        }
     }
 }

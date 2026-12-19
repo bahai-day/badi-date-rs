@@ -452,10 +452,14 @@ later breaks no one's code.
 - **The language** is chosen when formatting, not stored in the format, so
   one format works in every language. Where word order differs, a
   ready-made format can have one version per language.
-- **Dates and date-times have separate formats.** A date's format holds
-  only date pieces; a date-time's format holds date pieces and time pieces,
-  formatted by the same code. A time piece can't be put into a date's
-  format, so there is nothing to fail.
+- **Each type has its own format**, as chrono has `NaiveDate`,
+  `NaiveDateTime` and `DateTime`. A `NaiveBadiDate`'s format holds only
+  date pieces; a `NaiveBadiDateTime`'s holds date and time pieces; a
+  `BadiDateTime`'s holds date, time and time zone pieces, and formats from
+  the `BadiDateTime` itself, its moment on the location's clock. The same
+  code formats each kind of piece in every format. A piece a type doesn't
+  have can't be put into its format: a code for one is a parse error, so
+  formatting has nothing to fail.
 
 Why not chrono's way: chrono's `format` takes a string and checks it only
 when it prints. A bad code, or an hour on a `NaiveDate`, makes the printing
@@ -515,6 +519,7 @@ Deserializing checks a value the same way as creating it.
 | `DateNeverHappens`     | a `BadiDateTime` move lands on a date that never happens at its location ("Arithmetic") |
 | `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
 | `FormatTimeCodeInDate` | a date's format string holds a time code |
+| `FormatZoneCodeWithoutZone` | a date's or a `NaiveBadiDateTime`'s format string holds a time zone code |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 
 ## Open questions
