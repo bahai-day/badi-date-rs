@@ -46,8 +46,9 @@
   (sh, kh, gh, dh, th, zh, ch) are written in this crate with U+035F between
   the letters (S͟haraf, Mas͟híyyat).
 - **Váḥid and Kull-i-S͟hay’:** the Váḥid restarts at 1 in each Kull-i-S͟hay’
-  (19 Váḥids); it is never counted past 19. Table of the first 361 years
-  with the 19 year names (Alif … Váḥid):
+  (19 Váḥids); it is never counted past 19. Váḥid means "unity" (value 19);
+  Kull-i-S͟hay’ means "all things" (value 361). Table of the first 361 years
+  with the 19 year names and their meanings (Alif "A" … Váḥid "Unity"):
   https://bahai-library.com/bolhuis_kull_shay. badiDate, Time4J and
   badidatetime do the same; the Dart `badi_date` doesn't.
 - **Semver check:** `cargo semver-checks` is installed.

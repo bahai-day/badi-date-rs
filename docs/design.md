@@ -405,10 +405,15 @@ A format is a list of pieces. Each piece is either text or one part of the
 date:
 
 - the day, the month as a number (Ayyám-i-Há is 0, as in `BadiMonth`), the
-  month's name, the year, the day of the year;
-- the weekday as a number and by name; the Kull-i-S͟hay’, the Váḥid and the
-  year in the Váḥid as numbers, and the year in the Váḥid by name (all from
-  "Weekday and Váḥid");
+  year, the day of the year;
+- the weekday as a number; the Kull-i-S͟hay’, the Váḥid and the year in the
+  Váḥid as numbers (all from "Weekday and Váḥid");
+- names, each in two pieces: the name in the chosen language, and the
+  transliteration in any language. In English the name is the meaning
+  ("Speech" for Qawl); a language without the name falls back to the
+  transliteration. Names: the month, the weekday, the year in the Váḥid
+  (Javáb, "Answer"), and the words Váḥid ("unity") and Kull-i-S͟hay’ ("all
+  things");[^bolhuis]
 - each number piece carries its padding: zeros, spaces or none.
 
 The list of piece kinds is marked as one that can grow, so adding a piece
@@ -644,8 +649,9 @@ None.
 
 [^bolhuis]: A. Bolhuis, "The First Kull-i-Shay' of the Bahá'í Era" (1999):
     "Each cycle of nineteen years is called Váhid. Nineteen cycles
-    constitute a period called Kull-i-Shay"; its table numbers the Váḥids
-    1–19 and names the 19 years, <https://bahai-library.com/bolhuis_kull_shay>.
+    constitute a period called Kull-i-Shay"; Váhid "signifies unity",
+    Kull-i-Shay "literally means 'all things'"; its table numbers the Váḥids
+    1–19 and names the 19 years with their meanings, <https://bahai-library.com/bolhuis_kull_shay>.
 
 [^badidatetime-weekday]: Carl J. Nobile, badidatetime (Python),
     `badidatetime/datetime.py`, `isoweekday`: "Jalál (Saturday) == 1 ...
