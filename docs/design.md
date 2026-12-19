@@ -412,12 +412,15 @@ date:
   year, the day of the year;
 - the weekday as a number; the Kull-i-S͟hay’, the Váḥid and the year in the
   Váḥid as numbers (all from "Weekday and Váḥid");
-- names, each in two pieces: the name in the chosen language, and the
-  transliteration in any language. In English the name is the meaning
-  ("Speech" for Qawl); a language without the name falls back to the
-  transliteration. Names: the month, the weekday, the year in the Váḥid
-  (Javáb, "Answer"), and the words Váḥid ("unity") and Kull-i-S͟hay’ ("all
-  things");[^bolhuis]
+- names, each in three pieces, the same way in every language: the name as
+  the chosen language writes it, Shoghi Effendi's transliteration (the
+  same in every language), and the meaning in the chosen language. In
+  English the name is the transliteration, "Qawl", and the meaning
+  "Speech"; in Arabic the name is the Arabic word. A language without its
+  own spelling of the name uses its own meaning. Time4J and badiDate both
+  give the name as the language writes it by default, and the meaning on
+  request.[^time4j-names][^badidate-names] Names: the month, the weekday,
+  and the year in the Váḥid (Javáb, "Answer");[^bolhuis]
 - each number piece carries its padding: zeros, spaces or none.
 
 The list of piece kinds is marked as one that can grow, so adding a piece
@@ -426,12 +429,19 @@ later breaks no one's code.
 - **Ready-made formats** are constants: fixed lists of pieces written in the
   code, such as day, month name, year ("5 Qawl 183"). Nothing runs at
   compile time and nothing can fail.
-- **A format string** in chrono's percent codes is parsed into a list of
+- **A format string** in strftime's percent codes is parsed into a list of
   pieces. Parsing is the only step that can fail, and it returns `Result`.
-  The codes use chrono's letters where the meaning matches, and new letters
-  only for the Badí‘ parts. Anyone can also write the pieces by hand.
+  The codes, and where each comes from, are in `docs/format.md`. Anyone can
+  also write the pieces by hand.
+- **Opt-in while new.** Formatting sits behind a cargo feature,
+  `unstable-format`, as chrono keeps its languages behind
+  `unstable-locales`,[^chrono] so the codes can still change. The feature
+  goes away once the codes are settled.
+- **`format!` and `to_string()`** work on a formatted date, as in chrono.
+  Rust has no way for a library to add its own codes inside `format!`'s
+  braces.
 - **Formatting never fails.** Every piece always has an answer: numbers
-  always exist, and a name falls back to the transliteration. Only the
+  always exist, and every language has its names. Only the
   writer itself can fail (a file, say); writing into a string can't.
 - **Text** holds fixed text for the constants or text built at runtime for
   parsed formats, so a comma and a space, or a parenthesis, is just text.
@@ -650,6 +660,21 @@ None.
     "between 1 (Jalál ~> Saturday) and 7 (Istiqlál ~> Friday)", taken from
     the Gregorian date "on whose sunset the Badí' date ends"; `yearInVahid`,
     `vahid` and `kullIShay`; commit 89baa49, <https://github.com/janrg/badiDate>.
+
+[^badidate-names]: Jan Greis, badiDate, `src/locale/*.ts`: each language
+    has `month` (the name: "Qawl" in English, the Arabic word in Arabic,
+    "К̣аул" in Russian) and `monthL` (the meaning: "Speech", "Речь");
+    `MM` prints the name, `MML` the meaning; the default formats print the
+    year unpadded (`y`), as in "1 Bahá (Splendour) 172 B.E."
+    (`DOCUMENTATION.md`); commit 89baa49, <https://github.com/janrg/badiDate>.
+
+[^time4j-names]: Meno Hochschild, Time4J,
+    `base/src/main/java/net/time4j/calendar/bahai/FormattedContent.java`:
+    `TRANSCRIPTION`, "the usual way of transcription of element content in
+    a given language", is the default, and `MEANING` the "meaning of element
+    content in a given language"; `BadiCalendar.java` prints "1.5.11.2.13"
+    in German, the numbers unpadded; commit 35120a1,
+    <https://github.com/MenoData/Time4J>.
 
 [^bolhuis]: A. Bolhuis, "The First Kull-i-Shay' of the Bahá'í Era" (1999):
     "Each cycle of nineteen years is called Váhid. Nineteen cycles

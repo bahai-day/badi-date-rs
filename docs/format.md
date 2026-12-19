@@ -1,0 +1,83 @@
+# Format codes
+
+The codes for formatting a Badí‘ date as text, such as `%-d %B %Y` →
+"5 Qawl 183". How formatting works is in `docs/design.md` ("Formatting").
+
+Each code is taken from strftime as chrono has it,[^chrono] or from
+Python's badidatetime[^badidatetime], wherever the meaning is the same.
+A code that means something else there is not used, so a format written
+from habit never prints the wrong thing: it is an error.
+
+Examples are for 5 Qawl 183, a Friday (Istiqlál), year 12 (Javáb) of
+Váḥid 10 of Kull-i-S͟hay’ 1.
+
+## Numbers
+
+| Code  | Gives                                 | Example   | Taken from |
+|-------|---------------------------------------|-----------|------------|
+| `%Y`  | year, unpadded                        | 183       | `%Y`; unpadded as in badiDate and Time4J[^badidate][^time4j] |
+| `%m`  | month, 2 digits; Ayyám-i-Há is 00     | 14        | `%m`; Ayyám-i-Há 0 as in badidatetime |
+| `%d`  | day, 2 digits                         | 05        | `%d` |
+| `%e`  | day, space-padded                     | " 5"      | `%e` |
+| `%j`  | day of the year, 3 digits             | 252       | `%j` |
+| `%u`  | weekday, 1–7 from Jalál               | 7         | `%u`; Jalál 1 as in badidatetime |
+| `%:K` | Kull-i-S͟hay’, unpadded                | 1         | badidatetime `%:K` |
+| `%:V` | Váḥid, 2 digits                       | 10        | badidatetime `%:V` |
+| `%:y` | year in the Váḥid, 2 digits           | 12        | the colon marks the cycles, as in badidatetime |
+
+## Names
+
+Each name has three forms. The plain code gives the name as the chosen
+language writes it, as strftime's `%B` and `%A` do. The tilde (`~`) gives
+Shoghi Effendi's transliteration, the same in every language. The equals
+sign (`=`) gives the meaning in the chosen language.
+
+| Name              | As the language writes it | Transliteration | Meaning |
+|-------------------|---------------------------|-----------------|---------|
+| Month             | `%B` → Qawl               | `%~B` → Qawl    | `%=B` → Speech |
+| Weekday           | `%A` → Istiqlál           | `%~A` → Istiqlál | `%=A` → Independence |
+| Year in the Váḥid | `%:Y` → Javáb             | `%~:Y` → Javáb  | `%=:Y` → Answer |
+
+The examples are in English. In Arabic, `%B` gives the Arabic word and
+`%~B` still gives Qawl. No library checked uses `~` or `=` in a code.
+
+## Shortcuts and signs
+
+| Code       | Gives                         | Example    | Taken from |
+|------------|-------------------------------|------------|------------|
+| `%F`       | `%0Y-%m-%d`                   | 183-14-05  | `%F`; the same as the date's plain text form |
+| `%-` `%0` `%_` | before a number code: no padding, zeros, spaces | `%-d` → 5, `%0Y` → 183 | chrono's padding signs |
+| `%%`       | a percent sign                | %          | `%%` |
+| `%n` `%t`  | a new line, a tab             |            | `%n` `%t` |
+
+`%0Y` pads the year to 3 digits: 019 for 19 BE.
+
+## Errors
+
+Parsing a format string returns an error for:
+
+- any code not listed here, including the short names `%b`, `%h` and `%a`
+  (always 3 letters in strftime), `%y` and `%C` (the year's last two
+  digits and its century), and the week numbers `%U`, `%W`, `%V` and `%G`;
+- a time code in a date's format.
+
+[^chrono]: chrono 0.4.46, `src/format/strftime.rs`, the table of
+    specifiers and the padding modifiers `%-?`, `%_?` and `%0?`; `%+` is
+    the full ISO 8601 date and time,
+    <https://docs.rs/chrono/0.4.46/chrono/format/strftime/index.html>.
+
+[^badidatetime]: Carl J. Nobile, badidatetime (Python),
+    `docs/source/documentation.rst`: `%B` "Full month name" Bahá, `%A`
+    Jalál, `%u` "[1(Jalál), 7]", `%:K` "Kull-i-Shay", `%:V` "Váḥid as a
+    zero-padded decimal number", `%V` the week, `%y` "Year without
+    century", `%Y` "zero-padded" 0001; month 0 is Ayyám-i-Há
+    (`badidatetime/_timedateutils.py`, `MONTHNAMES`); commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
+
+[^badidate]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
+    Tokens": `y` "Badí' year without leading zeros", the default format
+    `'d MM+ y BE'`; commit 89baa49, <https://github.com/janrg/badiDate>.
+
+[^time4j]: Meno Hochschild, Time4J, `BadiCalendar.java`, a German pattern
+    printing "1.5.11.2.13"; commit 35120a1,
+    <https://github.com/MenoData/Time4J>.
