@@ -470,6 +470,34 @@ when it prints. A bad code, or an hour on a `NaiveDate`, makes the printing
 fail, and `to_string()` then panics.[^chrono-format] This crate never
 panics, so it checks once, when the string is parsed.
 
+## Reading dates from text
+
+Text is read with the same formats, as chrono reads with its format
+strings:[^chrono-parse] `NaiveBadiDate::parse_from_str(text, &format)` with
+a `DateFormat`, and `NaiveBadiDateTime::parse_from_str` with a
+`NaiveDateTimeFormat`; `parse_from_str_localized` reads names in a chosen
+language, as `format_localized` writes them. `"183-14-05".parse()` reads a
+`NaiveBadiDate`'s plain text form. A `BadiDateTime` is read as a
+`NaiveBadiDateTime`, then placed with `and_location` ("Conversions").
+
+- **Numbers**, as in chrono and badidatetime:[^badidatetime-parse] leading
+  spaces are skipped, then 1 digit up to the number's width is read,
+  padded or not. The year takes up to 4 digits.
+- **Text** in the format must be in the text as it is. Spaces in the format
+  match any spaces in the text, as chrono's do.
+- **Names** are read in the form the code gives (`%B`, `%~B`, `%=B`),
+  ignoring capitals, as in chrono and badidatetime. Shoghi Effendi's
+  spelling is read with its marks or typed plainly: "Masá’il", "Masa'il"
+  and "Masail" are the same, as are "S͟haraf" and "Sharaf". The longest
+  name that fits is taken, so "Abhá" is never read as "Ab".
+- **The date** comes from the year, month and day; or the year and the
+  day of the year; and the year from the Kull-i-S͟hay’, Váḥid and year in
+  the Váḥid, as badidatetime and Time4J build it. Every part read must agree
+  with the date: a weekday, a month name and a month number, or a year and
+  its cycle that don't match are an error, as chrono's `Impossible`.
+  A missing part, and text left over after the format, are errors too.
+- **Clock times** are read by chrono, from the same time pieces.
+
 ## Sweep tests
 
 At several locations and seasons, every minute across sunset:
@@ -524,6 +552,10 @@ Deserializing checks a value the same way as creating it.
 | `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
 | `FormatTimeCodeInDate` | a date's format string holds a time code |
 | `FormatZoneCodeWithoutZone` | a date's or a `NaiveBadiDateTime`'s format string holds a time zone code |
+| `TextNotMatching`      | text read with a format doesn't fit it at a position (in bytes) |
+| `TextIncomplete`       | text read with a format doesn't give a whole date or time |
+| `TextConflicting`      | parts of text read with a format disagree, such as a weekday that isn't the date's |
+| `TextTooLong`          | text is left over after the format, from a position (in bytes) |
 | `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
 
 ## Open questions
@@ -697,6 +729,21 @@ None.
     constitute a period called Kull-i-Shay"; Váhid "signifies unity",
     Kull-i-Shay "literally means 'all things'"; its table numbers the Váḥids
     1–19 and names the 19 years with their meanings, <https://bahai-library.com/bolhuis_kull_shay>.
+
+[^chrono-parse]: chrono 0.4.46: `NaiveDate::parse_from_str` and
+    `parse_and_remainder` (`src/naive/date/mod.rs`); `src/format/parse.rs`,
+    `parse_internal`: a literal must match exactly, a space item skips any
+    spaces, a number skips leading spaces and reads 1 digit up to its width;
+    `src/format/scan.rs`: names match ignoring ASCII capitals;
+    `src/format/parsed.rs`, `to_naive_date`: missing fields are
+    `NotEnough`, fields that disagree (a weekday that isn't the date's)
+    `Impossible`, <https://docs.rs/chrono/0.4.46/chrono/format/parse/index.html>.
+
+[^badidatetime-parse]: Carl J. Nobile, badidatetime,
+    `badidatetime/_strptime.py`: each code a pattern, `%d` 1 or 2 digits,
+    space-padded or not, `%Y` up to 4 digits, names from its own lists,
+    matched ignoring capitals (`IGNORECASE`); commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
 
 [^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
     Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and
