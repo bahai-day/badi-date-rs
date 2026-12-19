@@ -460,6 +460,10 @@ later breaks no one's code.
   code formats each kind of piece in every format. A piece a type doesn't
   have can't be put into its format: a code for one is a parse error, so
   formatting has nothing to fail.
+- **No location pieces.** A `BadiDateTime`'s coordinates and whether its
+  location is known or approximate are read from `location()`, not
+  formatted. badiDate and badidatetime have no format codes for them
+  either.[^location-codes]
 
 Why not chrono's way: chrono's `format` takes a string and checks it only
 when it prints. A bad code, or an hour on a `NaiveDate`, makes the printing
@@ -693,6 +697,15 @@ None.
     constitute a period called Kull-i-Shay"; Váhid "signifies unity",
     Kull-i-Shay "literally means 'all things'"; its table numbers the Váḥids
     1–19 and names the 19 years with their meanings, <https://bahai-library.com/bolhuis_kull_shay>.
+
+[^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
+    Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and
+    `longitude` as getters (`src/localBadiDate.ts`), commit 89baa49,
+    <https://github.com/janrg/badiDate>. Carl J. Nobile, badidatetime,
+    `badidatetime/_timedateutils.py`, the strftime codes: `%z`, `%:z` and
+    `%Z` and no codes for a location; `TZWithCoords` holds `lat` and `lon`
+    (`badidatetime/datetime.py`), commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
 
 [^badidatetime-weekday]: Carl J. Nobile, badidatetime (Python),
     `badidatetime/datetime.py`, `isoweekday`: "Jalál (Saturday) == 1 ...
