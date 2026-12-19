@@ -468,7 +468,7 @@ impl DateNumber {
 }
 
 /// A month, weekday or year of a Váḥid: its name in each form.
-trait Named: Copy + 'static {
+trait Named: Copy + PartialEq + 'static {
     /// Every value, for reading.
     const ALL: &'static [Self];
 

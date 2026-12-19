@@ -8,6 +8,8 @@ use chrono::{
     format::{ParseErrorKind, Parsed},
 };
 use icu_locale_core::{LanguageIdentifier, langid};
+use icu_normalizer::DecomposingNormalizerBorrowed;
+use icu_properties::{CodePointMapData, CodePointMapDataBorrowed, props::GeneralCategory};
 
 use super::{
     DateFormat, DateItem, DateName, DateNumber, NaiveDateTimeFormat, NaiveDateTimeItem, NameForm,
@@ -85,65 +87,164 @@ impl Fields {
     }
 }
 
-/// A character as it is compared in a name: lower case, with Shoghi
-/// Effendi's marks and apostrophes dropped, so "Masá’il" reads as "masail".
-fn plain(c: char) -> impl Iterator<Item = char> {
-    c.to_lowercase().filter_map(|c| match c {
-        // Combining marks: accents, the dot below, the underline (U+035F).
-        '\u{300}'..='\u{36f}' => None,
-        // ‘ayn and hamza, and the apostrophes typed for them.
-        '\u{2018}' | '\u{2019}' | '\'' | '`' | '\u{2bb}' | '\u{2bc}' => None,
-        'á' | 'à' | 'â' | 'ä' => Some('a'),
-        'é' | 'è' | 'ê' | 'ë' => Some('e'),
-        'í' | 'ì' | 'î' | 'ï' => Some('i'),
-        'ó' | 'ò' | 'ô' | 'ö' => Some('o'),
-        'ú' | 'ù' | 'û' | 'ü' => Some('u'),
-        'ḍ' => Some('d'),
-        'ḥ' => Some('h'),
-        'ṣ' => Some('s'),
-        'ṭ' => Some('t'),
-        'ẓ' => Some('z'),
-        c => Some(c),
-    })
+/// Splits each letter into its base letter and its marks (NFD).
+const NFD: DecomposingNormalizerBorrowed<'static> = DecomposingNormalizerBorrowed::new_nfd();
+
+/// Each character's Unicode category, to find the marks.
+const CATEGORIES: CodePointMapDataBorrowed<'static, GeneralCategory> =
+    CodePointMapData::<GeneralCategory>::new();
+
+fn is_mark(c: char) -> bool {
+    CATEGORIES.get(c) == GeneralCategory::NonspacingMark
 }
 
-/// How many bytes of `text` the name takes, if `text` starts with it,
-/// compared plainly; marks and apostrophes right after it are taken too.
-fn starts_with_name(text: &str, name: &str) -> Option<usize> {
-    let mut input = text
-        .char_indices()
-        .flat_map(|(index, c)| plain(c).map(move |p| (index + c.len_utf8(), p)));
-    let mut end = 0;
-    for wanted in name.chars().flat_map(plain) {
-        let (after, got) = input.next()?;
-        if got != wanted {
-            return None;
+/// A name or typed text as a search engine compares it: lower case, every
+/// accent, dot, underline and vowel mark dropped, and only letters and
+/// digits kept, so "Masá’il", "Masāʼil" and "masail" are the same, as are
+/// "Ayyám-i-Há" and "Ayyam i Ha". Arabic letters written several ways are
+/// one, as in Lucene's ArabicNormalizer and PersianNormalizer: ة as ه, ى,
+/// the Persian ی and ے as ي, ک as ك, ۀ and ہ as ه; أ إ آ become ا when
+/// their hamza or madda mark is dropped. The stretching mark ـ is dropped,
+/// and so are ʼ ʻ ʾ ʿ, which Unicode counts as letters but are written for
+/// hamza and ‘ayn.
+fn fold(text: &str) -> Vec<char> {
+    let letters = text.chars().flat_map(char::to_lowercase).map(|c| match c {
+        '\u{629}' | '\u{6c0}' | '\u{6c1}' => '\u{647}',
+        '\u{649}' | '\u{6cc}' | '\u{6d2}' => '\u{64a}',
+        '\u{6a9}' => '\u{643}',
+        c => c,
+    });
+    NFD.normalize_iter(letters)
+        .filter(|&c| c.is_alphanumeric() && !is_mark(c) && !is_dropped_letter(c))
+        .collect()
+}
+
+/// The stretching mark ـ, and ʻ ʼ ʾ ʿ, written for hamza and ‘ayn.
+fn is_dropped_letter(c: char) -> bool {
+    matches!(c, '\u{640}' | '\u{2bb}' | '\u{2bc}' | '\u{2be}' | '\u{2bf}')
+}
+
+/// Whether a character can be part of a name as people type it: a letter,
+/// a mark, an apostrophe or a hyphen. Digits, spaces and other punctuation
+/// end it.
+fn in_word(c: char) -> bool {
+    c.is_alphabetic()
+        || is_mark(c)
+        || matches!(
+            c,
+            '\'' | '`'
+                | '\u{b4}'
+                | '\u{2018}'
+                | '\u{2019}'
+                | '\u{2bb}'
+                | '\u{2bc}'
+                | '-'
+                | '\u{2010}'
+                | '\u{2011}'
+        )
+}
+
+/// Where the first 1, 2, … `most` words at the start of `text` end, in
+/// bytes; the words are separated by spaces.
+fn word_ends(text: &str, most: usize) -> Vec<usize> {
+    let mut ends = Vec::new();
+    let mut at = 0;
+    while ends.len() < most {
+        let length: usize = text[at..]
+            .chars()
+            .take_while(|&c| in_word(c))
+            .map(char::len_utf8)
+            .sum();
+        if length == 0 {
+            break;
         }
-        end = after;
+        ends.push(at + length);
+        at = text.len() - text[at + length..].trim_start().len();
     }
-    let trailing: usize = text[end..]
-        .chars()
-        .take_while(|&c| plain(c).next().is_none())
-        .map(char::len_utf8)
-        .sum();
-    Some(end + trailing)
+    ends
 }
 
-/// The value whose name, in the form, `text` starts with: the longest that
-/// fits. Returns it and the bytes it takes.
+/// The number of letters changed, missing, added, or swapped with the next
+/// (optimal string alignment distance), as Elasticsearch counts edits.
+fn distance(a: &[char], b: &[char]) -> usize {
+    // Three rows of the table: two rows back, the last row, this row.
+    let mut two_back: Vec<usize> = vec![0; b.len() + 1];
+    let mut last: Vec<usize> = (0..=b.len()).collect();
+    for (i, &ca) in a.iter().enumerate() {
+        let mut row = vec![i + 1; b.len() + 1];
+        for (j, &cb) in b.iter().enumerate() {
+            let changed = last[j] + usize::from(ca != cb);
+            let mut best = changed.min(last[j + 1] + 1).min(row[j] + 1);
+            if i > 0 && j > 0 && a[i - 1] == cb && b[j - 1] == ca {
+                best = best.min(two_back[j - 1] + 1);
+            }
+            row[j + 1] = best;
+        }
+        two_back = std::mem::replace(&mut last, row);
+    }
+    last[b.len()]
+}
+
+/// How many edits a typed word of this many letters may have, as
+/// Elasticsearch's fuzziness AUTO: none for 1–2, one for 3–5, two above.
+fn edits_allowed(letters: usize) -> usize {
+    match letters {
+        0..=2 => 0,
+        3..=5 => 1,
+        _ => 2,
+    }
+}
+
+/// The value whose name, in the form, `text` starts with, read as a search
+/// engine reads it: normalized ([`fold`]), with a few typing mistakes
+/// allowed ([`edits_allowed`]). The closest name wins, over the fewest
+/// words; if two names are equally close, none is taken. Returns the value
+/// and the bytes it takes.
 fn read_name<N: Named>(
     text: &str,
     form: NameForm,
     language: &LanguageIdentifier,
 ) -> Option<(N, usize)> {
-    N::ALL
+    let names: Vec<(N, Vec<char>, usize)> = N::ALL
         .iter()
-        .filter_map(|&value| {
+        .map(|&value| {
             let name = value.in_form(form, language);
-            starts_with_name(text, name).map(|length| (value, name.chars().count(), length))
+            // Its parts between spaces or hyphens: "Ayyám-i-Há" may be
+            // typed "Ayyam i Ha".
+            let words = name
+                .split(|c: char| c.is_whitespace() || c == '-')
+                .filter(|word| !word.is_empty())
+                .count();
+            (value, fold(name), words)
         })
-        .max_by_key(|&(_, name_length, _)| name_length)
-        .map(|(value, _, length)| (value, length))
+        .collect();
+    let most_words = names.iter().map(|(_, _, words)| *words).max().unwrap_or(1);
+    // The closest so far: its distance, value and end; and whether another
+    // value is as close.
+    let mut best: Option<(usize, N, usize)> = None;
+    let mut tied = false;
+    for end in word_ends(text, most_words) {
+        let typed = fold(&text[..end]);
+        let allowed = edits_allowed(typed.len());
+        for (value, name, _) in &names {
+            let edits = distance(&typed, name);
+            if edits > allowed {
+                continue;
+            }
+            match best {
+                Some((closest, _, _)) if edits > closest => {}
+                Some((closest, seen, _)) if edits == closest => tied |= seen != *value,
+                _ => {
+                    best = Some((edits, *value, end));
+                    tied = false;
+                }
+            }
+        }
+    }
+    if tied {
+        return None;
+    }
+    best.map(|(_, value, end)| (value, end))
 }
 
 /// A number of 1 digit up to `width`, after any leading spaces: its value
@@ -338,5 +439,43 @@ impl NaiveBadiDateTime {
             .to_naive_time()
             .map_err(|error| from_chrono(error.kind(), at))?;
         Ok(date.and_time(time))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fold;
+
+    // Each pair is the same once normalized. Latin: accents, the underline
+    // and apostrophes dropped, capitals ignored. Arabic: Lucene's
+    // ArabicNormalizer and PersianNormalizer
+    // (lucene/analysis/common/src/java/org/apache/lucene/analysis/ar/ and
+    // fa/, https://github.com/apache/lucene).
+    #[test]
+    fn same_once_normalized() {
+        for (a, b) in [
+            ("Masāʼil", "masail"),
+            ("Masāʾil", "masail"),
+            ("ʿAlāʾ", "Ala"),
+            ("ʻIzzat", "izzat"),
+            ("S͟haraf", "SHARAF"),
+            ("Ayyám-i-Há", "ayyam i ha"),
+            ("رحمة", "رحمه"),
+            ("ابهى", "ابهي"),
+            ("بهی", "بهي"),
+            ("ملک", "ملك"),
+            ("ۀ", "ه"),
+            ("ے", "ي"),
+            ("أسماء", "اسماء"),
+            ("آ", "ا"),
+            ("إ", "ا"),
+            ("قَوْل", "قول"),
+            ("قـول", "قول"),
+        ] {
+            assert_eq!(fold(a), fold(b), "{a} {b}");
+        }
+        // Different letters stay different.
+        assert_ne!(fold("Jalál"), fold("Jamál"));
+        assert_ne!(fold("ب"), fold("ت"));
     }
 }

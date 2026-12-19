@@ -485,11 +485,26 @@ language, as `format_localized` writes them. `"183-14-05".parse()` reads a
   padded or not. The year takes up to 4 digits.
 - **Text** in the format must be in the text as it is. Spaces in the format
   match any spaces in the text, as chrono's do.
-- **Names** are read in the form the code gives (`%B`, `%~B`, `%=B`),
-  ignoring capitals, as in chrono and badidatetime. Shoghi Effendi's
-  spelling is read with its marks or typed plainly: "Masá’il", "Masa'il"
-  and "Masail" are the same, as are "S͟haraf" and "Sharaf". The longest
-  name that fits is taken, so "Abhá" is never read as "Ab".
+- **Names** are read in the form the code gives (`%B`, `%~B`, `%=B`), the
+  way a search engine reads a word, since people rarely type every mark:
+  - Normalized: capitals ignored; every accent, dot, underline and vowel
+    mark dropped (Unicode decomposition, NFD); apostrophes, hyphens and
+    spaces inside a name dropped, with ʼ ʻ ʾ ʿ. "Masá’il", "Masāʼil",
+    "Masa'íl" and "Masail" are the same, as are "S͟haraf" and "Sharaf",
+    and "Ayyám-i-Há" and "Ayyam i Ha". Arabic letters written several ways
+    are one, as in Lucene: أ إ آ as ا, ة as ه, ى as ي, the Persian ی and
+    ک as ي and ك, and the stretching mark ـ dropped.[^lucene-arabic]
+  - Close enough: a letter changed, missing, added, or two letters
+    swapped each count as one mistake; a typed name of 1–2 letters must be
+    exact, 3–5 letters may have one mistake, longer two, as Elasticsearch's
+    default.[^elasticsearch-fuzzy] "Masial", "Qwal" and "Mashiyat" read as
+    Masá’il, Qawl and Mas͟híyyat.
+  - The closest name wins, so "Abhá" is never read as "Ab". If two names
+    are equally close ("Jabal" is one letter from Jalál and from Jamál),
+    neither is taken and the text doesn't fit.
+  chrono and badidatetime ignore capitals but need every other letter
+  exact; this crate reads more loosely because transliterated names are
+  so often typed without their marks.
 - **The date** comes from the year, month and day; or the year and the
   day of the year; and the year from the Kull-i-S͟hay’, Váḥid and year in
   the Váḥid, as badidatetime and Time4J build it. Every part read must agree
@@ -744,6 +759,20 @@ None.
     space-padded or not, `%Y` up to 4 digits, names from its own lists,
     matched ignoring capitals (`IGNORECASE`); commit aaaaa2f,
     <https://github.com/cnobile2012/bahai-calendar>.
+
+[^elasticsearch-fuzzy]: Elasticsearch, "Fuzziness": `AUTO` allows, by the
+    term's length, "0..2 Must match exactly, 3..5 One edit allowed, >5 Two
+    edits allowed", <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options>;
+    "Fuzzy query": an edit is changing, removing or inserting a character,
+    or "Transposing two adjacent characters (act → cat)",
+    <https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-fuzzy-query>.
+
+[^lucene-arabic]: Apache Lucene, `ArabicNormalizer.java` (alef with madda
+    or hamza as alef, dotless yeh as yeh, teh marbuta as heh; tatweel and
+    the vowel marks removed) and `PersianNormalizer.java` (Farsi yeh and
+    yeh barree as yeh, keheh as kaf, heh with yeh and heh goal as heh), in
+    `lucene/analysis/common/src/java/org/apache/lucene/analysis/ar/` and
+    `fa/`, <https://github.com/apache/lucene>.
 
 [^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
     Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and

@@ -80,6 +80,13 @@ fn names_spelled_plainly() {
         "5 Masail 183",
         "5 MASAIL 183",
         "5 masá’il 183",
+        // Mistakes: the accent or the apostrophe in the wrong place, the
+        // wrong apostrophe, a macron as other transliterations write it.
+        "5 Masá'il 183",
+        "5 Masa'íl 183",
+        "5 Ma'sail 183",
+        "5 Masa‘il 183",
+        "5 Masāʼil 183",
     ] {
         assert_eq!(read(text, "%-d %B %Y"), Ok(masail_5.clone()), "{text}");
     }
@@ -93,6 +100,114 @@ fn names_spelled_plainly() {
     }
     // An accent written as a separate mark (a + U+0301) reads the same.
     assert_eq!(read("5 Masa\u{301}’il 183", "%-d %B %Y"), Ok(masail_5));
+    // Hyphens and spaces inside a name, as people type them.
+    let ayyam_i_ha_1 = date(183, BadiMonth::AyyamIHa, 1);
+    for text in [
+        "1 Ayyám-i-Há 183",
+        "1 Ayyam-i-Ha 183",
+        "1 Ayyam i Ha 183",
+        "1 Ayyamiha 183",
+        "1 ayyam-i-ha 183",
+    ] {
+        assert_eq!(read(text, "%-d %B %Y"), Ok(ayyam_i_ha_1.clone()), "{text}");
+    }
+    // Underlined pairs and dots below, typed plainly.
+    let mashiyyat_1 = date(183, BadiMonth::Mashiyyat, 1);
+    assert_eq!(read("1 Mashiyyat 183", "%-d %B %Y"), Ok(mashiyyat_1));
+    let azamat_1 = date(183, BadiMonth::Azamat, 1);
+    assert_eq!(read("1 Azamat 183", "%-d %B %Y"), Ok(azamat_1));
+}
+
+// Typing mistakes, read as search engines read them: a letter changed,
+// missing, added, or two letters swapped. Names of 1–2 letters must match
+// exactly, 3–5 letters allow one mistake, longer names two (Elasticsearch,
+// fuzziness AUTO).
+#[test]
+fn names_with_typing_mistakes() {
+    for (text, month) in [
+        ("5 Masial 183", BadiMonth::Masail),
+        ("5 Masil 183", BadiMonth::Masail),
+        ("5 Massail 183", BadiMonth::Masail),
+        ("5 Qwal 183", BadiMonth::Qawl),
+        ("5 Qaul 183", BadiMonth::Qawl),
+        ("5 Mashiyat 183", BadiMonth::Mashiyyat),
+        ("5 Mashyat 183", BadiMonth::Mashiyyat),
+        ("5 Sharraf 183", BadiMonth::Sharaf),
+        ("5 Sultaan 183", BadiMonth::Sultan),
+        ("5 Rahmet 183", BadiMonth::Rahmat),
+        ("5 Kalimaat 183", BadiMonth::Kalimat),
+        ("5 Azammat 183", BadiMonth::Azamat),
+        ("5 Speach 183", BadiMonth::Qawl),
+    ] {
+        let format = if text.contains("Speach") {
+            "%-d %=B %Y"
+        } else {
+            "%-d %B %Y"
+        };
+        assert_eq!(read(text, format), Ok(date(183, month, 5)), "{text}");
+    }
+    // Ayyám-i-Há 183 has 4 days.
+    assert_eq!(
+        read("1 Ayam-i-Ha 183", "%-d %B %Y"),
+        Ok(date(183, BadiMonth::AyyamIHa, 1))
+    );
+    assert_eq!(read("Istiqlaal 5 Qawl 183", "%A %-d %B %Y"), Ok(qawl_5()));
+    // "Istiklal" is one letter from Istiqlál and from Istijlál: unclear.
+    assert_eq!(
+        read("Istiklal 5 Qawl 183", "%A %-d %B %Y"),
+        Err(BadiDateError::TextNotMatching(0))
+    );
+    assert_eq!(read("Javab 10 1 14 5", "%:Y %:V %:K %m %d"), Ok(qawl_5()));
+}
+
+// A mistake as close to two names as to each other is not a guess: "Jabal"
+// is one letter from Jalál and from Jamál. Too many mistakes, and a short
+// name with any mistake, don't match.
+#[test]
+fn names_too_far_or_unclear() {
+    for text in ["5 Jabal 183", "5 Qxyz 183", "5 Masxyzl 183"] {
+        assert_eq!(
+            read(text, "%-d %B %Y"),
+            Err(BadiDateError::TextNotMatching(2)),
+            "{text}"
+        );
+    }
+    // Bá’ and Ab are 2 letters: "Bb" matches neither.
+    assert_eq!(
+        read("Bb 10 1 1 1", "%:Y %:V %:K %m %d"),
+        Err(BadiDateError::TextNotMatching(0))
+    );
+}
+
+// Arabic as search engines read it (Lucene's ArabicNormalizer and
+// PersianNormalizer): vowel marks dropped; أ إ آ as ا, ة as ه, ى as ي; the
+// Persian ی and ک as ي and ك.
+#[test]
+fn arabic_spelled_variously() {
+    let arabic = |text: &str| {
+        NaiveBadiDate::parse_from_str_localized(
+            text,
+            &DateFormat::parse("%-d %B %Y").unwrap(),
+            &langid!("ar"),
+        )
+    };
+    assert_eq!(arabic("5 قَوْل 183"), Ok(qawl_5()));
+    assert_eq!(arabic("5 أسماء 183"), Ok(date(183, BadiMonth::Asma, 5)));
+    assert_eq!(arabic("5 رحمه 183"), Ok(date(183, BadiMonth::Rahmat, 5)));
+    assert_eq!(arabic("5 مشيه 183"), Ok(date(183, BadiMonth::Mashiyyat, 5)));
+    assert_eq!(arabic("5 ملک 183"), Ok(date(183, BadiMonth::Mulk, 5)));
+    assert_eq!(arabic("5 علاء 183"), Ok(date(183, BadiMonth::Ala, 5)));
+    let year = |text: &str| {
+        NaiveBadiDate::parse_from_str_localized(
+            text,
+            &DateFormat::parse("%:Y %:V %:K %m %d").unwrap(),
+            &langid!("ar"),
+        )
+        .map(|date| date.year())
+    };
+    // Bahí (بهي, year 17) typed with the Persian ی; Abhá (ابهى, 18) with ي.
+    assert_eq!(year("بهی 10 1 1 1"), Ok(188));
+    assert_eq!(year("ابهي 10 1 1 1"), Ok(189));
 }
 
 // Each name code reads its own form: the name, the transliteration or the

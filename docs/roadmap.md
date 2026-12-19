@@ -132,6 +132,10 @@ In order; each item needs the ones before it.
 - **Done.** Reading dates and naive date-times from text, such as
   "5 Qawl 183", with the same formats ("Reading dates from text" in
   `docs/design.md`; `tests/read.rs`).
+- **Done.** Names read as a search engine reads them: normalized (accents,
+  marks, apostrophes, hyphens; Arabic letter forms as in Lucene) and with a
+  few typing mistakes allowed, as Elasticsearch's fuzziness `AUTO`
+  (`tests/read.rs`).
 - More languages.
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.
