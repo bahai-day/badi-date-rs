@@ -6,6 +6,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime};
 
+#[cfg(test)]
+mod tests;
+
 /// One moment, at a location: like chrono's `DateTime<Tz>`, with the Badí‘
 /// date in progress there ("Types" in `docs/design.md`).
 ///
@@ -370,6 +373,3 @@ impl<'de> Deserialize<'de> for BadiDateTime {
         Self::at(moment, location).map_err(serde::de::Error::custom)
     }
 }
-
-#[cfg(test)]
-mod tests;

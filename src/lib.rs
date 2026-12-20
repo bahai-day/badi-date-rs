@@ -146,64 +146,46 @@
 /// `langid!("en")`, or parse one from text.
 pub use icu_locale_core::{LanguageIdentifier, langid};
 
-mod year_table;
-
-mod badi_year;
-pub use badi_year::naw_ruz;
-
-mod error;
-pub use error::BadiDateError;
-
-mod names;
-pub use names::Named;
-
-mod badi_month;
+pub use badi_cycle::BadiCycle;
+pub use badi_date_like::{BadiDateLike, DayChangeAction};
+pub use badi_date_time::BadiDateTime;
 pub use badi_month::BadiMonth;
-
-mod badi_weekday;
 pub use badi_weekday::BadiWeekday;
-
-mod year_name;
+pub use badi_year::naw_ruz;
+pub use bahai_holy_day::BahaiHolyDay;
+pub use coordinates::{Coordinates, CoordinatesError};
+pub use error::BadiDateError;
+pub use events::BahaiEvent;
+pub use location::Location;
+pub use naive_badi_date::{NaiveBadiDate, NaiveBadiDateDaysIterator};
+pub use naive_badi_date_time::NaiveBadiDateTime;
+pub use names::Named;
 pub use year_name::YearName;
 
 mod badi_cycle;
-pub use badi_cycle::BadiCycle;
-
-mod naive_badi_date;
-pub use naive_badi_date::{NaiveBadiDate, NaiveBadiDateDaysIterator};
-
 mod badi_date_like;
-pub use badi_date_like::{BadiDateLike, DayChangeAction};
-
-mod bahai_holy_day;
-pub use bahai_holy_day::BahaiHolyDay;
-
-mod events;
-pub use events::BahaiEvent;
-
-mod coordinates;
-pub use coordinates::{Coordinates, CoordinatesError};
-
-mod location;
-pub use location::Location;
-
-mod clock_regions;
-mod sun;
-mod zone_locations;
-
-mod naive_badi_date_time;
-pub use naive_badi_date_time::NaiveBadiDateTime;
-
 mod badi_date_time;
-pub use badi_date_time::BadiDateTime;
-
+mod badi_month;
+mod badi_weekday;
+mod badi_year;
+mod bahai_holy_day;
+mod clock_regions;
+mod coordinates;
+mod error;
+mod events;
 #[cfg(feature = "unstable-format")]
 pub mod format;
-
+mod location;
+mod naive_badi_date;
+mod naive_badi_date_time;
+mod names;
 pub mod prelude;
-
+mod sun;
 #[cfg(test)]
 mod test_support;
+mod year_name;
+mod year_table;
+mod zone_locations;
 
 /// The design: how the crate computes Badí‘ dates and times, and why.
 /// The same text as `docs/design.md`.

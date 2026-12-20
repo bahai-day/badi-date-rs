@@ -32,11 +32,6 @@
 //!
 #![doc = include_str!("../../docs/format.md")]
 
-mod parse;
-use parse::Holds;
-
-mod read;
-
 use std::{
     borrow::{Borrow, Cow},
     fmt,
@@ -53,6 +48,13 @@ use icu_locale_core::{LanguageIdentifier, langid};
 pub use chrono::format::Pad;
 
 use crate::{BadiDateError, BadiDateLike, BadiDateTime, NaiveBadiDate, NaiveBadiDateTime, Named};
+use parse::Holds;
+
+mod parse;
+mod read;
+
+#[cfg(test)]
+mod tests;
 
 /// A number in a date.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -703,6 +705,3 @@ impl BadiDateTime {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

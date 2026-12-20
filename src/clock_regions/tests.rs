@@ -1,13 +1,13 @@
 //! The clock regions and their rules ("Clock times in the far north and
 //! south" in `docs/design.md`).
 
-mod borders;
-
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Timelike};
 use chrono_tz::{Europe, Tz};
 
 use super::{ClockRegion, REGIONS, unpack};
 use crate::{BadiDateLike, BadiMonth, Location, NaiveBadiDate, test_support::location};
+
+mod borders;
 
 // The three regions are read, each within its country's extent with its
 // sea: Finland 59.5–70.1° N, 19.1–31.6° E; Norway from Lindesnes,

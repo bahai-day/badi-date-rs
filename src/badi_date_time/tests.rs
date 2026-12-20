@@ -1,16 +1,6 @@
 //! One moment at a location and the Badí‘ date in progress there ("Types",
 //! "When a day begins", "Conversions" and "Arithmetic" in `docs/design.md`).
 
-mod any_clock;
-mod clock_far_from_sun;
-mod determinism;
-mod moments;
-mod naw_ruz_around_the_world;
-mod rollover;
-mod sweep;
-mod sweep_moves;
-mod whole_day_clock_changes;
-
 use std::cmp::Ordering;
 
 use chrono::{MappedLocalTime, NaiveTime, TimeDelta, TimeZone, Utc};
@@ -20,6 +10,16 @@ use crate::{
     BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate,
     test_support::location,
 };
+
+mod any_clock;
+mod clock_far_from_sun;
+mod determinism;
+mod moments;
+mod naw_ruz_around_the_world;
+mod rollover;
+mod sweep;
+mod sweep_moves;
+mod whole_day_clock_changes;
 
 fn littleton() -> Location {
     Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)

@@ -8,6 +8,9 @@ use crate::{
     badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days, check_year, naw_ruz, year_and_day_of_year},
 };
 
+#[cfg(test)]
+mod tests;
+
 /// The day of the year on which Ayyám-i-Há begins: after 18 months of 19
 /// days.
 const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
@@ -208,6 +211,3 @@ impl fmt::Display for NaiveBadiDate {
         )
     }
 }
-
-#[cfg(test)]
-mod tests;

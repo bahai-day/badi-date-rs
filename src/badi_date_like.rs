@@ -8,6 +8,9 @@ use crate::{
     badi_year::{LAST_YEAR_CONFIRMED, LAST_YEAR_SUPPORTED, days_before_year, year_and_day_of_year},
 };
 
+#[cfg(test)]
+mod tests;
+
 /// Determines resulting day in a returned [`BadiDateLike`] copy when adding/subtracting [`BadiMonth`]s
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub enum DayChangeAction {
@@ -360,6 +363,3 @@ pub trait BadiDateLike: Clone {
         Err(BadiDateError::DateNotSupported)
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,12 +1,12 @@
 //! The methods every date type shares ("Types" and "Arithmetic" in
 //! `docs/design.md`), and their edges.
 
+use crate::{BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, DayChangeAction, NaiveBadiDate};
+
 mod arithmetic_laws;
 mod date_arithmetic;
 mod nine_years;
 mod shared_methods;
-
-use crate::{BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, DayChangeAction, NaiveBadiDate};
 
 fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
     NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()

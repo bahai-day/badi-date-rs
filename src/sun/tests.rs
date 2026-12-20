@@ -1,13 +1,13 @@
 //! The Sun's rising and setting against the US Naval Observatory and against
 //! the full search ("When a day begins" in `docs/design.md`).
 
-mod published;
-
 use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 
 use super::{Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, julian_day};
 use crate::{Coordinates, Location, NaiveBadiDate, test_support::location};
+
+mod published;
 
 // "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
 // sunset at 14:45:56 Universal Time, not rounded.

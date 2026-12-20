@@ -11,6 +11,9 @@ use solar_positioning::{
 
 use crate::{BadiDateError, Coordinates};
 
+#[cfg(test)]
+mod tests;
+
 /// Seconds in a day.
 const DAY_SECONDS: f64 = 86_400.0;
 
@@ -236,6 +239,3 @@ impl Coordinates {
             .flatten()
     }
 }
-
-#[cfg(test)]
-mod tests;

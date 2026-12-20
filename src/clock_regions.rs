@@ -11,6 +11,9 @@ use chrono_tz::{OffsetComponents, Tz};
 
 use crate::{BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, NaiveBadiDate};
 
+#[cfg(test)]
+mod tests;
+
 /// Start of the day (local time) where the day begins at a clock time.
 pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_opt(18, 0, 0) {
     Some(time) => time,
@@ -268,6 +271,3 @@ impl ClockRegion {
         Ok(moment)
     }
 }
-
-#[cfg(test)]
-mod tests;
