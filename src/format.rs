@@ -30,7 +30,7 @@
 //! assert_eq!(evening.format(&format).to_string(), "5 Qawl 183, 19:30");
 //! ```
 //!
-#![doc = include_str!("../../docs/format.md")]
+#![doc = include_str!("../docs/format.md")]
 
 use std::{
     borrow::{Borrow, Cow},
@@ -213,6 +213,7 @@ pub struct DateTimeFormat {
     items: Cow<'static, [DateTimeItem]>,
 }
 
+/// Builds the text pieces of the ready-made formats, at compile time.
 const fn text(text: &'static str) -> DateItem {
     DateItem::Text(Cow::Borrowed(text))
 }
@@ -266,7 +267,7 @@ impl DateFormat {
     /// a time code, [`BadiDateError::FormatZoneCodeWithoutZone`] for a time
     /// zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        // Only date pieces come back.
+        // Only date pieces come back: `parse` refused the others.
         let items = parse::parse(format, Holds::Date)?
             .into_iter()
             .filter_map(|item| match item {
@@ -323,7 +324,7 @@ impl NaiveDateTimeFormat {
     /// formatting doesn't have, [`BadiDateError::FormatZoneCodeWithoutZone`]
     /// for a time zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        // Only date and time pieces come back.
+        // Only date and time pieces come back: `parse` refused zone pieces.
         let items = parse::parse(format, Holds::NaiveDateTime)?
             .into_iter()
             .filter_map(|item| match item {
