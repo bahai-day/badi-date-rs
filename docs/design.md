@@ -528,6 +528,9 @@ At several locations and seasons, every minute across sunset:
 
 ## Supported range
 
+- Nothing comes before 1 BE. The first moment is the sunset that begins
+  1 Bahá 1 BE, on 20 March 1844; a sunset or date before it is
+  `DateNotSupported`.
 - Before 172 BE: the new rules began when year 171 ended, at sunset on
   20 March 2015,[^uhj] so the year table does not cover these years. These
   years keep the dates celebrated in the West before then: Naw-Rúz on 21 March, the Birth of

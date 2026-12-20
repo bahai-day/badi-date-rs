@@ -7,7 +7,7 @@ use solar_positioning::{
 use crate::{
     BadiDateError, BadiMonth, Coordinates, Location, NaiveBadiDate,
     badi_date::clock_regions::{clock_region, clock_sunrise, clock_time, uses_clock},
-    badi_year::ayyamiha_days,
+    badi_year::{ayyamiha_days, naw_ruz},
     statics::*,
 };
 
@@ -107,7 +107,15 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// A day the location's clock skipped (Samoa, Friday 30 December 2011) has no
 /// evening: its sunset is the one before, so the Badí‘ date that would end
 /// on it never happens there.
+///
+/// Evenings before 20 March 1844, whose sunset begins 1 Bahá 1 BE, are
+/// [`BadiDateError::DateNotSupported`] ("Supported range" in
+/// `docs/design.md`).
 pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    // The first evening is the one that begins 1 Bahá 1 BE.
+    if Some(date) < naw_ruz(1)?.pred_opt() {
+        return Err(BadiDateError::DateNotSupported);
+    }
     let tz = location.time_zone();
     if !clock_shows(tz, date) {
         let day_before = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;

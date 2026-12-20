@@ -24,6 +24,18 @@
 - **USNO sunsets to check against:**
   `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
   (JSON, rounded to the minute). The Rambla browser can't run scripts on it; use `curl`.
+  Fractional offsets work (`tz=5.75`); `coords=0,180` fails, `0,-180` works. Many
+  requests time out; retry the empty ones. 612 city-days are in
+  `tests/data/usno-sun-times.tsv`.
+- **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
+  Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
+  Its polygons are rough at the Finland–Sweden border (Tornio gives Sweden,
+  Karesuando gives Finland).
+- **Time zone rules:** chrono-tz 0.10.4 bundles tzdata 2025b; the source files are
+  in `~/.cargo/registry/src/*/chrono-tz-0.10.4/tz/` (`africa`, `asia`, …).
+- **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
+  fails with "detected conflict: libLLVM.dylib", delete the old link
+  `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.
 - **Date + clock time → moment, DST-safe:** `local_datetime` in `src/badi_date/util.rs`.
 - **chrono local time:** `NaiveDateTime::and_local_timezone` and
   `TimeZone::from_local_datetime` return `MappedLocalTime`, an alias of `LocalResult`

@@ -8,7 +8,9 @@
 //! ending sunset, and every ten minutes between, which crosses each
 //! daylight-saving change.
 
-use badi_date::{BadiDateLike, BadiDateTime, DayChangeAction, Location, NaiveBadiDate};
+use badi_date::{
+    BadiDateError, BadiDateLike, BadiDateTime, DayChangeAction, Location, NaiveBadiDate,
+};
 use chrono::{DateTime, TimeDelta};
 use chrono_tz::Tz;
 
@@ -149,8 +151,23 @@ fn every_move_keeps_the_share() {
         for moment in moments_in(&date, location).into_iter().take(6) {
             let from = BadiDateTime::at(moment, location).unwrap();
             for (move_name, move_it, move_naive) in moves {
-                let target = move_naive(&date).unwrap();
                 let context = format!("{name} {day}: {move_name} from {moment}");
+                // Out of the supported years, both moves fail alike.
+                let Ok(target) = move_naive(&date) else {
+                    assert!(
+                        matches!(move_it(&from), Err(BadiDateError::DateNotSupported)),
+                        "{context}"
+                    );
+                    continue;
+                };
+                // A date the location's clock skipped never happens there.
+                if !happens(&target, location) {
+                    assert!(
+                        matches!(move_it(&from), Err(BadiDateError::DateNeverHappens(ref never)) if *never == target),
+                        "{context}"
+                    );
+                    continue;
+                }
                 assert_moved(&context, &from, move_it(&from), &target);
             }
         }

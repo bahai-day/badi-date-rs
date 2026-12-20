@@ -105,4 +105,24 @@ fn next_and_previous() {
     assert_eq!(BadiMonth::Ala.next(), None);
     assert_eq!(BadiMonth::Ala.previous(), Some(BadiMonth::AyyamIHa));
     assert_eq!(BadiMonth::Baha.previous(), None);
+    assert_eq!(BadiMonth::first(), BadiMonth::Baha);
+    assert_eq!(BadiMonth::last(), BadiMonth::Ala);
+}
+
+// The name with its English, as bahai.org lists the months: "Bahá
+// (Splendour)" … "‘Alá’ (Loftiness)"; and Ayyám-i-Há's meaning, the
+// intercalary days.
+#[test]
+fn names_with_their_english() {
+    assert_eq!(BadiMonth::Baha.translit_english(), "Bahá (Splendour)");
+    assert_eq!(BadiMonth::Ala.translit_english(), "‘Alá’ (Loftiness)");
+    assert_eq!(
+        BadiMonth::AyyamIHa.additional_meanings(),
+        "intercalary days"
+    );
+    assert!(
+        BadiMonth::ALL
+            .iter()
+            .all(|month| !month.additional_meanings().is_empty())
+    );
 }
