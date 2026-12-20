@@ -81,6 +81,11 @@ In order; each item needs the ones before it.
 - **Done.** Nothing before 1 BE: `get_sunset` for an evening before
   20 March 1844 is `DateNotSupported` ("Supported range" in
   `docs/design.md`; `tests/rollover.rs`).
+- **Done.** Each evening's sunset is searched from one mean solar noon to
+  the next instead of clock noon, so a clock far from the Sun's time
+  (Dhaka on UTC) gives one sunset every evening, and a sunset is the same
+  moment on any clock (`tests/sunset_near_clock_noon.rs`). Speed benchmark:
+  `cargo bench` (`benches/sunset.rs`); about 1–2% slower.
 - **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
   sunset ("Conversions" in `docs/design.md`).
 - **Done.** Naw-Rúz of a year as a Gregorian date, public (`naw_ruz`;

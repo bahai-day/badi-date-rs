@@ -99,10 +99,12 @@ fn calculation_failed(error: solar_positioning::Error) -> BadiDateError {
 /// clock time instead; elsewhere beyond 60° north or south, 18:00 on the
 /// location's clock.
 ///
-/// The evening runs from noon to noon the next day, so a sunset just after
-/// midnight (a ship at 55° S, 100° W keeping UTC−2, in December, about
-/// 01:20) belongs to the evening before, as
-/// SunCalc counts a day's sunset from its solar noon.
+/// The evening runs from the solar noon nearest noon on the clock to the
+/// next (`solar_noon`), as SunCalc counts a day's sunset from its solar
+/// noon. So a sunset just after midnight (a ship at 55° S, 100° W keeping
+/// UTC−2, in December, about 01:20) belongs to the evening before, and on a
+/// clock far from the Sun's time (Dhaka on UTC, sunset near 12:00) each
+/// evening still has one sunset.
 ///
 /// A day the location's clock skipped (Samoa, Friday 30 December 2011) has no
 /// evening: its sunset is the one before, so the Badí‘ date that would end
@@ -132,14 +134,14 @@ pub fn get_sunset(location: Location, date: NaiveDate) -> Result<DateTime<Tz>, B
         }
         _ => {}
     }
-    // The evening runs to the next noon the clock shows, across a skipped
-    // day.
+    // The evening runs to the solar noon of the next day the clock shows,
+    // across a skipped day.
     let next_date = next_day_shown(tz, date)?;
-    let start = noon(tz, date)?;
-    let end = noon(tz, next_date)?;
+    let start = solar_noon(tz, date, longitude)?;
+    let end = solar_noon(tz, next_date, longitude)?;
     sunset_between(location.coordinates(), &start, &end)?.ok_or_else(|| {
         BadiDateError::CalculationFailed(format!(
-            "no sunset at {latitude}, {longitude} between noon on {date} and noon on {next_date} ({tz})"
+            "no sunset at {latitude}, {longitude} between the solar noons of {date} and {next_date} ({tz})"
         ))
     })
 }
@@ -346,13 +348,30 @@ fn estimated_sunset(coordinates: Coordinates, from: f64) -> Option<f64> {
         .flatten()
 }
 
-/// Noon on `date` on the clock in `tz`, which must show it once.
-fn noon(tz: Tz, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-    tz.from_local_datetime(&date.and_time(NOON))
-        .single()
-        .ok_or_else(|| {
-            BadiDateError::CalculationFailed(format!("noon on {date} is not one moment in {tz}"))
-        })
+/// The mean solar noon at `longitude` nearest to noon on `date` on the
+/// clock in `tz`: when the mean Sun crosses the meridian, without the
+/// equation of time (within 17 minutes of the true one). Each evening's
+/// sunset is looked for from one to the next, as SunCalc counts a day's
+/// sunset from its solar noon; the clock only picks which day.
+pub(crate) fn solar_noon(
+    tz: Tz,
+    date: NaiveDate,
+    longitude: f64,
+) -> Result<DateTime<Tz>, BadiDateError> {
+    let clock_noon = julian_day(&local_datetime(tz, date, NOON));
+    // J2000 is noon at Greenwich; the meridian at `longitude` sees it
+    // `longitude / 360` of a day earlier.
+    let days = (clock_noon - J2000 + longitude / 360.0).round();
+    Ok(from_julian_day(J2000 + days - longitude / 360.0)?.with_timezone(&tz))
+}
+
+/// The last day before `date` that the clock in `tz` shows.
+pub(crate) fn previous_day_shown(tz: Tz, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+    let mut previous = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    while !clock_shows(tz, previous) {
+        previous = previous.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    }
+    Ok(previous)
 }
 
 pub(crate) fn month_and_day_from_doy(
@@ -399,7 +418,7 @@ mod tests {
 
     use super::{
         Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, estimated_sunset, get_sunset,
-        julian_day, noon, solar_crossing, sun_above_horizon, sunset_near,
+        julian_day, solar_crossing, solar_noon, sun_above_horizon, sunset_near,
     };
     use crate::{Coordinates, Location};
 
@@ -443,8 +462,8 @@ mod tests {
         assert_eq!(start, utc.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap());
     }
 
-    /// Clock noon at `location`, on each 7th day of `year`, with the
-    /// precise sunset from the full noon-to-noon search.
+    /// Solar noon at `location`, on each 7th day of `year`, with the
+    /// precise sunset from the full search to the next solar noon.
     fn full_search_sunsets(
         year: i32,
         location: Location,
@@ -453,8 +472,9 @@ mod tests {
         let tz = location.time_zone();
         (0..365).step_by(7).map(move |day| {
             let date = first + chrono::TimeDelta::days(day);
-            let start = noon(tz, date).unwrap();
-            let end = noon(tz, date.succ_opt().unwrap()).unwrap();
+            let longitude = location.coordinates().longitude;
+            let start = solar_noon(tz, date, longitude).unwrap();
+            let end = solar_noon(tz, date.succ_opt().unwrap(), longitude).unwrap();
             let sunset = solar_crossing(location.coordinates(), Crossing::Set, &start, &end)
                 .unwrap()
                 .unwrap();

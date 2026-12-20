@@ -1,10 +1,9 @@
 // A clock shows the time; it does not move the sun. At the same
 // coordinates, the sunsets that begin and end the Badí‘ date in progress
-// are the same moments on the place's own clock as on a fixed clock of the
-// nearest whole hour, through every daylight-saving change, odd offset and
-// zone change of a year ("When a day begins" in docs/design.md). Only the
-// dates' names may differ, where the two clocks are on different sides of
-// the date line. (A clock far from the sun's time: sunset_near_clock_noon.rs.)
+// are the same moments, to the nanosecond, on the place's own clock as on
+// UTC, through every daylight-saving change, odd offset and zone change of
+// a year ("When a day begins" in docs/design.md). Only the dates' names may
+// differ, where the two clocks are on different sides of the date line.
 
 use badi_date::{BadiDateLike, BadiDateTime, Location};
 use chrono::{TimeDelta, TimeZone, Utc};
@@ -104,43 +103,35 @@ fn places() -> Vec<(&'static str, Location, i32)> {
 
 #[test]
 fn the_same_sunsets_on_any_clock() {
-    let mut worst = TimeDelta::zero();
     for (name, place, year) in places() {
-        // Etc/GMT zones count hours west as positive.
-        let hours = -(place.coordinates().longitude / 15.0).round() as i32;
-        let fixed: Tz = format!("Etc/GMT{hours:+}").parse().unwrap();
-        let on_fixed = Location::new(place.coordinates(), fixed);
+        let on_utc = Location::new(place.coordinates(), Tz::UTC);
         let first = Utc.with_ymd_and_hms(year, 1, 1, 0, 0, 0).unwrap();
         // Every 7 hours 7 minutes, so the moments drift through the day.
         for step in 0..1_230 {
             let moment = first + TimeDelta::minutes(427 * step);
             let local = BadiDateTime::at(moment, place).unwrap();
-            let fixed_time = BadiDateTime::at(moment, on_fixed).unwrap();
+            let utc = BadiDateTime::at(moment, on_utc).unwrap();
             let context = format!("{name} {moment}");
-            let gap = |a: BadiDateTime, b: BadiDateTime| (a.datetime() - b.datetime()).abs();
-            let start_gap = gap(local.start().unwrap(), fixed_time.start().unwrap());
-            let end_gap = gap(local.end().unwrap(), fixed_time.end().unwrap());
-            worst = worst.max(start_gap).max(end_gap);
-            // The search settles to 0.01 s (`sunset_near` in
-            // src/badi_date/util.rs).
-            let precision = TimeDelta::milliseconds(10);
-            assert!(start_gap < precision, "{context}: {start_gap}");
-            assert!(end_gap < precision, "{context}: {end_gap}");
+            // The same moments, to the nanosecond.
+            assert_eq!(local.start().unwrap(), utc.start().unwrap(), "{context}");
+            assert_eq!(local.end().unwrap(), utc.end().unwrap(), "{context}");
             assert!(local.start().unwrap().datetime() <= moment, "{context}");
             assert!(moment < local.end().unwrap().datetime(), "{context}");
-            // The same date, or the next one where the clock is a day ahead
-            // across the date line.
-            let days = (local.date() == fixed_time.date())
-                || (local.date() == fixed_time.date().next_day().unwrap());
+            // The same date, or a day apart where the two clocks are on
+            // different sides of the date line.
+            let days = [
+                utc.date().previous_day().unwrap(),
+                utc.date(),
+                utc.date().next_day().unwrap(),
+            ];
             assert!(
-                days,
+                days.contains(&local.date()),
                 "{context}: {} and {}",
                 local.date(),
-                fixed_time.date()
+                utc.date()
             );
         }
     }
-    println!("largest gap: {worst}");
 }
 
 // The 180th meridian with a clock on each side of the date line: the same

@@ -6,9 +6,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime,
-    badi_date::util::{get_sunrise, local_datetime, next_day_shown},
+    badi_date::util::{get_sunrise, local_datetime, next_day_shown, previous_day_shown},
     get_sunset,
-    statics::NOON,
 };
 
 /// One moment, at a location: like chrono's `DateTime<Tz>`, with the Badí‘
@@ -31,39 +30,57 @@ impl BadiDateTime {
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
     pub fn at<T: TimeZone>(moment: DateTime<T>, location: Location) -> Result<Self, BadiDateError> {
-        let moment = moment.with_timezone(&location.time_zone());
-        // Each evening runs from noon to noon (`get_sunset`): before noon,
-        // the evening is the day before's.
-        let day = moment.date_naive();
-        let evening = if moment.time() < NOON {
-            day.pred_opt().ok_or(BadiDateError::DateNotSupported)?
-        } else {
-            day
-        };
-        // The date that begins at the evening's sunset ends on the next day
-        // the clock shows (`get_sunset`: a skipped day has no evening).
-        let next_day = next_day_shown(location.time_zone(), evening)?;
+        let tz = location.time_zone();
+        let moment = moment.with_timezone(&tz);
+        // The evening whose sunset began the date in progress: the clock's
+        // day, or a day before or after where the sunset is near midnight
+        // or far from evening on the clock (`get_sunset`).
+        let mut evening = moment.date_naive();
         // Check the range before any sunset is computed.
-        if NaiveBadiDate::try_from(evening).is_err() && NaiveBadiDate::try_from(next_day).is_err() {
+        let near = [
+            previous_day_shown(tz, evening)?,
+            evening,
+            next_day_shown(tz, evening)?,
+        ];
+        if near
+            .iter()
+            .all(|day| NaiveBadiDate::try_from(*day).is_err())
+        {
             return Err(BadiDateError::DateNotSupported);
         }
-        // A moment at sunset belongs to the day that begins then.
-        let sunset = get_sunset(location, evening)?;
-        if moment < sunset {
-            let day_before = evening.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
-            Ok(Self {
-                moment,
-                location,
-                date: NaiveBadiDate::try_from(evening)?,
-                start: get_sunset(location, day_before)?,
-                end: sunset,
-            })
-        } else {
-            Ok(Self {
-                moment,
-                ..Self::at_sunset(location, evening, sunset)?
-            })
+        // Each step moves one evening toward the moment; sunsets come one
+        // an evening, so three steps always reach it.
+        for _ in 0..3 {
+            // A moment at sunset belongs to the day that begins then.
+            let sunset = get_sunset(location, evening)?;
+            if moment < sunset {
+                let before = previous_day_shown(tz, evening)?;
+                let start = get_sunset(location, before)?;
+                if start <= moment {
+                    return Ok(Self {
+                        moment,
+                        location,
+                        date: NaiveBadiDate::try_from(evening)?,
+                        start,
+                        end: sunset,
+                    });
+                }
+                evening = before;
+            } else {
+                let at_sunset = Self::at_sunset(location, evening, sunset)?;
+                if moment < at_sunset.end {
+                    return Ok(Self {
+                        moment,
+                        ..at_sunset
+                    });
+                }
+                evening = next_day_shown(tz, evening)?;
+            }
         }
+        Err(BadiDateError::CalculationFailed(format!(
+            "no sunsets around {moment} at {}",
+            location.coordinates()
+        )))
     }
 
     /// The date time at `sunset`, the sunset of `evening` at `location`: the

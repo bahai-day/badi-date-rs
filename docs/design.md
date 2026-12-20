@@ -188,8 +188,12 @@ Observatory defines it: the Sun's centre 50′ below a sea-level
 horizon.[^usno] Sunset times are not rounded. There is no elevation option.
 Computed with the `solar-positioning` crate.[^solar-positioning]
 A sunset just after midnight on the clock belongs to the evening before:
-each evening's sunset is looked for from noon to noon, as SunCalc counts a
-day's sunset from its solar noon. If no sunset is found there, the result
+each evening's sunset is looked for from one solar noon to the next, as
+SunCalc counts a day's sunset from its solar noon. The solar noon is the
+mean one at the longitude (within 17 minutes of the true one) nearest noon
+on the clock, so a clock far from the Sun's time still gives one sunset an
+evening (coordinates in Dhaka kept on UTC, sunset near 12:00 on the
+clock). If no sunset is found there, the result
 is `CalculationFailed`, never a guessed time.
 
 A day the location's clock skipped has no evening. Samoa moved across the
