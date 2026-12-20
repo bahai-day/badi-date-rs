@@ -1,0 +1,144 @@
+//! The Sun's rising and setting against the US Naval Observatory and against
+//! the full search ("When a day begins" in `docs/design.md`).
+
+mod published;
+
+use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
+use chrono_tz::Tz;
+
+use super::{Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, julian_day};
+use crate::{Coordinates, Location, NaiveBadiDate, test_support::location};
+
+// "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
+// sunset at 14:45:56 Universal Time, not rounded.
+#[test]
+fn tehran_sunset_20_march_2026() {
+    let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
+    let sunset = Location::TEHRAN.day_end(date).unwrap().with_timezone(&Utc);
+    let second = Utc.with_ymd_and_hms(2026, 3, 20, 14, 45, 56).unwrap();
+    assert!(
+        second <= sunset && sunset < second + TimeDelta::seconds(1),
+        "{sunset}"
+    );
+    assert_ne!(sunset.nanosecond(), 0, "not rounded");
+}
+
+/// `moment` is within a minute of the USNO time `h:m` UT on 2026-03-`day`.
+fn near_usno(moment: DateTime<Tz>, day: u32, h: u32, m: u32) {
+    let usno = Utc.with_ymd_and_hms(2026, 3, day, h, m, 0).unwrap();
+    let gap = (moment.with_timezone(&Utc) - usno).abs();
+    assert!(gap <= TimeDelta::seconds(60), "{moment} vs USNO {usno}");
+}
+
+// Where the equator meets the prime meridian, and on the 180th meridian
+// from each side, at the equinox: the USNO times.
+#[test]
+fn null_island_and_the_date_line() {
+    let evening = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
+    let null_island = location(0.0, 0.0, Tz::UTC);
+    near_usno(null_island.day_end(evening).unwrap(), 20, 18, 11);
+    let date = NaiveBadiDate::try_from(evening).unwrap();
+    near_usno(date.sunrise(null_island).unwrap().datetime(), 20, 6, 4);
+    // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
+    for longitude in [180.0, -180.0] {
+        let line = location(0.0, longitude, Tz::Etc__GMTMinus12);
+        near_usno(line.day_end(evening).unwrap(), 20, 6, 11);
+    }
+}
+
+/// Solar noon at `location`, on each 7th day of `year`, with the
+/// precise sunset from the full search to the next solar noon.
+fn full_search_sunsets(
+    year: i32,
+    location: Location,
+) -> impl Iterator<Item = (DateTime<Tz>, DateTime<Tz>)> {
+    let first = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+    let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
+    (0..365).step_by(7).map(move |day| {
+        let date = first + TimeDelta::days(day);
+        let coordinates = location.coordinates();
+        let start = coordinates
+            .solar_noon(location.on_clock(date, noon))
+            .unwrap();
+        let end = coordinates
+            .solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
+            .unwrap();
+        let sunset = Crossing::Set
+            .find(coordinates, &start, &end)
+            .unwrap()
+            .unwrap();
+        (start, sunset)
+    })
+}
+
+/// Every 10° of latitude to 60° north and south, every 45° of
+/// longitude, each on the whole-hour zone of its longitude.
+fn grid() -> impl Iterator<Item = Location> {
+    (-6..=6).flat_map(|latitude| {
+        (-4..4).map(move |step| {
+            let longitude = f64::from(step * 45);
+            let coordinates = Coordinates::new(f64::from(latitude * 10), longitude).unwrap();
+            // Etc/GMT zones count hours west as positive.
+            let tz: Tz = format!("Etc/GMT{:+}", -step * 3).parse().unwrap();
+            Location::new(coordinates, tz)
+        })
+    })
+}
+
+// To 60° north and south, from the table's first year to the end of the
+// crate's range: the textbook sunset lands within a few minutes of the
+// precise one; the search from it finds every sunset itself, within
+// 0.11 s, without the full search; and the sunset found is where the Sun's
+// centre crosses the horizon: above it 20 ms before, below it 20 ms after.
+#[test]
+fn sunsets_on_the_grid() {
+    let margin = 0.02 / DAY_SECONDS;
+    for year in [2015, 2064, 2800] {
+        for location in grid() {
+            let coordinates = location.coordinates();
+            for (start, precise) in full_search_sunsets(year, location) {
+                let from = julian_day(&start);
+                let precise = julian_day(&precise);
+                let guess = coordinates.estimated_sunset(from - GUESS_MARGIN).unwrap();
+                let minutes = (guess - precise).abs() * 1440.0;
+                assert!(minutes < 4.0, "{location:?} {start}: {minutes} min");
+                let delta_t = delta_t_seconds(from).unwrap();
+                let found = coordinates
+                    .sunset_near(guess, delta_t)
+                    .unwrap()
+                    .unwrap_or_else(|| panic!("{location:?} {start}: none"));
+                let gap = (found - precise).abs() * DAY_SECONDS;
+                assert!(gap <= 0.11, "{location:?} {start}: {gap} s");
+                // The search itself, so a point inside a clock region
+                // (60° N, 135° W is in Canada's) is still checked.
+                let end = start + TimeDelta::days(1);
+                let sunset = coordinates.sunset_between(&start, &end).unwrap().unwrap();
+                let sunset = julian_day(&sunset);
+                let before = coordinates
+                    .sun_above_horizon(sunset - margin, delta_t)
+                    .unwrap();
+                let after = coordinates
+                    .sun_above_horizon(sunset + margin, delta_t)
+                    .unwrap();
+                // Seconds off: the height over its rate of change.
+                let off = 0.02 * (before + after) / (before - after);
+                assert!(before > 0.0 && after < 0.0, "{location:?} {start}: {off} s");
+            }
+        }
+    }
+}
+
+// Where the sun does not set, there is no guess.
+#[test]
+fn no_estimate_without_a_sunset() {
+    let north_pole = Coordinates::new(89.0, 0.0).unwrap();
+    let june = julian_day(&Utc.with_ymd_and_hms(2026, 6, 21, 12, 0, 0).unwrap());
+    assert_eq!(north_pole.estimated_sunset(june), None);
+}
+
+// A failure in the astronomy is an error, never a silent 18:00.
+#[test]
+fn sunset_outside_the_astronomy_range_is_err() {
+    let date = NaiveDate::from_ymd_opt(7000, 3, 20).unwrap();
+    assert!(Location::TEHRAN.day_end(date).is_err());
+}

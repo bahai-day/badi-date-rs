@@ -9,15 +9,25 @@
 use chrono::NaiveDate;
 
 use crate::{
-    BadiDateError, LAST_YEAR_SUPPORTED, YEAR_ZERO_IN_GREGORIAN,
-    year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH},
+    BadiDateError,
+    year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, NAW_RUZ_DAY_IN_MARCH},
 };
-
-type Result<T> = std::result::Result<T, BadiDateError>;
 
 /// The first year set by the Universal House of Justice letter of 10 July
 /// 2014; earlier years keep fixed Gregorian dates.
-pub(crate) const FIRST_YEAR_COMPUTED: u16 = FIRST_YEAR;
+pub(crate) use crate::year_table::FIRST_YEAR;
+
+type Result<T> = std::result::Result<T, BadiDateError>;
+
+/// Naw-Rúz of 1 BE was in 1844, so a Badí‘ year's Gregorian year is this
+/// plus the year.
+const YEAR_ZERO_IN_GREGORIAN: i32 = 1843;
+
+/// The last year in the World Centre table ("Supported range" in `docs/design.md`).
+pub(crate) const LAST_YEAR_CONFIRMED: u16 = 221;
+
+/// The last whole year the astronomy reaches ("Supported range" in `docs/design.md`).
+pub(crate) const LAST_YEAR_SUPPORTED: u16 = 1155;
 
 /// Day of the year of 20 October, counted from 21 March.
 const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
@@ -41,10 +51,6 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
     }
 }
 
-fn gregorian_year(year: u16) -> i32 {
-    YEAR_ZERO_IN_GREGORIAN + i32::from(year)
-}
-
 /// The Gregorian day on which Naw-Rúz of `year` ends; it begins at sunset
 /// the evening before. Up to 1156 BE, whose Naw-Rúz ends the last supported
 /// year; other years return [`BadiDateError::DateNotSupported`].
@@ -55,7 +61,8 @@ pub fn naw_ruz(year: u16) -> Result<NaiveDate> {
     } else {
         u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year)?)
     };
-    NaiveDate::from_ymd_opt(gregorian_year(year), 3, day).ok_or(BadiDateError::DateNotSupported)
+    NaiveDate::from_ymd_opt(YEAR_ZERO_IN_GREGORIAN + i32::from(year), 3, day)
+        .ok_or(BadiDateError::DateNotSupported)
 }
 
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
@@ -196,10 +203,8 @@ mod tests {
     // and Naw-Rúz 1156 too.
     #[test]
     fn year_table_covers_the_supported_range() {
-        use crate::{
-            LAST_YEAR_SUPPORTED,
-            year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH},
-        };
+        use super::LAST_YEAR_SUPPORTED;
+        use crate::year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH};
         assert_eq!(FIRST_YEAR, 172);
         let years = usize::from(LAST_YEAR_SUPPORTED - FIRST_YEAR + 1);
         assert_eq!(BIRTH_OF_BAB_DAY_OF_YEAR.len(), years);
@@ -211,7 +216,7 @@ mod tests {
     #[test]
     fn every_year_reads_quickly() {
         let start = std::time::Instant::now();
-        for year in 1..=crate::LAST_YEAR_SUPPORTED {
+        for year in 1..=super::LAST_YEAR_SUPPORTED {
             assert!(matches!(ayyamiha_days(year), Ok(4 | 5)), "{year}");
             assert!(birth_of_bab(year).is_ok(), "{year}");
         }

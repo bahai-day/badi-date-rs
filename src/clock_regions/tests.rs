@@ -1,0 +1,132 @@
+//! The clock regions and their rules ("Clock times in the far north and
+//! south" in `docs/design.md`).
+
+mod borders;
+
+use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Timelike};
+use chrono_tz::{Europe, Tz};
+
+use super::{ClockRegion, REGIONS, unpack};
+use crate::{BadiDateLike, BadiMonth, Location, NaiveBadiDate, test_support::location};
+
+// The three regions are read, each within its country's extent with its
+// sea: Finland 59.5–70.1° N, 19.1–31.6° E; Norway from Lindesnes,
+// 58.0° N, to the 60.1° N cut; Canada from 60° N to Cape Columbia,
+// 83.1° N.
+#[test]
+fn regions_are_read() {
+    let regions = REGIONS.as_ref().unwrap();
+    let names: Vec<ClockRegion> = regions.iter().map(|region| region.region).collect();
+    assert_eq!(
+        names,
+        [
+            ClockRegion::Finland,
+            ClockRegion::Norway,
+            ClockRegion::Canada
+        ]
+    );
+    let near = |a: f64, b: f64| (a - b).abs() < 0.5;
+    for region in regions {
+        assert!(!region.polygons.is_empty());
+        let [west, south, east, north] = region.bounds.0;
+        let (s, n) = match region.region {
+            ClockRegion::Finland => {
+                assert!(near(west, 19.1) && near(east, 31.6), "{west} {east}");
+                (59.5, 70.1)
+            }
+            ClockRegion::Norway => (58.0, 60.1),
+            ClockRegion::Canada => (60.0, 83.1),
+        };
+        assert!(
+            near(south, s) && near(north, n),
+            "{:?}: {south} {north}",
+            region.region
+        );
+    }
+}
+
+// A file cut short is an error, never a panic.
+#[test]
+fn a_short_file_is_an_error() {
+    let bytes = include_bytes!("../clock_regions.bin");
+    for length in [1, 5, 100, bytes.len() / 2, bytes.len() - 1] {
+        assert!(unpack(&bytes[..length]).is_err(), "{length}");
+    }
+    assert!(unpack(&[0xFF; 20]).is_err());
+}
+
+// Unpacking every region, once, at the first lookup: about 0.3 ms
+// optimized, under 20 ms in a debug build.
+#[test]
+fn regions_unpack_quickly() {
+    let bytes = include_bytes!("../clock_regions.bin");
+    let start = std::time::Instant::now();
+    let regions = unpack(bytes).unwrap();
+    let elapsed = start.elapsed();
+    println!("unpacked {} regions in {elapsed:?}", regions.len());
+    assert!(elapsed.as_millis() < 100, "{elapsed:?}");
+}
+
+/// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.
+fn begins(location: Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
+    location
+        .day_end(NaiveDate::from_ymd_opt(y, m, d).unwrap())
+        .unwrap()
+}
+
+/// `hour`:00 on the clock at `location` on `y-m-d`.
+fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32) -> DateTime<Tz> {
+    location
+        .time_zone()
+        .with_ymd_and_hms(y, m, d, hour, 0, 0)
+        .unwrap()
+}
+
+/// A real sunset or sunrise: never exactly on the hour.
+fn is_real(moment: DateTime<Tz>) -> bool {
+    moment.minute() != 0 || moment.second() != 0 || moment.nanosecond() != 0
+}
+
+// Finland around the Fast: 18:00 standard time (19:00 in summer), except
+// that every sunset that begins or ends a day of ‘Alá is the real one, and
+// so is each sunrise of ‘Alá. In 183 BE Ayyám-i-Há ends on 1 March 2027,
+// ‘Alá runs 2–20 March, and Naw-Rúz 184 is 21 March (World Centre table);
+// 182 BE has 5 days of Ayyám-i-Há, 25 February to 1 March 2026. The real
+// sunrise in Helsinki on 10 March 2027 is 06:53 (US Naval Observatory,
+// rounded to the minute).
+#[test]
+fn finland_around_the_fast() {
+    let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
+    assert_eq!(
+        begins(helsinki, 2026, 6, 21),
+        clock(helsinki, 2026, 6, 21, 19)
+    );
+    assert_eq!(
+        begins(helsinki, 2026, 12, 21),
+        clock(helsinki, 2026, 12, 21, 18)
+    );
+    // The 5th day of Ayyám-i-Há 182 begins at 18:00; the Fast at sunset.
+    assert_eq!(
+        begins(helsinki, 2026, 2, 28),
+        clock(helsinki, 2026, 2, 28, 18)
+    );
+    assert!(is_real(begins(helsinki, 2026, 3, 1)));
+    assert_eq!(
+        begins(helsinki, 2027, 2, 28),
+        clock(helsinki, 2027, 2, 28, 18)
+    );
+    for (m, d) in [(3, 1), (3, 2), (3, 20)] {
+        assert!(is_real(begins(helsinki, 2027, m, d)), "{m}-{d}");
+    }
+    assert_eq!(
+        begins(helsinki, 2027, 3, 21),
+        clock(helsinki, 2027, 3, 21, 18)
+    );
+    let ala_9 = NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(2027, 3, 10).unwrap()).unwrap();
+    assert_eq!(ala_9.month(), BadiMonth::Ala);
+    let sunrise = ala_9.sunrise(helsinki).unwrap().datetime();
+    let usno = Europe::Helsinki
+        .with_ymd_and_hms(2027, 3, 10, 6, 53, 0)
+        .unwrap();
+    assert!((sunrise - usno).abs() <= TimeDelta::minutes(1), "{sunrise}");
+}

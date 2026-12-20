@@ -1,0 +1,308 @@
+use std::fmt;
+
+use serde::{Deserialize, Deserializer, Serialize};
+use wherror::Error;
+
+/// WGS-84 GPS coordinates used to calculate sunset times at a [`Location`][`crate::Location`]
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Coordinates {
+    /// The latitude `(-90...=90.)` in the WGS-84 coordinate system
+    pub latitude: f64,
+    /// The longitude `(-180...=180.)` in the WGS-84 coordinate system
+    pub longitude: f64,
+}
+
+/// Implement `PartialEq` by rounding each coordinate to nearest 1e-3 degree
+/// (about 111 m), which moves sunset by less than a second.
+impl PartialEq for Coordinates {
+    fn eq(&self, other: &Self) -> bool {
+        ((self.latitude * 1e3).round() as i64) == ((other.latitude * 1e3).round() as i64)
+            && ((self.longitude * 1e3).round() as i64) == ((other.longitude * 1e3).round() as i64)
+    }
+}
+
+impl Eq for Coordinates {}
+
+/// Deserializes through [`Coordinates::new`], so the values are checked.
+impl<'de> Deserialize<'de> for Coordinates {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            latitude: f64,
+            longitude: f64,
+        }
+        let Fields {
+            latitude,
+            longitude,
+        } = Fields::deserialize(deserializer)?;
+        Self::new(latitude, longitude).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Implement `Hash` by rounding each coordinate to nearest 1e-3 degree,
+/// matching `PartialEq`.
+impl std::hash::Hash for Coordinates {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        ((self.latitude * 1e3).round() as i64).hash(state);
+        ((self.longitude * 1e3).round() as i64).hash(state);
+    }
+}
+
+/// Error returned for invalid [`Coordinates`]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Error, PartialEq, Serialize)]
+pub enum CoordinatesError {
+    /// The latitude is not from -90 to 90
+    #[error("latitude must be from -90 to 90")]
+    LatitudeInvalid,
+
+    /// The longitude is not from -180 to 180
+    #[error("longitude must be from -180 to 180")]
+    LongitudeInvalid,
+}
+
+impl fmt::Display for Coordinates {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:.6},{:.6}", self.latitude, self.longitude)
+    }
+}
+
+impl Coordinates {
+    /// Ṭihrán, the point of reference for Naw-Rúz and the Twin Holy Birthdays
+    /// (Universal House of Justice, letter of 10 July 2014). Its time zone is
+    /// `chrono_tz::Asia::Tehran`.
+    pub const TEHRAN: Coordinates = Coordinates {
+        latitude: 35.6892,
+        longitude: 51.3890,
+    };
+
+    /// Create a new set of WGS-84 GPS coordinates used in calculating sunset times
+    /// (ensure these match the time zone being used!)
+    pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {
+        if !(-90.0..=90.0).contains(&latitude) {
+            return Err(CoordinatesError::LatitudeInvalid);
+        }
+        if !(-180.0..=180.0).contains(&longitude) {
+            return Err(CoordinatesError::LongitudeInvalid);
+        }
+        Ok(Self {
+            latitude,
+            longitude,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Rules: "Location and time zone" in docs/design.md. Range checks for finite
+    // values are in `the_limits_are_inside`.
+
+    use std::collections::HashSet;
+
+    use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
+    use chrono_tz::{America, Tz};
+
+    use crate::{
+        BadiDateTime, Coordinates, CoordinatesError, Location, NaiveBadiDate,
+        test_support::location,
+    };
+
+    #[test]
+    fn rejects_nan_and_infinity() {
+        assert_eq!(
+            Coordinates::new(0.0, f64::NAN),
+            Err(CoordinatesError::LongitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(f64::INFINITY, 0.0),
+            Err(CoordinatesError::LatitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(f64::NEG_INFINITY, 0.0),
+            Err(CoordinatesError::LatitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(0.0, f64::INFINITY),
+            Err(CoordinatesError::LongitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(0.0, f64::NEG_INFINITY),
+            Err(CoordinatesError::LongitudeInvalid)
+        );
+    }
+
+    #[test]
+    fn tehran() {
+        assert_eq!(Coordinates::TEHRAN.latitude, 35.6892);
+        assert_eq!(Coordinates::TEHRAN.longitude, 51.3890);
+    }
+
+    #[test]
+    fn display_prints_latitude_first() {
+        let littleton = Coordinates::new(39.613319, -105.016647).unwrap();
+        let shown = littleton.to_string();
+        let (first, second) = shown.split_once(',').unwrap();
+        assert_eq!(first.trim().parse::<f64>().unwrap(), 39.613319);
+        assert_eq!(second.trim().parse::<f64>().unwrap(), -105.016647);
+    }
+
+    #[test]
+    fn display_has_no_zero_padding() {
+        let sydney = Coordinates::new(-33.8688, 151.2093).unwrap();
+        assert_eq!(sydney.to_string(), "-33.868800,151.209300");
+    }
+
+    // The edges of WGS-84 coordinates: the poles, the 180th meridian, the 60th
+    // parallels to the last floating-point number, negative zero, numbers too
+    // small to matter, and equal coordinates hashing alike ("Location and time
+    // zone", "When a day begins" and "Clock times in the far north and south"
+    // in docs/design.md). Sun times from the US Naval Observatory, rounded to
+    // the minute: https://aa.usno.navy.mil/api/rstt/oneday
+
+    fn evening() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 3, 20).unwrap()
+    }
+
+    fn at(hour: u32) -> NaiveTime {
+        NaiveTime::from_hms_opt(hour, 0, 0).unwrap()
+    }
+
+    /// `moment` is within a minute of the USNO time `h:m` UT on `day`.
+    fn near_usno(moment: DateTime<Tz>, day: u32, h: u32, m: u32) {
+        let usno = Utc.with_ymd_and_hms(2026, 3, day, h, m, 0).unwrap();
+        let gap = (moment.with_timezone(&Utc) - usno).abs();
+        assert!(gap <= TimeDelta::seconds(60), "{moment} vs USNO {usno}");
+    }
+
+    // ±90° and ±180° are inside the range; the next number out is not.
+    #[test]
+    fn the_limits_are_inside() {
+        for (latitude, longitude) in [
+            (90.0, 180.0),
+            (-90.0, -180.0),
+            (90.0, -180.0),
+            (-90.0, 180.0),
+        ] {
+            assert!(Coordinates::new(latitude, longitude).is_ok());
+        }
+        assert_eq!(
+            Coordinates::new(90.0_f64.next_up(), 0.0),
+            Err(CoordinatesError::LatitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new((-90.0_f64).next_down(), 0.0),
+            Err(CoordinatesError::LatitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(0.0, 180.0_f64.next_up()),
+            Err(CoordinatesError::LongitudeInvalid)
+        );
+        assert_eq!(
+            Coordinates::new(0.0, (-180.0_f64).next_down()),
+            Err(CoordinatesError::LongitudeInvalid)
+        );
+    }
+
+    // At both poles, at every longitude, outside every region: the day begins
+    // at 18:00 and the sunrise is 06:00 on the clock, in polar day and night.
+    #[test]
+    fn the_poles() {
+        for latitude in [90.0, -90.0] {
+            for longitude in [-180.0, -150.0, -100.0, 0.0, 20.0, 180.0] {
+                for tz in [Tz::UTC, America::Anchorage] {
+                    let pole = location(latitude, longitude, tz);
+                    for day in [(2026, 3, 20), (2026, 6, 21), (2026, 12, 21)] {
+                        let day = NaiveDate::from_ymd_opt(day.0, day.1, day.2).unwrap();
+                        let start = pole.day_end(day).unwrap();
+                        assert_eq!(start.naive_local(), day.and_time(at(18)), "{pole:?} {day}");
+                        let sunrise = NaiveBadiDate::try_from(day).unwrap().sunrise(pole).unwrap();
+                        assert_eq!(
+                            sunrise.datetime().naive_local(),
+                            day.and_time(at(6)),
+                            "{pole:?} {day}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    // Where the equator meets the prime meridian, and on the 180th meridian
+    // from each side, at the equinox: the USNO times.
+    #[test]
+    fn null_island_and_the_date_line() {
+        let null_island = location(0.0, 0.0, Tz::UTC);
+        near_usno(null_island.day_end(evening()).unwrap(), 20, 18, 11);
+        let date = NaiveBadiDate::try_from(evening()).unwrap();
+        near_usno(date.sunrise(null_island).unwrap().datetime(), 20, 6, 4);
+        // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
+        for longitude in [180.0, -180.0] {
+            let line = location(0.0, longitude, Tz::Etc__GMTMinus12);
+            near_usno(line.day_end(evening()).unwrap(), 20, 6, 11);
+        }
+    }
+
+    // Negative zero is zero, and numbers too small to measure are too: the
+    // same coordinates, hash and sunset.
+    #[test]
+    fn negative_zero_and_tiny_numbers() {
+        let zero = Coordinates::new(0.0, 0.0).unwrap();
+        let others = [
+            Coordinates::new(-0.0, -0.0).unwrap(),
+            Coordinates::new(f64::MIN_POSITIVE, -f64::MIN_POSITIVE).unwrap(),
+            Coordinates::new(5e-324, -5e-324).unwrap(),
+            Coordinates::new(-f64::MIN_POSITIVE, f64::MIN_POSITIVE).unwrap(),
+            Coordinates::new(0.000_4, -0.000_4).unwrap(),
+            Coordinates::new(-0.000_4, 0.000_4).unwrap(),
+        ];
+        let sunset = Location::new(zero, Tz::UTC).day_end(evening()).unwrap();
+        for other in others {
+            assert_eq!(other, zero);
+            let set: HashSet<Coordinates> = [zero, other].into_iter().collect();
+            assert_eq!(set.len(), 1, "{other:?}");
+            let gap = (Location::new(other, Tz::UTC).day_end(evening()).unwrap() - sunset).abs();
+            assert!(gap < TimeDelta::milliseconds(100), "{other:?}: {gap}");
+        }
+        // A thousandth of a degree (about 111 m) apart is another place.
+        assert_ne!(Coordinates::new(0.001, 0.0).unwrap(), zero);
+        assert_ne!(Coordinates::new(0.0, -0.001).unwrap(), zero);
+    }
+
+    // The 60th parallels belong to the sunset side; the next number beyond
+    // them, outside the regions, begins the day at 18:00.
+    #[test]
+    fn the_60th_parallels_to_the_last_number() {
+        for (latitude, beyond) in [(60.0, 60.0_f64.next_up()), (-60.0, (-60.0_f64).next_down())] {
+            let on = location(latitude, -45.0, Tz::UTC);
+            let off = location(beyond, -45.0, Tz::UTC);
+            let start = on.day_end(evening()).unwrap();
+            assert!(
+                start.second() != 0 || start.nanosecond() != 0,
+                "{latitude}: {start}"
+            );
+            assert_eq!(
+                off.day_end(evening()).unwrap().naive_local(),
+                evening().and_time(at(18)),
+                "{beyond}"
+            );
+        }
+    }
+
+    // The same moment at two places is equal (`BadiDateTime` docs), so it
+    // hashes alike too.
+    #[test]
+    fn the_same_moment_at_two_places_hashes_alike() {
+        // After sunset in Ṭihrán (Naw-Rúz 183), before it on Null Island.
+        let moment = Utc.with_ymd_and_hms(2026, 3, 20, 16, 0, 0).unwrap();
+        let tehran = BadiDateTime::at(moment, Location::TEHRAN).unwrap();
+        let null_island = BadiDateTime::at(moment, location(0.0, 0.0, Tz::UTC)).unwrap();
+        assert_eq!(tehran, null_island);
+        assert_ne!(tehran.date(), null_island.date());
+        let set: HashSet<BadiDateTime> = [tehran.clone(), null_island].into_iter().collect();
+        assert_eq!(set.len(), 1);
+        let later = tehran
+            .checked_add_signed(TimeDelta::nanoseconds(1))
+            .unwrap();
+        let set: HashSet<BadiDateTime> = [tehran, later].into_iter().collect();
+        assert_eq!(set.len(), 2);
+    }
+}

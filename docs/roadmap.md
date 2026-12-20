@@ -87,7 +87,7 @@ In order; each item needs the ones before it.
   day the location's clock skipped (`tests/sweep_moves.rs`).
 - **Done.** `BadiDateTime::after_sunset`: the time elapsed since the sunset
   that began its date ("Conversions" in `docs/design.md`).
-- **Done.** Nothing before 1 BE: `get_sunset` for an evening before
+- **Done.** Nothing before 1 BE: `Location::day_end` (then `get_sunset`) for an evening before
   20 March 1844 is `DateNotSupported` ("Supported range" in
   `docs/design.md`; `tests/rollover.rs`).
 - **Done.** Each evening's sunset is searched from one mean solar noon to
@@ -126,6 +126,14 @@ In order; each item needs the ones before it.
   suspended on the date (`tests/badi_date_like.rs`).
 - **Done.** The Gregorian date of a Holy Day in a given year
   (`BahaiHolyDay::gregorian_date`; `tests/holy_day_dates.rs`).
+- **Done.** Clean-up before 0.3.0: the `badi_date` umbrella module, `util.rs`
+  and `statics.rs` dissolved into one module per type (`src/sun.rs` for the
+  astronomy); `get_sunset` became `Location::day_end`, with `day_start`;
+  the real `Location::sunset` and `Location::sunrise`, `Option`, whatever
+  clock time the Bahá’ís keep there; one `Named` trait for month, weekday
+  and year names; `NaiveBadiDate::from_yo`; `midnight()` on a date the
+  clock skipped is `DateNeverHappens`; the tests live in each module
+  (`src/*/tests.rs`), only `tests/one_import.rs` outside.
 - Solar noon. Fast times come from sunrise and sunset.
 - Holy Day commemoration times, in the events API.
 - **Done.** `BadiCycle`: the Kull-i-S͟hay’, Váḥid and year in the Váḥid

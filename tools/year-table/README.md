@@ -7,7 +7,7 @@ crates that compute them, and how the results were checked are in "Naw-Rúz
 and the Twin Holy Birthdays" in [`docs/design.md`](../../docs/design.md).
 
 - `src/astronomy.rs`: the March equinox and new moons.
-- Sunset in Ṭihrán: the library's own `get_sunset`.
+- Sunset in Ṭihrán: the library's own `Location::day_end`.
 - `src/lib.rs`: the dates for each year, and the table as Rust source.
 - `noda-time.txt`: Noda Time's Badí‘ table, copied from its source, for the
   comparison below.

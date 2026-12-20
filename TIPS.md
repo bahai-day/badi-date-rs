@@ -12,14 +12,15 @@
   Moon series inside it (Earth = barycentre − Moon share,
   `celestial-ephemeris-0.5.0/src/earth.rs`). Unoptimized, it is far slower, so
   `tools/year-table/Cargo.toml` builds at `opt-level = 3`.
-- **Sunset:** `get_sunset` in `src/badi_date/util.rs`. `solar-positioning` 0.8
+- **Sunset:** `Location::day_end` in `src/location.rs`; the search itself in
+  `src/sun.rs`. `solar-positioning` 0.8
   works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
   searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,
   from `delta_t::estimate(decimal_year)`, which errors after the year 3000.
   Its default features pull in `jiff`; the crate uses `default-features = false`.
   Its search time barely depends on range size: noon to noon about 22 µs, 10 to
   40 minutes about 11 µs (release). It brackets the crossing to 100 ms
-  (`TIME_TOLERANCE`, `src/events.rs`), one SPA position per step.
+  (`TIME_TOLERANCE` in its `src/events.rs`), one SPA position per step.
   `SolarPositions::new().at_from_julian(..)` gives one position directly.
 - **USNO sunsets to check against:**
   `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
@@ -43,7 +44,7 @@
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
   fails with "detected conflict: libLLVM.dylib", delete the old link
   `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.
-- **Date + clock time → moment, DST-safe:** `local_datetime` in `src/badi_date/util.rs`.
+- **Date + clock time → moment, DST-safe:** `Location::on_clock` in `src/location.rs`.
 - **chrono local time:** `NaiveDateTime::and_local_timezone` and
   `TimeZone::from_local_datetime` return `MappedLocalTime`, an alias of `LocalResult`
   (`chrono-0.4.46/src/offset/mod.rs`): `Single(t)`, `Ambiguous(earliest, latest)`,

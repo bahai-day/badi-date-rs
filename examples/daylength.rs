@@ -61,34 +61,53 @@ fn main() {
         ("Reykjavík", 64.15, -21.94, chrono_tz::Atlantic::Reykjavik),
         ("Fairbanks", 64.84, -147.72, chrono_tz::America::Anchorage),
         ("Tromsø", 69.65, 18.96, chrono_tz::Europe::Oslo),
-        ("Longyearbyen", 78.22, 15.63, chrono_tz::Arctic::Longyearbyen),
+        (
+            "Longyearbyen",
+            78.22,
+            15.63,
+            chrono_tz::Arctic::Longyearbyen,
+        ),
         ("Alert", 82.50, -62.35, chrono_tz::America::Iqaluit),
         ("North Pole", 90.0, 0.0, chrono_tz::UTC),
         ("Cape Town", -33.92, 18.42, chrono_tz::Africa::Johannesburg),
         ("Dunedin", -45.87, 170.50, chrono_tz::Pacific::Auckland),
-        ("Ushuaia", -54.80, -68.30, chrono_tz::America::Argentina::Ushuaia),
+        (
+            "Ushuaia",
+            -54.80,
+            -68.30,
+            chrono_tz::America::Argentina::Ushuaia,
+        ),
         ("Orcadas", -60.74, -44.74, chrono_tz::Etc::GMTPlus3),
         ("Rothera", -67.57, -68.13, chrono_tz::Antarctica::Rothera),
         ("McMurdo", -77.85, 166.67, chrono_tz::Antarctica::McMurdo),
         ("South Pole", -90.0, 0.0, chrono_tz::Antarctica::McMurdo),
     ];
-    let places: Vec<(String, f64, f64, Tz)> = if std::env::args().nth(2).as_deref() == Some("sweep") {
+    let places: Vec<(String, f64, f64, Tz)> = if std::env::args().nth(2).as_deref() == Some("sweep")
+    {
         sweep
     } else {
-        named.iter().map(|(n, a, o, t)| (n.to_string(), *a, *o, *t)).collect()
+        named
+            .iter()
+            .map(|(n, a, o, t)| (n.to_string(), *a, *o, *t))
+            .collect()
     };
     let events = SolarEvents::new();
     let horizon = Horizon::SunriseSunset;
     let first = std::env::args()
         .nth(3)
-        .map_or(NaiveDate::from_ymd_opt(2026, 3, 2).unwrap(), |s| s.parse().unwrap());
+        .map_or(NaiveDate::from_ymd_opt(2026, 3, 2).unwrap(), |s| {
+            s.parse().unwrap()
+        });
     let days: i64 = std::env::args().nth(4).map_or(19, |s| s.parse().unwrap());
     let mut table = String::from(
         "place\tlatitude\tdate\tsunrise\tsunset\tlength\tlength-12h\tsunrise-06:00\tsunset-18:00\n",
     );
     println!("place\tlat\tlength first day\tlength last day\tsunrise−06:00\tsunset−18:00");
     for (name, latitude, longitude, tz) in places {
-        let location = Location { latitude, longitude };
+        let location = Location {
+            latitude,
+            longitude,
+        };
         let mut lengths = Vec::new();
         let (mut rise_gaps, mut set_gaps) = (Vec::new(), Vec::new());
         for n in 0..days {
@@ -97,7 +116,9 @@ fn main() {
             let dt = delta_t::estimate(year).unwrap();
             let start = jd(local(tz, date, 0));
             let end = jd(local(tz, date + Duration::days(1), 0));
-            let rise = events.next_rise_from_julian(start, end, location, dt, horizon).unwrap();
+            let rise = events
+                .next_rise_from_julian(start, end, location, dt, horizon)
+                .unwrap();
             let day = match rise {
                 Some(rise) => {
                     match events
@@ -108,8 +129,9 @@ fn main() {
                         None => Day::RiseOnly(rise),
                     }
                 }
-                None if let Some(set) =
-                    events.next_set_from_julian(start, end, location, dt, horizon).unwrap() =>
+                None if let Some(set) = events
+                    .next_set_from_julian(start, end, location, dt, horizon)
+                    .unwrap() =>
                 {
                     Day::SetOnly(set)
                 }
@@ -118,7 +140,11 @@ fn main() {
                     let p = SolarPositions::new()
                         .at_from_julian(JulianDate::new(noon, dt).unwrap(), location, 0.0, None)
                         .unwrap();
-                    if p.elevation_angle() > horizon.elevation_angle() { Day::Up } else { Day::Down }
+                    if p.elevation_angle() > horizon.elevation_angle() {
+                        Day::Up
+                    } else {
+                        Day::Down
+                    }
                 }
             };
             let line = match day {

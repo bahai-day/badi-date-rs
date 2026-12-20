@@ -5,7 +5,7 @@ mod astronomy;
 
 use std::fmt::Write;
 
-use badi_date::{Location, get_sunset};
+use badi_date::Location;
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use chrono_tz::Asia::Tehran;
 
@@ -15,7 +15,7 @@ pub type Result<T> = std::result::Result<T, String>;
 
 /// The sunset in Ṭihrán on its local `date`, from the library.
 fn tehran_sunset(date: NaiveDate) -> Result<DateTime<Utc>> {
-    let sunset = get_sunset(&Location::TEHRAN, date);
+    let sunset = Location::TEHRAN.day_end(date);
     Ok(sunset
         .map_err(|error| error.to_string())?
         .with_timezone(&Utc))

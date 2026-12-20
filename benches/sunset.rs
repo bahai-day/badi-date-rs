@@ -4,7 +4,7 @@
 
 use std::hint::black_box;
 
-use badi_date::{BadiDateLike, BadiDateTime, Coordinates, Location, NaiveBadiDate, get_sunset};
+use badi_date::{BadiDateLike, BadiDateTime, Coordinates, Location, NaiveBadiDate};
 use chrono::{NaiveDate, TimeDelta, TimeZone, Utc};
 use chrono_tz::{America, Australia, Tz};
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -33,11 +33,11 @@ fn sunset(c: &mut Criterion) {
     let places = places();
     let evenings = evenings();
     let mut i = 0;
-    c.bench_function("get_sunset", |b| {
+    c.bench_function("Location::day_end", |b| {
         b.iter(|| {
             i += 1;
             let place = places[i % places.len()];
-            black_box(get_sunset(place, evenings[i % evenings.len()]).unwrap())
+            black_box(place.day_end(evenings[i % evenings.len()]).unwrap())
         })
     });
 }
@@ -55,11 +55,11 @@ fn far_north(c: &mut Criterion) {
     ];
     let evenings = evenings();
     let mut i = 0;
-    c.bench_function("get_sunset far north", |b| {
+    c.bench_function("Location::day_end far north", |b| {
         b.iter(|| {
             i += 1;
             let place = places[i % places.len()];
-            black_box(get_sunset(place, evenings[i % evenings.len()]).unwrap())
+            black_box(place.day_end(evenings[i % evenings.len()]).unwrap())
         })
     });
 }

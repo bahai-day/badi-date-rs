@@ -1,6 +1,6 @@
 # Clock regions
 
-Builds badi-date's clock regions, `src/badi_date/clock_regions.bin`: the
+Builds badi-date's clock regions, `src/clock_regions.bin`: the
 shapes of the regions where the Badí‘ day begins at a clock time ("Clock
 times in the far north and south" in [`docs/design.md`](../../docs/design.md)),
 from national boundary data. Also writes the places that test them,
@@ -64,7 +64,7 @@ the shapes.
    So no land or island is cut off, and land borders are exact to 20 m.
 4. **Packed.** Points to 1/100,000 of a degree (about 1 m), each as the step
    from the one before, as zigzag varints (`pack` in `build.py`;
-   `unpack` in `src/badi_date/clock_regions.rs`).
+   `unpack` in `src/clock_regions.rs`).
 
 ## Checks
 

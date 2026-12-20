@@ -1,7 +1,7 @@
 use chrono_tz::Tz;
 use wherror::Error;
 
-use crate::{BadiMonth, LAST_YEAR_SUPPORTED, NaiveBadiDate};
+use crate::{BadiMonth, NaiveBadiDate, badi_year::LAST_YEAR_SUPPORTED};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
 ///
@@ -127,4 +127,62 @@ pub enum BadiDateError {
     /// `docs/design.md`)
     #[error("{0} never happens at this location: its clock skipped the day it ends on")]
     DateNeverHappens(NaiveBadiDate),
+}
+
+/// A failure in `solar-positioning`: a sunrise or sunset search, or the
+/// Sun's position.
+impl From<solar_positioning::Error> for BadiDateError {
+    fn from(error: solar_positioning::Error) -> Self {
+        Self::CalculationFailed(error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Errors can be compared and copied, and each has one plain message.
+
+    use crate::{BadiDateError, BadiMonth, Coordinates, CoordinatesError, NaiveBadiDate};
+
+    #[test]
+    fn errors_compare_with_eq() {
+        let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
+        assert_eq!(error.clone(), error);
+        assert_eq!(
+            NaiveBadiDate::new(1156, BadiMonth::Baha, 1).unwrap_err(),
+            BadiDateError::DateNotSupported,
+        );
+        assert_eq!(
+            Coordinates::new(91.0, 0.0).unwrap_err(),
+            CoordinatesError::LatitudeInvalid,
+        );
+    }
+
+    #[test]
+    fn day_invalid_names_the_month() {
+        let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "day 20 is not in the month of Bahá, which has days 1–19",
+        );
+        let error = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 6).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "day 6 is not in Ayyám-i-Há, which has days 1–4",
+        );
+    }
+
+    #[test]
+    fn month_invalid_gives_the_number() {
+        let error = BadiMonth::try_from(20).unwrap_err();
+        assert_eq!(error, BadiDateError::MonthInvalid(20));
+        assert_eq!(error.to_string(), "month 20 is not in the range 1–19");
+    }
+
+    #[test]
+    fn date_not_supported_gives_the_range() {
+        assert_eq!(
+            BadiDateError::DateNotSupported.to_string(),
+            "the date is not supported: years must be 1–1155 BE",
+        );
+    }
 }

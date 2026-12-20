@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["shapely==2.1.*", "pyproj==3.7.*", "pyogrio==0.11.*", "numpy==2.*"]
 # ///
-"""Builds badi-date's clock regions (src/badi_date/clock_regions.bin) from
+"""Builds badi-date's clock regions (src/clock_regions.bin) from
 national boundary data, and the places that test them
 (tests/data/clock-region-places.tsv). Sources, licenses and the method:
 README.md.
@@ -20,7 +20,7 @@ from shapely.geometry import LinearRing, LineString, MultiPolygon, Polygon, box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
-OUTPUT = os.path.join(HERE, "../../src/badi_date/clock_regions.bin")
+OUTPUT = os.path.join(HERE, "../../src/clock_regions.bin")
 PLACES = os.path.join(HERE, "../../tests/data/clock-region-places.tsv")
 
 # Tolerances, in metres: within NEAR of a neighbour's land the outline is

@@ -3,10 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use chrono::{Months, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    AYYAMIHA_DAY_1, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate,
-    badi_year::ayyamiha_days,
-};
+use crate::{BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate};
 
 /// Bahá’í event occurring on a given `NaiveBadiDate`.
 /// There can be more than one event for a given `NaiveBadiDate`, but not more than one of the same type.
@@ -68,30 +65,33 @@ impl BahaiEvent {
         ))
     }
 
+    /// The events of a year, by day of the year.
     pub(crate) fn events_for_year(
         year: u16,
     ) -> Result<BTreeMap<u16, BTreeSet<BahaiEvent>>, BadiDateError> {
         let mut events: BTreeMap<u16, BTreeSet<BahaiEvent>> = BahaiHolyDay::map_holy_days(year)?
             .into_iter()
-            .map(|(d, h)| (d, BTreeSet::from_iter([BahaiEvent::HolyDay(h)])))
+            .map(|(day, holy_day)| (day, BTreeSet::from([BahaiEvent::HolyDay(holy_day)])))
             .collect();
         for &month in BadiMonth::ALL {
-            if month == BadiMonth::AyyamIHa {
-                continue;
-            }
-            let doy = NaiveBadiDate::new(year, month, 1)?.day_of_year();
-            events.entry(doy).or_default().insert(BahaiEvent::Feast);
-            if month == BadiMonth::Ala {
-                for day_offset in 0..=18 {
-                    events
-                        .entry(doy + day_offset)
-                        .or_default()
-                        .insert(BahaiEvent::Fast);
+            let first = NaiveBadiDate::new(year, month, 1)?.day_of_year();
+            let days = first..first + month.number_of_days(year)?;
+            match month {
+                BadiMonth::AyyamIHa => {
+                    for day in days {
+                        events.entry(day).or_default().insert(BahaiEvent::AyyamIHa);
+                    }
+                }
+                BadiMonth::Ala => {
+                    events.entry(first).or_default().insert(BahaiEvent::Feast);
+                    for day in days {
+                        events.entry(day).or_default().insert(BahaiEvent::Fast);
+                    }
+                }
+                _ => {
+                    events.entry(first).or_default().insert(BahaiEvent::Feast);
                 }
             }
-        }
-        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + ayyamiha_days(year)? {
-            events.entry(doy).or_default().insert(BahaiEvent::AyyamIHa);
         }
         Ok(events)
     }
@@ -99,138 +99,207 @@ impl BahaiEvent {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::{BadiMonth, BahaiHolyDay, NaiveBadiDate};
+    //! The official events in a date range, a Badí‘ month and a Gregorian month.
+    //! Answers are written out from the Holy Day dates and the World Centre
+    //! table (`docs/README.md`).
 
-    // `events_for_year` on key days.
-    #[test]
-    fn test_events_for_year_basic() {
-        let year = 181;
-        let events_map = BahaiEvent::events_for_year(year).expect("Should get events map");
+    use std::collections::BTreeSet;
 
-        // 1) Naw-Rúz is day 1 of the year.
-        let day_1_events = events_map.get(&1).expect("day_of_year=1 should exist");
-        assert!(
-            day_1_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)),
-            "Naw-Rúz should be on day_of_year = 1"
-        );
-        // Day 1 is the first of a month, so it is also a Feast.
-        assert!(
-            day_1_events.contains(&BahaiEvent::Feast),
-            "Feast should be on the first day of the month"
-        );
+    use crate::{BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay, NaiveBadiDate};
+    use chrono::NaiveDate;
 
-        // 2) All 19 days of the 19th month are Fast days.
-        let fast_start = NaiveBadiDate::new(year, BadiMonth::LOFTINESS, 1)
-            .expect("19th month start should be valid")
-            .day_of_year();
-        for offset in 0..=18 {
-            let day = fast_start + offset;
-            let day_events = events_map
-                .get(&day)
-                .unwrap_or_else(|| panic!("day_of_year={} should have events", day));
-            assert!(
-                day_events.contains(&BahaiEvent::Fast),
-                "All 19 days of 19th month should have the Fast"
-            );
-        }
-
-        // 3) Every day of Ayyám-i-Há has the Ayyám-i-Há event.
-        for doy in AYYAMIHA_DAY_1..AYYAMIHA_DAY_1 + ayyamiha_days(year).unwrap() {
-            let day_events = events_map
-                .get(&doy)
-                .unwrap_or_else(|| panic!("day_of_year={} should have events for Ayyám-i-Há", doy));
-            assert!(
-                day_events.contains(&BahaiEvent::AyyamIHa),
-                "Ayyám-i-Há should be on day_of_year={}",
-                doy
-            );
-        }
+    fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
+        NaiveBadiDate::new(year, month, day).unwrap()
     }
 
-    // `events()` on known dates.
+    fn set<const N: usize>(events: [BahaiEvent; N]) -> BTreeSet<BahaiEvent> {
+        BTreeSet::from(events)
+    }
+
+    fn gregorian(text: &str) -> NaiveDate {
+        text.parse().unwrap()
+    }
+
+    // Jalál 183: its Feast and the First Day of Riḍván on 13 Jalál.
     #[test]
-    fn test_badi_date_events_method() {
-        // Naw-Rúz, the first day of the first month.
-        let date: NaiveBadiDate =
-            NaiveBadiDate::new(181, BadiMonth::Baha, 1).expect("Valid NaiveBadiDate");
-        let events = date
-            .events()
-            .expect("Should have events on Naw-Rúz (first day of 1st month)");
-        assert!(events.contains(&BahaiEvent::Feast));
-        assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
+    fn badi_month_jalal() {
+        assert_eq!(
+            BahaiEvent::in_month(183, BadiMonth::Jalal).unwrap(),
+            [
+                (date(183, BadiMonth::Jalal, 1), set([BahaiEvent::Feast])),
+                (
+                    date(183, BadiMonth::Jalal, 13),
+                    set([BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)])
+                ),
+            ]
+        );
+    }
 
-        // 10 ‘Izzat (10th month) has no event.
-        let date2 = NaiveBadiDate::new(181, BadiMonth::Izzat, 10).expect("Valid NaiveBadiDate");
-        assert_eq!(date2.events(), None, "no event on 10 ‘Izzat");
+    // Ayyám-i-Há 183 has 4 days, 26 February to 1 March 2027 in the World
+    // Centre table.
+    #[test]
+    fn badi_month_ayyamiha() {
+        let days = BahaiEvent::in_month(183, BadiMonth::AyyamIHa).unwrap();
+        assert_eq!(days.len(), 4);
+        assert_eq!(NaiveDate::from(days[0].0.clone()), gregorian("2027-02-26"));
+        assert_eq!(NaiveDate::from(days[3].0.clone()), gregorian("2027-03-01"));
+        assert!(days.iter().all(|(_, e)| *e == set([BahaiEvent::AyyamIHa])));
+    }
 
-        let ridvan_1st =
-            NaiveBadiDate::new(181, BadiMonth::Jalal, 13).expect("Valid NaiveBadiDate");
-        let ridvan_1st_events = ridvan_1st
-            .events()
-            .expect("Should have events on 1st day of Riḍván");
+    // ‘Alá’ 183: all 19 days are the Fast; the first is also its Feast.
+    #[test]
+    fn badi_month_ala() {
+        let days = BahaiEvent::in_month(183, BadiMonth::Ala).unwrap();
+        assert_eq!(days.len(), 19);
+        assert_eq!(days[0].1, set([BahaiEvent::Feast, BahaiEvent::Fast]));
+        assert!(days[1..].iter().all(|(_, e)| *e == set([BahaiEvent::Fast])));
+    }
 
-        assert!(ridvan_1st_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::Ridvan1st)));
+    // November 2026: the Feasts of Qudrat and Qawl, the Twin Holy Birthdays
+    // (World Centre table, 183 BE), the Day of the Covenant (26 November) and
+    // the Ascension of ‘Abdu’l-Bahá (28 November).
+    #[test]
+    fn gregorian_month_november_2026() {
+        let days: Vec<(NaiveDate, BTreeSet<BahaiEvent>)> = BahaiEvent::in_gregorian_month(2026, 11)
+            .unwrap()
+            .into_iter()
+            .map(|(d, e)| (NaiveDate::from(d), e))
+            .collect();
+        assert_eq!(
+            days,
+            [
+                (gregorian("2026-11-04"), set([BahaiEvent::Feast])),
+                (
+                    gregorian("2026-11-10"),
+                    set([BahaiEvent::HolyDay(BahaiHolyDay::BirthOfTheBab)])
+                ),
+                (
+                    gregorian("2026-11-11"),
+                    set([BahaiEvent::HolyDay(BahaiHolyDay::BirthOfBahaullah)])
+                ),
+                (gregorian("2026-11-23"), set([BahaiEvent::Feast])),
+                (
+                    gregorian("2026-11-26"),
+                    set([BahaiEvent::HolyDay(BahaiHolyDay::DayOfTheCovenant)])
+                ),
+                (
+                    gregorian("2026-11-28"),
+                    set([BahaiEvent::HolyDay(BahaiHolyDay::AscensionOfAbdulBaha)])
+                ),
+            ]
+        );
+    }
 
-        let birthday = NaiveBadiDate::new(181, BadiMonth::Qudrat, 1).expect("Valid NaiveBadiDate");
-        let birthday_events = birthday
-            .events()
-            .expect("Should have events on Birth of Bahá’u’lláh");
-        assert!(birthday_events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::BirthOfBahaullah)));
-        assert!(birthday_events.contains(&BahaiEvent::Feast));
+    // February 2027 ends inside Ayyám-i-Há 183, which starts on 26 February
+    // (World Centre table): its last three days are Ayyám-i-Há.
+    #[test]
+    fn gregorian_month_ends_in_ayyamiha() {
+        let days = BahaiEvent::in_gregorian_month(2027, 2).unwrap();
+        let ayyamiha: Vec<NaiveDate> = days
+            .into_iter()
+            .filter(|(_, e)| e.contains(&BahaiEvent::AyyamIHa))
+            .map(|(d, _)| NaiveDate::from(d))
+            .collect();
+        assert_eq!(
+            ayyamiha,
+            [
+                gregorian("2027-02-26"),
+                gregorian("2027-02-27"),
+                gregorian("2027-02-28")
+            ]
+        );
+    }
 
-        let ayyamiha =
-            NaiveBadiDate::new(182, BadiMonth::AyyamIHa, 4).expect("Valid NaiveBadiDate");
-        let ayyamiha_events = ayyamiha.events().expect("Should have events on Ayyám-i-Há");
-        assert!(ayyamiha_events.contains(&BahaiEvent::AyyamIHa));
-        assert_eq!(ayyamiha_events.len(), 1)
+    // A whole year: 19 Feasts, 11 Holy Days, 19 days of the Fast and, in
+    // 183 BE, 4 days of Ayyám-i-Há.
+    #[test]
+    fn range_over_a_year() {
+        let days = BahaiEvent::between(
+            &date(183, BadiMonth::Baha, 1),
+            &date(183, BadiMonth::Ala, 19),
+        );
+        let count = |event: fn(&BahaiEvent) -> bool| {
+            days.iter()
+                .flat_map(|(_, e)| e.iter())
+                .filter(|e| event(e))
+                .count()
+        };
+        assert_eq!(count(|e| *e == BahaiEvent::Feast), 19);
+        assert_eq!(count(|e| matches!(e, BahaiEvent::HolyDay(_))), 11);
+        assert_eq!(count(|e| *e == BahaiEvent::Fast), 19);
+        assert_eq!(count(|e| *e == BahaiEvent::AyyamIHa), 4);
+    }
+
+    // Across Naw-Rúz: the last day of the Fast, then Naw-Rúz. A range that
+    // ends before it starts is empty.
+    #[test]
+    fn range_across_naw_ruz() {
+        let from = date(182, BadiMonth::Ala, 19);
+        let to = date(183, BadiMonth::Baha, 2);
+        assert_eq!(
+            BahaiEvent::between(&from, &to),
+            [
+                (from.clone(), set([BahaiEvent::Fast])),
+                (
+                    date(183, BadiMonth::Baha, 1),
+                    set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
+                ),
+            ]
+        );
+        assert!(BahaiEvent::between(&to, &from).is_empty());
+    }
+
+    // Bad input: a Gregorian month past 12, and a Gregorian month partly
+    // before 1 BE.
+    #[test]
+    fn bad_input_is_err() {
+        assert_eq!(
+            BahaiEvent::in_gregorian_month(2026, 13),
+            Err(BadiDateError::GregorianMonthInvalid(13))
+        );
+        assert_eq!(
+            BahaiEvent::in_gregorian_month(1844, 3),
+            Err(BadiDateError::DateNotSupported)
+        );
+    }
+
+    // The events of a year, by day of the year: Naw-Rúz is day 1 and a Feast;
+    // all 19 days of ‘Alá’ are the Fast; each day of Ayyám-i-Há has its event;
+    // nothing lies past the last day.
+    #[test]
+    fn events_for_year() {
+        let year = 181;
+        let events = BahaiEvent::events_for_year(year).unwrap();
+        assert_eq!(
+            events[&1],
+            set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
+        );
+        let ala_1 = date(year, BadiMonth::Ala, 1).day_of_year();
+        for day in ala_1..ala_1 + 19 {
+            assert!(events[&day].contains(&BahaiEvent::Fast), "{day}");
+        }
+        let ayyamiha_1 = date(year, BadiMonth::AyyamIHa, 1).day_of_year();
+        for day in ayyamiha_1..ala_1 {
+            assert_eq!(events[&day], set([BahaiEvent::AyyamIHa]), "{day}");
+        }
+        assert!(!events.contains_key(&(ala_1 + 19)));
     }
 
     // The events of a day are a sorted set, so they always come in the same
     // order: Feast, Fast, Ayyám-i-Há, then Holy Days.
     #[test]
     fn events_are_sorted() {
-        let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
-        let events: std::collections::BTreeSet<BahaiEvent> = naw_ruz.events().unwrap();
+        let naw_ruz = date(181, BadiMonth::Baha, 1);
+        let events: BTreeSet<BahaiEvent> = naw_ruz.events().unwrap();
         assert_eq!(
             events.into_iter().collect::<Vec<_>>(),
             [BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)]
         );
-        let (_, events) = naw_ruz.next_day_with_events().unwrap();
-        let _: std::collections::BTreeSet<BahaiEvent> = events;
-        let (_, events) = naw_ruz.previous_day_with_events().unwrap();
-        let _: std::collections::BTreeSet<BahaiEvent> = events;
-    }
-
-    // From the last day of 180 BE, the next day with events is Naw-Rúz 181,
-    // which is also a Feast.
-    #[test]
-    fn test_next_day_with_events() {
-        let last_day_prev_year = NaiveBadiDate::new(180, BadiMonth::Ala, 19)
-            .expect("should be valid last day of year 180");
-        let (next_event_day, events) = last_day_prev_year
-            .next_day_with_events()
-            .expect("Should find an event after last day of year 180");
-        assert_eq!(next_event_day.year(), 181);
-        assert_eq!(next_event_day.month(), BadiMonth::Baha);
-        assert_eq!(next_event_day.day(), 1);
-        assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
-        assert!(events.contains(&BahaiEvent::Feast));
-    }
-
-    // From the second day of 181 BE, the previous day with events is
-    // Naw-Rúz, which is also a Feast.
-    #[test]
-    fn test_previous_day_with_events() {
-        let second_day = NaiveBadiDate::new(181, BadiMonth::Baha, 2)
-            .expect("should be valid second day of the year");
-        let (prev_event_day, events) = second_day
-            .previous_day_with_events()
-            .expect("Should find an event before day=2");
-        assert_eq!(prev_event_day.year(), 181);
-        assert_eq!(prev_event_day.month(), BadiMonth::Baha);
-        assert_eq!(prev_event_day.day(), 1);
-        assert!(events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)));
-        assert!(events.contains(&BahaiEvent::Feast));
+        let ala_1: Vec<BahaiEvent> = date(183, BadiMonth::Ala, 1)
+            .events()
+            .unwrap()
+            .into_iter()
+            .collect();
+        assert_eq!(ala_1, [BahaiEvent::Feast, BahaiEvent::Fast]);
     }
 }

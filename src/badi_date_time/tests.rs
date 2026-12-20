@@ -1,0 +1,134 @@
+//! One moment at a location and the Badí‘ date in progress there ("Types",
+//! "When a day begins", "Conversions" and "Arithmetic" in `docs/design.md`).
+
+mod any_clock;
+mod clock_far_from_sun;
+mod determinism;
+mod moments;
+mod naw_ruz_around_the_world;
+mod rollover;
+mod sweep;
+mod sweep_moves;
+mod whole_day_clock_changes;
+
+use std::cmp::Ordering;
+
+use chrono::{MappedLocalTime, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono_tz::{America::Denver, Asia::Tehran, Pacific::Apia};
+
+use crate::{
+    BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate,
+    test_support::location,
+};
+
+fn littleton() -> Location {
+    Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
+}
+
+// Gregorian moments past the end of 1155 BE (Naw-Rúz 1156, March 2999) are
+// an error, never a panic.
+#[test]
+fn after_the_last_supported_year_is_err() {
+    let last_evening = Tehran.with_ymd_and_hms(2999, 3, 1, 12, 0, 0).unwrap();
+    assert!(BadiDateTime::at(last_evening, Location::TEHRAN).is_ok());
+    for (year, month) in [(2999, 6), (3001, 6)] {
+        let date = Tehran.with_ymd_and_hms(year, month, 1, 12, 0, 0).unwrap();
+        assert!(matches!(
+            BadiDateTime::at(date, Location::TEHRAN),
+            Err(BadiDateError::DateNotSupported)
+        ));
+    }
+}
+
+// The day after a clock change in Denver: 02:30 on 10 March 2024 never
+// happened and 01:30 on 3 November 2024 happened twice; the next day's
+// clock times have their dates.
+#[test]
+fn the_day_after_a_clock_change() {
+    let moment = Denver.with_ymd_and_hms(2024, 3, 11, 2, 30, 0).unwrap();
+    assert_eq!(
+        BadiDateTime::at(moment, littleton()).unwrap().date(),
+        NaiveBadiDate::new(180, BadiMonth::Ala, 11).unwrap(),
+    );
+    let moment = Denver.with_ymd_and_hms(2024, 11, 4, 1, 30, 0).unwrap();
+    assert_eq!(
+        BadiDateTime::at(moment, littleton()).unwrap().date(),
+        NaiveBadiDate::new(181, BadiMonth::Qudrat, 2).unwrap(),
+    );
+}
+
+// The same moment in Denver and Edmonton, which share a UTC offset: equal,
+// and ordered as equal.
+#[test]
+fn equality_agrees_with_ordering() {
+    let moment = Denver.with_ymd_and_hms(2024, 3, 20, 12, 0, 0).unwrap();
+    let edmonton = location(53.5461, -113.4938, chrono_tz::America::Edmonton);
+    let here = BadiDateTime::at(moment, littleton()).unwrap();
+    let there = BadiDateTime::at(moment, edmonton).unwrap();
+    assert_eq!(here, there);
+    assert_eq!(here.cmp(&there), Ordering::Equal);
+}
+
+// chrono can hold a leap second, 23:59:60, as a clock time. Placing it and
+// moving it return a value or an error, never a panic.
+#[test]
+fn leap_second_clock_time() {
+    let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
+    let date = NaiveBadiDate::new(183, BadiMonth::Baha, 1).unwrap();
+    let naive = date.and_time(leap);
+    assert_eq!(naive.next_day().unwrap().time(), leap);
+    if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(littleton()) {
+        let _ = moment.next_day();
+        let _ = moment.next_feast();
+    }
+}
+
+// On a `BadiDateTime`, the sunrise of its date at its location, on the same
+// date; the next date's sunrise comes from its end. Ṭihrán, 20 and 21 March
+// 2026: 02:38 and 02:37 UT (US Naval Observatory, rounded to the minute).
+#[test]
+fn sunrise_of_a_badi_date_time() {
+    let near = |moment: BadiDateTime, h, m| {
+        let usno = Utc.with_ymd_and_hms(2026, 3, 20, h, m, 0).unwrap();
+        let off = (moment.datetime().with_timezone(&Utc) - usno).abs();
+        assert!(off <= TimeDelta::minutes(1), "{}", moment.datetime());
+    };
+    let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
+    let moment = BadiDateTime::at(noon, Location::TEHRAN).unwrap();
+    let today = moment.sunrise().unwrap();
+    near(today.clone(), 2, 38);
+    assert_eq!(today.date(), moment.date());
+    assert_eq!(today.location(), moment.location());
+    let tomorrow = moment.end().unwrap().sunrise().unwrap();
+    let usno = Utc.with_ymd_and_hms(2026, 3, 21, 2, 37, 0).unwrap();
+    assert!((tomorrow.datetime().with_timezone(&Utc) - usno).abs() <= TimeDelta::minutes(1));
+}
+
+// Samoa's clocks skipped Friday 30 December 2011, so 19 Masá’il 168, which
+// would end on it, never happens there ("whole_day_clock_changes.rs"), and
+// neither does its midnight: an error, not the next day's midnight. The
+// next date, 1 S͟haraf, has its midnight on Saturday.
+#[test]
+fn midnight_of_a_date_the_clock_skipped_never_happens() {
+    let apia = location(-13.8333, -171.7667, Apia);
+    let masail_19 = NaiveBadiDate::new(168, BadiMonth::Masail, 19).unwrap();
+    assert_eq!(
+        masail_19.midnight(apia),
+        Err(BadiDateError::DateNeverHappens(masail_19.clone()))
+    );
+    let sharaf_1 = masail_19.next_day().unwrap();
+    let midnight = sharaf_1.midnight(apia).unwrap();
+    assert_eq!(midnight.date(), sharaf_1);
+    assert_eq!(
+        midnight.datetime(),
+        Apia.with_ymd_and_hms(2011, 12, 31, 0, 0, 0).unwrap()
+    );
+    // From a moment on Thursday, moved onto the skipped date: the move
+    // itself is the error.
+    let thursday =
+        BadiDateTime::at(Apia.with_ymd_and_hms(2011, 12, 29, 12, 0, 0).unwrap(), apia).unwrap();
+    assert_eq!(
+        thursday.next_day(),
+        Err(BadiDateError::DateNeverHappens(masail_19))
+    );
+}
