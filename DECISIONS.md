@@ -1,0 +1,96 @@
+# Decisions
+
+Tom's decisions for badi-date and the reasons for them. How each one works:
+`docs/design.md`. The work still to do: `docs/roadmap.md`.
+
+## Clock times beyond 60°, Shetland excepted
+
+Where no national rule is known, the day begins at 18:00 and sunrise is
+06:00 beyond 60° north or south, the line Canada's National Assembly set
+for Canada ("Clock times in the far north and south" in `docs/design.md`).
+The United Kingdom, the only country lying south of 60° that crosses it,
+keeps the real sun in Shetland (to 60.85° N): its National Assembly gives
+the Holy Days and the Fast by sunset, with no exception for the
+north.[^uk]
+
+No Bahá’í institution has named a latitude. Countries with land on both
+sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
+(<https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip>):
+
+| Line | Countries split, besides Russia, the United States (Alaska), Sweden, Canada and Norway |
+|---|---|
+| 57.8–58.0° N | Latvia, Estonia, United Kingdom |
+| 58.1–59.6° N | Estonia, United Kingdom |
+| 60.0° N | Finland, Greenland, United Kingdom (Shetland, to 60.85° N) |
+| 60.9–61.3° N | Finland, Greenland |
+| 61.4–62.3° N | Finland, Greenland, Faroe Islands |
+| 62.4–63.3° N | Finland, Greenland |
+| 59.5–60.5° S | none |
+| 60.6–64° S | Antarctica |
+
+- Every line from 57° to 64° N splits Russia, the United States (Alaska) and
+  Sweden.
+- Canada, Norway and Finland have their own rules, so a split there
+  changes nothing: Canada's line is 60°, and Norway (from 57.96° N, Pysen)
+  and Finland (from 59.50° N, Bogskär) keep clock times across the
+  country.[^extreme]
+- 60° is also where badiDate draws Canada and Sweden (60.0° and 60.2° N,
+  `src/clockLocations.ts`, <https://github.com/janrg/badiDate>).
+- Every line runs through some city. 60° runs through northern Saint
+  Petersburg (centre 59.94° N). 61° would run through Khanty-Mansiysk
+  (61.00° N), Mora (61.01° N) and the Municipality of Anchorage, between
+  Girdwood (60.94° N) and the city (61.22° N).[^geonames]
+- No rule was found for the Faroe Islands. The National Spiritual Assembly
+  of Denmark gives the day as beginning at sunset and names no exception
+  for the Faroe Islands or Greenland.[^denmark]
+
+[^extreme]: Wikipedia, "Extreme points of Norway",
+    <https://en.wikipedia.org/wiki/Extreme_points_of_Norway>; "Extreme points
+    of Finland", <https://en.wikipedia.org/wiki/Extreme_points_of_Finland>.
+
+[^denmark]: Bahá’í-samfundet i Danmark, "Helligdage",
+    <https://www.bahai.dk/deltag/helligdage/>: "i Badi kalenderen
+    (bahá’íernes kalender) begynder dagen ved solnedgang" (in the Badí‘
+    calendar the day begins at sunset).
+
+[^uk]: The National Spiritual Assembly of the Bahá’ís of the United
+    Kingdom, "Calendar", <https://www.bahai.org.uk/calendar>: "Commemorated
+    at about two hours after sunset on 23 May"; the Fast "between sunrise
+    and sunset".
+
+[^geonames]: GeoNames, populated places by country,
+    <https://download.geonames.org/export/dump/>.
+
+## Real sunrise and sunset everywhere
+
+`BadiDateTime` gives the real sunrise and sunset at its location everywhere,
+also where the day begins at a clock time: `.sunrise()` and `.sunset()`,
+each an `Option`, `None` on a day the sun does not rise or set. The day's
+start and end stay as they are. The day's sunrise as a clock time, which
+`.sunrise()` gives now, moves to another name.
+
+Prayer and daily devotion follow the sun: the short obligatory prayer
+"between noon and sunset", the medium one "in the morning, at noon, and in
+the evening"[^prayer]; gatherings for the Holy Word "between dawn and two
+hours after sunrise".[^uhj-1974]
+
+[^prayer]: "Prayer", <https://www.bahai.org/beliefs/life-spirit/devotion/prayer>.
+
+[^uhj-1974]: The Universal House of Justice, Naw-Rúz 1974, to all National
+    Spiritual Assemblies,
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>.
+
+## A switch for clock times
+
+Clock times can be turned off, as in badiDate (`useClockLocations`, in its
+`clockLocations.ts` and `localBadiDate.ts`): then the day begins at the real
+sunset wherever the sun sets that day, and at 18:00 on the location's clock
+on a day it does not. Anyone who disagrees with the clock times can use the
+real sun.
+
+## No user-set line or clock times
+
+Users cannot set their own latitude line or their own clock times. chrono
+does not let users move midnight either, and no other Badí‘ library found
+lets users set a latitude. The switch covers anyone who disagrees with the
+clock times.

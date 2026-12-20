@@ -25,12 +25,19 @@
   `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
   (JSON, rounded to the minute). The Rambla browser can't run scripts on it; use `curl`.
   Fractional offsets work (`tz=5.75`); `coords=0,180` fails, `0,-180` works. Many
-  requests time out; retry the empty ones. 612 city-days are in
-  `tests/data/usno-sun-times.tsv`.
+  requests time out. 612 city-days are already in `tests/data/usno-sun-times.tsv`.
+- **Real sunrise and sunset anywhere, beyond 60° too:**
+  `solar_positioning::SolarEvents::next_rise_from_julian` / `next_set_from_julian`
+  with `Horizon::SunriseSunset`; the same answers as USNO to the minute.
+  `examples/daylength.rs` uses them for day length through the Fast against
+  06:00–18:00; run it with `cargo run --example daylength`.
 - **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
   Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
-  Its polygons are rough at the Finland–Sweden border (Tornio gives Sweden,
-  Karesuando gives Finland).
+- **Map data in Python without installing:** `uv run --with shapely --with pyproj
+  --with pyogrio python -I script.py`; pyogrio without geopandas reads through
+  `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.
+  Statistics Canada's downloads sit behind a Cloudflare check; Natural
+  Resources Canada's file server (`ftp.maps.canada.ca`) does not.
 - **Time zone rules:** chrono-tz 0.10.4 bundles tzdata 2025b; the source files are
   in `~/.cargo/registry/src/*/chrono-tz-0.10.4/tz/` (`africa`, `asia`, …).
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install

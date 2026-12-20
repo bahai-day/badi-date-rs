@@ -16,11 +16,13 @@
 - Never turn an exception into a general rule, and never ask whether to. One place's or one case's special handling stays with that place or case.
 - Don't invent constraints. If no rule, design or request forbids something, do the plain, direct thing: reuse code instead of copying it, and make a function public if that's what reusing it takes. Version 0.3.0 may change the public API freely. Don't stretch a rule to cover a case it doesn't name.
 - `README.md` is generated from the crate docs in `src/lib.rs` with `just readme`. Work on the crate docs, never on the README. Edit the README only when Tom asks you to change the text around the generated part.
+- Compute with the crate and its own dependencies (sunrise and sunset: `solar-positioning`), in Rust, run with `cargo run`. Never send a web service (the Naval Observatory, map or place-name services) more than a handful of requests; use one only to spot-check a few values.
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 
 ## Where things live
 - Agent rules: `AGENTS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
 - Design spec: `docs/design.md`.
+- Tom's decisions and their reasons: `DECISIONS.md`.
 - Planned features and topics to research: `docs/roadmap.md`.
 - Research notes: `research/`, temporary and git-ignored.
 - Backups: `backups/`, git-ignored, with the same folder path as the original (`backups/src/lib.rs.bak-<label>`). Never put a backup beside the original.

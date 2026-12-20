@@ -52,12 +52,21 @@ In order; each item needs the ones before it.
     removed. `BadiDateTime` moves keep the clock time and location, or return
     `ClockTimeNotSingle` ("Arithmetic"). `NaiveBadiDate::midnight`, and
     `start()`, `end()` and `midnight()` on `BadiDateTime` ("Conversions").
-12. README, example and CHANGELOG: the method, its sources, and
+12. A United Kingdom region where the real sun is kept: Shetland beyond 60°
+    ("Clock times beyond 60°, Shetland excepted" in `DECISIONS.md`), built
+    by `tools/clock-regions` from the UK's official boundary data; update
+    "Clock times in the far north and south" in `docs/design.md`.
+13. Real sunrise and sunset on `BadiDateTime` everywhere, `Option`
+    ("Real sunrise and sunset everywhere" in `DECISIONS.md`); the clock-time
+    sunrise under a new name.
+14. A switch to turn clock times off, as badiDate's `useClockLocations`
+    ("A switch for clock times" in `DECISIONS.md`).
+15. README, example and CHANGELOG: the method, its sources, and
     "Independence" from `docs/design.md`; notes for apps moving from
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
     command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
     crate documentation.
-13. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
+16. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
@@ -86,6 +95,12 @@ In order; each item needs the ones before it.
   (Dhaka on UTC) gives one sunset every evening, and a sunset is the same
   moment on any clock (`tests/sunset_near_clock_noon.rs`). Speed benchmark:
   `cargo bench` (`benches/sunset.rs`); about 1–2% slower.
+- **Done.** Clock regions only where a national rule sets a clock time,
+  from national boundary data instead of badiDate's polygons
+  (`tools/clock-regions`): Finland, Norway south of 60.1° N, and Canada at
+  and north of 60°, within 20 m along land borders, packed into 35 KB.
+  Sweden and Alaska, with no rule found, follow the 60° fallback
+  (`tests/clock_region_borders.rs`).
 - **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
   sunset ("Conversions" in `docs/design.md`).
 - **Done.** Naw-Rúz of a year as a Gregorian date, public (`naw_ruz`;
