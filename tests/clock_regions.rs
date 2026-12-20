@@ -1,6 +1,6 @@
-// "When a day begins" in docs/design.md: in badiDate's regions the Badí‘
-// day begins at a clock time; elsewhere beyond 60° north or south at 18:00
-// on the clock; closer to the equator at sunset.
+// "When a day begins" in docs/design.md: where a national rule sets a clock
+// time, the Badí‘ day begins at it; elsewhere beyond 60° north or south at
+// 18:00 on the clock; closer to the equator at sunset.
 
 use badi_date::{Coordinates, Location, get_sunset};
 use chrono::{DateTime, NaiveDate, TimeZone, Timelike};
@@ -28,7 +28,8 @@ fn is_sunset(moment: DateTime<Tz>) -> bool {
     moment.minute() != 0 || moment.second() != 0 || moment.nanosecond() != 0
 }
 
-// Alaska: 18:00 standard time, so 19:00 while daylight saving is in effect.
+// Alaska has no ruling found: beyond 60° 18:00 on the clock, summer and
+// winter; Juneau, below 60°, at sunset.
 #[test]
 fn alaska() {
     let fairbanks = location(64.8378, -147.7164, America::Anchorage);
@@ -36,7 +37,7 @@ fn alaska() {
     let juneau = location(58.3019, -134.4197, America::Juneau);
     assert_eq!(
         begins(fairbanks, 2026, 6, 21),
-        clock(fairbanks, 2026, 6, 21, 19)
+        clock(fairbanks, 2026, 6, 21, 18)
     );
     assert_eq!(
         begins(fairbanks, 2026, 12, 21),
@@ -44,9 +45,10 @@ fn alaska() {
     );
     assert_eq!(
         begins(anchorage, 2026, 6, 21),
-        clock(anchorage, 2026, 6, 21, 19)
+        clock(anchorage, 2026, 6, 21, 18)
     );
-    assert_eq!(begins(juneau, 2026, 6, 21), clock(juneau, 2026, 6, 21, 19));
+    assert!(is_sunset(begins(juneau, 2026, 6, 21)));
+    assert!(is_sunset(begins(juneau, 2026, 12, 21)));
 }
 
 // Canada north of 60°: 18:00 on the clock.

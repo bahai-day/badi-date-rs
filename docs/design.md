@@ -208,9 +208,9 @@ Enderbury on 31 December 1994; Samoa and Tokelau on 30 December 2011.
 
 A day the clock repeated makes the date that ends on it two days long. When
 Alaska passed to the United States, every Alaska zone went from 19 October
-1867 back to 18 October.[^sitka] Alaska's day begins at 18:00, so the date
-that ends on 19 October runs from the first 18:00 on 18 October to 18:00 on
-19 October: 48 hours. It is the only whole day the database repeats since
+1867 back to 18 October.[^sitka] Beyond 60° (Anchorage, Fairbanks) the
+day begins at 18:00, so there the date that ends on 19 October runs from
+the first 18:00 on 18 October to 18:00 on 19 October: 48 hours. It is the only whole day the database repeats since
 1844. Two clocks went back across midnight by a few hours: Goose Bay by
 2 hours (29–30 October 1988) and Casey Station by 3 hours (4–5 March 2010);
 the date that holds the repeated hours is that much longer.
@@ -225,29 +225,35 @@ the line to each National Spiritual Assembly in "the high latitudes", and
 the clock may also fix "the ending of each day in the Bahá’í
 calendar".[^uhj-1976-1978] No official source gives a latitude.
 
-In these regions the day begins at a clock time, as badiDate maps and times
-them;[^badidate] the polygons are badiDate's, copied unchanged into
-`src/badi_date/clock_regions.txt`:
+Where a national rule sets a clock time, the day begins at it. Where no
+rule is found, the fallback: 18:00, sunrise 06:00, beyond 60° north or
+south, and the real sunset and sunrise closer to the equator.
 
-| Region | Day begins at | Confirmed by |
-|--------|---------------|--------------|
-| Finland | 18:00 standard time (19:00 during daylight saving); sunset during ‘Alá and at Naw-Rúz | the National Spiritual Assembly, 2024[^finland] |
-| Iceland | 18:00 | the national community[^iceland] |
-| Norway, Svalbard included | 18:00 | not confirmed |
-| Sweden: Norrland | 18:00 | not confirmed |
-| Alaska | 18:00 standard time (19:00 during daylight saving) | not confirmed |
-| Canada north of 60° | 18:00 | not confirmed |
+| Country | Rule found | The crate |
+|---------|------------|-----------|
+| Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024[^finland] | the rule (region) |
+| Iceland | 18:00: the national community[^iceland] | the rule; all of Iceland is beyond 60°, so the fallback gives it |
+| Norway, Svalbard included | 18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher[^norway] | 18:00 (region south of 60°; the fallback beyond) |
+| Canada at and north of 60° | 18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south[^canada] | the rule (region) |
+| Sweden | sunset, the national leaflet, 2007; nothing for Norrland[^sweden] | the fallback: Norrland, wholly beyond 60°, at 18:00 |
+| Alaska | none found[^alaska] | the fallback: 18:00 beyond 60°, sunset below |
+
+The regions' shapes are built from national boundary data by
+`tools/clock-regions` (sources, licenses, credits and method in its
+`README.md`): each country's official outline with its territorial
+waters, kept to within 20 m along land borders and 500 m at sea, so no land
+or island is cut off. Canada's is its land with 5 km of sea, without
+Alaska. Norway's covers only its part south of 60.1° N.
 
 **Elsewhere beyond 60° north or south** (the ocean, Greenland, Russia,
-Antarctica) the day begins at 18:00 on the location's clock, every day. Closer
-to the equator, sunset.
+Alaska, Antarctica) the day begins at 18:00 on the location's clock, every
+day. Closer to the equator, sunset.
 
-The day's sunrise follows badiDate:[^badidate] in these regions 06:00 on the
-clock; in Canada 06:30; in Alaska and Finland 06:00 standard time (07:00
-during daylight saving); in Finland during ‘Alá the real sunrise. Elsewhere
-beyond 60°, 06:00 on the location's clock. Closer to the equator, the real
-sunrise between the sunsets that begin and end the day, measured as sunset
-is.
+The day's sunrise: in the regions 06:00 on the clock; in Canada 06:30; in
+Finland 06:00 standard time (07:00 during daylight saving), the start of
+its morning prayer, and the real sunrise during ‘Alá. Elsewhere beyond 60°,
+06:00 on the location's clock. Closer to the equator, the real sunrise
+between the sunsets that begin and end the day, measured as sunset is.
 
 60° is a fallback where no national rule is known, chosen from the data;
 no Bahá’í institution has confirmed it:
@@ -699,6 +705,60 @@ None.
     in summer time at 19:00),
     <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
 
+[^norway]: The National Spiritual Assembly of Norway to all Bahá’ís in
+    Norway, 26 March 2021, after asking the Universal House of Justice about
+    "sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og
+    bahá’í-døgnet" (summer time and the clock times used in Norway for
+    prayer, the Fast and the Bahá’í day): morning 06:00–12:00 (summer time
+    06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00;
+    "Starten på bahá’í-døgnet forblir uforandret" (the start of the Bahá’í
+    day remains unchanged),
+    <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
+    The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag
+    begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins at
+    sunset or at 18:00 the evening before); the Fast "fra soloppgang til
+    solnedgang, eller fra kl. 06:00 til kl. 18:00",
+    <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>. From July 2007
+    to July 2020 the North Calotte (Finnmark, Troms and northern Nordland)
+    was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*,
+    November 2020, <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>).
+
+[^sweden]: The Swedish community's calendar leaflet, 2007: "Bahá'í-dagen
+    börjar och slutar vid solnedgången" (the Bahá’í day begins and ends at
+    sunset), with no northern exception,
+    <https://web.archive.org/web/20070719135319/http://www.bahai.se/om/bahaikalendern.pdf>.
+    No ruling for Norrland found; today's <https://www.bahai.se> has no
+    calendar page. From July 2007 to July 2020 the North Calotte, in "each
+    of the three countries" (Norway, Sweden, Finland), was under the
+    National Spiritual Assembly of Finland (Universal House of Justice,
+    14 July 2020, quoted in *Bahá’í-nytt*, November 2020,
+    <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>). Norrland
+    lies wholly beyond 60° (south to 60.19° N, Gävleborg).
+
+[^alaska]: badiDate's author, badi-calendar.com changelog, 15 February 2015:
+    "For locations in Alaska, all sunrise and sunset times are now taken to
+    be 06:00 and 18:00 Alaska Standard Time in accordance with local
+    observance", <https://www.dev.badi-calendar.com/>; no document cited.
+    Alaska has its own National Spiritual Assembly (Alaska Bahá’í National
+    Center, Anchorage); nothing on times on <https://akbahai.org>,
+    <https://fairbanks.akbahai.org> or <https://akbnc.org>.
+
+[^canada]: The National Spiritual Assembly of Canada, after the Spiritual
+    Assembly of Whitehorse asked: "the National Spiritual Assembly has
+    decided that the hours for sunrise and sunset will be 0630h and 1800h
+    respectively. As there are only a few days each year that do not have
+    great inequalities in the hours of daylight and darkness, these hours
+    will apply year-round at and north of 60 degrees latitude", *Bahá’í
+    Canada* 12:9, January 2000,
+    <https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9>; again in 12:10,
+    February 2000, and 22:5, 2010: "the National Spiritual Assembly has set
+    the hours for sunrise and sunset for the purposes of both prayer and
+    fasting at 0630h and 1800h respectively. These hours apply year-round at
+    and north of 60 degrees latitude",
+    <https://bahai.works/Bahá’í_Canada/Volume_22/Issue_5/Text>. South of 60°,
+    sunset: "The Bahá’í day ends and a new one begins at sunset",
+    <https://www.bahai.ca/en/holy-days/>.
+
 [^iceland]: The Bahá’ís of Iceland, "Bahá’í tímatalið": "hefst því nýr dagur
     kl. 18:00 á öllum árstíðum" (a new day begins at 18:00 in all seasons),
     <https://www.bahai.is/baha-i-timatalid>.
@@ -713,7 +773,12 @@ None.
 
 [^badidate]: Jan Greis, badiDate, `src/clockLocations.ts` and
     `src/localBadiDate.ts`, commit 89baa49, <https://github.com/janrg/badiDate>;
-    its `DOCUMENTATION.md`, "Locations for Which Fixed Times are Used".
+    its `DOCUMENTATION.md`, "Locations for Which Fixed Times are Used",
+    lists each region's sunrise, noon and day-start times (Canada 06:30,
+    12:00, 18:00 above 60° N; Finland 06:00, 12:00, 18:00 standard time,
+    actual times in ‘Alá; Iceland 06:00, 13:00, 18:00; Norway 06:00, 12:00,
+    18:00; Sweden the same in Norrland, by province; Alaska 06:00, 12:00,
+    18:00 standard time) and cites no source for any of them.
 
 [^glittle]: Glen Little, Badí‘ Calendar browser extension,
     `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.

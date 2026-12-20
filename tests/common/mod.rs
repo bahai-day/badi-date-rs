@@ -90,8 +90,8 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         // The sun sets after midnight on the clock: a ship keeping UTC−2.
         ("Ship", ship, "2026-12-21"),
         ("Ship", ship, "2026-12-22"),
-        // Clock regions: Alaska at 19:00 in summer, 18:00 in winter;
-        // Finland the same, but sunset around ‘Alá (2–20 March 2027);
+        // Beyond 60°: Fairbanks (no rule found) at 18:00; Finland at 19:00
+        // in summer, 18:00 in winter, sunset around ‘Alá (2–20 March 2027);
         // Norway at 18:00.
         ("Fairbanks", fairbanks, "2026-06-22"),
         ("Fairbanks", fairbanks, "2026-12-21"),
@@ -133,8 +133,8 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         ("Troll", troll, "2026-10-25"),
         ("McMurdo", mcmurdo, "2026-04-05"),
         ("McMurdo", mcmurdo, "2026-09-27"),
-        // Clock regions where the day begins at 18:00 standard time and
-        // 19:00 in daylight saving, on the days the clocks change.
+        // On the days the clocks change: Fairbanks at 18:00 on the clock;
+        // Helsinki at 18:00 standard time, 19:00 in daylight saving.
         ("Fairbanks", fairbanks, "2026-03-08"),
         ("Fairbanks", fairbanks, "2026-11-01"),
         ("Helsinki", helsinki, "2026-03-29"),

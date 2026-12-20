@@ -418,7 +418,7 @@ mod tests {
 
     use super::{
         Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, estimated_sunset, get_sunset,
-        julian_day, solar_crossing, solar_noon, sun_above_horizon, sunset_near,
+        julian_day, solar_crossing, solar_noon, sun_above_horizon, sunset_between, sunset_near,
     };
     use crate::{Coordinates, Location};
 
@@ -521,7 +521,11 @@ mod tests {
             for location in grid() {
                 let coordinates = location.coordinates();
                 for (start, _) in full_search_sunsets(year, location) {
-                    let sunset = julian_day(&get_sunset(location, start.date_naive()).unwrap());
+                    // The search itself, so a point inside a clock region
+                    // (60° N, 135° W is in Canada's) is still checked.
+                    let end = start + chrono::TimeDelta::days(1);
+                    let sunset = sunset_between(coordinates, &start, &end).unwrap().unwrap();
+                    let sunset = julian_day(&sunset);
                     let delta_t = delta_t_seconds(sunset).unwrap();
                     let before = sun_above_horizon(coordinates, sunset - margin, delta_t).unwrap();
                     let after = sun_above_horizon(coordinates, sunset + margin, delta_t).unwrap();

@@ -133,13 +133,14 @@ fn canada() {
     );
 }
 
-// Alaska: 06:00 standard time, so 07:00 while daylight saving is in effect.
+// Alaska has no ruling found: beyond 60° 06:00 on the clock, summer and
+// winter.
 #[test]
 fn alaska() {
     let fairbanks = location(64.8378, -147.7164, America::Anchorage);
     assert_eq!(
         sunrise(fairbanks, 2026, 6, 21),
-        clock(fairbanks, 2026, 6, 21, 7, 0)
+        clock(fairbanks, 2026, 6, 21, 6, 0)
     );
     assert_eq!(
         sunrise(fairbanks, 2026, 12, 21),

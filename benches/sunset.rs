@@ -42,6 +42,28 @@ fn sunset(c: &mut Criterion) {
     });
 }
 
+/// Where the clock regions are looked up: Helsinki, Oslo, Anchorage,
+/// Iqaluit, Tromsø (beyond 60°, no region) and Stockholm (sunset).
+fn far_north(c: &mut Criterion) {
+    let places = [
+        place(60.1699, 24.9384, chrono_tz::Europe::Helsinki),
+        place(59.9139, 10.7522, chrono_tz::Europe::Oslo),
+        place(61.2181, -149.9003, America::Anchorage),
+        place(63.7467, -68.517, America::Iqaluit),
+        place(69.6492, 18.9553, chrono_tz::Europe::Oslo),
+        place(59.3293, 18.0686, chrono_tz::Europe::Stockholm),
+    ];
+    let evenings = evenings();
+    let mut i = 0;
+    c.bench_function("get_sunset far north", |b| {
+        b.iter(|| {
+            i += 1;
+            let place = places[i % places.len()];
+            black_box(get_sunset(place, evenings[i % evenings.len()]).unwrap())
+        })
+    });
+}
+
 fn date_time_at(c: &mut Criterion) {
     let places = places();
     let first = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
@@ -83,5 +105,5 @@ fn sunrise_and_moves(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, sunset, date_time_at, sunrise_and_moves);
+criterion_group!(benches, sunset, far_north, date_time_at, sunrise_and_moves);
 criterion_main!(benches);

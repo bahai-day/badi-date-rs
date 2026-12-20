@@ -251,16 +251,16 @@ fn after_sunset() {
 // ends it. Known answers where the day begins at 18:00 on the clock
 // ("Clock times in the far north and south" in docs/design.md): 24 hours
 // in Tromsø, 23 when Norway's clocks go forward (29 March 2026) and 25
-// when they go back (25 October 2026); 48 for the date that held Sitka's
-// repeated day in 1867 ("whole_day_clock_changes.rs"). Where the sun sets,
+// when they go back (25 October 2026); 48 for the date that held
+// Anchorage's repeated day in 1867 ("whole_day_clock_changes.rs"). Where the sun sets,
 // within a few minutes of 24 hours, and longer than any moment's
 // `after_sunset`.
 #[test]
 fn day_length() {
     let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);
-    let sitka = Location::new(
-        Coordinates::new(57.0531, -135.33).unwrap(),
-        chrono_tz::America::Sitka,
+    let anchorage = Location::new(
+        Coordinates::new(61.2181, -149.9003).unwrap(),
+        chrono_tz::America::Anchorage,
     );
     let ends_on =
         |y, m, d| NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(y, m, d).unwrap()).unwrap();
@@ -268,7 +268,7 @@ fn day_length() {
         (tromso, ends_on(2026, 6, 21), 24),
         (tromso, ends_on(2026, 3, 29), 23),
         (tromso, ends_on(2026, 10, 25), 25),
-        (sitka, ends_on(1867, 10, 19), 48),
+        (anchorage, ends_on(1867, 10, 19), 48),
     ];
     for (location, date, hours) in cases {
         let start = date.start(location).unwrap().datetime();
