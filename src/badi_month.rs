@@ -242,7 +242,7 @@ impl BadiMonth {
         ADDITIONAL_MEANINGS
             .get(usize::from(self.number()))
             .copied()
-            .unwrap_or_default()
+            .expect("every month must have an additional meaning")
     }
 
     /// Get a (debug) description of the month

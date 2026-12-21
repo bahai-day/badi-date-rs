@@ -53,7 +53,7 @@ fn main() {
         println!("{name}: the clock skipped {skipped}, so {never} never happens there");
 
         // The date begins and ends at the same sunset: it has no moments.
-        let start = never.start(location).unwrap();
+        let start = never.start(location);
         assert_eq!(start, never.end(location).unwrap());
         println!("  {never} begins and ends at {}", start.datetime());
 
@@ -86,7 +86,7 @@ fn main() {
 
         // A clock time on that date, at that place, never happens.
         let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
-        let placed = never.and_time(noon).and_location(location).unwrap();
+        let placed = never.and_time(noon).and_location(location);
         assert!(matches!(placed, chrono::MappedLocalTime::None));
         println!("  {noon} on {never} at {name}: none");
     }

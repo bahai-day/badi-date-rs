@@ -130,7 +130,7 @@ fn a_leap_second_has_a_date() {
         let near = moment + TimeDelta::nanoseconds(delta);
         let badi = BadiDateTime::at(near, Location::TEHRAN).unwrap();
         assert_eq!(badi.date(), expected, "{near}");
-        assert!(badi.start().unwrap().datetime() <= near, "{near}");
+        assert!(badi.start().datetime() <= near, "{near}");
     }
 }
 

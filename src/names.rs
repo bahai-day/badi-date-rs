@@ -29,16 +29,31 @@ pub trait Named: Copy + PartialEq + 'static {
     fn index(self) -> usize;
 
     /// Transliteration of the Arabic name, such as "Jalál".
+    ///
+    /// # Panics
+    ///
+    /// Panics if an implementation's [`Self::index`] has no entry in
+    /// [`Self::TRANSLITERATION`]. Implementations must list every value.
     fn transliteration(self) -> &'static str {
         listed(Self::TRANSLITERATION, self.index())
     }
 
     /// English name (the meaning), such as "Glory".
+    ///
+    /// # Panics
+    ///
+    /// Panics if an implementation's [`Self::index`] has no entry in
+    /// [`Self::ENGLISH`]. Implementations must list every value.
     fn english(self) -> &'static str {
         listed(Self::ENGLISH, self.index())
     }
 
     /// Arabic name in Arabic script.
+    ///
+    /// # Panics
+    ///
+    /// Panics if an implementation's [`Self::index`] has no entry in
+    /// [`Self::ARABIC`]. Implementations must list every value.
     fn arabic(self) -> &'static str {
         listed(Self::ARABIC, self.index())
     }
@@ -46,6 +61,11 @@ pub trait Named: Copy + PartialEq + 'static {
     /// Name as a language writes it, by its language tag (`langid!("en")`):
     /// in English the transliteration ("Jalál"), in Arabic the Arabic word;
     /// in a language the crate doesn't have, the transliteration.
+    ///
+    /// # Panics
+    ///
+    /// Panics under the same invalid implementation conditions as
+    /// [`Self::transliteration`] and [`Self::arabic`].
     fn name(self, language: &LanguageIdentifier) -> &'static str {
         if is_arabic(language) {
             self.arabic()
@@ -57,6 +77,11 @@ pub trait Named: Copy + PartialEq + 'static {
     /// Meaning of the name in a language: in English "Glory" for Jalál, in
     /// Arabic the Arabic word itself, as in badiDate; in a language the
     /// crate doesn't have, English.
+    ///
+    /// # Panics
+    ///
+    /// Panics under the same invalid implementation conditions as
+    /// [`Self::english`] and [`Self::arabic`].
     fn meaning(self, language: &LanguageIdentifier) -> &'static str {
         if is_arabic(language) {
             self.arabic()
@@ -66,10 +91,11 @@ pub trait Named: Copy + PartialEq + 'static {
     }
 }
 
-/// The entry at `index`, or "" past the end (never reached: each list has
-/// one entry per value).
+/// The entry at `index`; every name list has one entry per value.
 fn listed(list: &[&'static str], index: usize) -> &'static str {
-    list.get(index).copied().unwrap_or_default()
+    list.get(index)
+        .copied()
+        .expect("every named value must have an entry in each name list")
 }
 
 fn is_arabic(language: &LanguageIdentifier) -> bool {

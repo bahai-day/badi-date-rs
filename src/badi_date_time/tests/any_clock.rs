@@ -112,9 +112,9 @@ fn the_same_sunsets_on_any_clock() {
             let utc = BadiDateTime::at(moment, on_utc).unwrap();
             let context = format!("{name} {moment}");
             // The same moments, to the nanosecond.
-            assert_eq!(local.start().unwrap(), utc.start().unwrap(), "{context}");
+            assert_eq!(local.start(), utc.start(), "{context}");
             assert_eq!(local.end().unwrap(), utc.end().unwrap(), "{context}");
-            assert!(local.start().unwrap().datetime() <= moment, "{context}");
+            assert!(local.start().datetime() <= moment, "{context}");
             assert!(moment < local.end().unwrap().datetime(), "{context}");
             // The same date, or a day apart where the two clocks are on
             // different sides of the date line.
@@ -144,7 +144,7 @@ fn the_date_line_names_the_same_sunset_twice() {
         let moment = first + TimeDelta::minutes(1_301 * step);
         let ahead = BadiDateTime::at(moment, east).unwrap();
         let behind = BadiDateTime::at(moment, west).unwrap();
-        assert_eq!(ahead.start().unwrap(), behind.start().unwrap(), "{moment}");
+        assert_eq!(ahead.start(), behind.start(), "{moment}");
         assert_eq!(ahead.date(), behind.date().next_day().unwrap(), "{moment}");
     }
 }

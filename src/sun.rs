@@ -74,8 +74,8 @@ fn delta_t_seconds(julian_day: f64) -> Result<f64, BadiDateError> {
 impl From<Coordinates> for SolarLocation {
     fn from(coordinates: Coordinates) -> Self {
         SolarLocation {
-            latitude: coordinates.latitude,
-            longitude: coordinates.longitude,
+            latitude: coordinates.latitude(),
+            longitude: coordinates.longitude(),
         }
     }
 }
@@ -103,8 +103,8 @@ impl Crossing {
         let events = SolarEvents::new();
         let location = SolarLocation::from(coordinates);
         let horizon = Horizon::SunriseSunset;
-        // The search errors only for a bad interval, coordinates or ΔT, which
-        // the callers never pass: the error path is never reached.
+        // Coordinates and ΔT are checked before this internal search; its
+        // callers always pass a whole evening or morning in the right order.
         let found = match self {
             Crossing::Rise => {
                 events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
@@ -112,7 +112,8 @@ impl Crossing {
             Crossing::Set => {
                 events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
             }
-        }?;
+        }
+        .expect("solar event search received an invalid interval");
         found
             .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
             .transpose()
@@ -139,9 +140,9 @@ impl Coordinates {
         end: &DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         let from = julian_day(start);
-        if self.latitude.abs() <= GUESS_LATITUDE
+        if self.latitude().abs() <= GUESS_LATITUDE
             && let Some(guess) = self.estimated_sunset(from - GUESS_MARGIN)
-            && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)?
+            && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)
         {
             let sunset = from_julian_day(sunset)?.with_timezone(&start.timezone());
             // Outside the range only when the caller's range excludes the
@@ -164,8 +165,8 @@ impl Coordinates {
     ) -> Result<DateTime<Tz>, BadiDateError> {
         // J2000 is noon at Greenwich; the meridian at `longitude` sees it
         // `longitude / 360` of a day earlier.
-        let days = (julian_day(&clock_noon) - J2000 + self.longitude / 360.0).round();
-        Ok(from_julian_day(J2000 + days - self.longitude / 360.0)?
+        let days = (julian_day(&clock_noon) - J2000 + self.longitude() / 360.0).round();
+        Ok(from_julian_day(J2000 + days - self.longitude() / 360.0)?
             .with_timezone(&clock_noon.timezone()))
     }
 
@@ -173,10 +174,13 @@ impl Coordinates {
     /// sea-level horizon), in degrees, here at Julian day `julian_day`
     /// (UT): SPA from `solar-positioning`, unrefracted and topocentric, as
     /// its sunset search uses.
-    fn sun_above_horizon(self, julian_day: f64, delta_t: f64) -> Result<f64, BadiDateError> {
-        let time = JulianDate::new(julian_day, delta_t)?;
-        let position = SolarPositions::new().at_from_julian(time, self.into(), 0.0, None)?;
-        Ok(position.elevation_angle() - Horizon::SunriseSunset.elevation_angle())
+    fn sun_above_horizon(self, julian_day: f64, delta_t: f64) -> f64 {
+        let time = JulianDate::new(julian_day, delta_t)
+            .expect("the solar search must use a valid Julian date and ΔT");
+        let position = SolarPositions::new()
+            .at_from_julian(time, self.into(), 0.0, None)
+            .expect("the solar search must use valid coordinates and sea-level elevation");
+        position.elevation_angle() - Horizon::SunriseSunset.elevation_angle()
     }
 
     /// The sunset within 20 minutes of `guess` (Julian day, UT): straight
@@ -185,10 +189,10 @@ impl Coordinates {
     /// step is under 0.01 seconds. Near sunset the Sun sinks at an almost
     /// steady rate, so a few heights are enough. `None` if the Sun is not
     /// setting there or the steps do not settle.
-    fn sunset_near(self, guess: f64, delta_t: f64) -> Result<Option<f64>, BadiDateError> {
+    fn sunset_near(self, guess: f64, delta_t: f64) -> Option<f64> {
         let (mut before, mut last) = (guess, guess + FIRST_STEP);
-        let mut height_before = self.sun_above_horizon(before, delta_t)?;
-        let mut height = self.sun_above_horizon(last, delta_t)?;
+        let mut height_before = self.sun_above_horizon(before, delta_t);
+        let mut height = self.sun_above_horizon(last, delta_t);
         // From the textbook guess every search settles in a few steps
         // (`sunsets_on_the_grid`); the bound and the two checks are for a
         // guess far from the sunset (`the_search_from_a_wrong_guess_gives_up`).
@@ -196,20 +200,20 @@ impl Coordinates {
             // Setting: the height falls as time goes on.
             let slope = (height - height_before) / (last - before);
             if slope >= 0.0 || !slope.is_finite() {
-                return Ok(None);
+                return None;
             }
             let next = last - height / slope;
             if (next - guess).abs() > GUESS_MARGIN {
-                return Ok(None);
+                return None;
             }
             if (next - last).abs() < STEP_PRECISION {
-                return Ok(Some(next));
+                return Some(next);
             }
             (before, height_before) = (last, height);
             last = next;
-            height = self.sun_above_horizon(last, delta_t)?;
+            height = self.sun_above_horizon(last, delta_t);
         }
-        Ok(None)
+        None
     }
 
     /// The first sunset here from Julian day `from` (UT), by the sunrise
@@ -219,10 +223,8 @@ impl Coordinates {
     /// Sun's mean longitude and mean anomaly rates in Meeus, "Astronomical
     /// Algorithms", 2nd ed., chapter 25. `None` where the Sun does not set.
     fn estimated_sunset(self, from: f64) -> Option<f64> {
-        let Coordinates {
-            latitude,
-            longitude,
-        } = self;
+        let latitude = self.latitude();
+        let longitude = self.longitude();
         let day = (from - J2000).floor();
         // Days in turn until one's sunset is at or after `from`: the first is
         // always before it and the fourth always after.

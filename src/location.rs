@@ -11,10 +11,7 @@ use crate::{
 
 /// Noon on the clock: each evening's sunset is searched for from the solar
 /// noon nearest it to the next.
-const NOON: NaiveTime = match NaiveTime::from_hms_opt(12, 0, 0) {
-    Some(time) => time,
-    None => NaiveTime::MIN,
-};
+const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).expect("12:00:00 is a valid clock time");
 
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Location and time zone" in `docs/design.md`).
@@ -110,7 +107,7 @@ impl Location {
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
         let date = NaiveBadiDate::new(year, month, day)?;
         match NaiveTime::from_hms_opt(hour, min, sec) {
-            Some(time) => date.and_time(time).and_location(*self),
+            Some(time) => Ok(date.and_time(time).and_location(*self)),
             None => Ok(MappedLocalTime::None),
         }
     }
@@ -155,27 +152,23 @@ impl Location {
         if !self.clock_shows(ends_on) {
             return self.day_end(self.previous_day_shown(ends_on)?);
         }
-        match ClockRegion::at(self.coordinates)? {
+        match ClockRegion::at(self.coordinates) {
             Some(region) if region.uses_clock(ends_on) => {
                 return region.day_change(*self, ends_on);
             }
-            None if self.coordinates.latitude.abs() > CLOCK_LATITUDE => {
+            None if self.coordinates.latitude().abs() > CLOCK_LATITUDE => {
                 return Ok(self.on_clock(ends_on, START_OF_DAY_FALLBACK));
             }
             _ => {}
         }
         let (start, end) = self.evening(ends_on)?;
-        // Never reached: the search runs only within 60° of the equator,
-        // where the Sun sets every day, or in Finland (to 70.1° N) during
-        // ‘Alá, late February to 20 March, when it sets there too.
-        self.coordinates
+
+        // A missing sunset is a crate bug here: this path runs only within 60°
+        // of the equator, or in Finland during ‘Alá, where the Sun sets every day.
+        Ok(self
+            .coordinates
             .sunset_between(&start, &end)?
-            .ok_or_else(|| {
-                BadiDateError::CalculationFailed(format!(
-                    "no sunset at {} in the evening of {ends_on} ({})",
-                    self.coordinates, self.time_zone
-                ))
-            })
+            .expect("the evening search must find a sunset where the Sun sets every day"))
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -225,27 +218,23 @@ impl Location {
         end: &DateTime<Tz>,
     ) -> Result<DateTime<Tz>, BadiDateError> {
         let ending_on = NaiveDate::from(date.clone());
-        match ClockRegion::at(self.coordinates)? {
+        match ClockRegion::at(self.coordinates) {
             Some(region) => {
                 if let Some(sunrise) = region.sunrise(*self, date, ending_on)? {
                     return Ok(sunrise);
                 }
             }
-            None if self.coordinates.latitude.abs() > CLOCK_LATITUDE => {
+            None if self.coordinates.latitude().abs() > CLOCK_LATITUDE => {
                 return Ok(self.on_clock(ending_on, SUNRISE_FALLBACK));
             }
             None => {}
         }
-        // Never reached, as for `day_end`: within 60° or in Finland during
-        // ‘Alá, the Sun rises every day.
-        self.coordinates
+        // A missing sunrise is a crate bug here: this path runs only within 60°
+        // of the equator, or in Finland during ‘Alá, where the Sun rises every day.
+        Ok(self
+            .coordinates
             .sunrise_between(start, end)?
-            .ok_or_else(|| {
-                BadiDateError::CalculationFailed(format!(
-                    "no sunrise at {} during {date} ({})",
-                    self.coordinates, self.time_zone
-                ))
-            })
+            .expect("the daytime search must find a sunrise where the Sun rises every day"))
     }
 
     /// The evening of `date`: from its solar noon to the solar noon of the
@@ -349,11 +338,9 @@ mod tests {
 
     /// Whether `location` lies within `degrees` of `latitude`, `longitude`.
     fn near(location: Location, latitude: f64, longitude: f64, degrees: f64) -> bool {
-        let Coordinates {
-            latitude: lat,
-            longitude: lon,
-        } = location.coordinates();
-        (lat - latitude).abs() < degrees && (lon - longitude).abs() < degrees
+        let coordinates = location.coordinates();
+        (coordinates.latitude() - latitude).abs() < degrees
+            && (coordinates.longitude() - longitude).abs() < degrees
     }
 
     // The zone's main city, from IANA's zone.tab (tz 2025b): America/Denver is
@@ -374,11 +361,12 @@ mod tests {
     #[test]
     fn from_time_zone_real_places() {
         use chrono_tz::{Australia::Sydney, Europe::Helsinki};
-        let Coordinates {
-            latitude,
-            longitude,
-        } = Coordinates::TEHRAN;
-        assert!(near(from_zone(Tehran), latitude, longitude, 0.1));
+        assert!(near(
+            from_zone(Tehran),
+            Coordinates::TEHRAN.latitude(),
+            Coordinates::TEHRAN.longitude(),
+            0.1
+        ));
         assert!(near(from_zone(Sydney), -33.8688, 151.2093, 0.1));
         assert!(near(from_zone(Helsinki), 60.1699, 24.9384, 0.1));
     }

@@ -34,7 +34,7 @@ fn answers() -> Vec<Answer> {
                 let badi = BadiDateTime::at(moment, *place).unwrap();
                 (
                     badi.date(),
-                    badi.start().unwrap().datetime(),
+                    badi.start().datetime(),
                     badi.end().unwrap().datetime(),
                     badi.date().sunrise(*place).unwrap().datetime(),
                 )

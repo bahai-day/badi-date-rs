@@ -77,7 +77,7 @@ fn leap_second_clock_time() {
     let date = NaiveBadiDate::new(183, BadiMonth::Baha, 1).unwrap();
     let naive = date.and_time(leap);
     assert_eq!(naive.next_day().unwrap().time(), leap);
-    if let Ok(MappedLocalTime::Single(moment)) = naive.and_location(littleton()) {
+    if let MappedLocalTime::Single(moment) = naive.and_location(littleton()) {
         let _ = moment.next_day();
         let _ = moment.next_feast();
     }
@@ -95,11 +95,11 @@ fn sunrise_of_a_badi_date_time() {
     };
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let moment = BadiDateTime::at(noon, Location::TEHRAN).unwrap();
-    let today = moment.sunrise().unwrap();
+    let today = moment.sunrise();
     near(today.clone(), 2, 38);
     assert_eq!(today.date(), moment.date());
     assert_eq!(today.location(), moment.location());
-    let tomorrow = moment.end().unwrap().sunrise().unwrap();
+    let tomorrow = moment.end().unwrap().sunrise();
     let usno = Utc.with_ymd_and_hms(2026, 3, 21, 2, 37, 0).unwrap();
     assert!((tomorrow.datetime().with_timezone(&Utc) - usno).abs() <= TimeDelta::minutes(1));
 }

@@ -108,7 +108,6 @@ fn sunsets_on_the_grid() {
                 let delta_t = delta_t_seconds(from).unwrap();
                 let found = coordinates
                     .sunset_near(guess, delta_t)
-                    .unwrap()
                     .unwrap_or_else(|| panic!("{location:?} {start}: none"));
                 let gap = (found - precise).abs() * DAY_SECONDS;
                 assert!(gap <= 0.11, "{location:?} {start}: {gap} s");
@@ -117,12 +116,8 @@ fn sunsets_on_the_grid() {
                 let end = start + TimeDelta::days(1);
                 let sunset = coordinates.sunset_between(&start, &end).unwrap().unwrap();
                 let sunset = julian_day(&sunset);
-                let before = coordinates
-                    .sun_above_horizon(sunset - margin, delta_t)
-                    .unwrap();
-                let after = coordinates
-                    .sun_above_horizon(sunset + margin, delta_t)
-                    .unwrap();
+                let before = coordinates.sun_above_horizon(sunset - margin, delta_t);
+                let after = coordinates.sun_above_horizon(sunset + margin, delta_t);
                 // Seconds off: the height over its rate of change.
                 let off = 0.02 * (before + after) / (before - after);
                 assert!(before > 0.0 && after < 0.0, "{location:?} {start}: {off} s");
@@ -140,16 +135,13 @@ fn the_search_from_a_wrong_guess_gives_up() {
     let tehran = Coordinates::TEHRAN;
     let sunrise = julian_day(&Utc.with_ymd_and_hms(2026, 3, 20, 2, 38, 0).unwrap());
     let delta_t = delta_t_seconds(sunrise).unwrap();
-    assert_eq!(tehran.sunset_near(sunrise, delta_t).unwrap(), None);
+    assert_eq!(tehran.sunset_near(sunrise, delta_t), None);
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 8, 35, 0).unwrap();
-    assert_eq!(
-        tehran.sunset_near(julian_day(&noon), delta_t).unwrap(),
-        None
-    );
+    assert_eq!(tehran.sunset_near(julian_day(&noon), delta_t), None);
     // Two hours after noon the Sun is setting, but slowly: the first line
     // crosses the horizon hours away.
     let afternoon = julian_day(&(noon + TimeDelta::hours(2)));
-    assert_eq!(tehran.sunset_near(afternoon, delta_t).unwrap(), None);
+    assert_eq!(tehran.sunset_near(afternoon, delta_t), None);
     let noon = noon.with_timezone(&Tz::Asia__Tehran);
     let early = noon + TimeDelta::hours(1);
     assert_eq!(tehran.sunset_between(&noon, &early).unwrap(), None);
@@ -163,16 +155,19 @@ fn no_estimate_without_a_sunset() {
     assert_eq!(north_pole.estimated_sunset(june), None);
 }
 
-// Bad inputs to the astronomy stay errors: a search whose end is before its
-// start, and a Julian day that is not a finite moment in chrono's range.
+// An internal caller must never reverse the search interval.
 #[test]
-fn bad_astronomy_inputs_are_errors() {
+#[should_panic(expected = "solar event search received an invalid interval")]
+fn a_reversed_internal_search_interval_is_a_bug() {
     let noon = Tz::UTC.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let later = noon + TimeDelta::days(1);
-    assert!(matches!(
-        Coordinates::TEHRAN.sunset_between(&later, &noon),
-        Err(BadiDateError::CalculationFailed(_))
-    ));
+    let _ = Coordinates::TEHRAN.sunset_between(&later, &noon);
+}
+
+// Bad Julian days stay errors: they can arise from public dates beyond the
+// astronomy's range.
+#[test]
+fn bad_astronomy_inputs_are_errors() {
     for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100] {
         assert!(
             matches!(

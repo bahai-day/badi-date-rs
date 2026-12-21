@@ -3,13 +3,17 @@ use std::fmt;
 use serde::{Deserialize, Deserializer, Serialize};
 use wherror::Error;
 
-/// WGS-84 GPS coordinates used to calculate sunset times at a [`Location`][`crate::Location`]
+/// WGS-84 GPS coordinates used to calculate sunset times at a [`Location`][`crate::Location`].
+/// Construct them with [`Coordinates::new`], which checks their ranges:
+///
+/// ```compile_fail
+/// use badi_date::Coordinates;
+/// let invalid = Coordinates { latitude: f64::NAN, longitude: 0.0 };
+/// ```
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Coordinates {
-    /// The latitude `(-90...=90.)` in the WGS-84 coordinate system
-    pub latitude: f64,
-    /// The longitude `(-180...=180.)` in the WGS-84 coordinate system
-    pub longitude: f64,
+    latitude: f64,
+    longitude: f64,
 }
 
 /// Implement `PartialEq` by rounding each coordinate to nearest 1e-3 degree
@@ -75,6 +79,16 @@ impl Coordinates {
         longitude: 51.3890,
     };
 
+    /// The latitude `(-90...=90.)` in the WGS-84 coordinate system.
+    pub const fn latitude(self) -> f64 {
+        self.latitude
+    }
+
+    /// The longitude `(-180...=180.)` in the WGS-84 coordinate system.
+    pub const fn longitude(self) -> f64 {
+        self.longitude
+    }
+
     /// Create a new set of WGS-84 GPS coordinates used in calculating sunset times
     /// (ensure these match the time zone being used!)
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {
@@ -132,8 +146,8 @@ mod tests {
 
     #[test]
     fn tehran() {
-        assert_eq!(Coordinates::TEHRAN.latitude, 35.6892);
-        assert_eq!(Coordinates::TEHRAN.longitude, 51.3890);
+        assert_eq!(Coordinates::TEHRAN.latitude(), 35.6892);
+        assert_eq!(Coordinates::TEHRAN.longitude(), 51.3890);
     }
 
     #[test]

@@ -28,10 +28,11 @@ pub struct NaiveBadiDate {
 }
 
 /// The Gregorian day on which the Badí‘ day ends.
-fn ends_on(year: u16, day_of_year: u16) -> Result<NaiveDate, BadiDateError> {
-    naw_ruz(year)?
+fn ends_on(year: u16, day_of_year: u16) -> NaiveDate {
+    naw_ruz(year)
+        .expect("a validated Badí‘ date must have Naw-Rúz in the year table")
         .checked_add_days(Days::new(u64::from(day_of_year.saturating_sub(1))))
-        .ok_or(BadiDateError::DateNotSupported)
+        .expect("a validated Badí‘ date must fit in chrono's date range")
 }
 
 /// Deserializes through [`NaiveBadiDate::new`], so the date is checked and `day_of_year` is set
@@ -61,7 +62,7 @@ impl NaiveBadiDate {
             BadiMonth::Ala => AYYAMIHA_DAY_1 - 1 + ayyamiha_days(year)? + day,
             month => 19 * (u16::from(month.number()) - 1) + day,
         };
-        let weekday = BadiWeekday::from(ends_on(year, day_of_year)?.weekday());
+        let weekday = BadiWeekday::from(ends_on(year, day_of_year).weekday());
         Ok(Self {
             year,
             month,
@@ -120,19 +121,24 @@ impl Iterator for NaiveBadiDateDaysIterator {
 
     fn next(&mut self) -> Option<Self::Item> {
         let current = self.value.take()?;
-        self.value = current.next_day().ok();
+        self.value = match current.next_day() {
+            Ok(next) => Some(next),
+            Err(BadiDateError::DateNotSupported) => None,
+            Err(error) => {
+                unreachable!("only the end of the supported range can stop a day walk: {error}")
+            }
+        };
         Some(current)
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        // The days up to the Naw-Rúz after the last supported year. That
-        // Naw-Rúz is always in the year table, so the fallback is never
-        // reached.
+        // The days up to the Naw-Rúz after the last supported year.
         let days = self.value.clone().map_or(0, |date| {
-            naw_ruz(LAST_YEAR_SUPPORTED + 1)
-                .map_or(0, |end| (end - NaiveDate::from(date)).num_days())
+            let end = naw_ruz(LAST_YEAR_SUPPORTED + 1)
+                .expect("Naw-Rúz after the last supported year must be in the year table");
+            (end - NaiveDate::from(date)).num_days()
         });
-        let days = usize::try_from(days).unwrap_or(0);
+        let days = usize::try_from(days).expect("the supported day count must fit in usize");
         (days, Some(days))
     }
 }
@@ -142,7 +148,13 @@ impl ExactSizeIterator for NaiveBadiDateDaysIterator {}
 impl DoubleEndedIterator for NaiveBadiDateDaysIterator {
     fn next_back(&mut self) -> Option<Self::Item> {
         let current = self.value.take()?;
-        self.value = current.previous_day().ok();
+        self.value = match current.previous_day() {
+            Ok(previous) => Some(previous),
+            Err(BadiDateError::DateNotSupported) => None,
+            Err(error) => unreachable!(
+                "only the start of the supported range can stop a reverse day walk: {error}"
+            ),
+        };
         Some(current)
     }
 }
@@ -183,9 +195,7 @@ impl BadiDateLike for NaiveBadiDate {
 /// evening before ("Conversions" in `docs/design.md`).
 impl From<NaiveBadiDate> for NaiveDate {
     fn from(date: NaiveBadiDate) -> Self {
-        // A `NaiveBadiDate` is always in the supported range, so this always
-        // succeeds; the fallback is never reached.
-        ends_on(date.year, date.day_of_year).unwrap_or(NaiveDate::MIN)
+        ends_on(date.year, date.day_of_year)
     }
 }
 

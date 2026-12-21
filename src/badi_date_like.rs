@@ -258,7 +258,7 @@ pub trait BadiDateLike: Clone {
     fn holy_day(&self) -> Option<BahaiHolyDay> {
         let self_doy = self.day_of_year();
         BahaiHolyDay::map_holy_days(self.year())
-            .ok()?
+            .expect("a valid Badí‘ date must have Holy Days in its supported year")
             .into_iter()
             .find(|(doy, _)| *doy == self_doy)
             .map(|(_, holy_day)| holy_day)
@@ -337,7 +337,7 @@ pub trait BadiDateLike: Clone {
         let (day_of_year, events) = events
             .range(next.day_of_year()..)
             .next()
-            .ok_or(BadiDateError::DateNotSupported)?;
+            .expect("19 ‘Alá’ is an event day later in the next day’s year");
         Ok((self.with_year_and_doy(year, *day_of_year)?, events.clone()))
     }
 
@@ -353,7 +353,7 @@ pub trait BadiDateLike: Clone {
         let (day_of_year, events) = events
             .range(..=previous.day_of_year())
             .next_back()
-            .ok_or(BadiDateError::DateNotSupported)?;
+            .expect("Naw-Rúz is an event day earlier in the previous day’s year");
         Ok((self.with_year_and_doy(year, *day_of_year)?, events.clone()))
     }
 }

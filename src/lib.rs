@@ -57,7 +57,7 @@
 //!
 //! // Now, and the sunsets that begin and end today's Badí‘ date
 //! let now = BadiDateTime::now(littleton).unwrap();
-//! let start = now.date().start(littleton).unwrap();
+//! let start = now.date().start(littleton);
 //! let end = now.date().end(littleton).unwrap();
 //! assert!(start <= now && now < end);
 //!
@@ -98,7 +98,7 @@
 //! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
 //! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 //! // One moment, two or none: near sunset a clock time can happen twice or not at all.
-//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
+//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton);
 //!
 //! // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
 //! let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();

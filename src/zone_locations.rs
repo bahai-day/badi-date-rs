@@ -21,8 +21,8 @@ struct Tables {
     links: HashMap<&'static str, &'static str>,
 }
 
-static TABLES: LazyLock<Result<Tables, BadiDateError>> =
-    LazyLock::new(|| read_tables().map_err(BadiDateError::CalculationFailed));
+static TABLES: LazyLock<Tables> =
+    LazyLock::new(|| read_tables().expect("embedded time-zone tables must be valid"));
 
 fn read_tables() -> Result<Tables, String> {
     Ok(Tables {
@@ -104,7 +104,7 @@ fn parse_links(text: &'static str) -> HashMap<&'static str, &'static str> {
 /// `zone1970.tab` for zones `zone.tab` does not list; another name is
 /// looked up as the zone it links to.
 pub(crate) fn zone_coordinates(time_zone: Tz) -> Result<Coordinates, BadiDateError> {
-    let tables = TABLES.as_ref().map_err(Clone::clone)?;
+    let tables = &*TABLES;
     let find = |name: &str| {
         tables
             .zone_tab
@@ -125,7 +125,7 @@ mod tests {
     // The three files are read in full.
     #[test]
     fn tables_are_read() {
-        let tables = TABLES.as_ref().unwrap();
+        let tables = &*TABLES;
         assert_eq!(tables.links.len(), 256);
         assert!(tables.zone_tab.len() > 400);
         assert!(tables.zone1970_tab.len() > 300);

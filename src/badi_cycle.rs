@@ -57,12 +57,8 @@ impl BadiCycle {
         Self {
             kull_i_shay: (vahids_before / NINETEEN + 1) as u8,
             vahid: (vahids_before % NINETEEN + 1) as u8,
-            // years_before % 19 + 1 is always 1–19, so the fallback is
-            // never reached.
-            year_in_vahid: match YearName::from_repr((years_before % NINETEEN + 1) as u8) {
-                Some(name) => name,
-                None => YearName::Vahid,
-            },
+            year_in_vahid: YearName::from_repr((years_before % NINETEEN + 1) as u8)
+                .expect("a year in a Váḥid is always numbered 1–19"),
         }
     }
 

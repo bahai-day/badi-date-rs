@@ -36,11 +36,14 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
 /// The entry for `year` in a table that starts at `FIRST_YEAR`.
-fn table_entry<T: Copy>(table: &[T], year: u16) -> Result<T> {
+fn table_entry<T: Copy>(table: &[T], year: u16) -> T {
+    let index = year
+        .checked_sub(FIRST_YEAR)
+        .expect("year table entries are requested only from FIRST_YEAR onward");
     table
-        .get(usize::from(year - FIRST_YEAR))
+        .get(usize::from(index))
         .copied()
-        .ok_or(BadiDateError::DateNotSupported)
+        .expect("year tables must cover every supported year")
 }
 
 pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
@@ -59,10 +62,12 @@ pub fn naw_ruz(year: u16) -> Result<NaiveDate> {
     let day = if year < FIRST_YEAR {
         21
     } else {
-        u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year)?)
+        u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year))
     };
-    NaiveDate::from_ymd_opt(YEAR_ZERO_IN_GREGORIAN + i32::from(year), 3, day)
-        .ok_or(BadiDateError::DateNotSupported)
+    Ok(
+        NaiveDate::from_ymd_opt(YEAR_ZERO_IN_GREGORIAN + i32::from(year), 3, day)
+            .expect("the year table must contain valid dates in March"),
+    )
 }
 
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
@@ -72,12 +77,9 @@ pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     let days = (naw_ruz(year + 1)? - naw_ruz(year)?).num_days() - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
     match days {
         4 | 5 => Ok(days as u16),
-        // Never reached with the generated table (`every_year_reads_quickly`
-        // checks every year); kept so a bad table is an error, not a wrong
-        // calendar.
-        _ => Err(BadiDateError::CalculationFailed(format!(
-            "{days} days of Ayyám-i-Há in {year} BE"
-        ))),
+        _ => unreachable!(
+            "the year table must give 4 or 5 days of Ayyám-i-Há, not {days} in {year} BE"
+        ),
     }
 }
 
@@ -88,7 +90,7 @@ pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     if year < FIRST_YEAR {
         return Ok(BIRTH_OF_BAB_BEFORE_172);
     }
-    table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year)
+    Ok(table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year))
 }
 
 /// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, up to
@@ -107,12 +109,12 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
     // so the guess is never past the year (`the_year_guess_is_never_too_high`
     // checks every day); the loop walks forward to it.
     let guess = (days * 10_000 / 3_652_425 + 1).clamp(1, i64::from(LAST_YEAR_SUPPORTED));
-    let mut year = u16::try_from(guess).map_err(|_| BadiDateError::DateNotSupported)?;
+    let mut year = u16::try_from(guess).expect("the checked day count gives a supported year");
     while days_before_year(year + 1)? <= days {
         year += 1;
     }
     let day_of_year = u16::try_from(days - days_before_year(year)? + 1)
-        .map_err(|_| BadiDateError::DateNotSupported)?;
+        .expect("a day within a Badí‘ year fits in u16");
     Ok((year, day_of_year))
 }
 

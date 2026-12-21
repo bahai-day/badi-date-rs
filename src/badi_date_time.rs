@@ -149,11 +149,11 @@ impl BadiDateTime {
 
     /// The sunset that begins its date at its location
     /// ([`NaiveBadiDate::start`]).
-    pub fn start(&self) -> Result<BadiDateTime, BadiDateError> {
-        Ok(Self {
+    pub fn start(&self) -> BadiDateTime {
+        Self {
             moment: self.start,
             ..self.clone()
-        })
+        }
     }
 
     /// The time elapsed since the sunset that began its date
@@ -182,20 +182,23 @@ impl BadiDateTime {
     /// The sunrise during its date at its location
     /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
     /// [`Self::end`].
-    pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
+    pub fn sunrise(&self) -> BadiDateTime {
         let moment = self
             .location
-            .sunrise_during(&self.date, &self.start, &self.end)?;
-        Ok(Self {
+            .sunrise_during(&self.date, &self.start, &self.end)
+            .expect("an existing Badí‘ date-time must have a sunrise in its supported day");
+        Self {
             moment,
             ..self.clone()
-        })
+        }
     }
 
     /// The midnight that begins the Gregorian day its date ends on, on its
     /// location's clock ([`NaiveBadiDate::midnight`]).
-    pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
-        self.date.midnight(self.location)
+    pub fn midnight(&self) -> BadiDateTime {
+        self.date
+            .midnight(self.location)
+            .expect("a Badí‘ date in progress at a location must have a midnight there")
     }
 
     /// The moment `delta` later, at the same location.
@@ -223,11 +226,15 @@ impl NaiveBadiDate {
     /// A date that would end on a day the location's clock skipped (Samoa,
     /// 30 December 2011) never happens there: it begins and ends at the
     /// same sunset, and the date in progress from then is the next one.
-    pub fn start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
+    pub fn start(&self, location: Location) -> BadiDateTime {
         let begins_on = NaiveDate::from(self.clone())
             .pred_opt()
-            .ok_or(BadiDateError::DateNotSupported)?;
-        BadiDateTime::at_sunset(location, begins_on, location.day_end(begins_on)?)
+            .expect("a supported Badí‘ date must have a preceding Gregorian evening");
+        let sunset = location
+            .day_end(begins_on)
+            .expect("a supported Badí‘ date must have a starting sunset");
+        BadiDateTime::at_sunset(location, begins_on, sunset)
+            .expect("a supported Badí‘ date must contain its starting sunset")
     }
 
     /// The sunset at `location` that ends this date and begins the next one
@@ -242,12 +249,20 @@ impl NaiveBadiDate {
     /// The sunrise during this date at `location`, on the location's clock:
     /// the real sunrise, or a clock time such as 06:00 where the day begins
     /// at a clock time ("Clock times in the far north and south" in
-    /// `docs/design.md`).
+    /// `docs/design.md`). [`BadiDateError::DateNeverHappens`] if this date
+    /// never happens at `location`.
     pub fn sunrise(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(self.clone());
-        let start = location.day_start(ends_on)?;
-        let end = location.day_end(ends_on)?;
-        BadiDateTime::within(start, location, self.clone(), start, end).sunrise()
+        let start = location
+            .day_start(ends_on)
+            .expect("a supported Badí‘ date must have a starting sunset");
+        let end = location
+            .day_end(ends_on)
+            .expect("a supported Badí‘ date must have an ending sunset");
+        if start == end {
+            return Err(BadiDateError::DateNeverHappens(self.clone()));
+        }
+        Ok(BadiDateTime::within(start, location, self.clone(), start, end).sunrise())
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the
@@ -280,16 +295,16 @@ impl BadiDateLike for BadiDateTime {
         let ends_on = NaiveDate::from(date.clone());
         let start = self.location.day_start(ends_on)?;
         let end = self.location.day_end(ends_on)?;
-        let length = nanoseconds(end - start)?;
+        let length = nanoseconds(end - start);
         if length == 0 {
             // The date never happens at the location (`NaiveBadiDate::start`).
             return Err(BadiDateError::DateNeverHappens(date));
         }
-        let into = nanoseconds(self.moment - self.start)?;
-        let own_length = nanoseconds(self.end - self.start)?.max(1);
+        let into = nanoseconds(self.moment - self.start);
+        let own_length = nanoseconds(self.end - self.start).max(1);
         // `into` < `own_length`, so the moment lands before `end`.
         let offset = i64::try_from(into * length / own_length)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .expect("a position within one Badí‘ day must fit in i64 nanoseconds");
         Ok(Self::within(
             start + TimeDelta::nanoseconds(offset),
             self.location,
@@ -301,11 +316,11 @@ impl BadiDateLike for BadiDateTime {
 }
 
 /// `delta` in nanoseconds, widened so two can be multiplied.
-fn nanoseconds(delta: TimeDelta) -> Result<i128, BadiDateError> {
+fn nanoseconds(delta: TimeDelta) -> i128 {
     delta
         .num_nanoseconds()
         .map(i128::from)
-        .ok_or(BadiDateError::DateNotSupported)
+        .expect("a Badí‘ day or a position within it must fit in i64 nanoseconds")
 }
 
 impl From<BadiDateTime> for DateTime<Tz> {

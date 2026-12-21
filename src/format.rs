@@ -539,7 +539,8 @@ impl TimeItem {
         }
     }
 
-    /// chrono prints these pieces of any clock time, so this never fails.
+    /// chrono prints these pieces of any clock time, and writing to a `String`
+    /// cannot fail, so this always returns `Ok`.
     fn write(self, time: NaiveTime, out: &mut String) -> fmt::Result {
         let item = self.chrono_item();
         write!(out, "{}", time.format_with_items(std::iter::once(item)))
@@ -558,8 +559,8 @@ impl ZoneItem {
         })
     }
 
-    /// chrono prints these pieces of any moment with a time zone, so this
-    /// never fails.
+    /// chrono prints these pieces of any moment with a time zone, and writing
+    /// to a `String` cannot fail, so this always returns `Ok`.
     fn write(self, date_time: &BadiDateTime, out: &mut String) -> fmt::Result {
         let item = self.chrono_item();
         let moment = date_time.datetime();

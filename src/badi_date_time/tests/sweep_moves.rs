@@ -17,12 +17,12 @@ use crate::test_support::{assert_moved, cases, day_at};
 /// Whether `date` happens at `location`: a date that would end on a day
 /// the clock skipped begins and ends at the same sunset.
 fn happens(date: &NaiveBadiDate, location: Location) -> bool {
-    date.start(location).unwrap() != date.end(location).unwrap()
+    date.start(location) != date.end(location).unwrap()
 }
 
 /// Moments at the edges of `date` at `location`, and every ten minutes.
 fn moments_in(date: &NaiveBadiDate, location: Location) -> Vec<DateTime<Tz>> {
-    let start = date.start(location).unwrap().datetime();
+    let start = date.start(location).datetime();
     let end = date.end(location).unwrap().datetime();
     let mut moments = vec![
         start,
@@ -81,7 +81,7 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         if !happens(&date, location) || !happens(&next, location) {
             continue;
         }
-        let next_start = next.start(location).unwrap().datetime();
+        let next_start = next.start(location).datetime();
         let next_end = next.end(location).unwrap().datetime();
         let at_sunset = BadiDateTime::at(start, location)
             .unwrap()

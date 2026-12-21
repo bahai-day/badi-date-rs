@@ -82,10 +82,8 @@ impl TryFrom<u8> for BadiWeekday {
 /// The Badí‘ weekday of a Gregorian day: Saturday is Jalál.
 impl From<Weekday> for BadiWeekday {
     fn from(weekday: Weekday) -> Self {
-        // days_since is 0–6, so the number is 1–7 and the fallback is never
-        // reached.
         let number = weekday.days_since(Weekday::Sat) as u8 + 1;
-        Self::from_repr(number).unwrap_or(Self::Jalal)
+        Self::from_repr(number).expect("a Gregorian weekday must map to a Badí‘ weekday")
     }
 }
 

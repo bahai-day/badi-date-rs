@@ -63,7 +63,7 @@ assert_eq!(
 
 // Now, and the sunsets that begin and end today's Badí‘ date
 let now = BadiDateTime::now(littleton).unwrap();
-let start = now.date().start(littleton).unwrap();
+let start = now.date().start(littleton);
 let end = now.date().end(littleton).unwrap();
 assert!(start <= now && now < end);
 
@@ -104,7 +104,7 @@ let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(),
 let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
 let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 // One moment, two or none: near sunset a clock time can happen twice or not at all.
-let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
+let moment = naw_ruz.and_time(seven_pm).and_location(littleton);
 
 // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
 let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();
@@ -175,16 +175,16 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
    | --- | --- |
    | `BadiDate` | `NaiveBadiDate` |
    | `LocalBadiDate::from_datetime(dt, coords)` | `BadiDateTime::at(dt, location)` |
-   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?`, then pass the location where you need it: `.start(location)?`, `.end(location)?`, `.sunrise(location)?`, `.midnight(location)?`. For a clock time on that date: `location.with_ymd_and_hms(y, m, d, h, min, s)?` (one, two or no moments, as in chrono) |
+   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?`, then pass the location where you need it: `.start(location)`, `.end(location)?`, `.sunrise(location)?`, `.midnight(location)?`. For a clock time on that date: `location.with_ymd_and_hms(y, m, d, h, min, s)?` (one, two or no moments, as in chrono) |
    | `LocalBadiDate` (type) | `BadiDateTime` |
    | `tz.now()` then `from_datetime` | `BadiDateTime::now(location)` |
    | `.timezone()` | `.location().time_zone()` |
    | `.coordinates()` | `.location().coordinates()` (no longer an `Option`) |
-   | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start()?.datetime()`, etc. |
+   | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start().datetime()`, `.end()?.datetime()`, `.midnight().datetime()` |
    | `u8` for years | `u16` |
    | `error.message()` | `error.to_string()` |
 
-5. **Add `?`.** These now return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `start`, `end`, `midnight`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`.
+5. **Add `?` where a call can fail.** These return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `end`, `NaiveBadiDate::{sunrise, midnight}`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`. `NaiveBadiDate::start` and `BadiDateTime::{start, sunrise, midnight}` return a moment directly. `NaiveBadiDateTime::and_location` returns `MappedLocalTime` directly.
 
 Before and after:
 ```rust

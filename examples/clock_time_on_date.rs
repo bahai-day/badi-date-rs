@@ -34,14 +34,14 @@ fn main() {
         // The date's two sunsets: always one moment each.
         println!(
             "  date begins at sunset {}",
-            date.start(littleton).unwrap().datetime()
+            date.start(littleton).datetime()
         );
         println!(
             "  date ends at sunset   {}",
             date.end(littleton).unwrap().datetime()
         );
         // The clock time placed on the date: one moment, two or none.
-        let placed = date.and_time(time).and_location(littleton).unwrap();
+        let placed = date.and_time(time).and_location(littleton);
         println!(
             "  {time} on this date:  {:?}",
             placed.map(|moment| moment.datetime())

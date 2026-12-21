@@ -259,7 +259,7 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
 /// The Badí‘ date that ends on `day`, and its start and end at `location`.
 pub fn day_at(location: Location, day: &str) -> (NaiveBadiDate, DateTime<Tz>, DateTime<Tz>) {
     let date = NaiveBadiDate::try_from(day.parse::<NaiveDate>().unwrap()).unwrap();
-    let start = date.start(location).unwrap().datetime();
+    let start = date.start(location).datetime();
     let end = date.end(location).unwrap().datetime();
     (date, start, end)
 }
@@ -275,7 +275,7 @@ pub fn assert_moved(
 ) {
     let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));
     let location = from.location();
-    let start = date.start(location).unwrap().datetime();
+    let start = date.start(location).datetime();
     let end = date.end(location).unwrap().datetime();
     assert_eq!(moved.date(), *date, "{context}");
     assert!(
@@ -289,7 +289,7 @@ pub fn assert_moved(
     // share, never after it (with a hundredth of a nanosecond for
     // floating-point rounding).
     let nanoseconds = |delta: TimeDelta| delta.num_nanoseconds().unwrap() as f64;
-    let from_start = from.date().start(location).unwrap().datetime();
+    let from_start = from.date().start(location).datetime();
     let from_end = from.date().end(location).unwrap().datetime();
     let share = nanoseconds(from.datetime() - from_start) / nanoseconds(from_end - from_start);
     let exact = share * nanoseconds(end - start);

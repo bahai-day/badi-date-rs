@@ -22,6 +22,7 @@ check:
 
 fix:
     cargo clippy --fix --allow-dirty
+    cargo fmt
 
 test:
     cargo test --all-features

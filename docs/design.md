@@ -193,8 +193,9 @@ SunCalc counts a day's sunset from its solar noon. The solar noon is the
 mean one at the longitude (within 17 minutes of the true one) nearest noon
 on the clock, so a clock far from the Sun's time still gives one sunset an
 evening (coordinates in Dhaka kept on UTC, sunset near 12:00 on the
-clock). If no sunset is found there, the result
-is `CalculationFailed`, never a guessed time.
+clock). If the astronomy cannot calculate a moment in its range, the result
+is `CalculationFailed`, never a guessed time. No sunset where the rules
+guarantee one is a bug in the crate.
 
 A day the location's clock skipped has no evening. Samoa moved across the
 International Date Line at midnight on Thursday 29 December 2011, so its
@@ -282,7 +283,7 @@ no Bahá’í institution has confirmed it:
 | `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
 | `BadiDateTime`                  | day_length                          | nothing                   | the time elapsed from the sunset that begins its date to the one that ends it, a `TimeDelta`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
 | `BadiDateTime`                  | after_sunset                        | nothing                   | the time elapsed since the sunset that began its date, a `TimeDelta`; "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
-| `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `Result<MappedLocalTime>`: one, two or no moments (below) |
+| `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `MappedLocalTime`: one, two or no moments (below) |
 | chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
 | `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the location's clock; any other clock with `with_timezone` |
 | `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the location |
@@ -327,8 +328,8 @@ moment; `.earliest()` and `.latest()` pick one of two, and are `None` only
 when *t* never happens. The crate never picks for the caller.
 
 chrono also uses `None` for errors. Here, `None` means only that *t* never
-happens: errors (such as `DateNotSupported` or `CalculationFailed`) come back
-as the `Err` of the `Result`.
+happens. The Badí‘ date and coordinates are already valid, so no separate
+`Result` is needed.
 
 ## Equality and order
 
@@ -371,7 +372,7 @@ as the `Err` of the `Result`.
   `DateNeverHappens` rather than a moment on another date.
 - The same clock time some days later ("7 pm in three days") is a clock time
   on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
-  a `Location`, which returns `Result<MappedLocalTime>`.
+  a `Location`, which returns `MappedLocalTime`.
 
 ## Weekday and Váḥid
 
@@ -775,15 +776,6 @@ None.
 
 [^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
     90c40b8, <https://github.com/Soroosh/badi_date>.
-
-[^badidate]: Jan Greis, badiDate, `src/clockLocations.ts` and
-    `src/localBadiDate.ts`, commit 89baa49, <https://github.com/janrg/badiDate>;
-    its `DOCUMENTATION.md`, "Locations for Which Fixed Times are Used",
-    lists each region's sunrise, noon and day-start times (Canada 06:30,
-    12:00, 18:00 above 60° N; Finland 06:00, 12:00, 18:00 standard time,
-    actual times in ‘Alá; Iceland 06:00, 13:00, 18:00; Norway 06:00, 12:00,
-    18:00; Sweden the same in Norrland, by province; Alaska 06:00, 12:00,
-    18:00 standard time) and cites no source for any of them.
 
 [^glittle]: Glen Little, Badí‘ Calendar browser extension,
     `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.

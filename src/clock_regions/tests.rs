@@ -15,7 +15,7 @@ mod borders;
 // 83.1° N.
 #[test]
 fn regions_are_read() {
-    let regions = REGIONS.as_ref().unwrap();
+    let regions = &*REGIONS;
     let names: Vec<ClockRegion> = regions.iter().map(|region| region.region).collect();
     assert_eq!(
         names,

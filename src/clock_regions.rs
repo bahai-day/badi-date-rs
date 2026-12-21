@@ -15,16 +15,12 @@ use crate::{BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, Naive
 mod tests;
 
 /// Start of the day (local time) where the day begins at a clock time.
-pub(crate) const START_OF_DAY_FALLBACK: NaiveTime = match NaiveTime::from_hms_opt(18, 0, 0) {
-    Some(time) => time,
-    None => NaiveTime::MIN,
-};
+pub(crate) const START_OF_DAY_FALLBACK: NaiveTime =
+    NaiveTime::from_hms_opt(18, 0, 0).expect("18:00:00 is a valid clock time");
 
 /// Sunrise (local time) where the day begins at a clock time.
-pub(crate) const SUNRISE_FALLBACK: NaiveTime = match NaiveTime::from_hms_opt(6, 0, 0) {
-    Some(time) => time,
-    None => NaiveTime::MIN,
-};
+pub(crate) const SUNRISE_FALLBACK: NaiveTime =
+    NaiveTime::from_hms_opt(6, 0, 0).expect("06:00:00 is a valid clock time");
 
 /// Beyond this latitude, north or south, and outside the clock regions,
 /// the day begins at 18:00 ("Clock times in the far north and south" in
@@ -85,8 +81,8 @@ struct Region {
     bounds: Bounds,
 }
 
-static REGIONS: LazyLock<Result<Vec<Region>, BadiDateError>> = LazyLock::new(|| {
-    unpack(include_bytes!("clock_regions.bin")).map_err(BadiDateError::CalculationFailed)
+static REGIONS: LazyLock<Vec<Region>> = LazyLock::new(|| {
+    unpack(include_bytes!("clock_regions.bin")).expect("embedded clock regions must be valid")
 });
 
 /// Reads `clock_regions.bin`, as `pack` in `tools/clock-regions/build.py`
@@ -191,13 +187,10 @@ fn inside(longitude: f64, latitude: f64, polygon: &[[f64; 2]]) -> bool {
 
 impl ClockRegion {
     /// The region the coordinates are in, if any. The regions do not overlap.
-    pub(crate) fn at(coordinates: Coordinates) -> Result<Option<Self>, BadiDateError> {
-        let Coordinates {
-            latitude,
-            longitude,
-        } = coordinates;
-        let regions = REGIONS.as_ref().map_err(Clone::clone)?;
-        Ok(regions
+    pub(crate) fn at(coordinates: Coordinates) -> Option<Self> {
+        let latitude = coordinates.latitude();
+        let longitude = coordinates.longitude();
+        REGIONS
             .iter()
             .filter(|region| region.bounds.contains(longitude, latitude))
             .find(|region| {
@@ -206,7 +199,7 @@ impl ClockRegion {
                         && inside(longitude, latitude, &polygon.points)
                 })
             })
-            .map(|region| region.region))
+            .map(|region| region.region)
     }
 
     /// Whether the region keeps a clock time in the evening of `date`. In
@@ -221,7 +214,10 @@ impl ClockRegion {
             return true;
         };
         let last_of_ayyamiha = ending.month() == BadiMonth::AyyamIHa
-            && BadiMonth::AyyamIHa.number_of_days(ending.year()).ok() == Some(ending.day());
+            && BadiMonth::AyyamIHa
+                .number_of_days(ending.year())
+                .expect("a valid Badí‘ date must have a valid Ayyám-i-Há length")
+                == ending.day();
         !(ending.month() == BadiMonth::Ala || last_of_ayyamiha)
     }
 

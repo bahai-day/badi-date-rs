@@ -215,7 +215,11 @@ fn read_name<N: Named>(
             (value, fold(name), words)
         })
         .collect();
-    let most_words = names.iter().map(|(_, _, words)| *words).max().unwrap_or(1);
+    let most_words = names
+        .iter()
+        .map(|(_, _, words)| *words)
+        .max()
+        .expect("a named value type must have at least one name");
     // The closest so far: its distance, value and end; and whether another
     // value is as close.
     let mut best: Option<(usize, N, usize)> = None;
@@ -274,7 +278,8 @@ fn read_text(text: &str, fixed: &str) -> Option<usize> {
     Some(at)
 }
 
-/// A number from text as a `u8`, for the parts that are never above 255.
+/// Converts a parsed number to `u8`, saturating larger input at 255 so later
+/// validation rejects it without overflowing.
 fn small(value: u16) -> u8 {
     u8::try_from(value).unwrap_or(u8::MAX)
 }
