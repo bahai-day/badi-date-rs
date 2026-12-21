@@ -128,6 +128,30 @@ fn sunsets_on_the_grid() {
     }
 }
 
+// From a guess far from the sunset the search gives up: at sunrise the
+// Sun is rising, not setting; from solar noon or the early afternoon the
+// first straight line points far outside the 20 minutes allowed. A range that ends before the
+// evening's sunset has none.
+#[test]
+fn the_search_from_a_wrong_guess_gives_up() {
+    let tehran = Coordinates::TEHRAN;
+    let sunrise = julian_day(&Utc.with_ymd_and_hms(2026, 3, 20, 2, 38, 0).unwrap());
+    let delta_t = delta_t_seconds(sunrise).unwrap();
+    assert_eq!(tehran.sunset_near(sunrise, delta_t).unwrap(), None);
+    let noon = Utc.with_ymd_and_hms(2026, 3, 20, 8, 35, 0).unwrap();
+    assert_eq!(
+        tehran.sunset_near(julian_day(&noon), delta_t).unwrap(),
+        None
+    );
+    // Two hours after noon the Sun is setting, but slowly: the first line
+    // crosses the horizon hours away.
+    let afternoon = julian_day(&(noon + TimeDelta::hours(2)));
+    assert_eq!(tehran.sunset_near(afternoon, delta_t).unwrap(), None);
+    let noon = noon.with_timezone(&Tz::Asia__Tehran);
+    let early = noon + TimeDelta::hours(1);
+    assert_eq!(tehran.sunset_between(&noon, &early).unwrap(), None);
+}
+
 // Where the sun does not set, there is no guess.
 #[test]
 fn no_estimate_without_a_sunset() {

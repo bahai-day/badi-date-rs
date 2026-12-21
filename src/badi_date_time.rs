@@ -29,11 +29,15 @@ impl BadiDateTime {
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
     pub fn at<T: TimeZone>(moment: DateTime<T>, location: Location) -> Result<Self, BadiDateError> {
-        let tz = location.time_zone();
-        let moment = moment.with_timezone(&tz);
+        let moment = moment.with_timezone(&location.time_zone());
         // The evening whose sunset began the date in progress: the clock's
-        // day, or a day before or after where the sunset is near midnight
-        // or far from evening on the clock (`Location::day_end`).
+        // day, or one or two days before where the sunset is near midnight
+        // or far from evening on the clock (`Location::day_end`). An
+        // evening's sunset follows the solar noon nearest noon on the clock
+        // that day, so it is never before the day's midnight: the moment is
+        // never past the end of the date that begins at its own day's
+        // sunset, and the sunset that began its date is at most two evenings
+        // back.
         let mut evening = moment.date_naive();
         // Check the range before any sunset is computed.
         let near = [
@@ -47,39 +51,28 @@ impl BadiDateTime {
         {
             return Err(BadiDateError::DateNotSupported);
         }
-        // Each step moves one evening toward the moment; sunsets come one
-        // an evening, so three steps always reach it.
-        for _ in 0..3 {
+        let mut end = location.day_end(evening)?;
+        if end <= moment {
             // A moment at sunset belongs to the day that begins then.
-            let sunset = location.day_end(evening)?;
-            if moment < sunset {
-                let before = location.previous_day_shown(evening)?;
-                let start = location.day_end(before)?;
-                if start <= moment {
-                    return Ok(Self {
-                        moment,
-                        location,
-                        date: NaiveBadiDate::try_from(evening)?,
-                        start,
-                        end: sunset,
-                    });
-                }
-                evening = before;
-            } else {
-                let at_sunset = Self::at_sunset(location, evening, sunset)?;
-                if moment < at_sunset.end {
-                    return Ok(Self {
-                        moment,
-                        ..at_sunset
-                    });
-                }
-                evening = location.next_day_shown(evening)?;
-            }
+            return Ok(Self {
+                moment,
+                ..Self::at_sunset(location, evening, end)?
+            });
         }
-        Err(BadiDateError::CalculationFailed(format!(
-            "no sunsets around {moment} at {}",
-            location.coordinates()
-        )))
+        loop {
+            let before = location.previous_day_shown(evening)?;
+            let start = location.day_end(before)?;
+            if start <= moment {
+                return Ok(Self {
+                    moment,
+                    location,
+                    date: NaiveBadiDate::try_from(evening)?,
+                    start,
+                    end,
+                });
+            }
+            (evening, end) = (before, start);
+        }
     }
 
     /// The date time at `sunset`, the sunset of `evening` at `location`: the

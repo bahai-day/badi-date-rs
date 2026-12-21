@@ -54,6 +54,8 @@ fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>, BadiDateError> {
     let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * DAY_SECONDS;
     let whole = seconds.floor();
     let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as u32;
+    // Never reached: ΔT is estimated only to the year 3000 (`delta_t_seconds`),
+    // far inside chrono's range.
     DateTime::from_timestamp(whole as i64, nanos).ok_or_else(|| {
         BadiDateError::CalculationFailed(format!("Julian day {julian_day} is out of range"))
     })
@@ -98,6 +100,8 @@ impl Crossing {
         let events = SolarEvents::new();
         let location = SolarLocation::from(coordinates);
         let horizon = Horizon::SunriseSunset;
+        // The search errors only for a bad interval, coordinates or ΔT, which
+        // the callers never pass: the error path is never reached.
         let found = match self {
             Crossing::Rise => {
                 events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
@@ -137,6 +141,8 @@ impl Coordinates {
             && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)?
         {
             let sunset = from_julian_day(sunset)?.with_timezone(&start.timezone());
+            // Outside the range only when the caller's range excludes the
+            // evening's sunset; the callers pass a whole evening.
             if *start < sunset && sunset <= *end {
                 return Ok(Some(sunset));
             }
@@ -180,6 +186,9 @@ impl Coordinates {
         let (mut before, mut last) = (guess, guess + FIRST_STEP);
         let mut height_before = self.sun_above_horizon(before, delta_t)?;
         let mut height = self.sun_above_horizon(last, delta_t)?;
+        // From the textbook guess every search settles in a few steps
+        // (`sunsets_on_the_grid`); the bound and the two checks are for a
+        // guess far from the sunset (`the_search_from_a_wrong_guess_gives_up`).
         for _ in 0..MAX_STEPS {
             // Setting: the height falls as time goes on.
             let slope = (height - height_before) / (last - before);

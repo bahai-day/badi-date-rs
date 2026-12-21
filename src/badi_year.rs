@@ -72,6 +72,9 @@ pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     let days = (naw_ruz(year + 1)? - naw_ruz(year)?).num_days() - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
     match days {
         4 | 5 => Ok(days as u16),
+        // Never reached with the generated table (`every_year_reads_quickly`
+        // checks every year); kept so a bad table is an error, not a wrong
+        // calendar.
         _ => Err(BadiDateError::CalculationFailed(format!(
             "{days} days of Ayyám-i-Há in {year} BE"
         ))),
@@ -100,13 +103,11 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
     if days < 0 || days >= days_before_year(LAST_YEAR_SUPPORTED + 1)? {
         return Err(BadiDateError::DateNotSupported);
     }
-    // Years average 365.2425 days, so the guess is within a year of the
-    // answer; the loops correct it.
+    // Years average 365.2425 days, and Naw-Rúz never falls after 21 March,
+    // so the guess is never past the year (`the_year_guess_is_never_too_high`
+    // checks every day); the loop walks forward to it.
     let guess = (days * 10_000 / 3_652_425 + 1).clamp(1, i64::from(LAST_YEAR_SUPPORTED));
     let mut year = u16::try_from(guess).map_err(|_| BadiDateError::DateNotSupported)?;
-    while days_before_year(year)? > days {
-        year -= 1;
-    }
     while days_before_year(year + 1)? <= days {
         year += 1;
     }
@@ -209,6 +210,28 @@ mod tests {
         let years = usize::from(LAST_YEAR_SUPPORTED - FIRST_YEAR + 1);
         assert_eq!(BIRTH_OF_BAB_DAY_OF_YEAR.len(), years);
         assert_eq!(NAW_RUZ_DAY_IN_MARCH.len(), years + 1);
+    }
+
+    // `year_and_day_of_year` guesses the year as days / 365.2425 + 1 and
+    // corrects it. The guess is never past the year: Naw-Rúz never falls
+    // after 21 March, so the days before a year never run ahead of the
+    // Gregorian average. Every day of the supported range, with the year
+    // found by counting.
+    #[test]
+    fn the_year_guess_is_never_too_high() {
+        use super::{LAST_YEAR_SUPPORTED, days_before_year};
+        let last = days_before_year(LAST_YEAR_SUPPORTED + 1).unwrap();
+        let mut year = 1;
+        for days in 0..last {
+            while days_before_year(year + 1).unwrap() <= days {
+                year += 1;
+            }
+            let guess = days * 10_000 / 3_652_425 + 1;
+            assert!(
+                guess <= i64::from(year),
+                "{days}: guess {guess}, year {year}"
+            );
+        }
     }
 
     // Every supported year has 4 or 5 days of Ayyám-i-Há, read from the

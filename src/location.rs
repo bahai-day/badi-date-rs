@@ -165,6 +165,9 @@ impl Location {
             _ => {}
         }
         let (start, end) = self.evening(ends_on)?;
+        // Never reached: the search runs only within 60° of the equator,
+        // where the Sun sets every day, or in Finland (to 70.1° N) during
+        // ‘Alá, late February to 20 March, when it sets there too.
         self.coordinates
             .sunset_between(&start, &end)?
             .ok_or_else(|| {
@@ -233,6 +236,8 @@ impl Location {
             }
             None => {}
         }
+        // Never reached, as for `day_end`: within 60° or in Finland during
+        // ‘Alá, the Sun rises every day.
         self.coordinates
             .sunrise_between(start, end)?
             .ok_or_else(|| {
@@ -574,5 +579,21 @@ mod tests {
             assert_eq!(longyearbyen.sunset(date).unwrap(), None, "{date}");
             assert_eq!(longyearbyen.sunrise(date).unwrap(), None, "{date}");
         }
+    }
+
+    // A day the clock skipped (Samoa, Friday 30 December 2011) has the
+    // evening before's sunset and the morning after's sunrise.
+    #[test]
+    fn sunset_and_sunrise_on_a_day_the_clock_skipped() {
+        let apia = location(-13.8333, -171.7667, chrono_tz::Pacific::Apia);
+        let day = |d| NaiveDate::from_ymd_opt(2011, 12, d).unwrap();
+        let thursday = apia.sunset(day(29)).unwrap();
+        assert!(thursday.is_some());
+        assert_eq!(apia.sunset(day(30)).unwrap(), thursday);
+        assert_ne!(apia.sunset(day(31)).unwrap(), thursday);
+        let saturday = apia.sunrise(day(31)).unwrap();
+        assert!(saturday.is_some());
+        assert_eq!(apia.sunrise(day(30)).unwrap(), saturday);
+        assert_ne!(apia.sunrise(day(29)).unwrap(), saturday);
     }
 }

@@ -117,7 +117,7 @@ pub(crate) fn zone_coordinates(time_zone: Tz) -> Result<Coordinates, BadiDateErr
 
 #[cfg(test)]
 mod tests {
-    use super::{TABLES, parse_angle};
+    use super::{TABLES, parse_angle, parse_tab};
 
     // The three files are read in full.
     #[test]
@@ -126,6 +126,17 @@ mod tests {
         assert_eq!(tables.links.len(), 256);
         assert!(tables.zone_tab.len() > 400);
         assert!(tables.zone1970_tab.len() > 300);
+    }
+
+    // A line without coordinates or a name, and an angle with the wrong
+    // number of digits, are errors, never a panic.
+    #[test]
+    fn bad_lines_are_errors() {
+        assert_eq!(
+            parse_tab("# comment\nXX\n").err(),
+            Some("no coordinates or name: XX".to_string())
+        );
+        assert_eq!(parse_angle("+12345", 2), None);
     }
 
     #[test]

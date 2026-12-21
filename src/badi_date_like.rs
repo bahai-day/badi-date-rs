@@ -264,46 +264,39 @@ pub trait BadiDateLike: Clone {
             .map(|(_, holy_day)| holy_day)
     }
 
-    /// Gets the next holy day, if within the supported date range
+    /// The next Holy Day: the next one this year, or Naw-Rúz of the next
+    /// year. [`BadiDateError::DateNotSupported`] after the last one in the
+    /// supported years.
     fn next_holy_day(&self) -> Result<Self, BadiDateError> {
-        for year in [Some(self.year()), self.year().checked_add(1)]
+        let year = self.year();
+        let next = BahaiHolyDay::map_holy_days(year)?
             .into_iter()
-            .flatten()
-        {
-            let after_day = if year == self.year() {
-                self.day_of_year()
-            } else {
-                0
-            };
-            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)?
-                .into_iter()
-                .find(|(day_of_year, _)| *day_of_year > after_day)
-            {
-                return self.with_year_and_doy(year, day_of_year);
-            }
+            .find(|(day_of_year, _)| *day_of_year > self.day_of_year());
+        match next {
+            Some((day_of_year, _)) => self.with_year_and_doy(year, day_of_year),
+            None => self.next_naw_ruz(),
         }
-        Err(BadiDateError::DateNotSupported)
     }
 
-    /// Gets the previous holy day, if within the supported date range
+    /// The previous Holy Day: the last one before this date this year, or
+    /// the last of the year before, the Ascension of ‘Abdu’l-Bahá (6 Qawl;
+    /// the Twin Holy Birthdays fall no later than mid-November, before it).
+    /// [`BadiDateError::DateNotSupported`] before the first one in the
+    /// supported years.
     fn previous_holy_day(&self) -> Result<Self, BadiDateError> {
-        for year in [Some(self.year()), self.year().checked_sub(1)]
+        let year = self.year();
+        let previous = BahaiHolyDay::map_holy_days(year)?
             .into_iter()
-            .flatten()
-        {
-            let before_day = if year == self.year() {
-                self.day_of_year()
-            } else {
-                366
-            };
-            if let Some((day_of_year, _holy_day)) = BahaiHolyDay::map_holy_days(year)?
-                .into_iter()
-                .rfind(|(day_of_year, _)| *day_of_year < before_day)
-            {
-                return self.with_year_and_doy(year, day_of_year);
+            .rfind(|(day_of_year, _)| *day_of_year < self.day_of_year());
+        match previous {
+            Some((day_of_year, _)) => self.with_year_and_doy(year, day_of_year),
+            None => {
+                // Year 0 is not supported, so from 1 BE this is an error.
+                let year = year - 1;
+                let last = BahaiHolyDay::AscensionOfAbdulBaha.day_of_year(year)?;
+                self.with_year_and_doy(year, last)
             }
         }
-        Err(BadiDateError::DateNotSupported)
     }
 
     /// Gets the event(s) for `self.day` if there is one
@@ -332,34 +325,35 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// Gets the next day with Bahá’í event(s) and the event(s) on that day.
+    /// The next day with Bahá’í events, and its events. There is always one
+    /// in the year of the day after this one: its last day, 19 ‘Alá’, is a
+    /// day of the Fast. [`BadiDateError::DateNotSupported`] from the last
+    /// supported day.
     fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
-        let mut next_day = self.date().add_days(1)?;
-        for _ in 0..2 {
-            let year = next_day.year();
-            let events = BahaiEvent::events_for_year(year)?.split_off(&next_day.day_of_year());
-            if let Some((doy, events)) = events.first_key_value() {
-                return Ok((self.with_year_and_doy(year, *doy)?, events.clone()));
-            }
-            next_day = next_day.next_naw_ruz()?;
-        }
-        Err(BadiDateError::DateNotSupported)
+        let next = self.date().add_days(1)?;
+        let year = next.year();
+        let events = BahaiEvent::events_for_year(year)?;
+        let (day_of_year, events) = events
+            .range(next.day_of_year()..)
+            .next()
+            .ok_or(BadiDateError::DateNotSupported)?;
+        Ok((self.with_year_and_doy(year, *day_of_year)?, events.clone()))
     }
 
-    /// Gets the previous day with Bahá’í event(s) and the event(s) on that day.
+    /// The previous day with Bahá’í events, and its events. There is always
+    /// one in the year of the day before this one: its first day is
+    /// Naw-Rúz. [`BadiDateError::DateNotSupported`] from the first
+    /// supported day.
     fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
-        let mut prev_day = self.date().add_days(-1)?;
-        for _ in 0..2 {
-            let year = prev_day.year();
-            let mut events = BahaiEvent::events_for_year(year)?;
-            events.split_off(&prev_day.day_of_year().saturating_add(1));
-            if let Some((doy, events)) = events.last_key_value() {
-                return Ok((self.with_year_and_doy(year, *doy)?, events.clone()));
-            }
-            prev_day = prev_day.with_year_and_doy(year, 1)?.add_days(-1)?;
-        }
-        Err(BadiDateError::DateNotSupported)
+        let previous = self.date().add_days(-1)?;
+        let year = previous.year();
+        let events = BahaiEvent::events_for_year(year)?;
+        let (day_of_year, events) = events
+            .range(..=previous.day_of_year())
+            .next_back()
+            .ok_or(BadiDateError::DateNotSupported)?;
+        Ok((self.with_year_and_doy(year, *day_of_year)?, events.clone()))
     }
 }

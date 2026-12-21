@@ -45,14 +45,35 @@ fn regions_are_read() {
     }
 }
 
-// A file cut short is an error, never a panic.
+// A file cut short, a region the crate does not know, a number too long
+// to read, or a negative count is an error, never a panic.
 #[test]
-fn a_short_file_is_an_error() {
+fn a_bad_file_is_an_error() {
     let bytes = include_bytes!("../clock_regions.bin");
     for length in [1, 5, 100, bytes.len() / 2, bytes.len() - 1] {
-        assert!(unpack(&bytes[..length]).is_err(), "{length}");
+        assert_eq!(
+            unpack(&bytes[..length]).err(),
+            Some("the regions end too soon".to_string()),
+            "{length}"
+        );
     }
     assert!(unpack(&[0xFF; 20]).is_err());
+    assert_eq!(
+        unpack(b"\x06Sweden").err(),
+        Some("unknown region Sweden".to_string())
+    );
+    // Ten bytes that each say "more follows": past 64 bits.
+    let mut too_long = b"\x06Canada".to_vec();
+    too_long.extend([0x80; 10]);
+    assert_eq!(
+        unpack(&too_long).err(),
+        Some("a number in the regions is too long".to_string())
+    );
+    // Zigzag 1 is −1.
+    assert_eq!(
+        unpack(b"\x06Canada\x01").err(),
+        Some("a count of -1 in the regions".to_string())
+    );
 }
 
 // Unpacking every region, once, at the first lookup: about 0.3 ms
