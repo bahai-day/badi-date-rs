@@ -223,9 +223,15 @@ mod tests {
     }
 
     // Before 172 BE the Twin Holy Birthdays kept their Gregorian anniversaries,
-    // 20 October and 12 November.
+    // 20 October and 12 November. No other Holy Day uses that fallback, and
+    // neither Twin Birthday does from 172 BE.
     #[test]
     fn twin_birthdays_before_172() {
+        let twins = [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah];
+        for holy_day in BahaiHolyDay::ALL {
+            assert_eq!(holy_day.is_fallback_day(171), twins.contains(&holy_day));
+            assert!(!holy_day.is_fallback_day(172), "{holy_day:?}");
+        }
         assert_eq!(
             BahaiHolyDay::BirthOfTheBab.gregorian_date(171),
             Ok(gregorian("2014-10-20"))

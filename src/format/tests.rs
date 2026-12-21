@@ -325,6 +325,29 @@ fn date_time_codes() {
     assert_eq!(morning.format(&format).to_string(), " 0|12|am");
 }
 
+// Parsing for a smaller format keeps exactly the pieces it can hold: no
+// date or time piece is dropped or changed when that format is widened.
+#[test]
+fn parsing_a_smaller_format_keeps_every_piece() {
+    for format in [
+        "%Y %m %d %e %j %u %:K %:V %:y",
+        "%A %B %:Y %~A %~B %~:Y %=A %=B %=:Y",
+        "%F 100%% a%nb%tc",
+    ] {
+        let smaller = DateFormat::parse(format).unwrap();
+        let larger = DateTimeFormat::parse(format).unwrap();
+        assert_eq!(DateTimeFormat::from(smaller).items(), larger.items());
+    }
+    for format in [
+        "%F %H %k %I %l %M %S %f %P %p",
+        "%A %-d %B %Y, %l:%M:%S %p %.f %.3f %.6f %.9f %R %T",
+    ] {
+        let smaller = NaiveDateTimeFormat::parse(format).unwrap();
+        let larger = DateTimeFormat::parse(format).unwrap();
+        assert_eq!(DateTimeFormat::from(smaller).items(), larger.items());
+    }
+}
+
 // A date's format works as a date-time's, and a naive date-time's as a
 // BadiDateTime's.
 #[test]

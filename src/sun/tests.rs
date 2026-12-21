@@ -4,8 +4,11 @@
 use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 
-use super::{Crossing, DAY_SECONDS, GUESS_MARGIN, delta_t_seconds, julian_day};
-use crate::{Coordinates, Location, NaiveBadiDate, test_support::location};
+use super::{
+    Crossing, DAY_SECONDS, GUESS_MARGIN, UNIX_EPOCH_JULIAN_DAY, delta_t_seconds, from_julian_day,
+    julian_day,
+};
+use crate::{BadiDateError, Coordinates, Location, NaiveBadiDate, test_support::location};
 
 mod published;
 
@@ -158,6 +161,31 @@ fn no_estimate_without_a_sunset() {
     let north_pole = Coordinates::new(89.0, 0.0).unwrap();
     let june = julian_day(&Utc.with_ymd_and_hms(2026, 6, 21, 12, 0, 0).unwrap());
     assert_eq!(north_pole.estimated_sunset(june), None);
+}
+
+// Bad inputs to the astronomy stay errors: a search whose end is before its
+// start, and a Julian day that is not a finite moment in chrono's range.
+#[test]
+fn bad_astronomy_inputs_are_errors() {
+    let noon = Tz::UTC.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
+    let later = noon + TimeDelta::days(1);
+    assert!(matches!(
+        Coordinates::TEHRAN.sunset_between(&later, &noon),
+        Err(BadiDateError::CalculationFailed(_))
+    ));
+    for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100] {
+        assert!(
+            matches!(
+                from_julian_day(day),
+                Err(BadiDateError::CalculationFailed(_))
+            ),
+            "{day}"
+        );
+    }
+    assert_eq!(
+        from_julian_day(UNIX_EPOCH_JULIAN_DAY).unwrap(),
+        Utc.with_ymd_and_hms(1970, 1, 1, 0, 0, 0).unwrap()
+    );
 }
 
 // A failure in the astronomy is an error, never a silent 18:00.

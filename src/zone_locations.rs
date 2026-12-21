@@ -81,6 +81,9 @@ fn parse_angle(text: &str, degree_digits: usize) -> Option<f64> {
         4 => part(degree_digits + 2, degree_digits + 4)?,
         _ => return None,
     };
+    if minutes >= 60 || seconds >= 60 {
+        return None;
+    }
     Some(sign * (f64::from(degrees) + f64::from(minutes) / 60.0 + f64::from(seconds) / 3600.0))
 }
 
@@ -117,7 +120,7 @@ pub(crate) fn zone_coordinates(time_zone: Tz) -> Result<Coordinates, BadiDateErr
 
 #[cfg(test)]
 mod tests {
-    use super::{TABLES, parse_angle, parse_tab};
+    use super::{TABLES, parse_angle, parse_coordinates, parse_tab};
 
     // The three files are read in full.
     #[test]
@@ -128,22 +131,69 @@ mod tests {
         assert!(tables.zone1970_tab.len() > 300);
     }
 
-    // A line without coordinates or a name, and an angle with the wrong
-    // number of digits, are errors, never a panic.
+    // A line without coordinates or a name is an error, never a panic.
     #[test]
     fn bad_lines_are_errors() {
+        for line in ["XX", "XX\t+3539+13946"] {
+            assert_eq!(
+                parse_tab(line).err(),
+                Some(format!("no coordinates or name: {line}"))
+            );
+        }
         assert_eq!(
-            parse_tab("# comment\nXX\n").err(),
-            Some("no coordinates or name: XX".to_string())
+            parse_tab("XX\t+3539\tZone/Name").err(),
+            Some("bad coordinates: +3539".to_string())
         );
-        assert_eq!(parse_angle("+12345", 2), None);
+    }
+
+    // ISO 6709 coordinates have a latitude and longitude sign, two digits
+    // of minutes, and optionally two of seconds; minutes and seconds are
+    // 00–59. Malformed digits, UTF-8 at a field boundary, and coordinates
+    // outside WGS-84 are errors, never panics or silently changed values.
+    #[test]
+    fn bad_coordinates_are_errors() {
+        for text in [
+            "",
+            "+3539",
+            "+35+13946",
+            "+3539+139",
+            "+35a9+13946",
+            "+3539a9+1394600",
+            "+3539+1394x",
+            "+35é0+13946",
+            "+3560+00000",
+            "+350060+0000000",
+            "+0000+00060",
+            "+000000+0000060",
+        ] {
+            assert_eq!(
+                parse_coordinates(text).err(),
+                Some(format!("bad coordinates: {text}")),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            parse_coordinates("+9100+00000").err(),
+            Some("+9100+00000: latitude must be from -90 to 90".to_string())
+        );
+        assert_eq!(
+            parse_coordinates("+0000+18100").err(),
+            Some("+0000+18100: longitude must be from -180 to 180".to_string())
+        );
     }
 
     #[test]
     fn angles() {
         assert_eq!(parse_angle("+3540", 2), Some(35.0 + 40.0 / 60.0));
         assert_eq!(parse_angle("-0793200", 3), Some(-(79.0 + 32.0 / 60.0)));
-        assert_eq!(parse_angle("+354", 2), None);
-        assert_eq!(parse_angle("3540", 2), None);
+        assert_eq!(
+            parse_angle("+355959", 2),
+            Some(35.0 + 59.0 / 60.0 + 59.0 / 3600.0)
+        );
+        for text in [
+            "", "+", "+354", "3540", "+12345", "+35a0", "+3539a9", "+35é0", "+3560", "+350060",
+        ] {
+            assert_eq!(parse_angle(text, 2), None, "{text}");
+        }
     }
 }
