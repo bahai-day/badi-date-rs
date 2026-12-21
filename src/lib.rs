@@ -6,8 +6,12 @@
 //! For 172–221 BE (2015–2064) they agree with the official dates on that
 //! page; later years are unconfirmed.
 //!
-//! Nothing in this crate panics. Operations that could leave the supported
-//! years (1–1155 BE) return a [`Result`] with a [`BadiDateError`].
+//! Expected failures return a [`Result`] with a [`BadiDateError`]; operations
+//! that could leave the supported years (1–1155 BE) fail this way. A value
+//! that can legitimately be absent is an [`Option`]. Invalid public input
+//! returns an error, not an undocumented panic. An `expect` or `unreachable!`
+//! inside the crate asserts a condition the code guarantees; reaching it means
+//! a bug in the crate, not an error for the caller to handle.
 //!
 //! # The three date types
 //!

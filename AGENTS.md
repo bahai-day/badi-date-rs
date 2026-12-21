@@ -5,7 +5,8 @@
 - Naw-Rúz and the Twin Holy Birthdays follow the Universal House of Justice letter of 10 July 2014: the March equinox and the eighth new moon after Naw-Rúz, with Ṭihrán as the point of reference. Quotes and link: `docs/README.md`.
 - If the crate's dates agree with the World Centre table, they are right. Don't raise risks about official years (close margins, forecast error); if a date changes, the World Centre publishes the change. Years after the table are unconfirmed.
 - Cite primary sources (bahai.org, the UHJ letter). Private sites are secondary.
-- The library never panics: no `unwrap`, `expect` or `panic!` outside tests. Anything that can fail returns `Result`.
+- Expected failures return `Result`; a value that can legitimately be absent returns `Option`. Invalid public input returns an error, not an undocumented panic. Any panic a caller can cause needs a `# Panics` doc section.
+- Outside tests, no `unwrap`, `panic!` or `unreachable_unchecked`. Use `expect` or `unreachable!` only when the code itself guarantees that the failure cannot happen, and write the reason in the message. Reaching one is a bug in the crate, not an error for the caller to handle.
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
 - Test first: write a failing test, then make it pass.

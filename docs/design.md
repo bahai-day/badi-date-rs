@@ -477,8 +477,9 @@ later breaks no one's code.
 
 Why not chrono's way: chrono's `format` takes a string and checks it only
 when it prints. A bad code, or an hour on a `NaiveDate`, makes the printing
-fail, and `to_string()` then panics.[^chrono-format] This crate never
-panics, so it checks once, when the string is parsed.
+fail, and `to_string()` then panics.[^chrono-format] This crate returns
+expected errors instead of panicking, so it checks once, when the string is
+parsed.
 
 ## Reading dates from text
 
@@ -565,8 +566,12 @@ At several locations and seasons, every minute across sunset:
 
 ## Errors
 
-Nothing panics. Every operation that can fail returns a `Result`.
-Deserializing checks a value the same way as creating it.
+Expected failures return a `Result`; a value that can legitimately be absent
+returns an `Option`. Invalid public input returns an error, not an undocumented
+panic. Any panic a caller can cause has a `# Panics` doc section. Inside the
+crate, `expect` or `unreachable!` may assert a condition the code guarantees
+must hold; reaching one is a bug in the crate, not an error for the caller to
+handle. Deserializing checks a value the same way as creating it.
 `BadiDateError` is marked as able to grow (`#[non_exhaustive]`), so a
 `match` on it needs a `_` arm. The errors of formatting and reading text
 (`Format…`, `Text…`) come only with the `unstable-format` feature.
