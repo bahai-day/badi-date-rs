@@ -23,6 +23,48 @@
 //! | [`NaiveBadiDateTime`] | a Badí‘ date and a clock time | a clock time announced on a date ("noon on 17 Raḥmat") | [`NaiveDateTime`](https://docs.rs/chrono/latest/chrono/struct.NaiveDateTime.html) |
 //! | [`BadiDateTime`] | one moment at a location, and the Badí‘ date in progress there | now, a time from a database | [`DateTime`](https://docs.rs/chrono/latest/chrono/struct.DateTime.html) |
 //!
+//! # Saved as JSON
+//!
+//! Every type in this crate implements serde's `Serialize` and
+//! `Deserialize`. An enum is saved by the name of its variant, as chrono's
+//! `Month` is. In JSON:
+//!
+//! | Type | Saved as |
+//! |---|---|
+//! | [`NaiveBadiDate`] | `{"year":183,"month":"AyyamIHa","day":2}` |
+//! | [`NaiveBadiDateTime`] | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
+//! | [`Coordinates`] | `{"latitude":39.613319,"longitude":-105.016647}` |
+//! | [`Location`] | `{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}` |
+//! | [`BadiDateTime`] | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}` |
+//! | [`BadiMonth`] | `"Jalal"` |
+//! | [`BadiWeekday`] | `"Jalal"` |
+//! | [`YearName`] | `"Javab"` |
+//! | [`BahaiHolyDay`] | `"NawRuz"` |
+//! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
+//! | [`DayChangeAction`] | `"Keep"` |
+//! | [`CoordinatesError`] | `"LatitudeInvalid"` |
+//!
+//! Example: save a [`BadiDateTime`] and read it back:
+//!
+//! ```
+//! use badi_date::{BadiDateTime, Coordinates, Location};
+//! use chrono::TimeZone;
+//!
+//! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
+//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+//! let moment = denver.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
+//! let badi = BadiDateTime::at(moment, littleton).unwrap();
+//!
+//! let json = serde_json::to_string(&badi).unwrap();
+//! assert_eq!(
+//!     json,
+//!     r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}"#,
+//! );
+//!
+//! let back: BadiDateTime = serde_json::from_str(&json).unwrap();
+//! assert_eq!(back, badi);
+//! ```
+//!
 //! # Example: create [`NaiveBadiDate`]
 //!
 //! ```

@@ -29,6 +29,48 @@ They follow chrono's three. "Naive" means no location is attached.
 | [`NaiveBadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDateTime.html) | a Badí‘ date and a clock time | a clock time announced on a date ("noon on 17 Raḥmat") | [`NaiveDateTime`](https://docs.rs/chrono/latest/chrono/struct.NaiveDateTime.html) |
 | [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | one moment at a location, and the Badí‘ date in progress there | now, a time from a database | [`DateTime`](https://docs.rs/chrono/latest/chrono/struct.DateTime.html) |
 
+## Saved as JSON
+
+Every type in this crate implements serde's `Serialize` and
+`Deserialize`. An enum is saved by the name of its variant, as chrono's
+`Month` is. In JSON:
+
+| Type | Saved as |
+|---|---|
+| [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html) | `{"year":183,"month":"AyyamIHa","day":2}` |
+| [`NaiveBadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDateTime.html) | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
+| [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) | `{"latitude":39.613319,"longitude":-105.016647}` |
+| [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) | `{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}` |
+| [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}` |
+| [`BadiMonth`](https://docs.rs/badi-date/latest/badi_date/enum.BadiMonth.html) | `"Jalal"` |
+| [`BadiWeekday`](https://docs.rs/badi-date/latest/badi_date/enum.BadiWeekday.html) | `"Jalal"` |
+| [`YearName`](https://docs.rs/badi-date/latest/badi_date/enum.YearName.html) | `"Javab"` |
+| [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"NawRuz"` |
+| [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
+| [`DayChangeAction`](https://docs.rs/badi-date/latest/badi_date/enum.DayChangeAction.html) | `"Keep"` |
+| [`CoordinatesError`](https://docs.rs/badi-date/latest/badi_date/enum.CoordinatesError.html) | `"LatitudeInvalid"` |
+
+Example: save a [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) and read it back:
+
+```rust
+use badi_date::{BadiDateTime, Coordinates, Location};
+use chrono::TimeZone;
+
+let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
+let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
+let moment = denver.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
+let badi = BadiDateTime::at(moment, littleton).unwrap();
+
+let json = serde_json::to_string(&badi).unwrap();
+assert_eq!(
+    json,
+    r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":true}}"#,
+);
+
+let back: BadiDateTime = serde_json::from_str(&json).unwrap();
+assert_eq!(back, badi);
+```
+
 ## Example: create [`NaiveBadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.NaiveBadiDate.html)
 
 ```rust
