@@ -56,7 +56,7 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 #[test]
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
-        let start = naw_ruz().start(location).datetime();
+        let start = naw_ruz().start(location).unwrap().datetime();
         assert_eq!(start.date_naive().to_string(), "2026-03-20", "{name}");
         let usno = start
             .date_naive()

@@ -155,13 +155,18 @@ fn no_estimate_without_a_sunset() {
     assert_eq!(north_pole.estimated_sunset(june), None);
 }
 
-// An internal caller must never reverse the search interval.
+// A reversed search interval, which no internal caller passes, is an error
+// from the search, not a panic: the same search also fails inside
+// `solar-positioning` for reasons this crate cannot rule out.
 #[test]
-#[should_panic(expected = "solar event search received an invalid interval")]
-fn a_reversed_internal_search_interval_is_a_bug() {
+fn a_reversed_internal_search_interval_is_an_error() {
     let noon = Tz::UTC.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let later = noon + TimeDelta::days(1);
-    let _ = Coordinates::TEHRAN.sunset_between(&later, &noon);
+    let reversed = Coordinates::TEHRAN.sunset_between(&later, &noon);
+    assert!(
+        matches!(reversed, Err(BadiDateError::CalculationFailed(_))),
+        "{reversed:?}"
+    );
 }
 
 // Bad Julian days stay errors: they can arise from public dates beyond the

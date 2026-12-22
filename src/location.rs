@@ -95,7 +95,9 @@ impl Location {
     /// `TimeZone::with_ymd_and_hms`: one, two (earliest first) or none
     /// ([`NaiveBadiDateTime::and_location`](crate::NaiveBadiDateTime::and_location)). A clock time that does not
     /// exist, such as 24:00, is none, as in chrono. A date not in the
-    /// calendar is an error, as in [`NaiveBadiDate::new`].
+    /// calendar is an error, as in [`NaiveBadiDate::new`], and so is a
+    /// failed sunset search, as in
+    /// [`NaiveBadiDateTime::and_location`](crate::NaiveBadiDateTime::and_location).
     pub fn with_ymd_and_hms(
         &self,
         year: u16,
@@ -107,7 +109,7 @@ impl Location {
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
         let date = NaiveBadiDate::new(year, month, day)?;
         match NaiveTime::from_hms_opt(hour, min, sec) {
-            Some(time) => Ok(date.and_time(time).and_location(*self)),
+            Some(time) => date.and_time(time).and_location(*self),
             None => Ok(MappedLocalTime::None),
         }
     }
@@ -163,12 +165,18 @@ impl Location {
         }
         let (start, end) = self.evening(ends_on)?;
 
-        // A missing sunset is a crate bug here: this path runs only within 60°
-        // of the equator, or in Finland during ‘Alá, where the Sun sets every day.
-        Ok(self
-            .coordinates
+        // Not expected here: this path runs only within 60° of the equator,
+        // or in Finland during ‘Alá, where the Sun sets every day. An error,
+        // not a panic, as the fallbacks that make it so can change (the
+        // switch for clock times, `DECISIONS.md`).
+        self.coordinates
             .sunset_between(&start, &end)?
-            .expect("the evening search must find a sunset where the Sun sets every day"))
+            .ok_or_else(|| {
+                BadiDateError::CalculationFailed(format!(
+                    "no sunset at {} in the evening of {ends_on} ({})",
+                    self.coordinates, self.time_zone
+                ))
+            })
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -229,12 +237,16 @@ impl Location {
             }
             None => {}
         }
-        // A missing sunrise is a crate bug here: this path runs only within 60°
-        // of the equator, or in Finland during ‘Alá, where the Sun rises every day.
-        Ok(self
-            .coordinates
+        // Not expected here, as for `day_end`: within 60° or in Finland
+        // during ‘Alá, the Sun rises every day. An error, not a panic.
+        self.coordinates
             .sunrise_between(start, end)?
-            .expect("the daytime search must find a sunrise where the Sun rises every day"))
+            .ok_or_else(|| {
+                BadiDateError::CalculationFailed(format!(
+                    "no sunrise at {} during {date} ({})",
+                    self.coordinates, self.time_zone
+                ))
+            })
     }
 
     /// The evening of `date`: from its solar noon to the solar noon of the

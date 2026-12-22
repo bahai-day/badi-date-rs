@@ -65,7 +65,7 @@ fn round_trip() {
         let (_, start, end) = day_at(location, day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
             let badi = BadiDateTime::at(moment, location).unwrap();
-            let back = badi.naive().and_location(location);
+            let back = badi.naive().and_location(location).unwrap();
             let found = match &back {
                 MappedLocalTime::Single(a) => a == &badi,
                 MappedLocalTime::Ambiguous(a, b) => a == &badi || b == &badi,
@@ -99,7 +99,7 @@ fn through_one_day() {
         let mut returned = BTreeSet::new();
         for minute in 0..24 * 60 {
             let clock: NaiveTime = first_clock + TimeDelta::minutes(minute);
-            let moments: Vec<DateTime<Tz>> = match date.and_time(clock).and_location(location) {
+            let moments: Vec<DateTime<Tz>> = match date.and_time(clock).and_location(location).unwrap() {
                 MappedLocalTime::Single(a) => vec![a.datetime()],
                 MappedLocalTime::Ambiguous(a, b) => vec![a.datetime(), b.datetime()],
                 MappedLocalTime::None => vec![],

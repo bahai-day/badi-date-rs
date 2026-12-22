@@ -36,14 +36,18 @@ impl NaiveBadiDateTime {
     /// date ("A clock time on a Badí‘ date, at a location" in
     /// `docs/design.md`): one, two (earliest first) or none, as from
     /// chrono's `NaiveDateTime::and_local_timezone`.
-    pub fn and_location(&self, location: Location) -> MappedLocalTime<BadiDateTime> {
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the date's
+    /// sunsets fails.
+    pub fn and_location(
+        &self,
+        location: Location,
+    ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
         let ends_on = NaiveDate::from(self.date.clone());
-        let start = location
-            .day_start(ends_on)
-            .expect("a supported Badí‘ date must have a starting sunset");
-        let end = location
-            .day_end(ends_on)
-            .expect("a supported Badí‘ date must have an ending sunset");
+        let start = location.day_start(ends_on)?;
+        let end = location.day_end(ends_on)?;
         let tz = location.time_zone();
         // The clock time on each day the clock shows from the start to the
         // end: usually two days, three when the sun sets after midnight
@@ -66,11 +70,11 @@ impl NaiveBadiDateTime {
         };
         // Three or more would need the clock to show the same time three
         // times within one Badí‘ day; no time zone does. The first and last are kept.
-        match moments.as_slice() {
+        Ok(match moments.as_slice() {
             [] => MappedLocalTime::None,
             [only] => MappedLocalTime::Single(at(only)),
             [first, .., last] => MappedLocalTime::Ambiguous(at(first), at(last)),
-        }
+        })
     }
 }
 
@@ -127,7 +131,7 @@ mod tests {
 
     /// The moments `date` at `t` maps to in Littleton.
     fn moments(date: NaiveBadiDate, t: NaiveTime) -> MappedLocalTime<DateTime<Tz>> {
-        match date.and_time(t).and_location(littleton()) {
+        match date.and_time(t).and_location(littleton()).unwrap() {
             MappedLocalTime::Single(a) => MappedLocalTime::Single(a.datetime()),
             MappedLocalTime::Ambiguous(a, b) => {
                 MappedLocalTime::Ambiguous(a.datetime(), b.datetime())
@@ -170,12 +174,14 @@ mod tests {
             month(183, 3, 1)
                 .and_time(time(19, 0))
                 .and_location(littleton())
+                .unwrap()
         );
         assert_eq!(
             at(3, 1, 19, 51),
             month(183, 3, 1)
                 .and_time(time(19, 51))
                 .and_location(littleton())
+                .unwrap()
         );
         assert!(matches!(at(3, 1, 19, 51), MappedLocalTime::Ambiguous(..)));
         assert_eq!(at(11, 1, 18, 50), MappedLocalTime::None);
@@ -240,6 +246,7 @@ mod tests {
         let at = |t| {
             date.and_time(t)
                 .and_location(tromso)
+                .unwrap()
                 .single()
                 .unwrap()
                 .datetime()
@@ -268,7 +275,7 @@ mod tests {
         assert_eq!(naive.date(), month(183, 3, 1));
         assert_eq!(naive.time(), time(21, 0));
         assert_eq!(
-            naive.and_location(littleton()),
+            naive.and_location(littleton()).unwrap(),
             MappedLocalTime::Single(badi)
         );
     }

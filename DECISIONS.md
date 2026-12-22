@@ -80,17 +80,37 @@ hours after sunrise".[^uhj-1974]
     Spiritual Assemblies,
     <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>.
 
-## A switch for clock times
+## No switch for clock times
 
-Clock times can be turned off, as in badiDate (`useClockLocations`, in its
-`clockLocations.ts` and `localBadiDate.ts`): then the day begins at the real
-sunset wherever the sun sets that day, and at 18:00 on the location's clock
-on a day it does not. Anyone who disagrees with the clock times can use the
-real sun.
+Clock times cannot be turned off. A rule the crate does not know is fixed
+in the crate's regions, from its source, as the time zone database is fixed
+when a country changes its clocks; the crate docs list this under "Known
+limitations". The real sunrise and sunset stay available everywhere ("Real
+sunrise and sunset everywhere").
+
+- Time libraries offer no switch to override a zone's rules: chrono,
+  chrono-tz, java.time, Noda Time, Python's zoneinfo, Temporal and ICU have
+  none to turn off daylight saving; a fixed offset is a separate zone.
+  java.time: "A provider cannot be registered if it supplies a zone ID that
+  has already been registered."[^java] Temporal removed user-defined time
+  zones: "Large increase in complexity of proposal for relatively little
+  gain."[^temporal]
+- Sunset-based religious libraries give no time where the sun does not set,
+  and have no switch. KosherJava returns `null`: "the lack of a rise/set or
+  twilight is not an exception, but an expected condition in many parts of
+  the world."[^kosherjava]
+
+[^java]: `ZoneRulesProvider.registerProvider`,
+    <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>.
+
+[^temporal]: "Remove time zone and calendar protocols and classes",
+    <https://github.com/tc39/proposal-temporal/issues/2826>.
+
+[^kosherjava]: `AstronomicalCalendar.java`, class documentation,
+    <https://github.com/KosherJava/zmanim>.
 
 ## No user-set line or clock times
 
 Users cannot set their own latitude line or their own clock times. chrono
 does not let users move midnight either, and no other Badí‘ library found
-lets users set a latitude. The switch covers anyone who disagrees with the
-clock times.
+lets users set a latitude.

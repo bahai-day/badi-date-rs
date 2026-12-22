@@ -99,7 +99,7 @@
 //!
 //! // Now, and the sunsets that begin and end today's Badí‘ date
 //! let now = BadiDateTime::now(littleton).unwrap();
-//! let start = now.date().start(littleton);
+//! let start = now.date().start(littleton).unwrap();
 //! let end = now.date().end(littleton).unwrap();
 //! assert!(start <= now && now < end);
 //!
@@ -140,13 +140,25 @@
 //! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
 //! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 //! // One moment, two or none: near sunset a clock time can happen twice or not at all.
-//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton);
+//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
 //!
 //! // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
 //! let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();
 //! assert_eq!(same, moment);
 //! assert!(moment.single().is_some());
 //! ```
+//!
+//! # Known limitations
+//!
+//! The clock times in the far north and south (“Clock times in the far north
+//! and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md))
+//! follow national rules where the crate knows them. Several countries near
+//! 60° north or south have no rule the crate knows of; they are listed in
+//! “Clock times beyond 60°, Shetland excepted” in
+//! [DECISIONS.md](https://github.com/bahai-day/badi-date-rs/blob/main/DECISIONS.md).
+//! If a National Spiritual Assembly keeps a different rule, please
+//! [open an issue](https://github.com/bahai-day/badi-date-rs/issues) with its
+//! source, and the crate will follow it.
 //!
 //! # Background
 //!

@@ -55,7 +55,7 @@ fn date_in_progress() {
         let badi = BadiDateTime::at(moment, littleton()).unwrap();
         assert_eq!(badi.date(), expected, "{moment}");
         assert_eq!(badi.datetime(), moment);
-        let start = expected.start(littleton());
+        let start = expected.start(littleton()).unwrap();
         let end = expected.end(littleton()).unwrap();
         assert!(start <= badi && badi < end, "{moment}");
     }
@@ -66,14 +66,14 @@ fn date_in_progress() {
 #[test]
 fn start_and_end_in_littleton() {
     let jamal = month(183, 3, 1);
-    let start = jamal.start(littleton());
+    let start = jamal.start(littleton()).unwrap();
     let end = jamal.end(littleton()).unwrap();
     within_second(start.datetime(), denver(2026, 4, 27, 19, 50, 12));
     within_second(end.datetime(), denver(2026, 4, 28, 19, 51, 12));
     assert_eq!(start.date(), jamal);
     assert_eq!(end.date(), month(183, 3, 2));
     let mashiyyat = month(183, 11, 1);
-    let start = mashiyyat.start(littleton());
+    let start = mashiyyat.start(littleton()).unwrap();
     let end = mashiyyat.end(littleton()).unwrap();
     within_second(start.datetime(), denver(2026, 9, 26, 18, 50, 20));
     within_second(end.datetime(), denver(2026, 9, 27, 18, 48, 42));
@@ -82,7 +82,7 @@ fn start_and_end_in_littleton() {
 // The date changes at sunset: a second before is the day before.
 #[test]
 fn date_changes_at_sunset() {
-    let start = month(183, 3, 1).start(littleton());
+    let start = month(183, 3, 1).start(littleton()).unwrap();
     let before = start.checked_sub_signed(TimeDelta::seconds(1)).unwrap();
     assert_eq!(before.date(), month(183, 2, 19));
     assert_eq!(start.date(), month(183, 3, 1));
@@ -110,7 +110,7 @@ fn sunset_after_midnight() {
     assert_eq!(at(22, 2, 30), day(21)); // 00:30 on 22 December, before sunset
     assert_eq!(at(22, 3, 30), day(22)); // 01:30 on 22 December, after sunset
     let date = NaiveBadiDate::try_from(day(22)).unwrap();
-    let start = date.start(ship).datetime().with_timezone(&Utc);
+    let start = date.start(ship).unwrap().datetime().with_timezone(&Utc);
     let usno = Utc.with_ymd_and_hms(2026, 12, 22, 3, 20, 0).unwrap();
     assert!((start - usno).abs() < TimeDelta::minutes(1), "{start}");
 }
@@ -121,7 +121,7 @@ fn sunset_after_midnight() {
 fn far_north_begins_at_18_00() {
     let tromso = Location::new(Coordinates::new(69.6492, 18.9553).unwrap(), Oslo);
     let day = NaiveBadiDate::try_from("2026-06-21".parse::<chrono::NaiveDate>().unwrap()).unwrap();
-    let start = day.start(tromso);
+    let start = day.start(tromso).unwrap();
     assert_eq!(
         start.datetime(),
         Oslo.with_ymd_and_hms(2026, 6, 20, 18, 0, 0).unwrap()
@@ -201,7 +201,7 @@ fn place_not_clock_picks_the_date() {
 // is still the day before; at sunset the new date begins.
 #[test]
 fn sunset_from_another_time_zone() {
-    let start = month(183, 3, 1).start(littleton());
+    let start = month(183, 3, 1).start(littleton()).unwrap();
     let second = TimeDelta::seconds(1);
     let tokyo = start.datetime().with_timezone(&Tokyo);
     same_at_littleton(tokyo, &start);
@@ -233,13 +233,13 @@ fn after_sunset() {
         (littleton(), clock_change.clone()),
     ];
     for (location, date) in cases {
-        let start = date.start(location).datetime();
+        let start = date.start(location).unwrap().datetime();
         let at = |moment| BadiDateTime::at(moment, location).unwrap().after_sunset();
         assert_eq!(at(start), TimeDelta::zero(), "{date}");
         assert_eq!(at(start + declaration), declaration, "{date}");
         assert_eq!(at(start + ten_hours), ten_hours, "{date}");
     }
-    let start = clock_change.start(littleton()).datetime();
+    let start = clock_change.start(littleton()).unwrap().datetime();
     let later = start + ten_hours;
     assert_eq!(
         later.naive_local() - start.naive_local(),
@@ -271,7 +271,7 @@ fn day_length() {
         (anchorage, ends_on(1867, 10, 19), 48),
     ];
     for (location, date, hours) in cases {
-        let start = date.start(location).datetime();
+        let start = date.start(location).unwrap().datetime();
         for into in [TimeDelta::zero(), TimeDelta::hours(1), TimeDelta::hours(20)] {
             let moment = BadiDateTime::at(start + into, location).unwrap();
             assert_eq!(
@@ -282,7 +282,7 @@ fn day_length() {
         }
     }
     for date in [month(183, 1, 1), month(183, 11, 1), month(183, 16, 1)] {
-        let start = date.start(littleton()).datetime();
+        let start = date.start(littleton()).unwrap().datetime();
         let moment = BadiDateTime::at(start + TimeDelta::hours(5), littleton()).unwrap();
         let length = moment.day_length();
         assert!(
@@ -327,7 +327,7 @@ fn start_and_end_are_the_dates() {
         for step in 0..3 * 144 {
             let moment = first + TimeDelta::minutes(10 * step);
             let badi = BadiDateTime::at(moment, location).unwrap();
-            let start = badi.date().start(location);
+            let start = badi.date().start(location).unwrap();
             let end = badi.date().end(location).unwrap();
             assert_eq!(badi.start(), start, "{moment}");
             assert_eq!(badi.start().date(), start.date(), "{moment}");
@@ -369,7 +369,7 @@ fn is_approximate_asks_the_location() {
 // Badí‘ date, and 25 hours after is the next.
 #[test]
 fn add_time() {
-    let start = month(183, 3, 1).start(littleton());
+    let start = month(183, 3, 1).start(littleton()).unwrap();
     let day = start.checked_add_signed(TimeDelta::hours(24)).unwrap();
     assert_eq!(day.date(), month(183, 3, 1));
     let day_later = start.checked_add_signed(TimeDelta::hours(25)).unwrap();
@@ -383,7 +383,7 @@ fn add_time() {
 // error.
 #[test]
 fn outside_the_range_is_err() {
-    let first = month(1, 1, 1).start(littleton());
+    let first = month(1, 1, 1).start(littleton()).unwrap();
     assert!(matches!(
         first.checked_sub_signed(TimeDelta::seconds(1)),
         Err(BadiDateError::DateNotSupported)
@@ -403,7 +403,7 @@ fn outside_the_range_is_err() {
 // "Errors": deserializing checks a value the same way as creating it.
 #[test]
 fn serde_round_trip() {
-    let start = month(183, 3, 1).start(littleton());
+    let start = month(183, 3, 1).start(littleton()).unwrap();
     let json = serde_json::to_string(&start).unwrap();
     let back: BadiDateTime = serde_json::from_str(&json).unwrap();
     assert_eq!(back, start);

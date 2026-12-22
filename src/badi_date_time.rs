@@ -182,23 +182,31 @@ impl BadiDateTime {
     /// The sunrise during its date at its location
     /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
     /// [`Self::end`].
-    pub fn sunrise(&self) -> BadiDateTime {
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
+    /// fails.
+    pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
         let moment = self
             .location
-            .sunrise_during(&self.date, &self.start, &self.end)
-            .expect("an existing Badí‘ date-time must have a sunrise in its supported day");
-        Self {
+            .sunrise_during(&self.date, &self.start, &self.end)?;
+        Ok(Self {
             moment,
             ..self.clone()
-        }
+        })
     }
 
     /// The midnight that begins the Gregorian day its date ends on, on its
     /// location's clock ([`NaiveBadiDate::midnight`]).
-    pub fn midnight(&self) -> BadiDateTime {
-        self.date
-            .midnight(self.location)
-            .expect("a Badí‘ date in progress at a location must have a midnight there")
+    ///
+    /// # Errors
+    ///
+    /// As [`NaiveBadiDate::midnight`]: [`BadiDateError::DateNotSupported`]
+    /// where the date in progress at that midnight is outside the supported
+    /// years, as at 1 Bahá 1 BE on a clock far ahead of the sun.
+    pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
+        self.date.midnight(self.location)
     }
 
     /// The moment `delta` later, at the same location.
@@ -226,15 +234,16 @@ impl NaiveBadiDate {
     /// A date that would end on a day the location's clock skipped (Samoa,
     /// 30 December 2011) never happens there: it begins and ends at the
     /// same sunset, and the date in progress from then is the next one.
-    pub fn start(&self, location: Location) -> BadiDateTime {
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for its sunsets
+    /// fails.
+    pub fn start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let begins_on = NaiveDate::from(self.clone())
             .pred_opt()
-            .expect("a supported Badí‘ date must have a preceding Gregorian evening");
-        let sunset = location
-            .day_end(begins_on)
-            .expect("a supported Badí‘ date must have a starting sunset");
-        BadiDateTime::at_sunset(location, begins_on, sunset)
-            .expect("a supported Badí‘ date must contain its starting sunset")
+            .expect("a supported Badí‘ date, from 1844 on, has a Gregorian day before it");
+        BadiDateTime::at_sunset(location, begins_on, location.day_end(begins_on)?)
     }
 
     /// The sunset at `location` that ends this date and begins the next one
@@ -249,20 +258,21 @@ impl NaiveBadiDate {
     /// The sunrise during this date at `location`, on the location's clock:
     /// the real sunrise, or a clock time such as 06:00 where the day begins
     /// at a clock time ("Clock times in the far north and south" in
-    /// `docs/design.md`). [`BadiDateError::DateNeverHappens`] if this date
-    /// never happens at `location`.
+    /// `docs/design.md`).
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::DateNeverHappens`] if this date never happens at
+    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
+    /// its sunsets or its sunrise fails.
     pub fn sunrise(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(self.clone());
-        let start = location
-            .day_start(ends_on)
-            .expect("a supported Badí‘ date must have a starting sunset");
-        let end = location
-            .day_end(ends_on)
-            .expect("a supported Badí‘ date must have an ending sunset");
+        let start = location.day_start(ends_on)?;
+        let end = location.day_end(ends_on)?;
         if start == end {
             return Err(BadiDateError::DateNeverHappens(self.clone()));
         }
-        Ok(BadiDateTime::within(start, location, self.clone(), start, end).sunrise())
+        BadiDateTime::within(start, location, self.clone(), start, end).sunrise()
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the
@@ -329,6 +339,8 @@ impl From<BadiDateTime> for DateTime<Tz> {
     }
 }
 
+/// By the moment only, as in the [`BadiDateTime`] docs, so not derived;
+/// `Eq`, `PartialOrd`, `Ord` and `Hash` below follow it.
 impl PartialEq for BadiDateTime {
     fn eq(&self, other: &Self) -> bool {
         self.moment == other.moment

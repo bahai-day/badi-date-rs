@@ -141,6 +141,7 @@ fn badi_date_time_matches_its_date() {
         let value = date
             .and_time(noon())
             .and_location(littleton())
+            .unwrap()
             .single()
             .unwrap();
         same_parts(&value, &date);
@@ -223,18 +224,19 @@ fn start_end_and_midnight_of_a_badi_date_time() {
         let value = date
             .and_time(noon())
             .and_location(littleton())
+            .unwrap()
             .single()
             .unwrap();
         let start: BadiDateTime = value.start();
-        let sunrise = value.sunrise();
-        let midnight = value.midnight();
-        assert_eq!(start, date.start(littleton()));
+        let sunrise = value.sunrise().unwrap();
+        let midnight = value.midnight().unwrap();
+        assert_eq!(start, date.start(littleton()).unwrap());
         assert_eq!(sunrise, date.sunrise(littleton()).unwrap());
         assert_eq!(value.end().unwrap(), date.end(littleton()).unwrap());
         assert_eq!(midnight, date.midnight(littleton()).unwrap());
 
         let mapped: chrono::MappedLocalTime<BadiDateTime> =
-            date.and_time(noon()).and_location(littleton());
+            date.and_time(noon()).and_location(littleton()).unwrap();
         assert_eq!(mapped.single().unwrap().start(), start);
     }
 }

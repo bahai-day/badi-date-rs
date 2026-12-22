@@ -49,5 +49,11 @@ fn one_import_is_enough() {
     );
     call_every_method!(date.clone());
     call_every_method!(date.and_time(time));
-    call_every_method!(date.and_time(time).and_location(location).single().unwrap());
+    call_every_method!(
+        date.and_time(time)
+            .and_location(location)
+            .unwrap()
+            .single()
+            .unwrap()
+    );
 }

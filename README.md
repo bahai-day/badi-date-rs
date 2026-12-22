@@ -64,7 +64,7 @@ let badi = BadiDateTime::at(moment, littleton).unwrap();
 let json = serde_json::to_string(&badi).unwrap();
 assert_eq!(
     json,
-    r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":true}}"#,
+    r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}"#,
 );
 
 let back: BadiDateTime = serde_json::from_str(&json).unwrap();
@@ -153,6 +153,18 @@ let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap(
 assert_eq!(same, moment);
 assert!(moment.single().is_some());
 ```
+
+## Known limitations
+
+The clock times in the far north and south (“Clock times in the far north
+and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md))
+follow national rules where the crate knows them. Several countries near
+60° north or south have no rule the crate knows of; they are listed in
+“Clock times beyond 60°, Shetland excepted” in
+[DECISIONS.md](https://github.com/bahai-day/badi-date-rs/blob/main/DECISIONS.md).
+If a National Spiritual Assembly keeps a different rule, please
+[open an issue](https://github.com/bahai-day/badi-date-rs/issues) with its
+source, and the crate will follow it.
 
 ## Background
 

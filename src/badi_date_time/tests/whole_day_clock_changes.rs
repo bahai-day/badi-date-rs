@@ -43,17 +43,23 @@ fn local(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
 #[test]
 fn the_skipped_date_never_happens() {
     let date = masail_19();
-    let start = date.start(apia());
+    let start = date.start(apia()).unwrap();
     assert_eq!(start, date.end(apia()).unwrap());
     assert_eq!(
         date.sunrise(apia()).unwrap_err(),
         BadiDateError::DateNeverHappens(date.clone())
     );
-    assert_eq!(start.sunrise(), sharaf_1().sunrise(apia()).unwrap());
-    assert_eq!(start.midnight(), sharaf_1().midnight(apia()).unwrap());
+    assert_eq!(
+        start.sunrise().unwrap(),
+        sharaf_1().sunrise(apia()).unwrap()
+    );
+    assert_eq!(
+        start.midnight().unwrap(),
+        sharaf_1().midnight(apia()).unwrap()
+    );
     for hour in [0, 6, 12, 18, 21] {
         let time = NaiveTime::from_hms_opt(hour, 0, 0).unwrap();
-        let moments = date.and_time(time).and_location(apia());
+        let moments = date.and_time(time).and_location(apia()).unwrap();
         assert!(
             matches!(moments, chrono::MappedLocalTime::None),
             "{time}: {moments:?}"
@@ -64,7 +70,7 @@ fn the_skipped_date_never_happens() {
 #[test]
 fn the_next_date_runs_from_thursdays_sunset_to_saturdays() {
     let date = sharaf_1();
-    let start = date.start(apia()).datetime();
+    let start = date.start(apia()).unwrap().datetime();
     let end = date.end(apia()).unwrap().datetime();
     assert_eq!(start.date_naive().to_string(), "2011-12-29");
     assert_eq!(end.date_naive().to_string(), "2011-12-31");
@@ -152,7 +158,7 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     let span = |day: &str| {
         let date = ends_on(day);
         (
-            date.start(anchorage()).datetime(),
+            date.start(anchorage()).unwrap().datetime(),
             date.end(anchorage()).unwrap().datetime(),
         )
     };

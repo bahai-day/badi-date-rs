@@ -105,6 +105,8 @@ impl Crossing {
         let horizon = Horizon::SunriseSunset;
         // Coordinates and ΔT are checked before this internal search; its
         // callers always pass a whole evening or morning in the right order.
+        // The search can still fail inside `solar-positioning` (a non-finite
+        // position, its evaluation limit), which this crate cannot rule out.
         let found = match self {
             Crossing::Rise => {
                 events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
@@ -112,8 +114,7 @@ impl Crossing {
             Crossing::Set => {
                 events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
             }
-        }
-        .expect("solar event search received an invalid interval");
+        }?;
         found
             .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
             .transpose()

@@ -77,7 +77,7 @@ fn leap_second_clock_time() {
     let date = NaiveBadiDate::new(183, BadiMonth::Baha, 1).unwrap();
     let naive = date.and_time(leap);
     assert_eq!(naive.next_day().unwrap().time(), leap);
-    if let MappedLocalTime::Single(moment) = naive.and_location(littleton()) {
+    if let MappedLocalTime::Single(moment) = naive.and_location(littleton()).unwrap() {
         let _ = moment.next_day();
         let _ = moment.next_feast();
     }
@@ -95,11 +95,11 @@ fn sunrise_of_a_badi_date_time() {
     };
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let moment = BadiDateTime::at(noon, Location::TEHRAN).unwrap();
-    let today = moment.sunrise();
+    let today = moment.sunrise().unwrap();
     near(today.clone(), 2, 38);
     assert_eq!(today.date(), moment.date());
     assert_eq!(today.location(), moment.location());
-    let tomorrow = moment.end().unwrap().sunrise();
+    let tomorrow = moment.end().unwrap().sunrise().unwrap();
     let usno = Utc.with_ymd_and_hms(2026, 3, 21, 2, 37, 0).unwrap();
     assert!((tomorrow.datetime().with_timezone(&Utc) - usno).abs() <= TimeDelta::minutes(1));
 }
@@ -131,4 +131,21 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
         thursday.next_day(),
         Err(BadiDateError::DateNeverHappens(masail_19))
     );
+}
+
+// 100° W kept on UTC: the clock is about 6 h 40 min ahead of the sun, so the
+// sunset that begins 1 Bahá 1 BE comes after midnight on 21 March 1844
+// (the US Naval Observatory gives 00:52 UT at 40° N, 100° W). At that
+// midnight the date in progress is the one before 1 BE: an error, not a
+// panic.
+#[test]
+fn midnight_before_the_first_date_is_an_error() {
+    let far = location(40.0, -100.0, chrono_tz::UTC);
+    let first = NaiveBadiDate::new(1, BadiMonth::Baha, 1).unwrap();
+    let start = first.start(far).unwrap();
+    assert_eq!(start.date(), first);
+    assert!(matches!(
+        start.midnight(),
+        Err(BadiDateError::DateNotSupported)
+    ));
 }
