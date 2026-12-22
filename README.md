@@ -229,16 +229,16 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
    | --- | --- |
    | `BadiDate` | `NaiveBadiDate` |
    | `LocalBadiDate::from_datetime(dt, coords)` | `BadiDateTime::at(dt, location)` |
-   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?`, then pass the location where you need it: `.start(location)`, `.end(location)?`, `.sunrise(location)?`, `.midnight(location)?`. For a clock time on that date: `location.with_ymd_and_hms(y, m, d, h, min, s)?` (one, two or no moments, as in chrono) |
+   | `LocalBadiDate::new(y, m, d, tz, coords)` | `NaiveBadiDate::new(y, m, d)?`, then pass the location where you need it: `.start(location)?`, `.end(location)?`, `.sunrise(location)?`, `.midnight(location)?`. For a clock time on that date: `location.with_ymd_and_hms(y, m, d, h, min, s)?` (one, two or no moments, as in chrono) |
    | `LocalBadiDate` (type) | `BadiDateTime` |
    | `tz.now()` then `from_datetime` | `BadiDateTime::now(location)` |
    | `.timezone()` | `.location().time_zone()` |
    | `.coordinates()` | `.location().coordinates()` (no longer an `Option`) |
-   | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start().datetime()`, `.end()?.datetime()`, `.midnight().datetime()` |
+   | `.start()`, `.end()`, `.midnight()` returning `DateTime<Tz>` | `.start().datetime()`, `.end()?.datetime()`, `.midnight()?.datetime()` |
    | `u8` for years | `u16` |
    | `error.message()` | `error.to_string()` |
 
-5. **Add `?` where a call can fail.** These return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `end`, `NaiveBadiDate::{sunrise, midnight}`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`. `NaiveBadiDate::start` and `BadiDateTime::{start, sunrise, midnight}` return a moment directly. `NaiveBadiDateTime::and_location` returns `MappedLocalTime` directly.
+5. **Add `?` where a call can fail.** These return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `end`, `NaiveBadiDate::{start, sunrise, midnight}`, `BadiDateTime::{sunrise, midnight}`, `NaiveBadiDateTime::and_location`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`. `BadiDateTime::start` returns a moment directly.
 
 Before and after:
 ```rust
