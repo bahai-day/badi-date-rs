@@ -59,8 +59,8 @@ In order; each item needs the ones before it.
 13. Real sunrise and sunset on `BadiDateTime` everywhere, `Option`
     ("Real sunrise and sunset everywhere" in `DECISIONS.md`); the clock-time
     sunrise under a new name.
-14. A switch to turn clock times off, as badiDate's `useClockLocations`
-    ("A switch for clock times" in `DECISIONS.md`).
+14. **Done.** No switch for clock times; "Known limitations" in the crate
+    docs instead ("No switch for clock times" in `DECISIONS.md`).
 15. README, example and CHANGELOG: the method, its sources, and
     "Independence" from `docs/design.md`; notes for apps moving from
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
