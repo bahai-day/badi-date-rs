@@ -39,7 +39,11 @@ The World Centre table gives the same date. `tools/verify/check_table.sh`
 reproduces this.
 
 **The Twin Holy Birthdays** are the two days that follow the Badí‘ day, in
-Ṭihrán, in which the eighth new moon after Naw-Rúz occurs.[^uhj] New moons are
+Ṭihrán, in which the eighth new moon after Naw-Rúz occurs.[^uhj] The new moon
+is the Moon's conjunction with the Sun, its dark phase, not the first crescent
+that starts an Islamic month: the new moon of March 2015 falls on 20 March,
+19 ‘Alá’ 171, though the Islamic month may begin on 21 March.[^secretariat]
+New moons are
 counted from the sunset that ends Naw-Rúz, so a new moon during Naw-Rúz itself
 is not counted. The World Centre table settles this. In 2034 a new moon
 falls at 10:15 Universal Time on 20 March, during Naw-Rúz 191. Counting from
@@ -195,7 +199,7 @@ on the clock, so a clock far from the Sun's time still gives one sunset an
 evening (coordinates in Dhaka kept on UTC, sunset near 12:00 on the
 clock). If the astronomy cannot calculate a moment in its range, the result
 is `CalculationFailed`, never a guessed time. No sunset where the rules
-guarantee one is a bug in the crate.
+guarantee one should not happen; it comes back as `CalculationFailed` too.
 
 A day the location's clock skipped has no evening. Samoa moved across the
 International Date Line at midnight on Thursday 29 December 2011, so its
@@ -604,6 +608,10 @@ None.
 [^uhj]: The Universal House of Justice, letter to the Bahá’ís of the World,
     10 July 2014,
     <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1>.
+
+[^secretariat]: The Universal House of Justice, Department of the
+    Secretariat, letter to an individual, 24 November 2014,
+    `docs/letters/2014-11-24-secretariat-twin-birthdays-new-moon.pdf`.
 
 [^muhj-glossary]: *Messages from the Universal House of Justice 1963–1986*,
     Glossary (by the volume's editors), entries "Holy Day" and "Naw-Rúz",

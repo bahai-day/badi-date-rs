@@ -142,11 +142,25 @@ fn render_array(out: &mut String, name: &str, kind: &str, values: &[impl ToStrin
 mod tests {
     use base64::{Engine, engine::general_purpose::STANDARD};
 
-    use super::{FIRST_YEAR, compute, render};
+    use chrono::{NaiveDate, TimeZone, Utc};
+
+    use super::{FIRST_YEAR, compute, new_moon_after, render, tehran_badi_date};
 
     /// The table as committed in the library.
     mod committed {
         include!("../../../src/year_table.rs");
+    }
+
+    // "The rule" in docs/design.md: the new moon is the Moon's dark phase,
+    // not the first crescent. The Secretariat's example: the new moon of
+    // March 2015 falls on 20 March, 19 ‘Alá’ 171 (the Badí‘ day that ends at
+    // sunset on 20 March), though the Islamic month begins on 21 March.
+    #[test]
+    fn new_moon_is_the_dark_phase_not_the_crescent() {
+        let start = Utc.with_ymd_and_hms(2015, 3, 19, 0, 0, 0).unwrap();
+        let moon = new_moon_after(start, 1).unwrap();
+        let ends = NaiveDate::from_ymd_opt(2015, 3, 20).unwrap();
+        assert_eq!(tehran_badi_date(moon).unwrap(), ends, "{moon}");
     }
 
     // Every year against the astronomy: the committed table is exactly what
