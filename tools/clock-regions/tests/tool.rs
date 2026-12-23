@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use clock_regions::config::{Config, Places, Region, Select, Tolerance};
+use clock_regions::config::{Config, Places, Region, Ruling, Select, Tolerance};
+use clock_regions::docs;
 use clock_regions::pack::{pack, unpack, varint};
 use clock_regions::places::{self, Official};
 use clock_regions::project::Crs;
@@ -68,10 +69,10 @@ fn packs_and_unpacks() {
 }
 
 // Reference values from pyproj 3.7 (`Transformer.from_crs(a, b,
-// always_xy=True)`), with the PROJ strings in regions.toml.
+// always_xy=True)`), with the PROJ strings in clock-regions.toml.
 #[test]
 fn projects_as_proj() {
-    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml")).unwrap();
+    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml")).unwrap();
     let crs = |name: &str| clock_regions::region::crs(&config, name).unwrap();
     let cases = [
         (
@@ -330,7 +331,7 @@ fn numbers_as_python_writes_them() {
 fn places_and_their_rules() {
     let config: Config = toml::from_str(&format!(
         "{}\n{}",
-        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml"))
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
             .unwrap()
             .split("[[regions]]")
             .next()
@@ -360,6 +361,22 @@ too_close = 30
 clock_latitude = 60
 beyond = "Clock"
 otherwise = "Sunset"
+
+[[rulings]]
+country = "Finland"
+rule = "18:00"
+in_crate = "the rule"
+region = "Finland"
+summary = "Finland."
+sources = []
+
+[[rulings]]
+country = "Canada"
+rule = "18:00"
+in_crate = "the rule"
+region = "Canada"
+summary = "Canada."
+sources = []
 "#
     ))
     .unwrap();
@@ -412,9 +429,90 @@ otherwise = "Sunset"
     );
 }
 
+fn rulings(text: &str) -> Vec<Ruling> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        rulings: Vec<Ruling>,
+    }
+    toml::from_str::<File>(text).unwrap().rulings
+}
+
+const TWO_RULINGS: &str = r#"
+[[rulings]]
+country = "Ruritania"
+rule = "18:00: the National Spiritual Assembly, 2020"
+in_crate = "the rule"
+region = "Ruritania"
+summary = "Ruritania: the day begins at 18:00."
+sources = [
+    { kind = "rule", text = "The National Spiritual Assembly, 1 May 2020: \"at 18:00\"", url = "https://example.org/rule", retrieved = "2 May 2026" },
+    { kind = "boundary", text = "Ruritania Act 1900, section 1", url = "https://example.org/act" },
+    { kind = "data", text = "Ruritanian Survey, Outlines", url = "https://example.org/data", retrieved = "3 May 2026", credit = "© Ruritanian Survey." },
+]
+
+[[rulings]]
+country = "Borduria"
+rule = "none found"
+in_crate = "the fallback"
+sources = [
+    { kind = "rule", text = "The Bordurian community's calendar: sunset", url = "https://example.org/calendar" },
+]
+"#;
+
+// One region's docs: its summary, then each source as a line with its
+// kind, text, link and download date; a data source ends with its credit.
+#[test]
+fn writes_a_region_s_docs() {
+    let rulings = rulings(TWO_RULINGS);
+    assert_eq!(
+        docs::region(&rulings[0]),
+        "Ruritania: the day begins at 18:00.\n\
+         \n\
+         - Rule: The National Spiritual Assembly, 1 May 2020: \"at 18:00\", \
+         <https://example.org/rule>, downloaded 2 May 2026.\n\
+         - Boundary: Ruritania Act 1900, section 1, <https://example.org/act>.\n\
+         - Data: Ruritanian Survey, Outlines, <https://example.org/data>, \
+         downloaded 3 May 2026. © Ruritanian Survey.\n"
+    );
+    assert_eq!(docs::file_name("United Kingdom"), "united_kingdom.md");
+}
+
+// Every country in one table, its region linked; then the sources of the
+// countries without a region (those with one have them on their variant).
+#[test]
+fn writes_the_table_of_countries() {
+    assert_eq!(
+        docs::countries(&rulings(TWO_RULINGS)),
+        "| Country | Rule found | The crate |\n\
+         |---|---|---|\n\
+         | Ruritania | 18:00: the National Spiritual Assembly, 2020 | the rule ([`ClockRegion::Ruritania`]) |\n\
+         | Borduria | none found | the fallback |\n\
+         \n\
+         Sources for the countries without a region:\n\
+         \n\
+         - Borduria: The Bordurian community's calendar: sunset, \
+         <https://example.org/calendar>.\n"
+    );
+}
+
+// What the tool writes from clock-regions.toml is what the crate shows.
+#[test]
+fn docs_are_current() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let config = Config::read(&here.join("clock-regions.toml")).unwrap();
+    for (name, text) in docs::all(&config.rulings) {
+        let path = here.join("../../src/clock_regions/docs").join(&name);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap_or_default(),
+            text,
+            "{name}: run `cargo run` in tools/clock-regions"
+        );
+    }
+}
+
 #[test]
 fn regions_file_is_complete() {
-    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml")).unwrap();
+    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml")).unwrap();
     let names: Vec<&str> = config
         .regions
         .iter()
@@ -423,8 +521,27 @@ fn regions_file_is_complete() {
         .collect();
     // The names the crate reads (`unpack` in src/clock_regions.rs).
     assert_eq!(names, ["Finland", "Norway", "Canada", "United Kingdom"]);
+    // Each has one ruling, with its sources.
+    for name in &names {
+        let found: Vec<_> = config
+            .rulings
+            .iter()
+            .filter(|r| r.region.as_deref() == Some(name))
+            .collect();
+        assert_eq!(found.len(), 1, "{name}");
+        assert!(!found[0].sources.is_empty(), "{name}");
+    }
 
-    let bad = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml"))
+    let path = std::env::temp_dir().join("clock-regions-no-ruling.toml");
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
+        .unwrap();
+    std::fs::write(&path, text.replace("region = \"Finland\"", "region = \"Nowhere\"")).unwrap();
+    assert!(
+        Config::read(&path).is_err(),
+        "a ruling for no region, and a region with no ruling"
+    );
+
+    let bad = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
         .unwrap()
         .replace("region = \"Alaska\"", "region = \"Nowhere\"");
     let path = std::env::temp_dir().join("clock-regions-bad.toml");

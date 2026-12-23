@@ -67,7 +67,7 @@ In order; each item needs the ones before it.
 14. **Done.** No switch for clock times; "Known limitations" in the crate
     docs instead ("No switch for clock times" in `DECISIONS.md`).
 15. **Done.** `tools/clock-regions` in Rust, with its sources, regions and
-    rules in `regions.toml`, tests on small shapes, and a `compare` command;
+    rules in `clock-regions.toml`, tests on small shapes, and a `compare` command;
     about 2 seconds instead of 2 minutes. What differs from the Python
     version: "The earlier Python version" in its `README.md`.
 16. README, example and CHANGELOG: the method, its sources, and
@@ -110,6 +110,11 @@ In order; each item needs the ones before it.
   and north of 60°, within 20 m along land borders, packed into 35 KB.
   Sweden and Alaska, with no rule found, follow the 60° fallback
   (`tests/clock_region_borders.rs`).
+- **Done.** Every country's Bahá’í rule, or that none was found, with its
+  sources, in one file (`[[rulings]]` in
+  `tools/clock-regions/clock-regions.toml`, renamed from `regions.toml`);
+  the tool writes each region's docs and the table of every country,
+  shown on `ClockRegion` (`tools/clock-regions/tests/tool.rs`).
 - **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
   sunset ("Conversions" in `docs/design.md`).
 - **Done.** Naw-Rúz of a year as a Gregorian date, public (`naw_ruz`;

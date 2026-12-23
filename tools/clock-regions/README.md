@@ -37,12 +37,13 @@ crate's tests.
 
 ## Files
 
-- `regions.toml`: everything particular to a region, as data: the
+- `clock-regions.toml`: everything particular to a region, as data: the
   tolerances, the projections, each source (download link, file, CRS),
   each region (source, features, cut lines, neighbours or territorial
-  sea, land taken out, and its test places' rule), and the test places'
-  rules. Its comments explain each field. A region's exception goes here,
-  with its reason.
+  sea, land taken out, and its test places' rule), the test places'
+  rules, and every country's Bahá’í rule with its sources (`[[rulings]]`).
+  Its comments explain each field. A region's exception goes here, with
+  its reason.
 - `src/`: the steps, the same for every region.
   - `main.rs`: the command line (clap).
   - `lib.rs`: the run: regions on all cores (each after any region it
@@ -56,6 +57,9 @@ crate's tests.
   - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers.
   - `fetch.rs`: downloads and unzips.
   - `pack.rs`: the packed file; `places.rs`: the test places.
+  - `docs.rs`: the crate's docs on the regions, from the rulings, into
+    `src/clock_regions/docs/`: one file per region and the table of every
+    country, shown on `ClockRegion`.
 - `tests/tool.rs` and `tests/fixtures/`: the tests. Their answers come from
   hand, from formulas, from pyproj (a separate implementation), or from a
   slower method (every segment one by one).
@@ -95,9 +99,10 @@ Where it differs:
 
 ## Sources
 
-Each region's sources (its Bahá’í rule, the law that sets its boundary,
-and its data, with credits) are on its variant of `ClockRegion`
-(`src/clock_regions.rs`, published on docs.rs). The tool also uses:
+Every country's Bahá’í rule and each region's sources (the law that sets
+its boundary, and its data, with credits) are in `[[rulings]]` in
+`clock-regions.toml`; the tool writes them into the crate's docs, shown on
+`ClockRegion` on docs.rs. The tool also uses:
 
 | Use | Source | Scale |
 |---|---|---|
@@ -122,8 +127,8 @@ the shapes.
    breadth (222 m), as GEOS's buffer drops shallower detail
    (`OffsetCurveBuilder::SIMPLIFY_FACTOR`).
 2. **Only national rules, only where they change a time.** A region is
-   kept only where a national rule differs from the fallback (sources in
-   `docs/design.md`); Sweden and Alaska have none found and follow the
+   kept only where a national rule differs from the fallback (`[[rulings]]`
+   in `clock-regions.toml`); Sweden and Alaska have none found and follow the
    fallback. Beyond 60° the fallback is 18:00 on the clock and sunrise
    06:00, the same as Norway's and Iceland's rule. So Norway is kept only
    south of 60.1° N, and Iceland (from 63° N) needs no shape. Canada is
@@ -180,13 +185,14 @@ Every region, added or updated, follows these rules, in this order:
 
 In this order:
 
-1. **The rule.** Find the national Bahá’í rule, cite it, and add it to the
-   country table in "Clock times in the far north and south" in
-   [`docs/design.md`](../../docs/design.md).
+1. **The rule.** Find the national Bahá’í rule and add it, with its
+   sources, to the country's entry in `[[rulings]]` in
+   `clock-regions.toml`.
 2. **The data source.** Find the civil boundary ("Which boundary"): the
    government and law that define it, and its official data. From the
-   data's own documentation, cite how far out to sea its outline reaches.
-   Bring the source to Tom; record his decision, with the citations, in
+   data's own documentation, find how far out to sea its outline reaches.
+   Cite each in the ruling (`boundary` and `data` sources). Bring the
+   source to Tom; a choice he makes goes in
    [`DECISIONS.md`](../../DECISIONS.md).
 3. **The method.** An outline that reaches the territorial sea is used as
    it is, as Finland's and Norway's are; an outline of land only gets the
@@ -194,16 +200,16 @@ In this order:
    12 nautical miles.
 4. **Tests first.** In `src/clock_regions/tests/borders.rs`, add places
    whose rule changes and places whose rule must not, and watch them fail.
-5. **The tool.** In `regions.toml`, add the source and its download link,
+5. **The tool.** In `clock-regions.toml`, add the source and its download link,
    the region, its test places' rule, and any exception with its reason;
    a file format or step the tool lacks goes into its `src/`, with a test.
    Add the region to `src/clock_regions.rs` in the crate.
 6. **Build.** Run `cargo run`; it downloads, unzips and builds.
    Never download anything by hand, not even to see a file name: if the
    tool fails, fix the tool.
-7. **Docs.** Cite and credit the source in "Sources" above,
-   and update "Clock times in the far north and south" in
-   `docs/design.md`.
+7. **Docs.** The build writes the region's docs from its ruling; update
+   "Clock times in the far north and south" in `docs/design.md` where its
+   text changes.
 8. **Finish.** Run the tests, mark the item done in the roadmap, and
    commit.
 
@@ -214,10 +220,11 @@ this order, as strictly as adding one:
 
 1. **The problem.** Write down what is wrong and its source: a changed
    national Bahá’í rule, a changed civil boundary, a new edition of the
-   data, or a mistake in the tool. Bring it to Tom; record his decision,
-   with the citations, in [`DECISIONS.md`](../../DECISIONS.md).
+   data, or a mistake in the tool. Cite each source in the country's
+   ruling. Bring it to Tom; a choice he makes goes in
+   [`DECISIONS.md`](../../DECISIONS.md).
 2. **The fix.** A newer official source or a fix to the tool (its
-   `regions.toml` or its code), under
+   `clock-regions.toml` or its code), under
    "Which boundary"; never a hand edit of the data or the shapes.
 3. **Tests first.** Add the places that show the problem to
    `src/clock_regions/tests/borders.rs`, and watch them fail.

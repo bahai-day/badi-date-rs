@@ -83,10 +83,12 @@ their sea boundary (Global Affairs Canada, joint statement, 24 September
 <https://www.canada.ca/en/global-affairs/news/2024/09/joint-statement-on-creation-of-joint-task-force-to-negotiate-beaufort-sea-boundary.html>),
 Canada's region follows Canada's line, the 141st meridian.
 
-Each region's sources (its Bahá’í rule, the law that sets its boundary,
-and its data) are on its variant of the public `ClockRegion`, so anyone
-reading the crate's docs can see where each region comes from and check
-it. Canada keeps its shape: its Assembly's sunrise, 06:30, differs from
+Every country's Bahá’í rule, or that none was found, and each region's
+sources (the law that sets its boundary, and its data) are kept in one
+file, `tools/clock-regions/clock-regions.toml`, readable by people, agents
+and the tool. The tool writes them into the docs of the public
+`ClockRegion`, so anyone reading the crate's docs can see where each region
+comes from and check it. Canada keeps its shape: its Assembly's sunrise, 06:30, differs from
 the fallback's 06:00.
 
 ## Real sunrise and sunset everywhere

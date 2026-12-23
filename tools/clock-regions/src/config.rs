@@ -1,4 +1,4 @@
-//! `regions.toml`: the sources, regions and rules, as data.
+//! `clock-regions.toml`: the sources, regions and rules, as data.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -18,6 +18,46 @@ pub struct Config {
     pub neighbours: Neighbours,
     pub regions: Vec<Region>,
     pub places: Places,
+    pub rulings: Vec<Ruling>,
+}
+
+/// A country's Bahá’í rule for when the day begins, or that none was
+/// found, with its sources; written into the crate's docs (`docs.rs`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ruling {
+    pub country: String,
+    /// The rule in short, for the table of countries.
+    pub rule: String,
+    /// What the crate does there, for the table of countries.
+    pub in_crate: String,
+    /// The region built from it, by its name in `[[regions]]`.
+    pub region: Option<String>,
+    /// The region's docs' first paragraph.
+    pub summary: Option<String>,
+    pub sources: Vec<Citation>,
+}
+
+/// One source: what it is (with any quote), its address, when it was
+/// downloaded, and the credit it asks for.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Citation {
+    pub kind: Kind,
+    pub text: String,
+    pub url: String,
+    pub retrieved: Option<String>,
+    pub credit: Option<String>,
+}
+
+/// What a source supports: the Bahá’í rule, the boundary's law, or the
+/// boundary's data.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Rule,
+    Boundary,
+    Data,
 }
 
 /// In metres.
@@ -186,6 +226,26 @@ impl Config {
                         r.name
                     ),
                 }
+            }
+        }
+        for ruling in &self.rulings {
+            if let Some(name) = &ruling.region
+                && !self.regions.iter().any(|r| r.pack && &r.name == name)
+            {
+                bail!("ruling for {}: no packed region {name}", ruling.country);
+            }
+            if ruling.region.is_some() != ruling.summary.is_some() {
+                bail!("ruling for {}: a region needs a summary, and only a region", ruling.country);
+            }
+        }
+        for r in self.regions.iter().filter(|r| r.pack) {
+            let rulings = self
+                .rulings
+                .iter()
+                .filter(|ruling| ruling.region.as_deref() == Some(r.name.as_str()))
+                .count();
+            if rulings != 1 {
+                bail!("region {}: {rulings} rulings, not one", r.name);
             }
         }
         Ok(())

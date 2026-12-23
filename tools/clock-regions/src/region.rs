@@ -1,4 +1,4 @@
-//! Builds one region from its entry in `regions.toml`.
+//! Builds one region from its entry in `clock-regions.toml`.
 
 use std::path::Path;
 

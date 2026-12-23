@@ -1,9 +1,10 @@
 //! Builds badi-date's clock regions (`src/clock_regions.bin`) from national
 //! boundary data, and the places that test them
 //! (`tests/data/clock-region-places.tsv`). Sources and regions:
-//! `regions.toml`; the method: `README.md`.
+//! `clock-regions.toml`; the method: `README.md`.
 
 pub mod config;
+pub mod docs;
 pub mod fetch;
 pub mod pack;
 pub mod places;
@@ -25,9 +26,23 @@ use crate::project::Crs;
 use crate::region::Built;
 use crate::shape::Outline;
 
-/// Builds the regions into `output` and the test places into `places`.
-pub fn run(config: &Path, data: &Path, output: &Path, places_path: &Path) -> Result<()> {
+/// Builds the regions into `output`, the test places into `places`, and
+/// the crate's docs on the regions into `docs_dir`.
+pub fn run(
+    config: &Path,
+    data: &Path,
+    output: &Path,
+    places_path: &Path,
+    docs_dir: &Path,
+) -> Result<()> {
     let config = Config::read(config)?;
+    std::fs::create_dir_all(docs_dir)
+        .with_context(|| format!("creating {}", docs_dir.display()))?;
+    for (name, text) in docs::all(&config.rulings) {
+        let path = docs_dir.join(name);
+        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+    }
+    eprintln!("wrote the docs in {}", docs_dir.display());
     let (built, found) = rayon::join(
         || build_all(&config, data),
         || places::geonames(&config.places, &data.join("geonames")),

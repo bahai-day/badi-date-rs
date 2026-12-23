@@ -46,113 +46,25 @@ pub(crate) const CLOCK_LATITUDE: f64 = 60.0;
 ///
 /// assert!(ClockRegion::ALL.contains(&ClockRegion::UnitedKingdom));
 /// ```
+///
+/// # Every country's rule
+///
+/// Written by the tool from its `clock-regions.toml`.
+///
+#[doc = include_str!("clock_regions/docs/countries.md")]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]
 #[non_exhaustive]
 pub enum ClockRegion {
-    /// Canada at and north of 60°: the day begins at 18:00, sunrise 06:30.
-    ///
-    /// - Rule: the National Spiritual Assembly of Canada, after the
-    ///   Spiritual Assembly of Whitehorse asked: "the National Spiritual
-    ///   Assembly has decided that the hours for sunrise and sunset will be
-    ///   0630h and 1800h respectively. As there are only a few days each
-    ///   year that do not have great inequalities in the hours of daylight
-    ///   and darkness, these hours will apply year-round at and north of 60
-    ///   degrees latitude", *Bahá’í Canada* 12:9, January 2000,
-    ///   <https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9>; again in
-    ///   12:10, February 2000, and 22:5, 2010: "the National Spiritual
-    ///   Assembly has set the hours for sunrise and sunset for the purposes
-    ///   of both prayer and fasting at 0630h and 1800h respectively. These
-    ///   hours apply year-round at and north of 60 degrees latitude",
-    ///   <https://bahai.works/Bahá’í_Canada/Volume_22/Issue_5/Text>. South
-    ///   of 60°, sunset: "The Bahá’í day ends and a new one begins at
-    ///   sunset", <https://www.bahai.ca/en/holy-days/>.
-    /// - Data: Natural Resources Canada, CanVec 1:1M, Administrative,
-    ///   <https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Admin/canvec_1M_CA_Admin_shp.zip>,
-    ///   downloaded 19 December 2026; Canada's land with its territorial
-    ///   sea: "the line every point of
-    ///   which is at a distance of 12 nautical miles from the nearest point
-    ///   of the baselines" (Oceans Act, section 4),
-    ///   <https://laws-lois.justice.gc.ca/eng/acts/o-2.4/page-1.html>.
-    ///   In the Beaufort Sea it stops at Canada's line, the 141st meridian;
-    ///   Canada and the United States have not agreed on their sea boundary
-    ///   there (joint statement, 24 September 2024,
-    ///   <https://www.canada.ca/en/global-affairs/news/2024/09/joint-statement-on-creation-of-joint-task-force-to-negotiate-beaufort-sea-boundary.html>).
-    ///   Contains information licensed under the Open Government Licence –
-    ///   Canada.
+    #[doc = include_str!("clock_regions/docs/canada.md")]
     Canada,
 
-    /// Finland: the day begins at 18:00 standard time (19:00 during
-    /// daylight saving), sunrise 06:00 (07:00); the real sun during ‘Alá.
-    ///
-    /// - Rule: the National Spiritual Assembly of the Bahá’ís of Finland,
-    ///   6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all
-    ///   of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana
-    ///   vuorokausi vaihtuu klo 19.00" (in winter time the day changes at
-    ///   18:00, in summer time at 19:00); the morning "talviaikana aamulla
-    ///   klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time
-    ///   06:00–12:00, in summer time 07:00–13:00), and during ‘Alá "aamulla
-    ///   auringonnoususta" (in the morning from sunrise),
-    ///   <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
-    /// - Data: National Land Survey of Finland (Maanmittauslaitos),
-    ///   municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000,
-    ///   <https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip>;
-    ///   to the territorial-sea line; downloaded 19 December 2026. Contains
-    ///   data from the National Land Survey of Finland, Kuntajako 1:10 000,
-    ///   2026 edition, CC BY 4.0.
+    #[doc = include_str!("clock_regions/docs/finland.md")]
     Finland,
 
-    /// Norway south of 60.1° N: the day begins at 18:00, sunrise 06:00.
-    /// Further north the fallback gives the same.
-    ///
-    /// - Rule: the National Spiritual Assembly of Norway to all Bahá’ís in
-    ///   Norway, 26 March 2021, after asking the Universal House of Justice
-    ///   about "sommertid på klokkeslett som er brukt i Norge ifm. bønn,
-    ///   faste og bahá’í-døgnet" (summer time and the clock times used in
-    ///   Norway for prayer, the Fast and the Bahá’í day): morning
-    ///   06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00
-    ///   (13:00–18:00), evening 18:00–20:00; "Starten på bahá’í-døgnet
-    ///   forblir uforandret" (the start of the Bahá’í day remains
-    ///   unchanged), <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
-    ///   The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag
-    ///   begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins
-    ///   at sunset or at 18:00 the evening before); the Fast "fra
-    ///   soloppgang til solnedgang, eller fra kl. 06:00 til kl. 18:00",
-    ///   <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>. From July
-    ///   2007 to July 2020 the North Calotte (Finnmark, Troms and northern
-    ///   Nordland) was under the National Spiritual Assembly of Finland
-    ///   (*Bahá’í-nytt*, November 2020,
-    ///   <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>).
-    /// - Data: Kartverket, Administrative enheter kommuner
-    ///   (municipalities), Geonorge dataset
-    ///   `041f1e6e-bdbc-4091-b48f-8a5990f3cc5b`, ordered through
-    ///   <https://nedlasting.geonorge.no/api/order>, downloaded 19 December
-    ///   2026; to the territorial-sea line. © Kartverket, CC BY 4.0.
+    #[doc = include_str!("clock_regions/docs/norway.md")]
     Norway,
 
-    /// Shetland, in the United Kingdom, north of 59.9° N: the real sunset
-    /// and sunrise, also beyond 60°.
-    ///
-    /// - Rule: the National Spiritual Assembly of the Bahá’ís of the United
-    ///   Kingdom gives the Holy Days and the Fast by sunset, with no
-    ///   exception for the north: "Commemorated at about two hours after
-    ///   sunset on 23 May"; the Fast "between sunrise and sunset",
-    ///   <https://www.bahai.org.uk/calendar>.
-    /// - Boundary: Shetland Islands is a council area of Scotland (Local
-    ///   Government etc. (Scotland) Act 1994, Schedule 1), whose
-    ///   "boundaries … shall be mered by Ordnance Survey" (Part II),
-    ///   <https://www.legislation.gov.uk/ukpga/1994/39/schedule/1>. The
-    ///   territorial sea: "the breadth of the territorial sea adjacent to
-    ///   the United Kingdom shall for all purposes be 12 nautical miles"
-    ///   (Territorial Sea Act 1987, section 1),
-    ///   <https://www.legislation.gov.uk/ukpga/1987/49/section/1>.
-    /// - Data: Ordnance Survey, Boundary-Line, INSPIRE administrative units,
-    ///   <https://api.os.uk/downloads/v1/products/BoundaryLine>, downloaded
-    ///   22 December 2026, whose outer
-    ///   line is "the extent of the realm (EOR) … digitised on the alignment
-    ///   of the mean low water (springs)",
-    ///   <https://docs.os.uk/os-downloads/products/areas-and-zones-portfolio/boundary-line/boundary-line-product-information/the-coastline-and-associated-items>;
-    ///   Shetland's land with 12 nautical miles of sea. © Crown copyright
-    ///   and database rights, Ordnance Survey.
+    #[doc = include_str!("clock_regions/docs/united_kingdom.md")]
     UnitedKingdom,
 }
 
