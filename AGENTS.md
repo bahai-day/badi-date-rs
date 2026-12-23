@@ -11,6 +11,7 @@
 - Outside tests, no `unwrap`, `panic!` or `unreachable_unchecked`. Use `expect` or `unreachable!` only when the code itself guarantees that the failure cannot happen, and write the reason in the message. Reaching one is a bug in the crate, not an error for the caller to handle.
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
+- Never add a crate dependency, or move a dependency out of `[dev-dependencies]`, without Tom's explicit permission.
 - Test first: write a failing test, then make it pass.
 - Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
 - Before designing or analyzing how something works, look at how other open-source Badí‘ calendar and date-time libraries (chrono first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
@@ -25,7 +26,7 @@
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 
 ## Where things live
-- Agent rules: `AGENTS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
+- Agent rules: `AGENTS.md`, never `DECISIONS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
 - Design spec: `docs/design.md`.
 - Tom's decisions and their reasons: `DECISIONS.md`.
 - Planned features and topics to research: `docs/roadmap.md`.
