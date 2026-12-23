@@ -211,6 +211,7 @@ pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
 pub use badi_year::naw_ruz;
 pub use bahai_holy_day::BahaiHolyDay;
+pub use clock_regions::ClockRegion;
 pub use coordinates::{Coordinates, CoordinatesError};
 pub use error::BadiDateError;
 pub use events::BahaiEvent;

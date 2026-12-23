@@ -52,10 +52,13 @@ In order; each item needs the ones before it.
     removed. `BadiDateTime` moves keep the clock time and location, or return
     `ClockTimeNotSingle` ("Arithmetic"). `NaiveBadiDate::midnight`, and
     `start()`, `end()` and `midnight()` on `BadiDateTime` ("Conversions").
-12. A United Kingdom region where the real sun is kept: Shetland beyond 60°
-    ("Clock times beyond 60°, Shetland excepted" in `DECISIONS.md`), built
-    by `tools/clock-regions` from the UK's official boundary data; update
-    "Clock times in the far north and south" in `docs/design.md`.
+12. **Done.** A United Kingdom region where the real sun is kept: Shetland
+    beyond 60° ("Clock times beyond 60°, Shetland excepted" in
+    `DECISIONS.md`), built by `tools/clock-regions` from Ordnance Survey's
+    Boundary-Line with the territorial sea; Canada's sea widened to its
+    territorial sea; `ClockRegion` public, with each region's sources
+    ("Regions follow the civil boundary" in `DECISIONS.md`;
+    `src/clock_regions/tests/borders.rs`).
 13. Real sunrise and sunset on `BadiDateTime` everywhere, `Option`
     ("Real sunrise and sunset everywhere" in `DECISIONS.md`); the clock-time
     sunrise under a new name.

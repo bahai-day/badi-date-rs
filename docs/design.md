@@ -236,19 +236,22 @@ south, and the real sunset and sunrise closer to the equator.
 
 | Country | Rule found | The crate |
 |---------|------------|-----------|
-| Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024[^finland] | the rule (region) |
+| Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024 (`ClockRegion::Finland`) | the rule (region) |
 | Iceland | 18:00: the national community[^iceland] | the rule; all of Iceland is beyond 60°, so the fallback gives it |
-| Norway, Svalbard included | 18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher[^norway] | 18:00 (region south of 60°; the fallback beyond) |
-| Canada at and north of 60° | 18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south[^canada] | the rule (region) |
+| Norway, Svalbard included | 18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher (`ClockRegion::Norway`) | 18:00 (region south of 60°; the fallback beyond) |
+| Canada at and north of 60° | 18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south (`ClockRegion::Canada`) | the rule (region) |
 | Sweden | sunset, the national leaflet, 2007; nothing for Norrland[^sweden] | the fallback: Norrland, wholly beyond 60°, at 18:00 |
 | Alaska | none found[^alaska] | the fallback: 18:00 beyond 60°, sunset below |
+| United Kingdom, Shetland included | sunset, with no exception for the north: the National Spiritual Assembly (`ClockRegion::UnitedKingdom`) | the rule: sunset (region beyond 60°) |
 
 The regions' shapes are built from national boundary data by
-`tools/clock-regions` (sources, licenses, credits and method in its
-`README.md`): each country's official outline with its territorial
+`tools/clock-regions` (method in its `README.md`; each region's sources on
+`ClockRegion`): each country's official outline with its territorial
 waters, kept to within 20 m along land borders and 500 m at sea, so no land
-or island is cut off. Canada's is its land with 5 km of sea, without
-Alaska. Norway's covers only its part south of 60.1° N.
+or island is cut off. Canada's is its land with its territorial sea, 12 nautical miles, without
+Alaska. Norway's covers only its part south of 60.1° N. The United
+Kingdom's is Shetland's land with its territorial sea, 12 nautical miles,
+north of 59.9° N.
 
 **Elsewhere beyond 60° north or south** (the ocean, Greenland, Russia,
 Alaska, Antarctica) the day begins at 18:00 on the location's clock, every
@@ -264,8 +267,9 @@ between the sunsets that begin and end the day, measured as sunset is.
 no Bahá’í institution has confirmed it:
 
 - The clock rule is confirmed from 59.8° N, Finland's southern
-  edge.[^finland]
-- Every location with a confirmed sunset rule lies closer to the equator:
+  edge (`ClockRegion::Finland`).
+- Every location with a confirmed sunset rule lies closer to the equator,
+  apart from Shetland, to 60.86° N (`ClockRegion::UnitedKingdom`):
   Dublin, 53.3° N, is "too far south for the application of this
   law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
 - No Bahá’í source was found for any location beyond 55° S; no town lies
@@ -712,31 +716,6 @@ None.
     National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
     Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
 
-[^finland]: The National Spiritual Assembly of the Bahá’ís of Finland,
-    6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of
-    Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana
-    vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00,
-    in summer time at 19:00),
-    <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
-
-[^norway]: The National Spiritual Assembly of Norway to all Bahá’ís in
-    Norway, 26 March 2021, after asking the Universal House of Justice about
-    "sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og
-    bahá’í-døgnet" (summer time and the clock times used in Norway for
-    prayer, the Fast and the Bahá’í day): morning 06:00–12:00 (summer time
-    06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00;
-    "Starten på bahá’í-døgnet forblir uforandret" (the start of the Bahá’í
-    day remains unchanged),
-    <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
-    The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag
-    begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins at
-    sunset or at 18:00 the evening before); the Fast "fra soloppgang til
-    solnedgang, eller fra kl. 06:00 til kl. 18:00",
-    <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>. From July 2007
-    to July 2020 the North Calotte (Finnmark, Troms and northern Nordland)
-    was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*,
-    November 2020, <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>).
-
 [^sweden]: The Swedish community's calendar leaflet, 2007: "Bahá'í-dagen
     börjar och slutar vid solnedgången" (the Bahá’í day begins and ends at
     sunset), with no northern exception,
@@ -756,22 +735,6 @@ None.
     Alaska has its own National Spiritual Assembly (Alaska Bahá’í National
     Center, Anchorage); nothing on times on <https://akbahai.org>,
     <https://fairbanks.akbahai.org> or <https://akbnc.org>.
-
-[^canada]: The National Spiritual Assembly of Canada, after the Spiritual
-    Assembly of Whitehorse asked: "the National Spiritual Assembly has
-    decided that the hours for sunrise and sunset will be 0630h and 1800h
-    respectively. As there are only a few days each year that do not have
-    great inequalities in the hours of daylight and darkness, these hours
-    will apply year-round at and north of 60 degrees latitude", *Bahá’í
-    Canada* 12:9, January 2000,
-    <https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9>; again in 12:10,
-    February 2000, and 22:5, 2010: "the National Spiritual Assembly has set
-    the hours for sunrise and sunset for the purposes of both prayer and
-    fasting at 0630h and 1800h respectively. These hours apply year-round at
-    and north of 60 degrees latitude",
-    <https://bahai.works/Bahá’í_Canada/Volume_22/Issue_5/Text>. South of 60°,
-    sunset: "The Bahá’í day ends and a new one begins at sunset",
-    <https://www.bahai.ca/en/holy-days/>.
 
 [^iceland]: The Bahá’ís of Iceland, "Bahá’í tímatalið": "hefst því nýr dagur
     kl. 18:00 á öllum árstíðum" (a new day begins at 18:00 in all seasons),

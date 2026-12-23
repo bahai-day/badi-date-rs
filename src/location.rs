@@ -166,7 +166,8 @@ impl Location {
         let (start, end) = self.evening(ends_on)?;
 
         // Not expected here: this path runs only within 60° of the equator,
-        // or in Finland during ‘Alá, where the Sun sets every day. An error,
+        // in Shetland (to 61° N), or in Finland during ‘Alá, where the Sun
+        // sets every day. An error,
         // not a panic, as the fallbacks that make it so can change (the
         // switch for clock times, `DECISIONS.md`).
         self.coordinates
@@ -237,8 +238,8 @@ impl Location {
             }
             None => {}
         }
-        // Not expected here, as for `day_end`: within 60° or in Finland
-        // during ‘Alá, the Sun rises every day. An error, not a panic.
+        // Not expected here, as for `day_end`: within 60°, in Shetland, or
+        // in Finland during ‘Alá, the Sun rises every day. An error, not a panic.
         self.coordinates
             .sunrise_between(start, end)?
             .ok_or_else(|| {

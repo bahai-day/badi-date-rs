@@ -9,10 +9,12 @@ use crate::{BadiDateLike, BadiMonth, Location, NaiveBadiDate, test_support::loca
 
 mod borders;
 
-// The three regions are read, each within its country's extent with its
+// The four regions are read, each within its country's extent with its
 // sea: Finland 59.5–70.1° N, 19.1–31.6° E; Norway from Lindesnes,
 // 58.0° N, to the 60.1° N cut; Canada from 60° N to Cape Columbia,
-// 83.1° N.
+// 83.1° N; the United Kingdom from the 59.9° N cut to Muckle Flugga,
+// 60.86° N, and from Foula, 2.1° W, to Out Skerries, 0.7° W, each with
+// 12 nautical miles of sea (0.2° of latitude, 0.4° of longitude).
 #[test]
 fn regions_are_read() {
     let regions = &*REGIONS;
@@ -22,7 +24,8 @@ fn regions_are_read() {
         [
             ClockRegion::Finland,
             ClockRegion::Norway,
-            ClockRegion::Canada
+            ClockRegion::Canada,
+            ClockRegion::UnitedKingdom,
         ]
     );
     let near = |a: f64, b: f64| (a - b).abs() < 0.5;
@@ -36,12 +39,26 @@ fn regions_are_read() {
             }
             ClockRegion::Norway => (58.0, 60.1),
             ClockRegion::Canada => (60.0, 83.1),
+            ClockRegion::UnitedKingdom => {
+                assert!(near(west, -2.5) && near(east, -0.3), "{west} {east}");
+                (59.9, 61.06)
+            }
         };
         assert!(
             near(south, s) && near(north, n),
             "{:?}: {south} {north}",
             region.region
         );
+    }
+}
+
+// `ClockRegion::ALL` lists every region in the shapes file, and no other.
+#[test]
+fn all_lists_every_region_in_the_shapes() {
+    let read: Vec<ClockRegion> = REGIONS.iter().map(|region| region.region).collect();
+    assert_eq!(ClockRegion::ALL.len(), read.len());
+    for region in &read {
+        assert!(ClockRegion::ALL.contains(region), "{region:?}");
     }
 }
 

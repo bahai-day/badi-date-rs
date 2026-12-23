@@ -91,14 +91,32 @@ const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
     // North Atlantic islands outside the regions.
     ("Tórshavn", 62.0107, -6.7741, Atlantic::Faroe, Clock),
     ("Skagen", 57.72, 10.58, Europe::Copenhagen, Sunset),
-    ("Lerwick", 60.155, -1.145, Europe::London, Clock),
+    // Canada's territorial sea, 12 nautical miles (about 22 km; Oceans Act,
+    // section 4): Barrow Strait, about 15 km south of Resolute's shore.
+    (
+        "Barrow Strait off Resolute",
+        74.55,
+        -94.83,
+        America::Resolute,
+        Canada,
+    ),
+    // Shetland keeps the real sun beyond 60° ("Clock times beyond 60°,
+    // Shetland excepted" in DECISIONS.md), within the United Kingdom's
+    // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act
+    // 1987, section 1); the open sea beyond it does not.
+    ("15 km west of Foula", 60.135, -2.4, Europe::London, Sunset),
+    ("Lerwick", 60.155, -1.145, Europe::London, Sunset),
     (
         "Muckle Flugga lighthouse",
         60.855,
         -0.885,
         Europe::London,
-        Clock,
+        Sunset,
     ),
+    ("Foula", 60.135, -2.07, Europe::London, Sunset),
+    ("Out Skerries", 60.42, -0.75, Europe::London, Sunset),
+    ("north of Muckle Flugga", 61.2, -0.9, Europe::London, Clock),
+    ("west of Foula", 60.13, -3.0, Europe::London, Clock),
     (
         "Sumburgh Head lighthouse",
         59.853,

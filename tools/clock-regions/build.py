@@ -10,7 +10,7 @@ README.md.
     uv run build.py
 """
 
-import io, json, os, sys, urllib.request, zipfile
+import glob, io, json, os, sys, urllib.request, zipfile
 
 import numpy as np
 import pyogrio.raw
@@ -26,10 +26,10 @@ PLACES = os.path.join(HERE, "../../tests/data/clock-region-places.tsv")
 # Tolerances, in metres: within NEAR of a neighbour's land the outline is
 # kept to BORDER; elsewhere it is at sea, kilometres from land, and kept to SEA.
 NEAR, BORDER, SEA = 3_000, 20, 500
-# Canada's outline is its land (1:1,000,000, so within about 500 m); this
-# much sea is added around it, and the result kept to CANADA_SEA_TOLERANCE,
-# which leaves at least 2.5 km of sea.
-CANADA_SEA, CANADA_SEA_TOLERANCE = 5_000, 2_000
+# Canada's outline is its land (1:1,000,000, so within about 500 m), with
+# its territorial sea, 12 nautical miles of 1,852 m (Oceans Act, section 4),
+# kept to CANADA_SEA_TOLERANCE.
+CANADA_SEA, CANADA_SEA_TOLERANCE = 12 * 1_852, 2_000
 
 SOURCES = {
     "fi": ("https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip",
@@ -39,6 +39,9 @@ SOURCES = {
            "canvec_1M_CA_Admin/geo_political_region_2.shp"),
     "ne": ("https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip",
            "ne_10m_admin_0_countries.shp"),
+    # Ordnance Survey's download API sends the file from a redirect.
+    "uk": ("https://api.os.uk/downloads/v1/products/BoundaryLine/downloads?area=GB&format=GML&subformat=3&redirect",
+           "INSPIRE_AdministrativeUnit.gml"),
 }
 NORWAY = "041f1e6e-bdbc-4091-b48f-8a5990f3cc5b"  # Kartverket, Administrative enheter kommuner
 
@@ -58,10 +61,14 @@ def fetch(key):
             unzip(url, folder)
         return path
     url, name = SOURCES[key]
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
+    # `name` may be a pattern, found anywhere in the unzipped folder.
+    pattern = os.path.join(folder, "**", name)
+    if not glob.glob(pattern, recursive=True):
         unzip(url, folder)
-    return path
+    paths = glob.glob(pattern, recursive=True)
+    if len(paths) != 1:
+        raise SystemExit(f"{key}: {len(paths)} files match {name}: {paths}")
+    return paths[0]
 
 
 def unzip(url, folder):
@@ -173,17 +180,52 @@ def alaska():
     return simple, metric, official
 
 
+def with_sea(land, sea, tolerance):
+    """An outline of land only, with `sea` metres of sea around it, its
+    lakes filled, kept to `tolerance`. In a metric projection."""
+    land = shapely.buffer(land, sea)
+    # Lakes too wide for the margin to fill are the country's too.
+    land = shapely.union_all([Polygon(p.exterior) for p in getattr(land, "geoms", [land])])
+    return shapely.simplify(land, tolerance)
+
+
+# Boundary-Line's administrative units (in its GML download, INSPIRE's
+# AdministrativeUnit), the field with each one's name, and Shetland's name.
+UK_LAYER, UK_NAME_FIELD, SHETLAND = "AdministrativeUnit", "text", "Shetland Islands"
+# The United Kingdom's territorial sea: 12 nautical miles of 1,852 m
+# (Territorial Sea Act 1987, section 1).
+UK_TERRITORIAL_SEA = 12 * 1_852
+
+
+def shetland():
+    """Shetland north of 59.9° N, where the United Kingdom keeps the real
+    sun beyond 60°: its land from Boundary-Line (to mean low water springs),
+    with the territorial sea, measured from that land and kept to SEA.
+    Further south sunset is the same without a region."""
+    path = fetch("uk")
+    layers = [name for name, _ in pyogrio.list_layers(path)]
+    if UK_LAYER not in layers:
+        raise SystemExit(f"uk: no layer {UK_LAYER} in {path}: {layers}")
+    geometries, crs = read(path, layer=UK_LAYER)
+    land = [g for g, row in geometries if row.get(UK_NAME_FIELD) == SHETLAND]
+    if not land:
+        raise SystemExit(f"uk: no {SHETLAND} in {UK_LAYER}; fields: {list(geometries[0][1])}")
+    metric = "EPSG:27700"
+    region = with_sea(project(shapely.union_all(land), crs, metric), UK_TERRITORIAL_SEA, SEA)
+    region = shapely.make_valid(project(region, metric, 4326))
+    region = shapely.intersection(region, box(-10, 59.9, 5, 62))
+    print(f"United Kingdom: {shapely.get_num_coordinates(region)} points", file=sys.stderr)
+    return region
+
+
 def canada(alaska):
-    """Canada at and north of 60° N: its land and 5 km of sea, without Alaska (its
+    """Canada at and north of 60° N: its land and territorial sea, without Alaska (its
     outline as built here, so the two meet exactly) or Greenland."""
     geometries, crs = read(fetch("ca"))
     land = shapely.union_all([g for g, row in geometries if row["ctry_en"] == "Canada" and g.bounds[3] > 59.5])
     greenland = shapely.union_all([g for g, row in geometries if row["ctry_en"] == "Denmark"])
     metric = "EPSG:3978"
-    land = shapely.buffer(project(land, crs, metric), CANADA_SEA)
-    # Lakes too wide for the margin to fill are Canada's too.
-    land = shapely.union_all([Polygon(p.exterior) for p in getattr(land, "geoms", [land])])
-    land = shapely.simplify(land, CANADA_SEA_TOLERANCE)
+    land = with_sea(project(land, crs, metric), CANADA_SEA, CANADA_SEA_TOLERANCE)
     land = shapely.difference(land, project(greenland, crs, metric))
     # Only Alaska east of 150° W is near Canada.
     alaska_east = shapely.intersection(alaska, box(-150, 50, -120, 75))
@@ -256,7 +298,7 @@ def pack(regions):
     return bytes(out)
 
 
-GEONAMES = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA"]
+GEONAMES = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA", "GB"]
 
 
 def places(officials):
@@ -296,6 +338,8 @@ def places(officials):
             continue
         if country == "CA" and la >= 60:
             rule = "Canada"
+        elif country == "GB":
+            rule = "Sunset"
         elif inside["Finland"][i]:
             rule = "Finland"
         elif inside["Norway"][i] or la > 60:
@@ -307,6 +351,7 @@ def places(officials):
 
 
 def main():
+    uk = shetland()
     # Alaska has no national rule found, so no region; its outline only
     # keeps Canada's off Alaskan land.
     alaska_metric, metric, alaska_official = alaska()
@@ -317,6 +362,7 @@ def main():
         "Finland": finland_simple,
         "Norway": norway_simple,
         "Canada": canada(usa),
+        "United Kingdom": uk,
     }
     with open(OUTPUT, "wb") as out:
         out.write(pack(regions))

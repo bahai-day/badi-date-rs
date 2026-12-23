@@ -54,12 +54,34 @@ sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
     calendar the day begins at sunset).
 
 [^uk]: The National Spiritual Assembly of the Bahá’ís of the United
-    Kingdom, "Calendar", <https://www.bahai.org.uk/calendar>: "Commemorated
-    at about two hours after sunset on 23 May"; the Fast "between sunrise
-    and sunset".
+    Kingdom; quote and link on `ClockRegion::UnitedKingdom`
+    (`src/clock_regions.rs`).
 
 [^geonames]: GeoNames, populated places by country,
     <https://download.geonames.org/export/dump/>.
+
+## Regions follow the civil boundary
+
+Every clock region follows three rules, in this order ("Which boundary"
+in `tools/clock-regions/README.md`):
+
+1. The territory as the civil government that defines it by law sets it,
+   from that government's official data. Bahá’ís obey the civil
+   government: a national Bahá’í community's own area, such as Alaska's,
+   does not change the territory the government defines.
+2. The National Spiritual Assembly's rule within that territory.
+3. The outline simplified only to keep the crate small, and only where it
+   affects no one. Exact shapes around every coastline would be too much
+   data to keep.
+
+So each region rests on law, not on the crate's opinion. Disputed
+territory is not handled.
+
+Each region's sources (its Bahá’í rule, the law that sets its boundary,
+and its data) are on its variant of the public `ClockRegion`, so anyone
+reading the crate's docs can see where each region comes from and check
+it. Canada keeps its shape: its Assembly's sunrise, 06:30, differs from
+the fallback's 06:00.
 
 ## Real sunrise and sunset everywhere
 
