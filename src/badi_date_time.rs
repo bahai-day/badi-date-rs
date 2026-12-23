@@ -179,9 +179,9 @@ impl BadiDateTime {
         Self::at_sunset(self.location, NaiveDate::from(self.date()), self.end)
     }
 
-    /// The sunrise during its date at its location
-    /// ([`NaiveBadiDate::sunrise`]). For the next date's, call it on
-    /// [`Self::end`].
+    /// The sunrise during its date at its location, as the Bahá’ís there keep
+    /// it ([`NaiveBadiDate::sunrise`]); the real one is
+    /// [`Self::real_sunrise`]. For the next date's, call it on [`Self::end`].
     ///
     /// # Errors
     ///
@@ -195,6 +195,41 @@ impl BadiDateTime {
             moment,
             ..self.clone()
         })
+    }
+
+    /// The real sunrise at its location in the morning of the Gregorian day
+    /// its date ends on ([`Location::real_sunrise`]), whatever clock time the
+    /// Bahá’ís there keep ([`Self::sunrise`]); `None` on a day the Sun does
+    /// not rise. At that moment, on the Badí‘ date in progress then.
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
+    /// fails.
+    pub fn real_sunrise(&self) -> Result<Option<BadiDateTime>, BadiDateError> {
+        let ends_on = NaiveDate::from(self.date());
+        self.location
+            .real_sunrise(ends_on)?
+            .map(|moment| Self::at(moment, self.location))
+            .transpose()
+    }
+
+    /// The real sunset at its location in the evening of the Gregorian day
+    /// its date ends on ([`Location::real_sunset`]), whatever clock time the
+    /// Bahá’ís there keep ([`Self::end`]); `None` on a day the Sun does not
+    /// set. At that moment, on the Badí‘ date in progress then: the next
+    /// date where the date ends at a clock time before the sunset.
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the sunset
+    /// fails.
+    pub fn real_sunset(&self) -> Result<Option<BadiDateTime>, BadiDateError> {
+        let ends_on = NaiveDate::from(self.date());
+        self.location
+            .real_sunset(ends_on)?
+            .map(|moment| Self::at(moment, self.location))
+            .transpose()
     }
 
     /// The midnight that begins the Gregorian day its date ends on, on its
@@ -255,10 +290,11 @@ impl NaiveBadiDate {
         BadiDateTime::at_sunset(location, ends_on, location.day_end(ends_on)?)
     }
 
-    /// The sunrise during this date at `location`, on the location's clock:
-    /// the real sunrise, or a clock time such as 06:00 where the day begins
-    /// at a clock time ("Clock times in the far north and south" in
-    /// `docs/design.md`).
+    /// The sunrise during this date at `location`, on the location's clock,
+    /// as the Bahá’ís there keep it: the real sunrise, or a clock time such
+    /// as 06:00 where the day begins at a clock time ("Clock times in the far
+    /// north and south" in `docs/design.md`). The real one everywhere:
+    /// [`Location::real_sunrise`].
     ///
     /// # Errors
     ///

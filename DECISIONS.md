@@ -92,10 +92,12 @@ the fallback's 06:00.
 ## Real sunrise and sunset everywhere
 
 `BadiDateTime` gives the real sunrise and sunset at its location everywhere,
-also where the day begins at a clock time: `.sunrise()` and `.sunset()`,
-each an `Option`, `None` on a day the sun does not rise or set. The day's
-start and end stay as they are. The day's sunrise as a clock time, which
-`.sunrise()` gives now, moves to another name.
+also where the day begins at a clock time: `.real_sunrise()` and
+`.real_sunset()`, each an `Option`, `None` on a day the sun does not rise
+or set; `Location`'s are `real_sunrise` and `real_sunset` too. The day's
+start and end stay as they are, and `.sunrise()` stays the sunrise as the
+Bahá’ís there keep it, as badiDate's `sunrise` is, so apps that call it
+keep working.
 
 Prayer and daily devotion follow the sun: the short obligatory prayer
 "between noon and sunset", the medium one "in the morning, at noon, and in

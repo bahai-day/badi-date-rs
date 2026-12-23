@@ -34,7 +34,11 @@
   06:00–18:00; run it with `cargo run --example daylength`.
 - **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
   Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
-- **Map data in Python without installing:** `uv run --with shapely --with pyproj
+- **Clock regions tool:** `cargo run` in `tools/clock-regions` downloads its
+  sources and rebuilds `src/clock_regions.bin` and
+  `tests/data/clock-region-places.tsv` in about 2 seconds; regions in its
+  `regions.toml`, options in its `README.md`, its own tips in its `TIPS.md`.
+- **Map data in Python without installing** (spot checks only): `uv run --with shapely --with pyproj
   --with pyogrio python -I script.py`; pyogrio without geopandas reads through
   `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.
   Statistics Canada's downloads sit behind a Cloudflare check; Natural

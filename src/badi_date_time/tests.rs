@@ -104,6 +104,46 @@ fn sunrise_of_a_badi_date_time() {
     assert!((tomorrow.datetime().with_timezone(&Utc) - usno).abs() <= TimeDelta::minutes(1));
 }
 
+// Tromsø, beyond 60°, on the Badí‘ date that ends on 20 March 2026: the kept
+// sunrise is 06:00 on the clock, but the real sunrise and sunset are 04:44
+// and 17:02 UT (US Naval Observatory, rounded to the minute). The real
+// sunset, 18:02 on the clock, comes after the date's kept end at 18:00, so
+// it falls on the next date.
+#[test]
+fn real_sunrise_and_sunset_beyond_60() {
+    let near = |moment: &BadiDateTime, h, m| {
+        let usno = Utc.with_ymd_and_hms(2026, 3, 20, h, m, 0).unwrap();
+        let off = (moment.datetime().with_timezone(&Utc) - usno).abs();
+        assert!(off <= TimeDelta::minutes(1), "{}", moment.datetime());
+    };
+    let tromso = location(69.6492, 18.9553, chrono_tz::Europe::Oslo);
+    let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
+    let moment = BadiDateTime::at(noon, tromso).unwrap();
+    assert_eq!(
+        moment.sunrise().unwrap().datetime().time(),
+        NaiveTime::from_hms_opt(6, 0, 0).unwrap()
+    );
+    let sunrise = moment.real_sunrise().unwrap().unwrap();
+    near(&sunrise, 4, 44);
+    assert_eq!(sunrise.date(), moment.date());
+    let sunset = moment.real_sunset().unwrap().unwrap();
+    near(&sunset, 17, 2);
+    assert_ne!(sunset.date(), moment.date());
+}
+
+// Longyearbyen, 78° N: no real sunrise or sunset in the midnight sun of
+// 21 June 2026 or the polar night of 21 December 2026.
+#[test]
+fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
+    let longyearbyen = location(78.2232, 15.6267, chrono_tz::Arctic::Longyearbyen);
+    for month in [6, 12] {
+        let noon = Utc.with_ymd_and_hms(2026, month, 21, 12, 0, 0).unwrap();
+        let moment = BadiDateTime::at(noon, longyearbyen).unwrap();
+        assert_eq!(moment.real_sunrise().unwrap(), None, "{month}");
+        assert_eq!(moment.real_sunset().unwrap(), None, "{month}");
+    }
+}
+
 // Samoa's clocks skipped Friday 30 December 2011, so 19 Masá’il 168, which
 // would end on it, never happens there ("whole_day_clock_changes.rs"), and
 // neither does its midnight: an error, not the next day's midnight. The

@@ -59,9 +59,11 @@ In order; each item needs the ones before it.
     territorial sea; `ClockRegion` public, with each region's sources
     ("Regions follow the civil boundary" in `DECISIONS.md`;
     `src/clock_regions/tests/borders.rs`).
-13. Real sunrise and sunset on `BadiDateTime` everywhere, `Option`
-    ("Real sunrise and sunset everywhere" in `DECISIONS.md`); the clock-time
-    sunrise under a new name.
+13. **Done.** Real sunrise and sunset on `BadiDateTime` everywhere,
+    `real_sunrise()` and `real_sunset()`, each an `Option`; `sunrise()`
+    stays the sunrise as kept there, as badiDate's; `Location`'s renamed
+    `real_sunrise` and `real_sunset` ("Real sunrise and sunset everywhere"
+    in `DECISIONS.md`; `src/badi_date_time/tests.rs`).
 14. **Done.** No switch for clock times; "Known limitations" in the crate
     docs instead ("No switch for clock times" in `DECISIONS.md`).
 15. **Done.** `tools/clock-regions` in Rust, with its sources, regions and
@@ -136,7 +138,7 @@ In order; each item needs the ones before it.
 - **Done.** Clean-up before 0.3.0: the `badi_date` umbrella module, `util.rs`
   and `statics.rs` dissolved into one module per type (`src/sun.rs` for the
   astronomy); `get_sunset` became `Location::day_end`, with `day_start`;
-  the real `Location::sunset` and `Location::sunrise`, `Option`, whatever
+  the real `Location::real_sunset` and `Location::real_sunrise`, `Option`, whatever
   clock time the Bahá’ís keep there; one `Named` trait for month, weekday
   and year names; `NaiveBadiDate::from_yo`; `midnight()` on a date the
   clock skipped is `DateNeverHappens`; the tests live in each module

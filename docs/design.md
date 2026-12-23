@@ -262,6 +262,9 @@ Finland 06:00 standard time (07:00 during daylight saving), the start of
 its morning prayer, and the real sunrise during ‘Alá. Elsewhere beyond 60°,
 06:00 on the location's clock. Closer to the equator, the real sunrise
 between the sunsets that begin and end the day, measured as sunset is.
+This is `sunrise()`; the real sunrise and sunset everywhere, `None` where
+the sun does not rise or set, are `real_sunrise()` and `real_sunset()`
+("Real sunrise and sunset everywhere" in `DECISIONS.md`).
 
 60° is a fallback where no national rule is known, chosen from the data;
 no Bahá’í institution has confirmed it:

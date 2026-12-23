@@ -187,7 +187,7 @@ impl Location {
     /// counted as in [`Self::day_end`]: from the solar noon nearest noon on
     /// the clock to the next, and a day the clock skipped has the evening
     /// before's.
-    pub fn sunset(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    pub fn real_sunset(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         let date = if self.clock_shows(date) {
             date
         } else {
@@ -204,7 +204,7 @@ impl Location {
     /// solar noon of the day before to the solar noon of `date`, so a
     /// sunrise just before midnight on the clock belongs to the day after;
     /// a day the clock skipped has the morning of the next day it shows.
-    pub fn sunrise(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    pub fn real_sunrise(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         let date = if self.clock_shows(date) {
             date
         } else {
@@ -559,8 +559,8 @@ mod tests {
             ),
         ];
         for (location, morning, sunrise, evening, sunset) in cases {
-            within_a_minute(location.sunrise(morning).unwrap().unwrap(), sunrise);
-            within_a_minute(location.sunset(evening).unwrap().unwrap(), sunset);
+            within_a_minute(location.real_sunrise(morning).unwrap().unwrap(), sunrise);
+            within_a_minute(location.real_sunset(evening).unwrap().unwrap(), sunset);
         }
         // The day itself still begins at the clock time.
         assert_eq!(
@@ -577,8 +577,8 @@ mod tests {
         );
         let longyearbyen = location(78.2232, 15.6267, Arctic::Longyearbyen);
         for date in [day(2026, 6, 21), day(2026, 12, 21)] {
-            assert_eq!(longyearbyen.sunset(date).unwrap(), None, "{date}");
-            assert_eq!(longyearbyen.sunrise(date).unwrap(), None, "{date}");
+            assert_eq!(longyearbyen.real_sunset(date).unwrap(), None, "{date}");
+            assert_eq!(longyearbyen.real_sunrise(date).unwrap(), None, "{date}");
         }
     }
 
@@ -588,13 +588,13 @@ mod tests {
     fn sunset_and_sunrise_on_a_day_the_clock_skipped() {
         let apia = location(-13.8333, -171.7667, chrono_tz::Pacific::Apia);
         let day = |d| NaiveDate::from_ymd_opt(2011, 12, d).unwrap();
-        let thursday = apia.sunset(day(29)).unwrap();
+        let thursday = apia.real_sunset(day(29)).unwrap();
         assert!(thursday.is_some());
-        assert_eq!(apia.sunset(day(30)).unwrap(), thursday);
-        assert_ne!(apia.sunset(day(31)).unwrap(), thursday);
-        let saturday = apia.sunrise(day(31)).unwrap();
+        assert_eq!(apia.real_sunset(day(30)).unwrap(), thursday);
+        assert_ne!(apia.real_sunset(day(31)).unwrap(), thursday);
+        let saturday = apia.real_sunrise(day(31)).unwrap();
         assert!(saturday.is_some());
-        assert_eq!(apia.sunrise(day(30)).unwrap(), saturday);
-        assert_ne!(apia.sunrise(day(29)).unwrap(), saturday);
+        assert_eq!(apia.real_sunrise(day(30)).unwrap(), saturday);
+        assert_ne!(apia.real_sunrise(day(29)).unwrap(), saturday);
     }
 }
