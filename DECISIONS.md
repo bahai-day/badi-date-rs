@@ -77,6 +77,12 @@ in `tools/clock-regions/README.md`):
 So each region rests on law, not on the crate's opinion. Disputed
 territory is not handled.
 
+In the Beaufort Sea, where Canada and the United States have not agreed on
+their sea boundary (Global Affairs Canada, joint statement, 24 September
+2024,
+<https://www.canada.ca/en/global-affairs/news/2024/09/joint-statement-on-creation-of-joint-task-force-to-negotiate-beaufort-sea-boundary.html>),
+Canada's region follows Canada's line, the 141st meridian.
+
 Each region's sources (its Bahá’í rule, the law that sets its boundary,
 and its data) are on its variant of the public `ClockRegion`, so anyone
 reading the crate's docs can see where each region comes from and check

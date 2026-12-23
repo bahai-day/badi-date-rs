@@ -100,6 +100,17 @@ const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
         America::Resolute,
         Canada,
     ),
+    // West of the 141st meridian the Beaufort Sea is the United States' by
+    // both countries' positions (Canada: the meridian; the United States:
+    // an equidistance line east of it), so it is not Canada's: about 11 km
+    // off Alaska, 9 km west of the meridian.
+    (
+        "Beaufort Sea off Demarcation Point",
+        69.78,
+        -141.2,
+        America::Anchorage,
+        Clock,
+    ),
     // Shetland keeps the real sun beyond 60° ("Clock times beyond 60°,
     // Shetland excepted" in DECISIONS.md), within the United Kingdom's
     // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act

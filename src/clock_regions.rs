@@ -73,6 +73,10 @@ pub enum ClockRegion {
     ///   which is at a distance of 12 nautical miles from the nearest point
     ///   of the baselines" (Oceans Act, section 4),
     ///   <https://laws-lois.justice.gc.ca/eng/acts/o-2.4/page-1.html>.
+    ///   In the Beaufort Sea it stops at Canada's line, the 141st meridian;
+    ///   Canada and the United States have not agreed on their sea boundary
+    ///   there (joint statement, 24 September 2024,
+    ///   <https://www.canada.ca/en/global-affairs/news/2024/09/joint-statement-on-creation-of-joint-task-force-to-negotiate-beaufort-sea-boundary.html>).
     ///   Contains information licensed under the Open Government Licence –
     ///   Canada.
     Canada,

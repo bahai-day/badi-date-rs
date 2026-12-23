@@ -232,8 +232,13 @@ def canada(alaska):
     land = shapely.difference(land, project(alaska_east, 4326, metric))
     land = shapely.make_valid(project(land, metric, 4326))
     # "At and north of 60 degrees latitude": to 1/100,000° (about 1 m) south
-    # of it, so 60° itself is inside.
-    region = shapely.intersection(land, box(-180, 60 - 1e-5, 0, 90))
+    # of it, so 60° itself is inside. West of the 141st meridian, where the
+    # Yukon–Alaska land border runs, the sea is the United States' by both
+    # countries' positions on the Beaufort Sea; east of it they disagree,
+    # and the region follows Canada's line, the meridian (DECISIONS.md,
+    # "Regions follow the civil boundary"). Canada's land north of 60° lies
+    # wholly east of it.
+    region = shapely.intersection(land, box(-141, 60 - 1e-5, 0, 90))
     print(f"Canada: {shapely.get_num_coordinates(region)} points", file=sys.stderr)
     return region
 

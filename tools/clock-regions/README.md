@@ -52,7 +52,8 @@ the shapes.
    south of 60.1° N, and Iceland (from 63° N) needs no shape. Canada is
    kept at and north of 60° N (its Assembly's words; the cut is 1 m south
    of 60°), without Greenland's land and without Alaska's outline as
-   simplified here. The United Kingdom keeps sunset, which differs from
+   simplified here, and only east of the 141st meridian, Canada's line in
+   the Beaufort Sea. The United Kingdom keeps sunset, which differs from
    the fallback only beyond 60°, so Shetland is kept only north of
    59.9° N.
 3. **Simplified, two ways.** Within 3 km of a neighbour's land, each edge is
