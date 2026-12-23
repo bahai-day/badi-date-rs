@@ -1,0 +1,436 @@
+//! The tool's parts on small, made-up shapes whose answers are known by
+//! hand, by formula, or from pyproj (PROJ, a separate implementation).
+
+use std::path::Path;
+
+use clock_regions::config::{Config, Places, Region, Select, Tolerance};
+use clock_regions::pack::{pack, unpack, varint};
+use clock_regions::places::{self, Official};
+use clock_regions::project::Crs;
+use clock_regions::read::read;
+use clock_regions::shape::{self, Outline};
+use geo::{Area, Coord, Distance, LineString, MultiPolygon, Polygon, polygon};
+
+const T: Tolerance = Tolerance {
+    near: 3_000.0,
+    border: 20.0,
+    sea: 500.0,
+};
+
+fn c(x: f64, y: f64) -> Coord {
+    Coord { x, y }
+}
+
+fn square(w: f64, s: f64, e: f64, n: f64) -> MultiPolygon {
+    MultiPolygon(vec![shape::rect([w, s, e, n])])
+}
+
+// Zigzag varints, from the Protocol Buffers encoding guide
+// (https://protobuf.dev/programming-guides/encoding/): 0, −1, 1, −2 become
+// 0, 1, 2, 3; 150 becomes 300, written 0xAC 0x02.
+#[test]
+fn varints() {
+    let bytes = |n| {
+        let mut out = Vec::new();
+        varint(n, &mut out);
+        out
+    };
+    assert_eq!(bytes(0), [0]);
+    assert_eq!(bytes(-1), [1]);
+    assert_eq!(bytes(1), [2]);
+    assert_eq!(bytes(-2), [3]);
+    assert_eq!(bytes(150), [0xAC, 0x02]);
+}
+
+// A triangle of 1/100,000° steps, packed by hand: name length and name,
+// one polygon of three points, then each step as a zigzag varint.
+#[test]
+fn packs_and_unpacks() {
+    let triangle = MultiPolygon(vec![
+        polygon![(x: 0.0, y: 0.0), (x: 0.00001, y: 0.0), (x: 0.00001, y: 0.00001)],
+    ]);
+    let bytes = pack(&[("A", &triangle)]).unwrap();
+    assert_eq!(bytes, [1, b'A', 2, 6, 0, 0, 2, 0, 0, 2]);
+
+    let west = MultiPolygon(vec![
+        polygon![(x: -141.0, y: 69.5), (x: -140.5, y: 69.5), (x: -140.5, y: 70.12345)],
+    ]);
+    let regions = unpack(&pack(&[("Canada", &west), ("A", &triangle)]).unwrap()).unwrap();
+    assert_eq!(regions[0].0, "Canada");
+    assert_eq!(regions[0].1.0[0].exterior().0[2], c(-140.5, 70.12345));
+    assert_eq!(regions[1].0, "A");
+
+    let holed = MultiPolygon(vec![Polygon::new(
+        shape::rect([0.0, 0.0, 1.0, 1.0]).exterior().clone(),
+        vec![shape::rect([0.2, 0.2, 0.4, 0.4]).exterior().clone()],
+    )]);
+    assert!(pack(&[("Holed", &holed)]).is_err());
+}
+
+// Reference values from pyproj 3.7 (`Transformer.from_crs(a, b,
+// always_xy=True)`), with the PROJ strings in regions.toml.
+#[test]
+fn projects_as_proj() {
+    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml")).unwrap();
+    let crs = |name: &str| clock_regions::region::crs(&config, name).unwrap();
+    let cases = [
+        (
+            "EPSG:4326",
+            "EPSG:3067",
+            (24.94, 60.17),
+            (385700.4213849057, 6672126.743010733),
+        ),
+        (
+            "EPSG:4326",
+            "EPSG:25832",
+            (10.75, 59.91),
+            (597868.3810645777, 6642681.510038425),
+        ),
+        (
+            "EPSG:4269",
+            "EPSG:3338",
+            (-149.9, 61.22),
+            (219352.49885675806, 1255514.6321231758),
+        ),
+        (
+            "EPSG:3338",
+            "EPSG:4326",
+            (220000.0, 1240000.0),
+            (-149.90578307206025, 61.08119299574092),
+        ),
+        (
+            "EPSG:4617",
+            "EPSG:3978",
+            (-135.06, 60.72),
+            (-1986052.7439448615, 1929183.8861841534),
+        ),
+        (
+            "EPSG:3978",
+            "EPSG:4326",
+            (-1500000.0, 2300000.0),
+            (-131.08376093116183, 66.08939499013937),
+        ),
+        (
+            "EPSG:4326",
+            "EPSG:27700",
+            (-1.145, 60.155),
+            (447567.4176293337, 1141475.59376514),
+        ),
+        (
+            "EPSG:27700",
+            "EPSG:4326",
+            (447000.0, 1141000.0),
+            (-1.1553287622573059, 60.1507957387249),
+        ),
+    ];
+    for (from, to, (x, y), (ex, ey)) in cases {
+        let got = crs(from).point(&crs(to), c(x, y)).unwrap();
+        // 1 cm in metres, or about 1 cm in degrees.
+        let within = if to == "EPSG:4326" { 1e-7 } else { 0.01 };
+        assert!(
+            (got.x - ex).abs() < within && (got.y - ey).abs() < within,
+            "{from} → {to}: {got:?}, not ({ex}, {ey})"
+        );
+    }
+}
+
+#[test]
+fn outline_distance_and_containment() {
+    let outline = Outline::new(&square(0.0, 0.0, 10_000.0, 10_000.0));
+    assert!(outline.contains(c(5_000.0, 5_000.0)));
+    assert!(!outline.contains(c(15_000.0, 5_000.0)));
+    assert!(!outline.contains(c(-1.0, 5_000.0)));
+    assert_eq!(outline.distance(c(13_000.0, 5_000.0)), 3_000.0);
+    assert_eq!(outline.distance(c(5_000.0, 5_000.0)), 5_000.0);
+    // Near: within the distance of the edge, or inside however far in.
+    assert!(outline.near(c(12_999.0, 5_000.0), 3_000.0));
+    assert!(!outline.near(c(13_001.0, 5_000.0), 3_000.0));
+    assert!(outline.near(c(5_000.0, 5_000.0), 3_000.0));
+}
+
+// A ring that wanders at random for 30,000 steps of up to 500 m, and the
+// distance from 5,000 points to it, against every segment one by one.
+// (rstar 0.14's `nearest_neighbor` misses on about 1 in 300 of these.)
+#[test]
+fn outline_distance_is_the_nearest() {
+    let mut seed = 1_u64;
+    let mut random = move || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 11) as f64 / (1_u64 << 53) as f64
+    };
+    let mut at = c(0.0, 0.0);
+    let ring: Vec<Coord> = (0..30_000)
+        .map(|_| {
+            at = c(
+                at.x + 1_000.0 * (random() - 0.5),
+                at.y + 1_000.0 * (random() - 0.5),
+            );
+            at
+        })
+        .collect();
+    let region = MultiPolygon(vec![Polygon::new(LineString(ring), vec![])]);
+    let lines: Vec<geo::Line> = shape::rings(&region).flat_map(|r| r.lines()).collect();
+    let outline = Outline::new(&region);
+    let [w, s, e, n] = shape::bounds(&region).unwrap();
+    for _ in 0..5_000 {
+        let p = c(w + (e - w) * random(), s + (n - s) * random());
+        let brute = lines
+            .iter()
+            .map(|l| geo::Euclidean.distance(l, &geo::Point(p)))
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            (outline.distance(p) - brute).abs() < 1e-6,
+            "{p:?}: {} not {brute}",
+            outline.distance(p)
+        );
+    }
+}
+
+// A square ring whose south edge zigzags 100 m every kilometre: the
+// western half within 3 km of a neighbour, the rest at sea. 100 m is more
+// than the 20 m kept near land and less than the 500 m at sea, so the
+// zigzag stays in the west and goes in the east.
+#[test]
+fn simplifies_near_land_and_at_sea_apart() {
+    let mut ring: Vec<Coord> = (0..=10)
+        .map(|i| c(i as f64 * 1_000.0, if i % 2 == 1 { 100.0 } else { 0.0 }))
+        .collect();
+    ring.extend([c(10_000.0, 10_000.0), c(0.0, 10_000.0)]);
+    let near: Vec<bool> = ring
+        .iter()
+        .map(|p| p.y < 1_000.0 && p.x < 5_000.0)
+        .collect();
+    let simple = shape::simplify_ring(&ring, &near, &T);
+    let mut expected: Vec<Coord> = (0..=5).map(|i| ring[i]).collect();
+    expected.extend([c(10_000.0, 0.0), c(10_000.0, 10_000.0), c(0.0, 10_000.0)]);
+    simple
+        .iter()
+        .for_each(|p| assert!(expected.contains(p), "{p:?} kept"));
+    expected
+        .iter()
+        .for_each(|p| assert!(simple.contains(p), "{p:?} dropped"));
+    assert_eq!(simple.len(), expected.len());
+
+    // The whole thing at sea: only the corners stay.
+    let simple = shape::simplify_ring(&ring, &vec![false; ring.len()], &T);
+    assert_eq!(simple.len(), 4);
+}
+
+// A sliver thinner than the tolerance stays a triangle, as GEOS keeps
+// rings; a square smaller than it too.
+#[test]
+fn keeps_thin_rings_as_triangles() {
+    let sliver = [
+        c(0.0, 0.0),
+        c(500.0, 50.0),
+        c(1_000.0, 0.0),
+        c(500.0, -50.0),
+    ];
+    let simple = shape::simplify_closed(&sliver, 500.0);
+    assert_eq!(simple.len(), 3);
+    assert!(simple.contains(&c(0.0, 0.0)) && simple.contains(&c(1_000.0, 0.0)));
+}
+
+// The region's ring is simplified by its neighbour's land: a vertex deep
+// inside the neighbour counts as near, so its zigzag is kept too.
+#[test]
+fn simplify_keeps_detail_inside_a_neighbour() {
+    let mut ring: Vec<Coord> = (0..=20)
+        .map(|i| c(i as f64 * 1_000.0, if i % 2 == 1 { 100.0 } else { 0.0 }))
+        .collect();
+    ring.extend([c(20_000.0, 20_000.0), c(0.0, 20_000.0), c(0.0, 0.0)]);
+    let region = MultiPolygon(vec![Polygon::new(LineString(ring), vec![])]);
+    // A neighbour covering the whole south edge, its own edge 10 km away.
+    let foreign = Outline::new(&square(-10_000.0, -10_000.0, 30_000.0, 10_000.0));
+    let simple = shape::simplify(&region, &foreign, &T).unwrap();
+    assert_eq!(shape::points(&simple), 24);
+}
+
+// A 10 km square with a 6 km lake, given 1 km of sea: the lake is filled,
+// and the area is the square's, its sides' strips and a circle of 1 km,
+// 100 + 4 × 10 + π km², less the corners' 64-gon short of the circle.
+#[test]
+fn adds_sea_and_fills_lakes() {
+    let land = MultiPolygon(vec![Polygon::new(
+        shape::rect([0.0, 0.0, 10_000.0, 10_000.0])
+            .exterior()
+            .clone(),
+        vec![
+            shape::rect([2_000.0, 2_000.0, 8_000.0, 8_000.0])
+                .exterior()
+                .clone(),
+        ],
+    )]);
+    let sea = shape::with_sea(&land, 1_000.0, 0.5);
+    assert_eq!(sea.0.len(), 1);
+    assert!(sea.0[0].interiors().is_empty());
+    let circle_64 = 32.0 * (std::f64::consts::TAU / 64.0).sin();
+    let expected = 100.0 + 40.0 + circle_64;
+    let area = sea.unsigned_area() / 1e6;
+    assert!((area - expected).abs() < 0.01, "{area} km², not {expected}");
+}
+
+#[test]
+fn polygons_stay_on_one_side_of_180() {
+    let east = MultiPolygon(vec![
+        polygon![(x: 179.0, y: 51.0), (x: 179.5, y: 51.0), (x: -180.0, y: 52.0), (x: 179.0, y: 52.0)],
+    ]);
+    let fixed = shape::on_one_side(&east).unwrap();
+    assert_eq!(fixed.0[0].exterior().0[2], c(180.0, 52.0));
+    let across = MultiPolygon(vec![
+        polygon![(x: 179.0, y: 51.0), (x: -179.0, y: 51.0), (x: -179.0, y: 52.0)],
+    ]);
+    assert!(shape::on_one_side(&across).is_err());
+}
+
+#[test]
+fn reads_gml_by_name() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/units.gml");
+    let select = Select {
+        layer: Some("AdministrativeUnit".into()),
+        field: Some("text".into()),
+        is: Some("Shetland Islands".into()),
+        reaches_north_of: None,
+    };
+    let found = read(&path, &select, "EPSG:27700").unwrap();
+    assert_eq!(found.len(), 1);
+    let shetland = &found[0];
+    assert_eq!(shetland.0.len(), 2);
+    assert_eq!(shetland.0[0].exterior().0[1], c(200.0, 100.0));
+    assert_eq!(shetland.0[0].interiors()[0].0[2], c(130.0, 130.0));
+    assert_eq!(shetland.0[1].exterior().0[0], c(300.0, 300.0));
+    assert!(
+        read(&path, &select, "EPSG:4326").is_err(),
+        "a CRS the file does not name"
+    );
+    let nowhere = Select {
+        is: Some("Nowhere".into()),
+        ..select
+    };
+    assert!(
+        read(&path, &nowhere, "EPSG:27700").is_err(),
+        "nothing selected"
+    );
+}
+
+#[test]
+fn numbers_as_python_writes_them() {
+    assert_eq!(places::repr(60.0), "60.0");
+    assert_eq!(places::repr(65.12345), "65.12345");
+    assert_eq!(places::repr(-0.00005), "-5e-05");
+    assert_eq!(places::repr(-131.5), "-131.5");
+}
+
+// Places around a made-up Finland, 20–30° E and 60–70° N, measured where
+// a degree is 100 km each way (an equirectangular projection on a sphere of
+// radius 100 km × 180/π), so each place's distance is known by hand.
+#[test]
+fn places_and_their_rules() {
+    let config: Config = toml::from_str(&format!(
+        "{}\n{}",
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml"))
+            .unwrap()
+            .split("[[regions]]")
+            .next()
+            .unwrap(),
+        r#"
+[[regions]]
+name = "Finland"
+source = "fi"
+metric = "EPSG:3067"
+near = ["SWE"]
+places = { by = "outline", countries = ["FI"], rule = "Finland" }
+
+[[regions]]
+name = "Canada"
+source = "ca"
+metric = "EPSG:3978"
+sea = 1
+sea_tolerance = 1
+places = { by = "country", countries = ["CA"], from_latitude = 60, rule = "Canada" }
+
+[places]
+countries = ["FI"]
+min_latitude = 50
+within = 5_000
+band = [59.9, 60.1]
+too_close = 30
+clock_latitude = 60
+beyond = "Clock"
+otherwise = "Sunset"
+"#
+    ))
+    .unwrap();
+    let p: &Places = &config.places;
+    let found = places::parse(
+        &std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/geonames.txt"),
+        )
+        .unwrap(),
+        p,
+        None,
+    );
+    let names: Vec<&str> = found.iter().map(|f| f.name.as_str()).collect();
+    assert!(
+        !names.contains(&"A Lake") && !names.contains(&"Too South") && !names.contains(&"No Zone"),
+        "{names:?}"
+    );
+
+    let metre = 100_000.0 * 180.0 / std::f64::consts::PI;
+    let crs = Crs::new(&format!("+proj=eqc +R={metre}")).unwrap();
+    let finland: &Region = &config.regions[0];
+    let officials = [Official {
+        region: finland,
+        outline: Outline::new(&square(2_000_000.0, 6_000_000.0, 3_000_000.0, 7_000_000.0)),
+        crs,
+    }];
+    let regions: Vec<&Region> = config.regions.iter().collect();
+    let lines = places::lines(&found, p, &regions, &officials).unwrap();
+    let rules: Vec<(&str, &str)> = lines
+        .iter()
+        .map(|l| {
+            let cols: Vec<&str> = l.split('\t').collect();
+            (cols[0], cols[5])
+        })
+        .collect();
+    assert_eq!(
+        rules,
+        [
+            ("Inside East", "Finland"), // 3 km inside
+            ("Just Outside", "Clock"),  // 2 km outside, beyond 60°
+            ("North Band", "Canada"),   // Canada's, north of 60°
+            ("South Band", "Sunset"),   // south of 60°
+            ("Sixty", "Sunset"),        // at 60°, not beyond it
+        ],
+        "left out: far from a border, 10 m from it, and in Finland but Swedish"
+    );
+    assert_eq!(
+        lines[0],
+        "Inside East\tFI\t65.0\t29.97\tEurope/Helsinki\tFinland"
+    );
+}
+
+#[test]
+fn regions_file_is_complete() {
+    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml")).unwrap();
+    let names: Vec<&str> = config
+        .regions
+        .iter()
+        .filter(|r| r.pack)
+        .map(|r| r.name.as_str())
+        .collect();
+    // The names the crate reads (`unpack` in src/clock_regions.rs).
+    assert_eq!(names, ["Finland", "Norway", "Canada", "United Kingdom"]);
+
+    let bad = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("regions.toml"))
+        .unwrap()
+        .replace("region = \"Alaska\"", "region = \"Nowhere\"");
+    let path = std::env::temp_dir().join("clock-regions-bad.toml");
+    std::fs::write(&path, bad).unwrap();
+    assert!(
+        Config::read(&path).is_err(),
+        "a region it needs that is not built before it"
+    );
+}

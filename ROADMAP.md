@@ -64,12 +64,16 @@ In order; each item needs the ones before it.
     sunrise under a new name.
 14. **Done.** No switch for clock times; "Known limitations" in the crate
     docs instead ("No switch for clock times" in `DECISIONS.md`).
-15. README, example and CHANGELOG: the method, its sources, and
+15. **Done.** `tools/clock-regions` in Rust, with its sources, regions and
+    rules in `regions.toml`, tests on small shapes, and a `compare` command;
+    about 2 seconds instead of 2 minutes. What differs from the Python
+    version: "The earlier Python version" in its `README.md`.
+16. README, example and CHANGELOG: the method, its sources, and
     "Independence" from `docs/design.md`; notes for apps moving from
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
     command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
     crate documentation.
-16. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
+17. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
 
 ## Later
 

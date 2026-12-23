@@ -1,0 +1,183 @@
+# The clock regions' sources, outlines and rules, read by the tool
+# (src/main.rs). Method, checks and reasons: README.md. Each region's
+# Bahá’í rule, law and data, with credits: its variant of `ClockRegion`
+# (src/clock_regions.rs).
+
+# Tolerances, in metres ("Method", step 3): within `near` of a neighbour's
+# land an outline is kept to `border` of the official line; elsewhere it is
+# at sea, kilometres from land, and kept to `sea`.
+[tolerance]
+near = 3_000
+border = 20
+sea = 500
+
+# Projections, as PROJ strings (from pyproj's `CRS.to_proj4()` for each
+# EPSG code); EPSG:4326, WGS 84, is built in (`WGS84` in src/project.rs).
+# ETRS89, EUREF-FIN, NAD83 and NAD83(CSRS) are taken as WGS 84
+# (`+towgs84=0,0,0`): the transformations PROJ uses between them without
+# grids are null or within about 2 m, far below the tolerances. OSGB36
+# needs its datum shift: EPSG:1314, "OSGB36 to WGS 84 (6)", within about
+# 2 m. proj4rs shifts datums only between two that name theirs.
+[crs]
+"EPSG:4258" = "+proj=longlat +ellps=GRS80 +towgs84=0,0,0"
+"EPSG:4269" = "+proj=longlat +ellps=GRS80 +towgs84=0,0,0"
+"EPSG:4617" = "+proj=longlat +ellps=GRS80 +towgs84=0,0,0"
+"EPSG:3067" = "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:25832" = "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:3338" = "+proj=aea +lat_0=50 +lon_0=-154 +lat_1=55 +lat_2=65 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:3978" = "+proj=lcc +lat_0=49 +lon_0=-95 +lat_1=49 +lat_2=77 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:27700" = "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m"
+
+# Each source: where to download it, the file in it to read (found
+# anywhere in the unzipped folder, by the end of its path), and its CRS,
+# checked against the file where the file names one.
+[sources.fi]
+url = "https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip"
+file = "SuomenHallinnollisetKuntajakopohjaisetAluejaot_2026_10k.gpkg"
+crs = "EPSG:3067"
+
+[sources.no]
+# Kartverket, Administrative enheter kommuner: ordered through Geonorge's
+# download API, which answers with the file's address.
+geonorge = "041f1e6e-bdbc-4091-b48f-8a5990f3cc5b"
+file = "Basisdata_0000_Norge_4258_Kommuner_GeoJSON.geojson"
+crs = "EPSG:4258"
+
+[sources.us]
+url = "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
+file = "tl_2024_us_state.shp"
+crs = "EPSG:4269"
+
+[sources.ca]
+url = "https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Admin/canvec_1M_CA_Admin_shp.zip"
+file = "canvec_1M_CA_Admin/geo_political_region_2.shp"
+crs = "EPSG:4617"
+
+[sources.ne]
+url = "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
+file = "ne_10m_admin_0_countries.shp"
+crs = "EPSG:4326"
+
+[sources.uk]
+# Ordnance Survey's download API sends the file from a redirect.
+url = "https://api.os.uk/downloads/v1/products/BoundaryLine/downloads?area=GB&format=GML&subformat=3&redirect"
+file = "INSPIRE_AdministrativeUnit.gml"
+crs = "EPSG:27700"
+
+# Neighbours' land: Natural Earth's countries, by `ADM0_A3`. It only
+# chooses each edge's tolerance; none of its lines is in the shapes.
+[neighbours]
+source = "ne"
+field = "ADM0_A3"
+
+# The regions, built in this order. Each takes the features of `source`
+# (in `layer`, where `field` is `is`), joined into one outline, cut to
+# `clip` (west, south, east, north, in the source's degrees) and measured
+# in `metric`. Then either:
+# - `near`: the official outline reaches the territorial sea; it is
+#   simplified, kept to `border` within `near` metres of these neighbours'
+#   land and to `sea` elsewhere; or
+# - `sea`: the outline is land only; it gets `sea` metres of territorial
+#   sea around it, its lakes filled, kept to `sea_tolerance`; then
+#   `without` takes out other land.
+# Last, it is cut to `keep` (in degrees). A region with `pack = false` is
+# not written; it is used only by others.
+# `places`: the test places' rule ("Checks" in README.md). With
+# `by = "outline"`, a place is the region's if the official outline holds
+# it, and must then be in one of `countries`; with `by = "country"`, if it
+# is in one of `countries` (and at or north of `from_latitude`).
+
+[[regions]]
+# Alaska has no national rule found, so no region; its outline only keeps
+# Canada's off Alaskan land and checks the test places.
+name = "Alaska"
+pack = false
+source = "us"
+field = "STUSPS"
+is = "AK"
+metric = "EPSG:3338"
+near = ["CAN", "RUS"]
+places = { by = "outline", countries = ["US"] }
+
+[[regions]]
+name = "Finland"
+source = "fi"
+layer = "Valtakunta"
+metric = "EPSG:3067"
+near = ["SWE", "NOR", "RUS", "EST"]
+places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
+
+[[regions]]
+# Only south of 60.1° N: further north, 18:00 is the same as the fallback
+# beyond 60°.
+name = "Norway"
+source = "no"
+field = "objtype"
+is = "Kommune"
+clip = [0, 50, 40, 60.1]
+metric = "EPSG:25832"
+near = ["SWE", "DNK"]
+places = { by = "outline", countries = ["NO"], rule = "Clock" }
+
+[[regions]]
+# Canada at and north of 60° N: its land and territorial sea, 12 nautical
+# miles of 1,852 m (Oceans Act, section 4), kept to 2 km; its land is at
+# 1:1,000,000, so within about 500 m anyway. Only land that reaches north
+# of 59.5° can reach 60° with its sea. Greenland's land is taken out, and
+# Alaska's outline as built here, east of 150° W (the only part near
+# Canada), so the two meet exactly.
+name = "Canada"
+source = "ca"
+field = "ctry_en"
+is = "Canada"
+reaches_north_of = 59.5
+metric = "EPSG:3978"
+sea = 22_224
+sea_tolerance = 2_000
+without = [
+    { source = "ca", field = "ctry_en", is = "Denmark" },
+    { region = "Alaska", clip = [-150, 50, -120, 75] },
+]
+# "At and north of 60 degrees latitude": to 1/100,000° (about 1 m) south
+# of it, so 60° itself is inside. West of the 141st meridian, where the
+# Yukon–Alaska land border runs, the sea is the United States' by both
+# countries' positions on the Beaufort Sea; east of it they disagree, and
+# the region follows Canada's line, the meridian (DECISIONS.md, "Regions
+# follow the civil boundary"). Canada's land north of 60° lies wholly east
+# of it.
+keep = [-141, 59.99999, 0, 90]
+places = { by = "country", countries = ["CA"], from_latitude = 60, rule = "Canada" }
+
+[[regions]]
+# Shetland north of 59.9° N, where the United Kingdom keeps the real sun
+# beyond 60°: its land from Boundary-Line (to mean low water springs), with
+# the territorial sea, 12 nautical miles (Territorial Sea Act 1987,
+# section 1), kept to 500 m. Further south sunset is the same without a
+# region.
+name = "United Kingdom"
+source = "uk"
+layer = "AdministrativeUnit"
+field = "text"
+is = "Shetland Islands"
+metric = "EPSG:27700"
+sea = 22_224
+sea_tolerance = 500
+keep = [-10, 59.9, 5, 62]
+places = { by = "country", countries = ["GB"], rule = "Sunset" }
+
+# The test places: GeoNames' populated places (feature class P) at or north
+# of `min_latitude`, by country (`US` only in Alaska), within `within`
+# metres of an outline with `by = "outline"`, or within `band` of
+# latitude; not within `too_close` metres of one (closer than the shapes
+# are kept to). A place that is no region's has the rule `beyond` north of
+# `clock_latitude` and `otherwise` elsewhere.
+[places]
+countries = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA", "GB"]
+admin1 = { US = "AK" }
+min_latitude = 50
+within = 5_000
+band = [59.9, 60.1]
+too_close = 30
+clock_latitude = 60
+beyond = "Clock"
+otherwise = "Sunset"

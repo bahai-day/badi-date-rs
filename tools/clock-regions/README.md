@@ -6,18 +6,92 @@ times in the far north and south" in [`docs/design.md`](../../docs/design.md)),
 from national boundary data. Also writes the places that test them,
 `tests/data/clock-region-places.tsv`.
 
+A Rust program of its own (not part of the crate, not published), since
+the crate's data is built from it.
+
 ## Run
 
-Needs [uv](https://docs.astral.sh/uv/); `build.py` names its Python
-libraries (shapely, pyproj, pyogrio, numpy), and uv fetches them. In this
-folder:
+In this folder:
 
 ```sh
-uv run build.py
+cargo run
 ```
 
 It downloads each source into `data/` (git-ignored) the first time, about
-1.3 GB with the GeoNames files, and takes about a minute after that.
+1.3 GB with the GeoNames files, and builds in about 2 seconds after that,
+on all cores. It prints each region's points and checks ("Checks"), and
+writes both files.
+
+| Command | Does |
+|---|---|
+| `cargo run` | Builds `src/clock_regions.bin` and `tests/data/clock-region-places.tsv` |
+| `cargo run -- --output F --places G` | Writes the two files elsewhere, to compare before replacing |
+| `cargo run -- --config F --data D` | Another regions file or download folder |
+| `cargo run -- compare A B` | Compares two packed files, region by region: points in each, how far apart at most (m), and area in one only (km²) |
+| `cargo run -- --help` | Lists the options |
+| `cargo test` | Tests the tool on small made-up shapes (`tests/`) |
+
+To check a change: build to other files, `compare` them with the crate's
+`src/clock_regions.bin`, `diff` the places, then build in place and run the
+crate's tests.
+
+## Files
+
+- `regions.toml`: everything particular to a region, as data: the
+  tolerances, the projections, each source (download link, file, CRS),
+  each region (source, features, cut lines, neighbours or territorial
+  sea, land taken out, and its test places' rule), and the test places'
+  rules. Its comments explain each field. A region's exception goes here,
+  with its reason.
+- `src/`: the steps, the same for every region.
+  - `main.rs`: the command line (clap).
+  - `lib.rs`: the run: regions on all cores (each after any region it
+    takes land from), GeoNames read alongside, then the two files; and
+    `compare`.
+  - `region.rs`: one region, from its source to its shape in degrees.
+  - `shape.rs`: the geometry: the outline index (distance and inside, with
+    rstar), the two-tolerance simplification, the territorial sea, repairs,
+    cuts and the checks (with geo).
+  - `project.rs`: projections (proj4rs).
+  - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers.
+  - `fetch.rs`: downloads and unzips.
+  - `pack.rs`: the packed file; `places.rs`: the test places.
+- `tests/tool.rs` and `tests/fixtures/`: the tests. Their answers come from
+  hand, from formulas, from pyproj (a separate implementation), or from a
+  slower method (every segment one by one).
+- `TIPS.md`: how the libraries behave.
+
+## The earlier Python version
+
+The tool was first written in Python (shapely, pyproj); its last version is
+`tools/clock-regions/build.py` in commit bed0c71. It took about 2 minutes
+and 8.8 GB of memory; this one takes about 2 seconds and 1.4 GB. On the
+same data it writes the same test places, line for line, and shapes within
+the tolerances: Finland within 149 m of the Python's, Norway 395 m,
+Shetland 519 m, Canada 2.1 km (its tolerance is 2 km); areas within 0.01%.
+Where it differs:
+
+1. **Territorial sea.** The coastline is kept to 1/100 of the sea's
+   breadth by Douglas–Peucker before the buffer; GEOS's buffer drops only
+   shallow inward detail of that size (`BufferInputLineSimplifier`). Both
+   put the sea's edge within 222 m of the exact line. Without it, geo's
+   buffer of Canada ran past 2 minutes and 5 GB.
+2. **Simplifying.** Douglas–Peucker, as in GEOS, but without its topology
+   checks: a crossing it makes is repaired by the even-odd rule (as
+   `make_valid` repaired the Python's), or, for a sea outline, by a union.
+   A ring thinner than the tolerance stays a triangle, as in GEOS. GEOS may
+   drop a ring's first point; this tool keeps it.
+3. **A lost outer ring.** When an outer ring simplifies to under three
+   points, the polygon is dropped with its holes; the Python's
+   `Polygon(rings[0], rings[1:])` would have made its first hole the outer
+   ring. In the current data no simplified polygon has a hole.
+4. **Repairs.** Outlines straight from a union, difference or cut are not
+   repaired again: the overlay's output is valid, and the Python's
+   `make_valid` there changed nothing.
+5. **The border check** measures from the points within 3 km of a
+   neighbour's land, instead of cutting both outlines at 3 km.
+6. **Neighbours' land** is cut to within 2° of the region before it is
+   projected; only the land within 3 km is used.
 
 ## Sources
 
@@ -44,6 +118,9 @@ the shapes.
    lakes filled. Shetland's is its council area from
    Boundary-Line, to mean low water springs, with the United Kingdom's
    territorial sea, 12 nautical miles, added around it, kept to 500 m.
+   Each territorial sea is drawn from the coastline kept to 1/100 of its
+   breadth (222 m), as GEOS's buffer drops shallower detail
+   (`OffsetCurveBuilder::SIMPLIFY_FACTOR`).
 2. **Only national rules, only where they change a time.** A region is
    kept only where a national rule differs from the fallback (sources in
    `docs/design.md`); Sweden and Alaska have none found and follow the
@@ -61,12 +138,12 @@ the shapes.
    from land, and kept to 500 m (Canada's to 2 km).
    So no land or island is cut off, and land borders are exact to 20 m.
 4. **Packed.** Points to 1/100,000 of a degree (about 1 m), each as the step
-   from the one before, as zigzag varints (`pack` in `build.py`;
+   from the one before, as zigzag varints (`src/pack.rs`;
    `unpack` in `src/clock_regions.rs`).
 
 ## Checks
 
-`build.py` prints, for each region, its points and how far its outline is
+The tool prints, for each region, its points and how far its outline is
 from the official one, along land borders and anywhere.
 
 The test places are GeoNames' populated places within 5 km of an official
@@ -74,7 +151,7 @@ border, or within 0.1° of 60° N, each with its rule from the official,
 unsimplified borders. Places within 30 m of a border (closer than the shapes
 are kept to) are left out, and so are places whose country in GeoNames
 disagrees with the official borders: errors in the gazetteer, such as
-rounded coordinates. `tests/clock_region_borders.rs` checks each one's
+rounded coordinates. `src/clock_regions/tests/borders.rs` checks each one's
 start of day and sunrise on three evenings.
 
 ## Which boundary
@@ -117,10 +194,11 @@ In this order:
    12 nautical miles.
 4. **Tests first.** In `src/clock_regions/tests/borders.rs`, add places
    whose rule changes and places whose rule must not, and watch them fail.
-5. **The tool.** Add the source's download link to `SOURCES` in
-   `build.py`, the region, its test places, and any exception with its
-   reason; add the region to `src/clock_regions.rs`.
-6. **Build.** Run `uv run build.py`; it downloads, unzips and builds.
+5. **The tool.** In `regions.toml`, add the source and its download link,
+   the region, its test places' rule, and any exception with its reason;
+   a file format or step the tool lacks goes into its `src/`, with a test.
+   Add the region to `src/clock_regions.rs` in the crate.
+6. **Build.** Run `cargo run`; it downloads, unzips and builds.
    Never download anything by hand, not even to see a file name: if the
    tool fails, fix the tool.
 7. **Docs.** Cite and credit the source in "Sources" above,
@@ -138,7 +216,8 @@ this order, as strictly as adding one:
    national Bahá’í rule, a changed civil boundary, a new edition of the
    data, or a mistake in the tool. Bring it to Tom; record his decision,
    with the citations, in [`DECISIONS.md`](../../DECISIONS.md).
-2. **The fix.** A newer official source or a fix to the tool's code, under
+2. **The fix.** A newer official source or a fix to the tool (its
+   `regions.toml` or its code), under
    "Which boundary"; never a hand edit of the data or the shapes.
 3. **Tests first.** Add the places that show the problem to
    `src/clock_regions/tests/borders.rs`, and watch them fail.

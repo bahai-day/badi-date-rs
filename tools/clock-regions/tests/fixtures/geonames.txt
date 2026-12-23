@@ -1,0 +1,11 @@
+1	Inside East	Inside East		65	29.97	P	PPL	FI		01				0		0	Europe/Helsinki	2024-01-01
+2	Deep Inside	Deep Inside		65	25	P	PPL	FI		01				0		0	Europe/Helsinki	2024-01-01
+3	On The Line	On The Line		65	29.9999	P	PPL	FI		01				0		0	Europe/Helsinki	2024-01-01
+4	Just Outside	Just Outside		65	30.02	P	PPL	SE		01				0		0	Europe/Stockholm	2024-01-01
+5	Wrong Side	Wrong Side		65	29.98	P	PPL	SE		01				0		0	Europe/Stockholm	2024-01-01
+6	North Band	North Band		60.05	-100	P	PPL	CA		01				0		0	America/Winnipeg	2024-01-01
+7	South Band	South Band		59.95	-100	P	PPL	CA		01				0		0	America/Winnipeg	2024-01-01
+8	Sixty	Sixty		60.0	40	P	PPL	RU		01				0		0	Europe/Moscow	2024-01-01
+9	A Lake	A Lake		65	29.97	H	PPL	FI		01				0		0	Europe/Helsinki	2024-01-01
+10	Too South	Too South		49	29.97	P	PPL	FI		01				0		0	Europe/Helsinki	2024-01-01
+11	No Zone	No Zone		65	29.97	P	PPL	FI		01				0		0		2024-01-01

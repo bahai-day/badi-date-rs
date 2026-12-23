@@ -39,6 +39,8 @@
   `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.
   Statistics Canada's downloads sit behind a Cloudflare check; Natural
   Resources Canada's file server (`ftp.maps.canada.ca`) does not.
+- **The clock-regions tool's libraries** (rstar, proj4rs, geo, quick-xml):
+  `tools/clock-regions/TIPS.md`.
 - **Time zone rules:** chrono-tz 0.10.4 bundles tzdata 2025b; the source files are
   in `~/.cargo/registry/src/*/chrono-tz-0.10.4/tz/` (`africa`, `asia`, …).
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install

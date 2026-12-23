@@ -208,7 +208,7 @@ static REGIONS: LazyLock<Vec<Region>> = LazyLock::new(|| {
     unpack(include_bytes!("clock_regions.bin")).expect("embedded clock regions must be valid")
 });
 
-/// Reads `clock_regions.bin`, as `pack` in `tools/clock-regions/build.py`
+/// Reads `clock_regions.bin`, as `pack` in `tools/clock-regions/src/pack.rs`
 /// writes it: for each region, its name's length and name, its number of
 /// polygons, and each polygon as its number of points and each point as the
 /// step from the one before (from 0, 0) in longitude and latitude, in
