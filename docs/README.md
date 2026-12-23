@@ -44,6 +44,19 @@
     such time as the Universal House of Justice deems it desirable to pass
     supplementary legislation necessary for the full implementation of the
     Badí‘ calendar."
+- **Ayyám-i-Há:** Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶16 and notes 27–28,
+  retrieved 2026-12-23:
+  https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12
+  - ¶16: "Let the days in excess of the months be placed before the month of
+    fasting."
+  - Note 28: "Known as the Ayyám-i-Há (the Days of Há), the Intercalary
+    Days".
+  - Note 27: "The year consists of 19 months of 19 days each (i.e. 361
+    days), with the addition of four extra days (five in a leap year)."
+  - The year runs from one Naw-Rúz to the next; the 19 months take 361 days
+    and Ayyám-i-Há holds the rest. Before 172 BE, with Naw-Rúz on 21 March,
+    the year has 366 days when its February has 29 days and 365 otherwise,
+    so Ayyám-i-Há has 5 days or 4.
 - **Dates for 172–221 BE (2015–2064):** The Bahá’í Calendar, bahai.org:
   https://www.bahai.org/action/devotional-life/calendar. Pick a year in its
   menu to see that year's Naw-Rúz, Twin Holy Birthdays and Ayyám-i-Há.

@@ -530,6 +530,26 @@ language, as `format_localized` writes them. `"183-14-05".parse()` reads a
   A missing part, and text left over after the format, are errors too.
 - **Clock times** are read by chrono, from the same time pieces.
 
+## Names a program supplies
+
+The crate's own names come only from official sources ("Names in other
+languages only from official sources" in `DECISIONS.md`). A program that
+wants other names passes its own, as ICU4X's formatters take a program's
+own data beside their built-in data:[^icu4x-provider]
+
+- **`Names`**, one slot for each month, weekday, year in the Váḥid and Holy
+  Day, for the name and for the meaning, each filled or empty:
+  `Names::new().month(BadiMonth::Jalal, "Gloria")`. Each method fills one
+  slot and returns the `Names`. A slot holds fixed text or text loaded at
+  runtime (`Cow<'static, str>`).
+- **New methods beside the old ones**: `format_with_names(&format,
+  &language, &names)` and `parse_from_str_with_names`. An empty slot falls
+  back to the crate's name in that language. `format_localized` and
+  `parse_from_str_localized` stay as they are, so a program that supplies
+  nothing changes nothing.
+- **No dependency** is added: the slots are fixed lists, one per kind of
+  name.
+
 ## Sweep tests
 
 At several locations and seasons, every minute across sunset:
@@ -553,8 +573,9 @@ At several locations and seasons, every minute across sunset:
   years keep the dates celebrated in the West before then: Naw-Rúz on 21 March, the Birth of
   the Báb on 20 October and the Birth of Bahá’u’lláh on 12 November, their
   anniversaries in the Gregorian calendar.[^muhj-glossary][^muhj-147]
-  Ayyám-i-Há has 5 days when that February has 29 days, otherwise 4; no
-  primary source for this has been found yet. Quotes:
+  Ayyám-i-Há, the intercalary days, fills the year up to the next
+  Naw-Rúz:[^aqdas-16] 5 days when that February has 29 days, otherwise 4.
+  Quotes:
   [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
   Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)).
@@ -621,6 +642,15 @@ None.
 [^muhj-147]: The Universal House of Justice, "Laws of the Kitáb-i-Aqdas Not
     Binding in the West", *Messages from the Universal House of Justice
     1963–1986*, ¶147.16, item IV.D.(1)(f); same file as above.
+
+[^icu4x-provider]: ICU4X, `icu_datetime::DateTimeFormatter`: `try_new` uses
+    the built-in data; `try_new_with_buffer_provider` and `try_new_unstable`
+    take the program's own,
+    <https://docs.rs/icu_datetime/latest/icu_datetime/struct.DateTimeFormatter.html>,
+    retrieved 2026-12-23.
+
+[^aqdas-16]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶16 and notes 27–28,
+    <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12>.
 
 [^vsop2013]: J.-L. Simon, G. Francou, A. Fienga and H. Manche, "New analytical
     planetary theories VSOP2013 and TOP2013", *Astronomy & Astrophysics* 557,

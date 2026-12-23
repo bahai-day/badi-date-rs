@@ -75,7 +75,8 @@ In order; each item needs the ones before it.
     `LocalBadiDate` (bahai.day, bahaiminder-rs and the bahai-date
     command-line tool; paths in `TIPS.md`); include `docs/design.md` in the
     crate documentation.
-17. Full test coverage (`just coverage`), then version 0.3.0 in `Cargo.toml`.
+17. Full test coverage (`just coverage`).
+18. **Done.** Version 0.3.0 in `Cargo.toml`.
 
 ## Later
 
@@ -184,25 +185,13 @@ In order; each item needs the ones before it.
 - **Done.** The formatting and reading errors only with `unstable-format`;
   `BadiDateError` marked as able to grow (doc tests on `BadiDateError`).
 - More languages.
+- Names a program supplies: `Names`, with `format_with_names` and
+  `parse_from_str_with_names` ("Names a program supplies" in
+  `docs/design.md`).
 - Times of day counted from sunset, such as "two hours after sunset".
 - An optional `serde` feature.
 
 ## To research
-
-- The time zone from coordinates alone, as an optional feature, so an app
-  can pass only a location. Needs time zone shapes: compare the existing Rust
-  crates on size, compile time, accuracy and data source. The app must
-  still be able to pass its own clock (ships, stations, border towns).
-
-- Far north: primary sources (each national Bahá’í community's guidance)
-  for badiDate's regions and clock times, now used by the crate ("When a
-  day begins" in `docs/design.md`); and whether Russia, Greenland or other
-  far-north locations have rules of their own.
-- A primary source for Ayyám-i-Há before 172 BE (5 days when February has
-  29). The Kitáb-i-Aqdas notes say only "five in a leap year" and point to
-  *The Bahá’í World* vol. XVIII, calendar section (note 27:
-  <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12#855683339>;
-  note 147: <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/15>).
 - The four groups of months in the Persian Bayán (Váḥid 5, chapter 3):
   3 months of glorification, 4 of praise, 6 of unification, 6 of
   magnification. Seen so far only in E. G. Browne's abridged translation (in
@@ -211,8 +200,7 @@ In order; each item needs the ones before it.
   Calendar"](https://bahai-library.com/pdf/v/velasco_mihrshahi_badi_calendar.pdf),
   which also cites Nader Saiedi, *Gate of the Heart*, pp. 327–328. Find the
   primary text before deciding.
-- Existing translations to reuse, and their licenses: badiDate (TypeScript,
-  MIT, <https://github.com/janrg/badiDate>) has many locales, its Swift port
-  (<https://github.com/arminhaghi/BadiDateSwift>) has 12 languages, Glen
-  Little's tools (<https://github.com/glittle>) have many (license not
-  found).
+- Translations of the month names and other words into more languages:
+  badiDate (<https://github.com/janrg/badiDate>) has many locales, its Swift
+  port (<https://github.com/arminhaghi/BadiDateSwift>) has 12 languages, Glen
+  Little's tools (<https://github.com/glittle>) have many.
