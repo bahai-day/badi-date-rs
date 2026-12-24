@@ -214,6 +214,36 @@ impl BadiDateTime {
             .transpose()
     }
 
+    /// The solar noon during its date at its location, as the Bahá’ís there
+    /// keep it ([`NaiveBadiDate::solar_noon`]); the real one is
+    /// [`Self::real_solar_noon`]. For the next date's, call it on
+    /// [`Self::end`].
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the solar
+    /// noon fails.
+    pub fn solar_noon(&self) -> Result<BadiDateTime, BadiDateError> {
+        Ok(Self {
+            moment: self.location.solar_noon_during(&self.date)?,
+            ..self.clone()
+        })
+    }
+
+    /// The real solar noon at its location on the Gregorian day its date
+    /// ends on ([`Location::real_solar_noon`]), whatever clock time the
+    /// Bahá’ís there keep ([`Self::solar_noon`]). At that moment, on the
+    /// Badí‘ date in progress then.
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the solar
+    /// noon fails.
+    pub fn real_solar_noon(&self) -> Result<BadiDateTime, BadiDateError> {
+        let ends_on = NaiveDate::from(self.date());
+        Self::at(self.location.real_solar_noon(ends_on)?, self.location)
+    }
+
     /// The real sunset at its location in the evening of the Gregorian day
     /// its date ends on ([`Location::real_sunset`]), whatever clock time the
     /// Bahá’ís there keep ([`Self::end`]); `None` on a day the Sun does not
@@ -302,13 +332,40 @@ impl NaiveBadiDate {
     /// `location`. [`BadiDateError::CalculationFailed`] if the search for
     /// its sunsets or its sunrise fails.
     pub fn sunrise(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
+        self.at_start(location)?.sunrise()
+    }
+
+    /// The solar noon during this date at `location`, on the location's
+    /// clock, as the Bahá’ís there keep it: the real solar noon, or a clock
+    /// time such as 12:00 where the day begins at a clock time ("Clock times
+    /// in the far north and south" in `docs/design.md`). The real one
+    /// everywhere: [`Location::real_solar_noon`].
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::DateNeverHappens`] if this date never happens at
+    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
+    /// its sunsets or its solar noon fails.
+    pub fn solar_noon(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
+        self.at_start(location)?.solar_noon()
+    }
+
+    /// This date at `location`, at the moment it begins there.
+    /// [`BadiDateError::DateNeverHappens`] if it never happens there.
+    fn at_start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(self.clone());
         let start = location.day_start(ends_on)?;
         let end = location.day_end(ends_on)?;
         if start == end {
             return Err(BadiDateError::DateNeverHappens(self.clone()));
         }
-        BadiDateTime::within(start, location, self.clone(), start, end).sunrise()
+        Ok(BadiDateTime::within(
+            start,
+            location,
+            self.clone(),
+            start,
+            end,
+        ))
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the

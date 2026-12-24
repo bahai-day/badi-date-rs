@@ -1,4 +1,4 @@
-Shetland, in the United Kingdom, north of 59.9° N: the real sunset and sunrise, also beyond 60°.
+Shetland, in the United Kingdom, north of 59.9° N: the day begins at sunset, the real sunrise, the real noon. Also beyond 60°.
 
 - Rule: The National Spiritual Assembly of the Bahá’ís of the United Kingdom gives the Holy Days and the Fast by sunset, with no exception for the north: "Commemorated at about two hours after sunset on 23 May"; the Fast "between sunrise and sunset", <https://www.bahai.org.uk/calendar>.
 - Boundary: Shetland Islands is a council area of Scotland (Local Government etc. (Scotland) Act 1994, Schedule 1), whose "boundaries … shall be mered by Ordnance Survey" (Part II), <https://www.legislation.gov.uk/ukpga/1994/39/schedule/1>.

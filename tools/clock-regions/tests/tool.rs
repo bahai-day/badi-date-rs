@@ -3,13 +3,16 @@
 
 use std::path::Path;
 
-use clock_regions::config::{Config, Places, Region, Ruling, Select, Tolerance};
-use clock_regions::docs;
+use clock_regions::config::{
+    Clock, Config, Fallback, Kept, Minutes, Places, Region, Ruling, Select, Source, SunWord, Times,
+    Tolerance,
+};
 use clock_regions::pack::{pack, unpack, varint};
 use clock_regions::places::{self, Official};
 use clock_regions::project::Crs;
 use clock_regions::read::read;
 use clock_regions::shape::{self, Outline};
+use clock_regions::{docs, fetch};
 use geo::{Area, Coord, Distance, LineString, MultiPolygon, Polygon, polygon};
 
 const T: Tolerance = Tolerance {
@@ -43,36 +46,158 @@ fn varints() {
     assert_eq!(bytes(150), [0xAC, 0x02]);
 }
 
-// A triangle of 1/100,000° steps, packed by hand: name length and name,
-// one polygon of three points, then each step as a zigzag varint.
+fn clock(minutes: u16, standard_time: bool, sun_in_fast: bool) -> Kept {
+    Kept::Clock(Clock {
+        clock: Minutes(minutes),
+        standard_time,
+        sun_in_fast,
+    })
+}
+
+const SUN: Kept = Kept::Sun(SunWord::Sun);
+
+// Packed by hand: the fallback's latitude (1/100,000° as a zigzag varint)
+// and its three times, then each region: its name's length and name, its
+// three times, its one polygon of three points, and each step as a zigzag
+// varint. A time is a byte, 0 for the real sun, or 1 for a clock time, +2
+// in standard time, +4 for the real sun during the Fast, then the minutes
+// from midnight: 18:00 is 1,080, zigzag 2,160, written 0xF0 0x10.
 #[test]
 fn packs_and_unpacks() {
     let triangle = MultiPolygon(vec![
         polygon![(x: 0.0, y: 0.0), (x: 0.00001, y: 0.0), (x: 0.00001, y: 0.00001)],
     ]);
-    let bytes = pack(&[("A", &triangle)]).unwrap();
-    assert_eq!(bytes, [1, b'A', 2, 6, 0, 0, 2, 0, 0, 2]);
+    let fallback = Fallback {
+        latitude: 0.00001,
+        times: Times {
+            day_start: clock(1080, false, false),
+            sunrise: SUN,
+            noon: SUN,
+        },
+    };
+    let a = Times {
+        day_start: clock(1080, true, true),
+        sunrise: SUN,
+        noon: clock(0, false, false),
+    };
+    let bytes = pack(&fallback, &[("A", &a, &triangle)]).unwrap();
+    assert_eq!(
+        bytes,
+        [
+            2, 1, 0xF0, 0x10, 0, 0, // the fallback
+            1, b'A', 7, 0xF0, 0x10, 0, 1, 0, // A and its times
+            2, 6, 0, 0, 2, 0, 0, 2, // its triangle
+        ]
+    );
 
     let west = MultiPolygon(vec![
         polygon![(x: -141.0, y: 69.5), (x: -140.5, y: 69.5), (x: -140.5, y: 70.12345)],
     ]);
-    let regions = unpack(&pack(&[("Canada", &west), ("A", &triangle)]).unwrap()).unwrap();
+    let (read, regions) = unpack(
+        &pack(
+            &fallback,
+            &[("Canada", &a, &west), ("A", &fallback.times, &triangle)],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(read, fallback);
     assert_eq!(regions[0].0, "Canada");
-    assert_eq!(regions[0].1.0[0].exterior().0[2], c(-140.5, 70.12345));
+    assert_eq!(regions[0].1, a);
+    assert_eq!(regions[0].2.0[0].exterior().0[2], c(-140.5, 70.12345));
     assert_eq!(regions[1].0, "A");
+    assert_eq!(regions[1].1, fallback.times);
 
     let holed = MultiPolygon(vec![Polygon::new(
         shape::rect([0.0, 0.0, 1.0, 1.0]).exterior().clone(),
         vec![shape::rect([0.2, 0.2, 0.4, 0.4]).exterior().clone()],
     )]);
-    assert!(pack(&[("Holed", &holed)]).is_err());
+    assert!(pack(&fallback, &[("Holed", &a, &holed)]).is_err());
+}
+
+// A Geonorge order is for all of Norway, in the source's format and
+// projection, as its download API takes it
+// (https://nedlasting.geonorge.no/api/order).
+#[test]
+fn orders_from_geonorge() {
+    let source: Source = toml::from_str(
+        "geonorge = \"e106adf4\"\nformat = \"GML\"\nfile = \"a.gml\"\ncrs = \"EPSG:25833\"",
+    )
+    .unwrap();
+    assert_eq!(
+        fetch::geonorge_order(&source).unwrap(),
+        serde_json::json!({
+            "email": "",
+            "orderLines": [{
+                "metadataUuid": "e106adf4",
+                "areas": [{"code": "0000", "type": "landsdekkende", "name": "Hele landet"}],
+                "projections": [{"code": "25833"}],
+                "formats": [{"name": "GML"}],
+            }],
+        })
+    );
+}
+
+// A download that is a zip file is unzipped; any other file is kept as the
+// source's file.
+#[test]
+fn stores_downloads() {
+    let folder = std::env::temp_dir().join("clock-regions-store");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let plain = folder.join("plain.part");
+    std::fs::write(&plain, "{\"type\": \"FeatureCollection\"}").unwrap();
+    fetch::store(&plain, &folder, "lines.geojson").unwrap();
+    assert_eq!(
+        std::fs::read_to_string(folder.join("lines.geojson")).unwrap(),
+        "{\"type\": \"FeatureCollection\"}"
+    );
+    assert!(!plain.exists());
+
+    let zipped = folder.join("zipped.part");
+    {
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&zipped).unwrap());
+        zip.start_file("inside/a.txt", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut zip, b"a").unwrap();
+        zip.finish().unwrap();
+    }
+    fetch::store(&zipped, &folder, "a.txt").unwrap();
+    assert_eq!(
+        std::fs::read_to_string(folder.join("inside/a.txt")).unwrap(),
+        "a"
+    );
+    assert!(!zipped.exists());
+}
+
+// Clock times are read as hours and minutes, and only those of a day.
+#[test]
+fn reads_clock_times() {
+    let read = |text: &str| toml::from_str::<Times>(text);
+    let times = read(
+        "day_start = { clock = \"18:00\", standard_time = true, sun_in_fast = true }\n\
+         sunrise = { clock = \"06:30\" }\n\
+         noon = \"sun\"",
+    )
+    .unwrap();
+    assert_eq!(times.day_start, clock(1080, true, true));
+    assert_eq!(times.sunrise, clock(390, false, false));
+    assert_eq!(times.noon, SUN);
+    for bad in ["24:00", "6:30", "06:60", "noon"] {
+        let text =
+            format!("day_start = {{ clock = \"{bad}\" }}\nsunrise = \"sun\"\nnoon = \"sun\"");
+        assert!(read(&text).is_err(), "{bad}");
+    }
 }
 
 // Reference values from pyproj 3.7 (`Transformer.from_crs(a, b,
 // always_xy=True)`), with the PROJ strings in clock-regions.toml.
 #[test]
 fn projects_as_proj() {
-    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml")).unwrap();
+    let config =
+        Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/clock-regions.toml"))
+            .unwrap();
     let crs = |name: &str| clock_regions::region::crs(&config, name).unwrap();
     let cases = [
         (
@@ -316,6 +441,46 @@ fn reads_gml_by_name() {
     );
 }
 
+// A ring in pieces, one stored backwards, is one ring: the 10 m square,
+// less its 2 m hole, is 96 m².
+#[test]
+fn reads_gml_rings_in_pieces() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/rings.gml");
+    let select = Select {
+        layer: Some("Territorialområde".into()),
+        ..Default::default()
+    };
+    let found = read(&path, &select, "EPSG:25833").unwrap();
+    assert_eq!(found.len(), 1);
+    let square = &found[0].0[0];
+    assert_eq!(
+        square.exterior().0,
+        [
+            c(0.0, 0.0),
+            c(10.0, 0.0),
+            c(10.0, 10.0),
+            c(0.0, 10.0),
+            c(0.0, 0.0)
+        ]
+    );
+    assert_eq!(square.interiors().len(), 1);
+    assert_eq!(square.unsigned_area(), 96.0);
+}
+
+// Boundary lines are the areas they close: a 10 m square in two pieces,
+// one stored backwards, and a 2 m island already closed, 100 m² and 4 m².
+#[test]
+fn reads_geojson_lines_as_areas() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lines.geojson");
+    let found = read(&path, &Select::default(), "EPSG:4326").unwrap();
+    let mut areas: Vec<f64> = found
+        .iter()
+        .flat_map(|m| m.iter().map(|p| p.unsigned_area()))
+        .collect();
+    areas.sort_by(f64::total_cmp);
+    assert_eq!(areas, [4.0, 100.0]);
+}
+
 #[test]
 fn numbers_as_python_writes_them() {
     assert_eq!(places::repr(60.0), "60.0");
@@ -331,7 +496,7 @@ fn numbers_as_python_writes_them() {
 fn places_and_their_rules() {
     let config: Config = toml::from_str(&format!(
         "{}\n{}",
-        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/clock-regions.toml"))
             .unwrap()
             .split("[[regions]]")
             .next()
@@ -358,7 +523,6 @@ min_latitude = 50
 within = 5_000
 band = [59.9, 60.1]
 too_close = 30
-clock_latitude = 60
 beyond = "Clock"
 otherwise = "Sunset"
 
@@ -367,7 +531,8 @@ country = "Finland"
 rule = "18:00"
 in_crate = "the rule"
 region = "Finland"
-summary = "Finland."
+area = "Finland"
+times = { day_start = { clock = "18:00" }, sunrise = { clock = "06:00" }, noon = { clock = "12:00" } }
 sources = []
 
 [[rulings]]
@@ -375,7 +540,8 @@ country = "Canada"
 rule = "18:00"
 in_crate = "the rule"
 region = "Canada"
-summary = "Canada."
+area = "Canada"
+times = { day_start = { clock = "18:00" }, sunrise = { clock = "06:30" }, noon = { clock = "12:00" } }
 sources = []
 "#
     ))
@@ -404,7 +570,7 @@ sources = []
         crs,
     }];
     let regions: Vec<&Region> = config.regions.iter().collect();
-    let lines = places::lines(&found, p, &regions, &officials).unwrap();
+    let lines = places::lines(&found, p, config.fallback.latitude, &regions, &officials).unwrap();
     let rules: Vec<(&str, &str)> = lines
         .iter()
         .map(|l| {
@@ -443,7 +609,11 @@ country = "Ruritania"
 rule = "18:00: the National Spiritual Assembly, 2020"
 in_crate = "the rule"
 region = "Ruritania"
-summary = "Ruritania: the day begins at 18:00."
+area = "Ruritania"
+note = "Its land only."
+times.day_start = { clock = "18:00", standard_time = true, sun_in_fast = true }
+times.sunrise = { clock = "06:30", sun_in_fast = true }
+times.noon = "sun"
 sources = [
     { kind = "rule", text = "The National Spiritual Assembly, 1 May 2020: \"at 18:00\"", url = "https://example.org/rule", retrieved = "2 May 2026" },
     { kind = "boundary", text = "Ruritania Act 1900, section 1", url = "https://example.org/act" },
@@ -459,14 +629,17 @@ sources = [
 ]
 "#;
 
-// One region's docs: its summary, then each source as a line with its
-// kind, text, link and download date; a data source ends with its credit.
+// One region's docs: its area and times, any note, then each source as a
+// line with its kind, text, link and download date; a data source ends
+// with its credit.
 #[test]
 fn writes_a_region_s_docs() {
     let rulings = rulings(TWO_RULINGS);
     assert_eq!(
         docs::region(&rulings[0]),
-        "Ruritania: the day begins at 18:00.\n\
+        "Ruritania: the day begins at 18:00 standard time (19:00 during \
+         daylight saving), sunrise 06:30, the real noon; the real sunset and \
+         sunrise during ‘Alá. Its land only.\n\
          \n\
          - Rule: The National Spiritual Assembly, 1 May 2020: \"at 18:00\", \
          <https://example.org/rule>, downloaded 2 May 2026.\n\
@@ -474,19 +647,39 @@ fn writes_a_region_s_docs() {
          - Data: Ruritanian Survey, Outlines, <https://example.org/data>, \
          downloaded 3 May 2026. © Ruritanian Survey.\n"
     );
+    assert_eq!(
+        docs::times(&Times {
+            day_start: SUN,
+            sunrise: SUN,
+            noon: SUN,
+        }),
+        "the day begins at sunset, the real sunrise, the real noon"
+    );
     assert_eq!(docs::file_name("United Kingdom"), "united_kingdom.md");
 }
 
-// Every country in one table, its region linked; then the sources of the
-// countries without a region (those with one have them on their variant).
+// Every country in one table, its region linked; the fallback's times; then
+// the sources of the countries without a region (those with one have them
+// on their variant).
 #[test]
 fn writes_the_table_of_countries() {
+    let fallback = Fallback {
+        latitude: 60.0,
+        times: Times {
+            day_start: clock(1080, false, false),
+            sunrise: clock(360, false, false),
+            noon: clock(720, false, false),
+        },
+    };
     assert_eq!(
-        docs::countries(&rulings(TWO_RULINGS)),
+        docs::countries(&rulings(TWO_RULINGS), &fallback),
         "| Country | Rule found | The crate |\n\
          |---|---|---|\n\
          | Ruritania | 18:00: the National Spiritual Assembly, 2020 | the rule ([`ClockRegion::Ruritania`]) |\n\
          | Borduria | none found | the fallback |\n\
+         \n\
+         The fallback, outside every region beyond 60° north or south: the \
+         day begins at 18:00, sunrise 06:00, noon 12:00.\n\
          \n\
          Sources for the countries without a region:\n\
          \n\
@@ -499,8 +692,8 @@ fn writes_the_table_of_countries() {
 #[test]
 fn docs_are_current() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let config = Config::read(&here.join("clock-regions.toml")).unwrap();
-    for (name, text) in docs::all(&config.rulings) {
+    let config = Config::read(&here.join("../../docs/clock-regions.toml")).unwrap();
+    for (name, text) in docs::all(&config) {
         let path = here.join("../../src/clock_regions/docs").join(&name);
         assert_eq!(
             std::fs::read_to_string(&path).unwrap_or_default(),
@@ -512,15 +705,22 @@ fn docs_are_current() {
 
 #[test]
 fn regions_file_is_complete() {
-    let config = Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml")).unwrap();
-    let names: Vec<&str> = config
-        .regions
-        .iter()
-        .filter(|r| r.pack)
-        .map(|r| r.name.as_str())
-        .collect();
+    let config =
+        Config::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/clock-regions.toml"))
+            .unwrap();
+    let names: Vec<&str> = config.regions.iter().map(|r| r.name.as_str()).collect();
     // The names the crate reads (`unpack` in src/clock_regions.rs).
-    assert_eq!(names, ["Finland", "Norway", "Canada", "United Kingdom"]);
+    assert_eq!(
+        names,
+        [
+            "Alaska",
+            "Finland",
+            "Norway",
+            "Canada",
+            "United Kingdom",
+            "Iceland"
+        ]
+    );
     // Each has one ruling, with its sources.
     for name in &names {
         let found: Vec<_> = config
@@ -533,17 +733,34 @@ fn regions_file_is_complete() {
     }
 
     let path = std::env::temp_dir().join("clock-regions-no-ruling.toml");
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
-        .unwrap();
-    std::fs::write(&path, text.replace("region = \"Finland\"", "region = \"Nowhere\"")).unwrap();
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/clock-regions.toml"),
+    )
+    .unwrap();
+    std::fs::write(
+        &path,
+        text.replace("region = \"Finland\"", "region = \"Nowhere\""),
+    )
+    .unwrap();
     assert!(
         Config::read(&path).is_err(),
         "a ruling for no region, and a region with no ruling"
     );
+    // A region's ruling needs its times and area.
+    let finland = text.find("region = \"Finland\"").unwrap();
+    for field in ["times.noon", "area"] {
+        let at = finland + text[finland..].find(&format!("\n{field} = ")).unwrap();
+        let end = at + 1 + text[at + 1..].find('\n').unwrap();
+        let path = std::env::temp_dir().join("clock-regions-no-field.toml");
+        std::fs::write(&path, format!("{}{}", &text[..at], &text[end..])).unwrap();
+        assert!(Config::read(&path).is_err(), "Finland without {field}");
+    }
 
-    let bad = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("clock-regions.toml"))
-        .unwrap()
-        .replace("region = \"Alaska\"", "region = \"Nowhere\"");
+    let bad = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/clock-regions.toml"),
+    )
+    .unwrap()
+    .replace("{ region = \"Alaska\",", "{ region = \"Nowhere\",");
     let path = std::env::temp_dir().join("clock-regions-bad.toml");
     std::fs::write(&path, bad).unwrap();
     assert!(

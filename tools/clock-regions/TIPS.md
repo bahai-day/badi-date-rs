@@ -20,6 +20,11 @@
   second; the overlay's output is valid.
 - **quick-xml 0.43:** names and text are `&str`, not bytes;
   `Event::GeneralRef` carries entities such as `&amp;` apart from the text.
+- **Geonorge datasets:** the formats and projections a dataset can be
+  ordered in: `https://nedlasting.geonorge.no/api/codelists/format/UUID`
+  and `.../projection/UUID`; its description: `kartkatalog.geonorge.no/api/search?text=...`
+  (`Abstract`). Norges maritime grenser has no GeoJSON; its GML builds
+  each ring from boundary pieces (`curveMember`), some stored backwards.
 - **pyproj's reference values:** `uv run --with pyproj python -I` with
   `Transformer.from_crs(a, b, always_xy=True)`; `CRS(code).to_proj4()`
   gives the PROJ string.

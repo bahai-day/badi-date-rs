@@ -1,7 +1,7 @@
 # Decisions
 
 Tom's decisions for badi-date and the reasons for them. How each one works:
-`docs/design.md`. The work still to do: `docs/roadmap.md`.
+`docs/design.md`. The work still to do: `ROADMAP.md`.
 
 ## Clock times beyond 60°, Shetland excepted
 
@@ -83,9 +83,25 @@ their sea boundary (Global Affairs Canada, joint statement, 24 September
 <https://www.canada.ca/en/global-affairs/news/2024/09/joint-statement-on-creation-of-joint-task-force-to-negotiate-beaufort-sea-boundary.html>),
 Canada's region follows Canada's line, the 141st meridian.
 
+Norway's region is all of Norway, Svalbard and Jan Mayen included, from one
+source: Kartverket's "Norges maritime grenser", feature `Territorialområde`,
+"statens suverenitetsområde, gjelder alt landområde og havområde innenfor
+territorialgrensa" (the state's sovereign territory, all land and sea within
+the territorial limit; sources in Norway's ruling in `clock-regions.toml`).
+Bouvetøya, uninhabited, in the South Atlantic, is
+left out. The National Spiritual Assembly's rule is for all Bahá’ís in
+Norway, and its noon, 13:00 in summer time, differs from the fallback's.
+
+Where no Bahá’í source gives a time, the crate keeps badiDate's and cites
+it: Iceland's sunrise 06:00 and noon 13:00, Alaska's 06:00, 12:00 and
+18:00 in standard time, and the real sun in Finland during ‘Alá (sources
+in each ruling in `clock-regions.toml`). Iceland's region is the area its
+territorial-sea line closes, from the Icelandic Coast Guard; Alaska's is
+its state outline.
+
 Every country's Bahá’í rule, or that none was found, and each region's
 sources (the law that sets its boundary, and its data) are kept in one
-file, `tools/clock-regions/clock-regions.toml`, readable by people, agents
+file, `docs/clock-regions.toml`, readable by people, agents
 and the tool. The tool writes them into the docs of the public
 `ClockRegion`, so anyone reading the crate's docs can see where each region
 comes from and check it. Canada keeps its shape: its Assembly's sunrise, 06:30, differs from
@@ -99,7 +115,9 @@ also where the day begins at a clock time: `.real_sunrise()` and
 or set; `Location`'s are `real_sunrise` and `real_sunset` too. The day's
 start and end stay as they are, and `.sunrise()` stays the sunrise as the
 Bahá’ís there keep it, as badiDate's `sunrise` is, so apps that call it
-keep working.
+keep working. The solar noon is the same: `.solar_noon()` as the Bahá’ís
+there keep it, as badiDate's `solarNoon` is, and `.real_solar_noon()`
+everywhere; where no rule sets a noon, 12:00 on the clock, as badiDate.
 
 Prayer and daily devotion follow the sun: the short obligatory prayer
 "between noon and sunset", the medium one "in the morning, at noon, and in

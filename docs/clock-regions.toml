@@ -1,9 +1,34 @@
-# The clock regions' sources, outlines and rules, and every country's
-# Bahá’í rule with its sources (`[[rulings]]`, at the end), read by the
-# tool (src/main.rs). Method, checks and reasons: README.md. The tool
-# writes the rulings into the crate's docs, shown on `ClockRegion`.
+# The source of truth for the crate's clock regions: every country's
+# Bahá’í rule with its sources (`[[rulings]]`, at the end), the times each
+# region keeps and the fallback's, and each region's boundary sources and
+# build settings.
+#
+# The crate does not read this file. The tool `tools/clock-regions` reads
+# it and writes the crate's region data (src/clock_regions.bin) and docs
+# (src/clock_regions/docs/, shown on `ClockRegion`). After any change, run
+# the tool: `cargo run` in tools/clock-regions. Method, checks and reasons:
+# tools/clock-regions/README.md.
 
-# Tolerances, in metres ("Method", step 3): within `near` of a neighbour's
+# The times kept outside every region beyond `latitude` north or south,
+# where no national rule is known ("Clock times beyond 60°, Shetland
+# excepted" in DECISIONS.md): the day begins at 18:00 and sunrise is 06:00,
+# the line and times Canada's National Spiritual Assembly set for Canada.
+# Noon is 12:00, the crate's own estimate: no rule found sets one, and
+# badiDate gives 12:00 in its clock regions (`src/localBadiDate.ts`, line
+# 45, <https://github.com/janrg/badiDate/blob/master/src/localBadiDate.ts>,
+# retrieved 23 December 2026). Each time is "sun", the real
+# sun, or { clock = "HH:MM" }, with `standard_time = true` for a clock time
+# in standard time (an hour later during daylight saving) and
+# `sun_in_fast = true` for the real sun during the Fast: for the day's
+# start, the sunsets that begin and end each day of ‘Alá; for sunrise and
+# noon, each day of ‘Alá.
+[fallback]
+latitude = 60
+times.day_start = { clock = "18:00" }
+times.sunrise = { clock = "06:00" }
+times.noon = { clock = "12:00" }
+
+# Tolerances, in metres ("Method", step 3, in the tool's README.md): within `near` of a neighbour's
 # land an outline is kept to `border` of the official line; elsewhere it is
 # at sea, kilometres from land, and kept to `sea`.
 [tolerance]
@@ -12,8 +37,8 @@ border = 20
 sea = 500
 
 # Projections, as PROJ strings (from pyproj's `CRS.to_proj4()` for each
-# EPSG code); EPSG:4326, WGS 84, is built in (`WGS84` in src/project.rs).
-# ETRS89, EUREF-FIN, NAD83 and NAD83(CSRS) are taken as WGS 84
+# EPSG code); EPSG:4326, WGS 84, is built in (`WGS84` in tools/clock-regions/src/project.rs).
+# ETRS89, EUREF-FIN, ISN93, NAD83 and NAD83(CSRS) are taken as WGS 84
 # (`+towgs84=0,0,0`): the transformations PROJ uses between them without
 # grids are null or within about 2 m, far below the tolerances. OSGB36
 # needs its datum shift: EPSG:1314, "OSGB36 to WGS 84 (6)", within about
@@ -24,6 +49,8 @@ sea = 500
 "EPSG:4617" = "+proj=longlat +ellps=GRS80 +towgs84=0,0,0"
 "EPSG:3067" = "+proj=utm +zone=35 +ellps=GRS80 +towgs84=0,0,0 +units=m"
 "EPSG:25832" = "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:25833" = "+proj=utm +zone=33 +ellps=GRS80 +towgs84=0,0,0 +units=m"
+"EPSG:3057" = "+proj=lcc +lat_0=65 +lon_0=-19 +lat_1=64.25 +lat_2=65.75 +x_0=500000 +y_0=500000 +ellps=GRS80 +towgs84=0,0,0 +units=m"
 "EPSG:3338" = "+proj=aea +lat_0=50 +lon_0=-154 +lat_1=55 +lat_2=65 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m"
 "EPSG:3978" = "+proj=lcc +lat_0=49 +lon_0=-95 +lat_1=49 +lat_2=77 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m"
 "EPSG:27700" = "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m"
@@ -36,12 +63,21 @@ url = "https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaK
 file = "SuomenHallinnollisetKuntajakopohjaisetAluejaot_2026_10k.gpkg"
 crs = "EPSG:3067"
 
-[sources.no]
-# Kartverket, Administrative enheter kommuner: ordered through Geonorge's
-# download API, which answers with the file's address.
-geonorge = "041f1e6e-bdbc-4091-b48f-8a5990f3cc5b"
-file = "Basisdata_0000_Norge_4258_Kommuner_GeoJSON.geojson"
-crs = "EPSG:4258"
+[sources.no_territory]
+# Kartverket, Norges maritime grenser: ordered through Geonorge's download
+# API, which answers with the file's address; as GML in EPSG:25833, whose
+# coordinates are easting then northing.
+geonorge = "e106adf4-c9d8-4fce-a9b5-7886a4126d23"
+format = "GML"
+file = "Basisdata_0000_Norge_25833_NorgesMaritimeGrenser_GML.gml"
+crs = "EPSG:25833"
+
+[sources.is_territory]
+# The Icelandic Coast Guard's territorial-sea line, from its WFS as GeoJSON
+# (WFS 1.0.0, so longitude first).
+url = "https://gis.is/geoserver/LHG/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=LHG:landhelgi_12_milur_lina&outputFormat=application/json&srsName=EPSG:4326"
+file = "landhelgi_12_milur_lina.geojson"
+crs = "EPSG:4326"
 
 [sources.us]
 url = "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
@@ -71,33 +107,32 @@ source = "ne"
 field = "ADM0_A3"
 
 # The regions, built in this order. Each takes the features of `source`
-# (in `layer`, where `field` is `is`), joined into one outline, cut to
-# `clip` (west, south, east, north, in the source's degrees) and measured
-# in `metric`. Then either:
+# (in `layer`, where `field` is `is`), joined into one outline, and
+# measured in `metric`. Then either:
 # - `near`: the official outline reaches the territorial sea; it is
 #   simplified, kept to `border` within `near` metres of these neighbours'
 #   land and to `sea` elsewhere; or
 # - `sea`: the outline is land only; it gets `sea` metres of territorial
 #   sea around it, its lakes filled, kept to `sea_tolerance`; then
 #   `without` takes out other land.
-# Last, it is cut to `keep` (in degrees). A region with `pack = false` is
-# not written; it is used only by others.
-# `places`: the test places' rule ("Checks" in README.md). With
+# Last, it is cut to `clip` (west, south, east, north, in degrees); a
+# `without` region's `clip` is the part of it taken out.
+# `places`: the test places' rule ("Checks" in the tool's README.md). With
 # `by = "outline"`, a place is the region's if the official outline holds
 # it, and must then be in one of `countries`; with `by = "country"`, if it
 # is in one of `countries` (and at or north of `from_latitude`).
 
 [[regions]]
-# Alaska has no national rule found, so no region; its outline only keeps
-# Canada's off Alaskan land and checks the test places.
+# All of Alaska, its state outline to its state waters: badiDate keeps
+# clock times "for locations in Alaska". Its outline also keeps Canada's
+# off Alaskan land.
 name = "Alaska"
-pack = false
 source = "us"
 field = "STUSPS"
 is = "AK"
 metric = "EPSG:3338"
 near = ["CAN", "RUS"]
-places = { by = "outline", countries = ["US"] }
+places = { by = "outline", countries = ["US"], rule = "Alaska" }
 
 [[regions]]
 name = "Finland"
@@ -108,16 +143,18 @@ near = ["SWE", "NOR", "RUS", "EST"]
 places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
 
 [[regions]]
-# Only south of 60.1° N: further north, 18:00 is the same as the fallback
-# beyond 60°.
+# All of Norway, Svalbard and Jan Mayen included: its rule's noon, 13:00
+# in summer time, differs from the fallback's 12:00 beyond 60°. Its
+# territorial area (`Territorialområde`): the mainland, Svalbard and Jan
+# Mayen, with their sea; Bouvetøya, at 54° S, is left out ("Regions follow
+# the civil boundary" in DECISIONS.md).
 name = "Norway"
-source = "no"
-field = "objtype"
-is = "Kommune"
-clip = [0, 50, 40, 60.1]
+source = "no_territory"
+layer = "Territorialområde"
 metric = "EPSG:25832"
-near = ["SWE", "DNK"]
-places = { by = "outline", countries = ["NO"], rule = "Clock" }
+clip = [-12, 56, 36, 82]
+near = ["SWE", "DNK", "FIN", "RUS"]
+places = { by = "outline", countries = ["NO", "SJ"], rule = "Norway" }
 
 [[regions]]
 # Canada at and north of 60° N: its land and territorial sea, 12 nautical
@@ -145,7 +182,7 @@ without = [
 # the region follows Canada's line, the meridian (DECISIONS.md, "Regions
 # follow the civil boundary"). Canada's land north of 60° lies wholly east
 # of it.
-keep = [-141, 59.99999, 0, 90]
+clip = [-141, 59.99999, 0, 90]
 places = { by = "country", countries = ["CA"], from_latitude = 60, rule = "Canada" }
 
 [[regions]]
@@ -162,30 +199,39 @@ is = "Shetland Islands"
 metric = "EPSG:27700"
 sea = 22_224
 sea_tolerance = 500
-keep = [-10, 59.9, 5, 62]
+clip = [-10, 59.9, 5, 62]
 places = { by = "country", countries = ["GB"], rule = "Sunset" }
+
+[[regions]]
+# Iceland: all land and sea within its territorial-sea line, the area the
+# line closes. No land border, so all of it is kept to `sea`.
+name = "Iceland"
+source = "is_territory"
+metric = "EPSG:3057"
+near = []
+places = { by = "outline", countries = ["IS"], rule = "Iceland" }
 
 # The test places: GeoNames' populated places (feature class P) at or north
 # of `min_latitude`, by country (`US` only in Alaska), within `within`
 # metres of an outline with `by = "outline"`, or within `band` of
 # latitude; not within `too_close` metres of one (closer than the shapes
 # are kept to). A place that is no region's has the rule `beyond` north of
-# `clock_latitude` and `otherwise` elsewhere.
+# the fallback's latitude and `otherwise` elsewhere.
 [places]
-countries = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA", "GB"]
+countries = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA", "GB", "IS"]
 admin1 = { US = "AK" }
 min_latitude = 50
 within = 5_000
 band = [59.9, 60.1]
 too_close = 30
-clock_latitude = 60
 beyond = "Clock"
 otherwise = "Sunset"
 
 # Each country's Bahá’í rule for when the day begins, or that none was
 # found, with its sources, in the order of the crate's table of countries.
 # `rule` and `in_crate` fill the table; `region` names the region built
-# from it, and `summary` begins that region's docs. Each source: `kind`
+# from it, `times` are the times it keeps by the rule (as in `[fallback]`),
+# and `area`, its times and any `note` begin that region's docs. Each source: `kind`
 # (rule, boundary or data), `text` (with any quote), `url`, `retrieved`
 # (when it was downloaded) and `credit`. The tool writes them into the
 # crate's docs, src/clock_regions/docs/, which `ClockRegion` shows.
@@ -195,7 +241,14 @@ country = "Finland"
 rule = "18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024"
 in_crate = "the rule"
 region = "Finland"
-summary = "Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 (07:00); the real sun during ‘Alá."
+area = "Finland"
+# During ‘Alá the real sun for every time, as badiDate gives it
+# (`DOCUMENTATION.md`, line 317,
+# <https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md>,
+# retrieved 23 December 2026).
+times.day_start = { clock = "18:00", standard_time = true, sun_in_fast = true }
+times.sunrise = { clock = "06:00", standard_time = true, sun_in_fast = true }
+times.noon = { clock = "12:00", standard_time = true, sun_in_fast = true }
 sources = [
     { kind = "rule", text = "The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: \"kellon mukaan koko Suomessa\" (by the clock in all of Finland); \"Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00\" (in winter time the day changes at 18:00, in summer time at 19:00); the morning \"talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00\" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá \"aamulla auringonnoususta\" (in the morning from sunrise)", url = "https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat" },
     { kind = "data", text = "National Land Survey of Finland (Maanmittauslaitos), municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000, to the territorial-sea line", url = "https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip", retrieved = "19 December 2026", credit = "Contains data from the National Land Survey of Finland, Kuntajako 1:10 000, 2026 edition, CC BY 4.0." },
@@ -203,23 +256,37 @@ sources = [
 
 [[rulings]]
 country = "Iceland"
-rule = "18:00: the national community"
-in_crate = "the rule; all of Iceland is beyond 60°, so the fallback gives it"
+rule = "18:00: the national community; sunrise 06:00 and noon 13:00: badiDate"
+in_crate = "the rule, and badiDate's sunrise and noon"
+region = "Iceland"
+area = "Iceland"
+times.day_start = { clock = "18:00" }
+times.sunrise = { clock = "06:00" }
+times.noon = { clock = "13:00" }
 sources = [
-    { kind = "rule", text = "The Bahá’ís of Iceland, \"Bahá’í tímatalið\": \"hefst því nýr dagur kl. 18:00 á öllum árstíðum\" (a new day begins at 18:00 in all seasons)", url = "https://www.bahai.is/baha-i-timatalid" },
+    { kind = "rule", text = "The Bahá’ís of Iceland, \"Bahá’í tímatalið\": \"hefst því nýr dagur kl. 18:00 á öllum árstíðum\" (a new day begins at 18:00 in all seasons)", url = "https://www.bahai.is/baha-i-timatalid", retrieved = "23 December 2026" },
+    { kind = "rule", text = "badiDate, `DOCUMENTATION.md`: \"Iceland: 06:00, 13:00, 18:00\" (sunrise, noon, day start); no source cited", url = "https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md", retrieved = "23 December 2026" },
+    { kind = "boundary", text = "Lög um landhelgi, aðlægt belti, efnahagslögsögu og landgrunn, nr. 41/1979: the territorial sea, 12 nautical miles from the baselines", url = "https://www.althingi.is/lagas/nuna/1979041.html" },
+    { kind = "data", text = "Landhelgisgæslan (Icelandic Coast Guard), layer `LHG:landhelgi_12_milur_lina`, \"Landhelgi Íslands skal afmörkuð af línu sem alls staðar er 12 sjómílur frá grunnlínu\" (Iceland's territorial sea is bounded by a line 12 nautical miles from the baseline everywhere); the area it closes", url = "https://gis.is/geoserver/LHG/wfs?request=getcapabilities", retrieved = "23 December 2026", credit = "© Landhelgisgæslan." },
 ]
 
 [[rulings]]
 country = "Norway, Svalbard included"
 rule = "18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher"
-in_crate = "18:00 (region south of 60°; the fallback beyond)"
+in_crate = "the rule"
 region = "Norway"
-summary = "Norway south of 60.1° N: the day begins at 18:00, sunrise 06:00. Further north the fallback gives the same."
+area = "Norway, Svalbard and Jan Mayen included"
+# The morning from 06:00, the noon prayer from 12:00 standard time (13:00
+# during summer time), the day's start unchanged.
+times.day_start = { clock = "18:00" }
+times.sunrise = { clock = "06:00" }
+times.noon = { clock = "12:00", standard_time = true }
 sources = [
-    { kind = "rule", text = "The National Spiritual Assembly of Norway to all Bahá’ís in Norway, 26 March 2021, after asking the Universal House of Justice about \"sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og bahá’í-døgnet\" (summer time and the clock times used in Norway for prayer, the Fast and the Bahá’í day): morning 06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00; \"Starten på bahá’í-døgnet forblir uforandret\" (the start of the Bahá’í day remains unchanged)", url = "https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf" },
+    { kind = "rule", text = "The National Spiritual Assembly of Norway to all Bahá’ís in Norway, 26 March 2021, after asking the Universal House of Justice about \"sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og bahá’í-døgnet\" (summer time and the clock times used in Norway for prayer, the Fast and the Bahá’í day): \"«middagstid» eller «noon» på engelsk, skal nå være kl. 13:00 ved sommertid, slik at det gjenspeiler «standardtid»\" (noon shall now be 13:00 during summer time, so that it reflects standard time); morning 06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00; \"Starten på bahá’í-døgnet forblir uforandret\" (the start of the Bahá’í day remains unchanged)", url = "https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf" },
     { kind = "rule", text = "The national publisher's school book (Bahá’í Forlag, 2020): \"Ny dag begynner ved solnedgang eller kl. 18 kvelden før\" (a new day begins at sunset or at 18:00 the evening before); the Fast \"fra soloppgang til solnedgang, eller fra kl. 06:00 til kl. 18:00\"", url = "https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf" },
     { kind = "rule", text = "From July 2007 to July 2020 the North Calotte (Finnmark, Troms and northern Nordland) was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*, November 2020)", url = "https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf" },
-    { kind = "data", text = "Kartverket, Administrative enheter kommuner (municipalities), Geonorge dataset `041f1e6e-bdbc-4091-b48f-8a5990f3cc5b`, ordered through Geonorge's download API, to the territorial-sea line", url = "https://nedlasting.geonorge.no/api/order", retrieved = "19 December 2026", credit = "© Kartverket, CC BY 4.0." },
+    { kind = "boundary", text = "Kartverket, Norges maritime grenser, product specification: `Territorialområde`, \"statens suverenitetsområde, gjelder alt landområde og havområde innenfor territorialgrensa\" (the state's sovereign territory, all land and sea within the territorial limit); the dataset covers mainland Norway, Jan Mayen, Svalbard and Bouvetøya", url = "http://skjema.geonorge.no/SOSI/produktspesifikasjon/NorgesMaritimeGrenser/20211115/maritimegrenser.xsd", retrieved = "23 December 2026" },
+    { kind = "data", text = "Kartverket, Norges maritime grenser, Geonorge dataset `e106adf4-c9d8-4fce-a9b5-7886a4126d23`, layer `Territorialområde`, ordered through Geonorge's download API; Bouvetøya left out", url = "https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23", retrieved = "23 December 2026", credit = "© Kartverket." },
 ]
 
 [[rulings]]
@@ -227,7 +294,12 @@ country = "Canada at and north of 60°"
 rule = "18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south"
 in_crate = "the rule"
 region = "Canada"
-summary = "Canada at and north of 60°: the day begins at 18:00, sunrise 06:30. Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian."
+area = "Canada at and north of 60°"
+note = "Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian."
+# The rule sets sunrise and sunset; noon as the fallback's.
+times.day_start = { clock = "18:00" }
+times.sunrise = { clock = "06:30" }
+times.noon = { clock = "12:00" }
 sources = [
     { kind = "rule", text = "The National Spiritual Assembly of Canada, after the Spiritual Assembly of Whitehorse asked: \"the National Spiritual Assembly has decided that the hours for sunrise and sunset will be 0630h and 1800h respectively. As there are only a few days each year that do not have great inequalities in the hours of daylight and darkness, these hours will apply year-round at and north of 60 degrees latitude\", *Bahá’í Canada* 12:9, January 2000; again in 12:10, February 2000", url = "https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9" },
     { kind = "rule", text = "*Bahá’í Canada* 22:5, 2010: \"the National Spiritual Assembly has set the hours for sunrise and sunset for the purposes of both prayer and fasting at 0630h and 1800h respectively. These hours apply year-round at and north of 60 degrees latitude\"", url = "https://bahai.works/Bahá’í_Canada/Volume_22/Issue_5/Text" },
@@ -249,10 +321,17 @@ sources = [
 
 [[rulings]]
 country = "Alaska"
-rule = "none found"
-in_crate = "the fallback: 18:00 beyond 60°, sunset below"
+rule = "06:00 and 18:00 Alaska Standard Time: badiDate, 2015, \"in accordance with local observance\"; no Bahá’í document found"
+in_crate = "badiDate's times"
+region = "Alaska"
+area = "Alaska"
+times.day_start = { clock = "18:00", standard_time = true }
+times.sunrise = { clock = "06:00", standard_time = true }
+times.noon = { clock = "12:00", standard_time = true }
 sources = [
     { kind = "rule", text = "badiDate's author, badi-calendar.com changelog, 15 February 2015: \"For locations in Alaska, all sunrise and sunset times are now taken to be 06:00 and 18:00 Alaska Standard Time in accordance with local observance\"; no document cited", url = "https://www.dev.badi-calendar.com/" },
+    { kind = "rule", text = "badiDate, `DOCUMENTATION.md`: \"USA: 06:00, 12:00, 18:00 local standard time (i.e. 07:00, 13:00, 19:00 in local time when DST is in effect) in Alaska\"", url = "https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md", retrieved = "23 December 2026" },
+    { kind = "data", text = "US Census Bureau, TIGER/Line 2024, States, Alaska (`STUSPS` AK), to its state waters", url = "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip", retrieved = "19 December 2026" },
     { kind = "rule", text = "Alaska has its own National Spiritual Assembly (Alaska Bahá’í National Center, Anchorage); nothing on times on its sites", url = "https://akbahai.org" },
     { kind = "rule", text = "Nothing on times", url = "https://fairbanks.akbahai.org" },
     { kind = "rule", text = "Nothing on times", url = "https://akbnc.org" },
@@ -263,7 +342,11 @@ country = "United Kingdom, Shetland included"
 rule = "sunset, with no exception for the north: the National Spiritual Assembly"
 in_crate = "the rule: sunset (region beyond 60°)"
 region = "United Kingdom"
-summary = "Shetland, in the United Kingdom, north of 59.9° N: the real sunset and sunrise, also beyond 60°."
+area = "Shetland, in the United Kingdom, north of 59.9° N"
+note = "Also beyond 60°."
+times.day_start = "sun"
+times.sunrise = "sun"
+times.noon = "sun"
 sources = [
     { kind = "rule", text = "The National Spiritual Assembly of the Bahá’ís of the United Kingdom gives the Holy Days and the Fast by sunset, with no exception for the north: \"Commemorated at about two hours after sunset on 23 May\"; the Fast \"between sunrise and sunset\"", url = "https://www.bahai.org.uk/calendar" },
     { kind = "boundary", text = "Shetland Islands is a council area of Scotland (Local Government etc. (Scotland) Act 1994, Schedule 1), whose \"boundaries … shall be mered by Ordnance Survey\" (Part II)", url = "https://www.legislation.gov.uk/ukpga/1994/39/schedule/1" },

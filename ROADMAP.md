@@ -149,7 +149,25 @@ In order; each item needs the ones before it.
   and year names; `NaiveBadiDate::from_yo`; `midnight()` on a date the
   clock skipped is `DateNeverHappens`; the tests live in each module
   (`src/*/tests.rs`), only `tests/one_import.rs` outside.
-- Solar noon. Fast times come from sunrise and sunset.
+- **Done.** Solar noon: `solar_noon()` as the Bahá’ís there keep it and
+  `real_solar_noon()`, when the Sun crosses the meridian, every day, from
+  `solar-positioning` (design: "Clock times in the far north and south";
+  tests `real_solar_noon`, `noon_by_each_rule` and `borders.rs`). The Fast
+  runs from sunrise to sunset, which the crate already gives.
+- **Done.** Every region's times (day start, sunrise, noon) and the
+  fallback's are settings in `clock-regions.toml`, beside their rules,
+  written by the tool into the crate's data and summaries; nothing about a
+  region is in the crate's code. One `clip` box, in degrees. Norway is
+  whole, Svalbard and Jan Mayen included, from one source, Kartverket's
+  territorial area; the tool reads GML rings in pieces.
+- **Done.** badiDate's times where no Bahá’í source gives one, cited:
+  Iceland a region (noon 13:00; the area the Coast Guard's territorial-sea
+  line closes), Alaska a region (standard time), Finland the real noon
+  during ‘Alá (`borders.rs`, `noon_by_each_rule`). The tool keeps a
+  download that is not a zip file, and reads boundary lines as the areas
+  they close.
+- **Done.** The regions' source of truth is `docs/clock-regions.toml`, so it
+  ships with the crate; `just fix` covers the tool too.
 - Holy Day commemoration times, in the events API.
 - **Done.** `BadiCycle`: the Kull-i-S͟hay’, Váḥid and year in the Váḥid
   (`YearName`, the 19 named years), with `cycle()`, `kull_i_shay()`, `vahid()` and `year_in_vahid()` on
@@ -189,7 +207,12 @@ In order; each item needs the ones before it.
   `parse_from_str_with_names` ("Names a program supplies" in
   `docs/design.md`).
 - Times of day counted from sunset, such as "two hours after sunset".
-- An optional `serde` feature.
+- The regions' names from their data: the tool writes the `ClockRegion`
+  list and the names the data reader knows, so adding a region needs no
+  change to the crate's code.
+- One home for each region's description: `docs/clock-regions.toml`, with
+  `DECISIONS.md`, `docs/design.md` and the tool's `README.md` pointing to
+  it instead of describing the regions again.
 
 ## To research
 - The four groups of months in the Persian Bayán (Váḥid 5, chapter 3):

@@ -47,9 +47,10 @@ pub fn geonames(places: &Places, folder: &Path) -> Result<Vec<Place>> {
         .map(|code| {
             let path = folder.join(format!("{code}.txt"));
             if !path.exists() {
-                fetch::unzip(
+                fetch::download(
                     &format!("https://download.geonames.org/export/dump/{code}.zip"),
                     folder,
+                    &format!("{code}.txt"),
                 )?;
             }
             let text = std::fs::read_to_string(&path)
@@ -91,10 +92,12 @@ pub fn parse(text: &str, places: &Places, admin1: Option<&str>) -> Vec<Place> {
 }
 
 /// The lines of the places file for `found`: each place near an official
-/// border or in the latitude band, with its rule, in `regions`' order.
+/// border or in the latitude band, with its rule, in `regions`' order;
+/// beyond `clock_latitude`, the fallback's.
 pub fn lines(
     found: &[Place],
     places: &Places,
+    clock_latitude: f64,
     regions: &[&Region],
     officials: &[Official],
 ) -> Result<Vec<String>> {
@@ -127,10 +130,10 @@ pub fn lines(
                     .places
                     .as_ref()
                     .expect("an official outline has places");
-                let clip = official.region.clip.is_none_or(|[w, s, e, n]| {
+                let kept = official.region.clip.is_none_or(|[w, s, e, n]| {
                     (w..e).contains(&place.longitude) && (s..n).contains(&place.latitude)
                 });
-                inside != (rule.countries.contains(&place.country) && clip)
+                inside != (rule.countries.contains(&place.country) && kept)
             });
             if disagrees {
                 return Ok(None);
@@ -142,7 +145,7 @@ pub fn lines(
                 repr(place.latitude),
                 repr(place.longitude),
                 place.time_zone,
-                rule(place, places, regions, officials, &inside)
+                rule(place, places, clock_latitude, regions, officials, &inside)
             )))
         })
         .collect::<Result<Vec<_>>>()?;
@@ -154,6 +157,7 @@ pub fn lines(
 fn rule<'a>(
     place: &Place,
     places: &'a Places,
+    clock_latitude: f64,
     regions: &[&'a Region],
     officials: &[Official],
     inside: &[bool],
@@ -175,7 +179,7 @@ fn rule<'a>(
             return rule;
         }
     }
-    if place.latitude > places.clock_latitude {
+    if place.latitude > clock_latitude {
         &places.beyond
     } else {
         &places.otherwise

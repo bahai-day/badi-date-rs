@@ -3,8 +3,8 @@
 
 use std::cmp::Ordering;
 
-use chrono::{MappedLocalTime, NaiveTime, TimeDelta, TimeZone, Utc};
-use chrono_tz::{America::Denver, Asia::Tehran, Pacific::Apia};
+use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono_tz::{America::Denver, Asia::Tehran, Pacific::Apia, Tz};
 
 use crate::{
     BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, Coordinates, Location, NaiveBadiDate,
@@ -102,6 +102,53 @@ fn sunrise_of_a_badi_date_time() {
     let tomorrow = moment.end().unwrap().sunrise().unwrap();
     let usno = Utc.with_ymd_and_hms(2026, 3, 21, 2, 37, 0).unwrap();
     assert!((tomorrow.datetime().with_timezone(&Utc) - usno).abs() <= TimeDelta::minutes(1));
+}
+
+// The real solar noon against the US Naval Observatory's upper transit
+// (rounded to the minute, standard time, retrieved 23 December 2026 from
+// https://aa.usno.navy.mil/api/rstt/oneday?date=DATE&coords=LAT,LON&tz=OFFSET&dst=false):
+// Ṭihrán 20 March 2026 12:12 (+03:30), Littleton 27 April 2026 11:58
+// (−07:00), Sydney 21 June 2026 11:57 (+10:00). Where the Sun does not
+// rise, noon still comes: Tromsø, 21 December 2026, civil twilight 09:31
+// to 13:53 (+01:00), noon midway, 11:42, while the kept noon is 12:00 on
+// the clock.
+#[test]
+fn real_solar_noon() {
+    let near = |moment: DateTime<Tz>, usno: DateTime<Tz>| {
+        assert!((moment - usno).abs() <= TimeDelta::minutes(1), "{moment}");
+    };
+    let at = |tz: Tz, y, m, d, h, min| tz.with_ymd_and_hms(y, m, d, h, min, 0).unwrap();
+    let day = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
+
+    let moment = BadiDateTime::at(at(Tz::UTC, 2026, 3, 20, 12, 0), Location::TEHRAN).unwrap();
+    let noon = moment.solar_noon().unwrap();
+    near(noon.datetime(), at(Tz::Asia__Tehran, 2026, 3, 20, 12, 12));
+    assert_eq!(noon.date(), moment.date());
+    let real = moment.real_solar_noon().unwrap();
+    assert_eq!(real.datetime(), noon.datetime());
+    assert_eq!(real.date(), moment.date());
+
+    let littleton = littleton().real_solar_noon(day(2026, 4, 27)).unwrap();
+    near(
+        littleton,
+        at(Tz::Etc__GMTPlus7, 2026, 4, 27, 11, 58).with_timezone(&Denver),
+    );
+    let sydney = location(-33.8688, 151.2093, Tz::Australia__Sydney);
+    near(
+        sydney.real_solar_noon(day(2026, 6, 21)).unwrap(),
+        at(Tz::Australia__Sydney, 2026, 6, 21, 11, 57),
+    );
+
+    let tromso = location(69.6492, 18.9553, Tz::Europe__Oslo);
+    let moment = BadiDateTime::at(at(Tz::UTC, 2026, 12, 21, 12, 0), tromso).unwrap();
+    near(
+        moment.real_solar_noon().unwrap().datetime(),
+        at(Tz::Europe__Oslo, 2026, 12, 21, 11, 42),
+    );
+    assert_eq!(
+        moment.solar_noon().unwrap().datetime(),
+        at(Tz::Europe__Oslo, 2026, 12, 21, 12, 0)
+    );
 }
 
 // Tromsø, beyond 60°, on the Badí‘ date that ends on 20 March 2026: the kept

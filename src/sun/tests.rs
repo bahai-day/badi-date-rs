@@ -61,10 +61,10 @@ fn full_search_sunsets(
         let date = first + TimeDelta::days(day);
         let coordinates = location.coordinates();
         let start = coordinates
-            .solar_noon(location.on_clock(date, noon))
+            .mean_solar_noon(location.on_clock(date, noon))
             .unwrap();
         let end = coordinates
-            .solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
+            .mean_solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
             .unwrap();
         let sunset = Crossing::Set
             .find(coordinates, &start, &end)

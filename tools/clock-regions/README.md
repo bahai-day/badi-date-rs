@@ -37,11 +37,14 @@ crate's tests.
 
 ## Files
 
-- `clock-regions.toml`: everything particular to a region, as data: the
+- [`docs/clock-regions.toml`](../../docs/clock-regions.toml), in the
+  crate's docs so it ships with the crate: everything particular to a region, as data: the
   tolerances, the projections, each source (download link, file, CRS),
-  each region (source, features, cut lines, neighbours or territorial
-  sea, land taken out, and its test places' rule), the test places'
-  rules, and every country's Bahá’í rule with its sources (`[[rulings]]`).
+  each region (source, features, `clip` box in degrees, neighbours or
+  territorial sea, land taken out, and its test places' rule), the test
+  places' rules, every country's Bahá’í rule with its sources
+  (`[[rulings]]`), and the times each region keeps and the fallback's
+  (`[fallback]`), which the tool writes into the crate's data.
   Its comments explain each field. A region's exception goes here, with
   its reason.
 - `src/`: the steps, the same for every region.
@@ -54,7 +57,8 @@ crate's tests.
     rstar), the two-tolerance simplification, the territorial sea, repairs,
     cuts and the checks (with geo).
   - `project.rs`: projections (proj4rs).
-  - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers.
+  - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers; a GML ring
+    may come in pieces, joined end to end.
   - `fetch.rs`: downloads and unzips.
   - `pack.rs`: the packed file; `places.rs`: the test places.
   - `docs.rs`: the crate's docs on the regions, from the rulings, into
@@ -106,7 +110,6 @@ its boundary, and its data, with credits) are in `[[rulings]]` in
 
 | Use | Source | Scale |
 |---|---|---|
-| Alaska, to keep Canada's region off it | US Census Bureau, TIGER/Line 2024, States: https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip | full resolution |
 | Which edges are near a neighbour's land | Natural Earth, Admin 0 – Countries: https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip | 1:10,000,000 |
 | Test places | GeoNames, populated places by country: https://download.geonames.org/export/dump/; GeoNames (https://www.geonames.org), CC BY 4.0 | gazetteer |
 
@@ -115,8 +118,11 @@ the shapes.
 
 ## Method
 
-1. **Outlines.** Finland's and Norway's municipalities reach out to the
-   territorial-sea line; Alaska's state outline, to its state waters
+1. **Outlines.** Finland's municipalities reach out to the
+   territorial-sea line; Norway's territorial area, from Kartverket's
+   maritime boundaries, is all its land and sea within the territorial
+   limit; Iceland's is the area its territorial-sea line, from the
+   Icelandic Coast Guard, closes; Alaska's state outline, to its state waters
    (3 nautical miles), kept to 20 m along its land borders. Canada's outline is
    its land, at 1:1,000,000 (within about 500 m), with its territorial
    sea, 12 nautical miles (Oceans Act, section 4), added around it and its
@@ -126,12 +132,14 @@ the shapes.
    Each territorial sea is drawn from the coastline kept to 1/100 of its
    breadth (222 m), as GEOS's buffer drops shallower detail
    (`OffsetCurveBuilder::SIMPLIFY_FACTOR`).
-2. **Only national rules, only where they change a time.** A region is
-   kept only where a national rule differs from the fallback (`[[rulings]]`
-   in `clock-regions.toml`); Sweden and Alaska have none found and follow the
-   fallback. Beyond 60° the fallback is 18:00 on the clock and sunrise
-   06:00, the same as Norway's and Iceland's rule. So Norway is kept only
-   south of 60.1° N, and Iceland (from 63° N) needs no shape. Canada is
+2. **Only where a time differs from the fallback.** A region is kept only
+   where its times (`[[rulings]]` in `clock-regions.toml`), from a national
+   rule or, where none is found, from badiDate, differ from the fallback
+   (`[fallback]`); Sweden has none found and follows the fallback. Iceland
+   (noon 13:00) and Alaska (standard time) are kept whole, as badiDate
+   gives them. Norway's noon, 13:00 in summer time, differs from the
+   fallback's 12:00, so Norway is kept whole, Svalbard and Jan Mayen
+   included, Bouvetøya left out. Canada is
    kept at and north of 60° N (its Assembly's words; the cut is 1 m south
    of 60°), without Greenland's land and without Alaska's outline as
    simplified here, and only east of the 141st meridian, Canada's line in
@@ -157,7 +165,7 @@ unsimplified borders. Places within 30 m of a border (closer than the shapes
 are kept to) are left out, and so are places whose country in GeoNames
 disagrees with the official borders: errors in the gazetteer, such as
 rounded coordinates. `src/clock_regions/tests/borders.rs` checks each one's
-start of day and sunrise on three evenings.
+start of day, sunrise and noon on three evenings.
 
 ## Which boundary
 
@@ -201,7 +209,8 @@ In this order:
 4. **Tests first.** In `src/clock_regions/tests/borders.rs`, add places
    whose rule changes and places whose rule must not, and watch them fail.
 5. **The tool.** In `clock-regions.toml`, add the source and its download link,
-   the region, its test places' rule, and any exception with its reason;
+   the region, its test places' rule, the times it keeps (`times` in its
+   ruling, beside the rule), and any exception with its reason;
    a file format or step the tool lacks goes into its `src/`, with a test.
    Add the region to `src/clock_regions.rs` in the crate.
 6. **Build.** Run `cargo run`; it downloads, unzips and builds.

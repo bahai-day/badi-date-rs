@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use geo::{BoundingRect, Geometry, MultiPolygon, Polygon};
+use geo::{BoundingRect, Coord, Geometry, LineString, MultiPolygon, Polygon};
 use geo_traits::to_geo::ToGeoGeometry;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
@@ -148,7 +148,9 @@ fn shp(
     Ok(out)
 }
 
-/// A GeoJSON feature collection (with or without a byte-order mark).
+/// A GeoJSON feature collection (with or without a byte-order mark). Its
+/// boundary lines, if any, are one feature: the areas they close
+/// ([`close_rings`]), by the even-odd rule.
 fn geojson(
     path: &Path,
     select: &Select,
@@ -156,18 +158,29 @@ fn geojson(
 ) -> Result<Vec<MultiPolygon>> {
     let text = std::fs::read_to_string(path)?;
     let collection: geojson::FeatureCollection = text.trim_start_matches('\u{feff}').parse()?;
-    collection
-        .features
-        .into_iter()
-        .filter(|f| match &select.field {
-            Some(field) => wanted(f.property(field).and_then(|v| v.as_str())),
-            None => true,
-        })
-        .map(|f| {
-            let geometry = f.geometry.context("a feature with no geometry")?;
-            polygons(Geometry::try_from(&geometry.value)?)
-        })
-        .collect()
+    let mut out = Vec::new();
+    let mut lines = Vec::new();
+    for feature in collection.features {
+        if let Some(field) = &select.field
+            && !wanted(feature.property(field).and_then(|v| v.as_str()))
+        {
+            continue;
+        }
+        let geometry = feature.geometry.context("a feature with no geometry")?;
+        match Geometry::try_from(&geometry.value)? {
+            Geometry::LineString(line) => lines.push(line.0),
+            Geometry::MultiLineString(many) => lines.extend(many.0.into_iter().map(|l| l.0)),
+            other => out.push(polygons(other)?),
+        }
+    }
+    if !lines.is_empty() {
+        let areas = close_rings(lines)?
+            .into_iter()
+            .map(|ring| Polygon::new(ring, vec![]))
+            .collect();
+        out.push(crate::shape::make_valid(&MultiPolygon(areas)));
+    }
+    Ok(out)
 }
 
 /// A GML file of features named `layer`, with polygons in `posList`s and
@@ -190,10 +203,11 @@ fn gml(
     let mut buf = Vec::new();
     let mut out = Vec::new();
     // The feature being read: its field, and its patches, each a list of
-    // rings (exterior first) as raw posList text.
+    // rings (exterior first), each ring its pieces as raw posList text.
     let mut in_feature = false;
+    let mut in_ring = false;
     let mut value: Option<String> = None;
-    let mut patches: Vec<Vec<String>> = Vec::new();
+    let mut patches: Vec<Vec<Vec<String>>> = Vec::new();
     let mut element = String::new();
     let mut text = String::new();
     loop {
@@ -206,6 +220,12 @@ fn gml(
                     patches.clear();
                 } else if in_feature && (name == "PolygonPatch" || name == "Polygon") {
                     patches.push(Vec::new());
+                } else if in_feature && (name == "exterior" || name == "interior") {
+                    patches
+                        .last_mut()
+                        .context("a ring outside a polygon")?
+                        .push(Vec::new());
+                    in_ring = true;
                 }
                 if let Some(srs) = e.try_get_attribute("srsName")?
                     && !srs.value.ends_with(&format!(":{code}"))
@@ -226,12 +246,17 @@ fn gml(
             }),
             Event::End(e) => {
                 let name = e.local_name();
+                if name.as_ref() == "exterior" || name.as_ref() == "interior" {
+                    in_ring = false;
+                }
                 if in_feature && name.as_ref() == element {
                     if element == "posList" {
-                        patches
-                            .last_mut()
-                            .context("a posList outside a polygon")?
-                            .push(std::mem::take(&mut text));
+                        let rings = patches.last_mut().context("a posList outside a polygon")?;
+                        let piece = std::mem::take(&mut text);
+                        match rings.last_mut() {
+                            Some(ring) if in_ring => ring.push(piece),
+                            _ => rings.push(vec![piece]),
+                        }
                     } else if select.field.as_deref() == Some(element.as_str()) && value.is_none() {
                         value = Some(text.trim().to_string());
                     }
@@ -257,24 +282,64 @@ fn gml(
     Ok(out)
 }
 
-/// A polygon from its rings' posList texts, exterior first.
-fn pos_polygon(rings: &[String]) -> Result<Polygon> {
-    let mut rings = rings.iter().map(|text| {
-        let numbers = text
-            .split_ascii_whitespace()
-            .map(str::parse::<f64>)
-            .collect::<Result<Vec<_>, _>>()?;
-        if numbers.len() % 2 != 0 {
-            bail!("a posList with an odd count");
+/// The points of one posList text.
+fn pos_list(text: &str) -> Result<Vec<Coord>> {
+    let numbers = text
+        .split_ascii_whitespace()
+        .map(str::parse::<f64>)
+        .collect::<Result<Vec<_>, _>>()?;
+    if numbers.len() % 2 != 0 {
+        bail!("a posList with an odd count");
+    }
+    Ok(numbers
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[x, y]| Coord { x, y })
+        .collect())
+}
+
+/// Boundary pieces joined end to end into closed rings, in any order and
+/// either direction, as GML and line data may store the lines a boundary
+/// is made of. A piece that leaves a ring open is an error.
+pub fn close_rings(mut pieces: Vec<Vec<Coord>>) -> Result<Vec<LineString>> {
+    pieces.reverse();
+    let mut rings = Vec::new();
+    while let Some(mut ring) = pieces.pop() {
+        while let (Some(&first), Some(&end)) = (ring.first(), ring.last())
+            && (first != end || ring.len() < 2)
+        {
+            let at = pieces
+                .iter()
+                .rposition(|p| p.first() == Some(&end) || p.last() == Some(&end))
+                .with_context(|| format!("a boundary that does not close at {end:?}"))?;
+            let mut next = pieces.remove(at);
+            if next.first() != Some(&end) {
+                next.reverse();
+            }
+            ring.extend(next.into_iter().skip(1));
         }
-        Ok(numbers
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|&[x, y]| (x, y))
-            .collect::<Vec<_>>()
-            .into())
-    });
+        rings.push(LineString(ring));
+    }
+    Ok(rings)
+}
+
+/// One ring from its pieces ([`close_rings`]).
+fn ring(pieces: &[String]) -> Result<LineString> {
+    let pieces = pieces
+        .iter()
+        .map(|text| pos_list(text))
+        .collect::<Result<Vec<_>>>()?;
+    let mut rings = close_rings(pieces)?;
+    match (rings.pop(), rings.is_empty()) {
+        (Some(ring), true) => Ok(ring),
+        _ => bail!("a GML ring that is not one closed ring"),
+    }
+}
+
+/// A polygon from its rings' pieces, exterior first.
+fn pos_polygon(rings: &[Vec<String>]) -> Result<Polygon> {
+    let mut rings = rings.iter().map(|pieces| ring(pieces));
     let exterior = rings.next().context("a polygon with no rings")??;
     Ok(Polygon::new(exterior, rings.collect::<Result<_>>()?))
 }

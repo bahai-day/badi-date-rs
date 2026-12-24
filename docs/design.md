@@ -1,7 +1,7 @@
 # Dates, times and locations
 
 How badi-date represents Badí‘ dates and times, and how it handles every case.
-Status: design for 0.3.0, partly built; `docs/roadmap.md` tracks what is
+Status: design for 0.3.0, partly built; `ROADMAP.md` tracks what is
 done.
 
 ## What the calendar fixes
@@ -230,35 +230,33 @@ the line to each National Spiritual Assembly in "the high latitudes", and
 the clock may also fix "the ending of each day in the Bahá’í
 calendar".[^uhj-1976-1978] No official source gives a latitude.
 
-Where a national rule sets a clock time, the day begins at it. Where no
-rule is found, the fallback: 18:00, sunrise 06:00, beyond 60° north or
-south, and the real sunset and sunrise closer to the equator.
+Where a national rule sets clock times, they are kept: when the day
+begins, sunrise and noon. Where no rule is found, the fallback beyond 60°
+north or south, and the real sun closer to the equator.
 
-Every country's rule found, what the crate does there, and the sources:
-"Every country's rule" on `ClockRegion`, written by `tools/clock-regions`
-from its `clock-regions.toml`.
+Every region's times and the fallback's are settings in
+`docs/clock-regions.toml`, beside the rules they come from;
+the tool writes them into the crate's data and docs, and the crate reads
+them from there. Every country's rule found, the times kept, and the
+sources: "Every country's rule" on `ClockRegion`.
 
 The regions' shapes are built from national boundary data by
 `tools/clock-regions` (method in its `README.md`; each region's sources on
 `ClockRegion`): each country's official outline with its territorial
 waters, kept to within 20 m along land borders and 500 m at sea, so no land
 or island is cut off. Canada's is its land with its territorial sea, 12 nautical miles, without
-Alaska. Norway's covers only its part south of 60.1° N. The United
-Kingdom's is Shetland's land with its territorial sea, 12 nautical miles,
-north of 59.9° N.
+Alaska. Norway's is its whole territory, Svalbard and Jan Mayen included,
+Bouvetøya left out. The United Kingdom's is Shetland's land with its
+territorial sea, 12 nautical miles, north of 59.9° N.
 
-**Elsewhere beyond 60° north or south** (the ocean, Greenland, Russia,
-Alaska, Antarctica) the day begins at 18:00 on the location's clock, every
-day. Closer to the equator, sunset.
-
-The day's sunrise: in the regions 06:00 on the clock; in Canada 06:30; in
-Finland 06:00 standard time (07:00 during daylight saving), the start of
-its morning prayer, and the real sunrise during ‘Alá. Elsewhere beyond 60°,
-06:00 on the location's clock. Closer to the equator, the real sunrise
-between the sunsets that begin and end the day, measured as sunset is.
-This is `sunrise()`; the real sunrise and sunset everywhere, `None` where
-the sun does not rise or set, are `real_sunrise()` and `real_sunset()`
-("Real sunrise and sunset everywhere" in `DECISIONS.md`).
+The times kept, as the Bahá’ís there keep them, are `sunrise()` and
+`solar_noon()`; where the real sun is kept, the real sunrise between the
+sunsets that begin and end the day, measured as sunset is, and the real
+solar noon on the Gregorian day the date ends on. The real ones everywhere
+are `real_sunrise()` and `real_sunset()`, `None` where the sun does not
+rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
+from `solar-positioning`, which happens every day ("Real sunrise and sunset
+everywhere" in `DECISIONS.md`).
 
 60° is a fallback where no national rule is known, chosen from the data;
 no Bahá’í institution has confirmed it:

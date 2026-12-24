@@ -12,6 +12,7 @@ pub type Bounds = [f64; 4];
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    pub fallback: Fallback,
     pub tolerance: Tolerance,
     pub crs: BTreeMap<String, String>,
     pub sources: BTreeMap<String, Source>,
@@ -33,9 +34,83 @@ pub struct Ruling {
     pub in_crate: String,
     /// The region built from it, by its name in `[[regions]]`.
     pub region: Option<String>,
-    /// The region's docs' first paragraph.
-    pub summary: Option<String>,
+    /// Where the region is, to begin its docs.
+    pub area: Option<String>,
+    /// More on the region, after its times in its docs.
+    pub note: Option<String>,
+    /// The times the region keeps, by the rule.
+    pub times: Option<Times>,
     pub sources: Vec<Citation>,
+}
+
+/// The times kept beyond `latitude` north or south, outside every region.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fallback {
+    pub latitude: f64,
+    pub times: Times,
+}
+
+/// The times a place keeps: when the day begins, its sunrise and its noon.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Times {
+    pub day_start: Kept,
+    pub sunrise: Kept,
+    pub noon: Kept,
+}
+
+/// One time: the real sun (`"sun"`), or a clock time.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(untagged)]
+pub enum Kept {
+    Sun(SunWord),
+    Clock(Clock),
+}
+
+/// The word `"sun"`: the real sunset, sunrise or noon.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+pub enum SunWord {
+    #[serde(rename = "sun")]
+    Sun,
+}
+
+/// A clock time, `"HH:MM"`; in standard time, an hour later during
+/// daylight saving; the real sun instead during the Fast: for the day's
+/// start, the sunsets that begin and end each day of ‘Alá, and for sunrise
+/// and noon, each day of ‘Alá.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Clock {
+    pub clock: Minutes,
+    #[serde(default)]
+    pub standard_time: bool,
+    #[serde(default)]
+    pub sun_in_fast: bool,
+}
+
+/// Minutes from midnight, read from `"HH:MM"`, 00:00 to 23:59.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(try_from = "String")]
+pub struct Minutes(pub u16);
+
+impl TryFrom<String> for Minutes {
+    type Error = String;
+
+    fn try_from(text: String) -> std::result::Result<Self, String> {
+        let bad = || format!("{text:?} is not a clock time, HH:MM");
+        let (hours, minutes) = text.split_once(':').ok_or_else(bad)?;
+        let digits = |part: &str| part.len() == 2 && part.bytes().all(|b| b.is_ascii_digit());
+        if !digits(hours) || !digits(minutes) {
+            return Err(bad());
+        }
+        let hours: u16 = hours.parse().map_err(|_| bad())?;
+        let minutes: u16 = minutes.parse().map_err(|_| bad())?;
+        if hours > 23 || minutes > 59 {
+            return Err(bad());
+        }
+        Ok(Self(hours * 60 + minutes))
+    }
 }
 
 /// One source: what it is (with any quote), its address, when it was
@@ -75,6 +150,8 @@ pub struct Source {
     pub url: Option<String>,
     /// A Geonorge dataset, ordered through its download API.
     pub geonorge: Option<String>,
+    /// The format a Geonorge dataset is ordered in, by Geonorge's name.
+    pub format: Option<String>,
     pub file: String,
     pub crs: String,
 }
@@ -101,28 +178,22 @@ pub struct Select {
 #[serde(deny_unknown_fields)]
 pub struct Region {
     pub name: String,
-    #[serde(default = "yes")]
-    pub pack: bool,
     pub source: String,
     #[serde(flatten)]
     pub select: Select,
-    pub clip: Option<Bounds>,
     pub metric: String,
     pub near: Option<Vec<String>>,
     pub sea: Option<f64>,
     pub sea_tolerance: Option<f64>,
     #[serde(default)]
     pub without: Vec<Without>,
-    pub keep: Option<Bounds>,
+    /// The part kept, in degrees: west, south, east, north.
+    pub clip: Option<Bounds>,
     pub places: Option<RegionPlaces>,
 }
 
-fn yes() -> bool {
-    true
-}
-
 /// Land taken out of a region: a source's features, or another region's
-/// outline as built here, cut to `clip`.
+/// outline as built here, the part in `clip` (degrees).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Without {
@@ -159,7 +230,6 @@ pub struct Places {
     pub within: f64,
     pub band: [f64; 2],
     pub too_close: f64,
-    pub clock_latitude: f64,
     pub beyond: String,
     pub otherwise: String,
 }
@@ -185,6 +255,15 @@ impl Config {
             .with_context(|| format!("no [crs] entry for {name}"))
     }
 
+    /// The times the region `name` keeps, from its ruling.
+    pub fn times(&self, name: &str) -> Result<&Times> {
+        self.rulings
+            .iter()
+            .find(|ruling| ruling.region.as_deref() == Some(name))
+            .and_then(|ruling| ruling.times.as_ref())
+            .with_context(|| format!("region {name}: no ruling with times"))
+    }
+
     /// Every name the regions use is defined, and each region is built one
     /// way.
     fn check(&self) -> Result<()> {
@@ -200,6 +279,9 @@ impl Config {
             crs(&s.crs)?;
             if s.url.is_some() == s.geonorge.is_some() {
                 bail!("source {} needs one of url or geonorge", s.file);
+            }
+            if s.geonorge.is_some() != s.format.is_some() {
+                bail!("source {}: a format with geonorge, and only then", s.file);
             }
         }
         source(&self.neighbours.source)?;
@@ -230,15 +312,22 @@ impl Config {
         }
         for ruling in &self.rulings {
             if let Some(name) = &ruling.region
-                && !self.regions.iter().any(|r| r.pack && &r.name == name)
+                && !self.regions.iter().any(|r| &r.name == name)
             {
-                bail!("ruling for {}: no packed region {name}", ruling.country);
+                bail!("ruling for {}: no region {name}", ruling.country);
             }
-            if ruling.region.is_some() != ruling.summary.is_some() {
-                bail!("ruling for {}: a region needs a summary, and only a region", ruling.country);
+            let region = ruling.region.is_some();
+            if region != ruling.area.is_some()
+                || region != ruling.times.is_some()
+                || (!region && ruling.note.is_some())
+            {
+                bail!(
+                    "ruling for {}: a region needs an area and times, and only a region has them or a note",
+                    ruling.country
+                );
             }
         }
-        for r in self.regions.iter().filter(|r| r.pack) {
+        for r in &self.regions {
             let rulings = self
                 .rulings
                 .iter()

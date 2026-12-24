@@ -17,7 +17,7 @@ struct Cli {
     command: Option<Command>,
 
     /// The sources, regions and rules.
-    #[arg(long, default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/clock-regions.toml"))]
+    #[arg(long, default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/clock-regions.toml"))]
     config: PathBuf,
 
     /// Where the sources are downloaded to.

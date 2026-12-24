@@ -11,25 +11,29 @@
 - Outside tests, no `unwrap`, `panic!` or `unreachable_unchecked`. Use `expect` or `unreachable!` only when the code itself guarantees that the failure cannot happen, and write the reason in the message. Reaching one is a bug in the crate, not an error for the caller to handle.
 - Errors use `wherror` as in `src/error.rs`: `#[derive(Debug, Error)]`, `#[error("...")]` on each variant, inline format args, a blank line between variants.
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
+- Never format code by hand. Run `just fix` once, when the code and tests for a piece are written, and before every commit.
 - Never add a crate dependency, or move a dependency out of `[dev-dependencies]`, without Tom's explicit permission.
 - Test first: write a failing test, then make it pass.
 - Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
 - Before designing or analyzing how something works, look at how other open-source Badí‘ calendar and date-time libraries (chrono first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
-- Keep `docs/roadmap.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
+- Keep `ROADMAP.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.
 - Never turn an exception into a general rule, and never ask whether to. One place's or one case's special handling stays with that place or case.
 - Don't invent constraints. If no rule, design or request forbids something, do the plain, direct thing: reuse code instead of copying it, and make a function public if that's what reusing it takes. Version 0.3.0 may change the public API freely. Don't stretch a rule to cover a case it doesn't name.
 - `README.md` is generated from the crate docs in `src/lib.rs` with `just readme`. Work on the crate docs, never on the README. Edit the README only when Tom asks you to change the text around the generated part.
 - Compute with the crate and its own dependencies (sunrise and sunset: `solar-positioning`), in Rust, run with `cargo run`. Never send a web service (the Naval Observatory, map or place-name services) more than a handful of requests; use one only to spot-check a few values.
 - Every tool for the crate (in `tools/`) is written in Rust, never Python: a Rust program of its own, run with `cargo run`, using crates for the heavy lifting (geo, proj4rs, rstar, rayon, clap), on all cores where the work divides, with tests on small fixtures. Rust is far faster: `tools/clock-regions` took about 2 minutes and 8.8 GB in Python, and takes about 2 seconds and 1.4 GB in Rust. Python (pyproj, shapely) is only for spot-checking a few values against a second implementation.
-- The clock regions are built only by `tools/clock-regions`, which downloads its own sources and writes its own files. On a fresh clone, running the tool (`cargo run` in its folder) must fetch everything and rebuild with no other step. Never download, pick or edit data by hand, not even to look inside a file. Every region follows "Which boundary" in `tools/clock-regions/README.md`: the civil government's own boundary for the territory, the National Spiritual Assembly's rule within it, simplified only for space where it affects no one. To add or update a region, follow "Adding a region" or "Updating a region" there, step by step, in order. A region's exception goes into the tool's `clock-regions.toml`, with its reason.
+- The clock regions are built only by `tools/clock-regions`, which downloads its own sources and writes its own files. On a fresh clone, running the tool (`cargo run` in its folder) must fetch everything and rebuild with no other step. Never download, pick or edit data by hand, not even to look inside a file. Every region follows "Which boundary" in `tools/clock-regions/README.md`: the civil government's own boundary for the territory, the National Spiritual Assembly's rule within it, simplified only for space where it affects no one. To add or update a region, follow "Adding a region" or "Updating a region" there, step by step, in order. A region's exception goes into `docs/clock-regions.toml`, with its reason.
+- One source per region, where one exists: the official government source that covers the whole region. If a source is missing part of the region, has gaps, or comes in a format the tool can't use, switch to the correct one; never patch it with a second source.
+- Never hard-code anything about a region in the crate: no region's times, exceptions or rules in code. Every feature that differs by place uses the regions system: each region's values are settings in `docs/clock-regions.toml`, beside the rule they come from, written into the crate's data by the tool, and read by the crate from that data. The fallback beyond 60° is set there too.
 - Research notes are scratch, not sources. Committed files never cite them; they cite the original source, where the information was retrieved from. Anything worth keeping long term moves into the docs with its source.
 
 ## Where things live
 - Agent rules: `AGENTS.md`, never `DECISIONS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
 - Design spec: `docs/design.md`.
 - Tom's decisions and their reasons: `DECISIONS.md`.
-- Planned features and topics to research: `docs/roadmap.md`.
+- Planned features and topics to research: `ROADMAP.md`.
+- The clock regions' rules, times and sources: `docs/clock-regions.toml`, read by `tools/clock-regions`.
 - Research notes: `research/`, temporary and git-ignored.
 - Backups: `backups/`, git-ignored, with the same folder path as the original (`backups/src/lib.rs.bak-<label>`). Never put a backup beside the original.
 - Tips: `TIPS.md`. Short pointers and hints found by research: where things are, how a dependency behaves. Never current state, plans, conclusions, rules or general knowledge. Split by topic past about 25 tips.

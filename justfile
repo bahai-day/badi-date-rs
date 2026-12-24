@@ -20,9 +20,12 @@ readme:
 check:
     cargo clippy
 
+# Fix lints and format the crate and the clock-regions tool (its own package)
 fix:
     cargo clippy --fix --allow-dirty
     cargo fmt
+    cargo clippy --fix --allow-dirty --manifest-path tools/clock-regions/Cargo.toml
+    cargo fmt --manifest-path tools/clock-regions/Cargo.toml
 
 test:
     cargo test --all-features

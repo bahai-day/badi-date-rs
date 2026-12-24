@@ -1,8 +1,9 @@
-//! Regions where the Badí‘ day begins at a clock time instead of sunset,
-//! and the times, as badiDate gives them ("When a day begins" in
-//! `docs/design.md`). The regions' shapes are built from national boundary
-//! data by `tools/clock-regions` into `clock_regions.bin`; the times follow
-//! badiDate's `localBadiDate.ts`.
+//! Regions where the Bahá’ís keep clock times instead of the sun, the
+//! fallback beyond them, and the times each keeps ("Clock times in the far
+//! north and south" in `docs/design.md`). `tools/clock-regions` writes
+//! them all into `clock_regions.bin`, the regions' shapes from national
+//! boundary data and the times from `docs/clock-regions.toml`; nothing about
+//! a region is set here.
 
 use std::sync::LazyLock;
 
@@ -15,22 +16,130 @@ use crate::{BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, Naive
 #[cfg(test)]
 mod tests;
 
-/// Start of the day (local time) where the day begins at a clock time.
-pub(crate) const START_OF_DAY_FALLBACK: NaiveTime =
-    NaiveTime::from_hms_opt(18, 0, 0).expect("18:00:00 is a valid clock time");
+/// One time a place keeps: the real sun, or a clock time; in standard
+/// time, an hour later during daylight saving; with the real sun instead
+/// during the Fast.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Kept {
+    Sun,
+    Clock {
+        time: NaiveTime,
+        standard_time: bool,
+        sun_in_fast: bool,
+    },
+}
 
-/// Sunrise (local time) where the day begins at a clock time.
-pub(crate) const SUNRISE_FALLBACK: NaiveTime =
-    NaiveTime::from_hms_opt(6, 0, 0).expect("06:00:00 is a valid clock time");
+impl Kept {
+    /// The moment on `date` at `location`, or `None` for the real sun;
+    /// `in_fast` if the time falls in the Fast.
+    fn on(
+        self,
+        location: Location,
+        date: NaiveDate,
+        in_fast: bool,
+    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        let (time, standard_time) = match self {
+            Kept::Sun => return Ok(None),
+            Kept::Clock {
+                sun_in_fast: true, ..
+            } if in_fast => return Ok(None),
+            Kept::Clock {
+                time,
+                standard_time,
+                ..
+            } => (time, standard_time),
+        };
+        let moment = location.on_clock(date, time);
+        if standard_time {
+            in_standard_time(moment).map(Some)
+        } else {
+            Ok(Some(moment))
+        }
+    }
+}
 
-/// Beyond this latitude, north or south, and outside the clock regions,
-/// the day begins at 18:00 ("Clock times in the far north and south" in
-/// `docs/design.md`).
-pub(crate) const CLOCK_LATITUDE: f64 = 60.0;
+/// The times a place keeps: when the day begins, its sunrise and its noon.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Times {
+    day_start: Kept,
+    sunrise: Kept,
+    noon: Kept,
+}
 
-/// A region whose National Spiritual Assembly sets when the Badí‘ day
-/// begins differently from the crate's fallback: 18:00 beyond 60° north or
-/// south, sunset closer to the equator. Each region is the territory as
+/// The real sun for every time.
+const SUN: Times = Times {
+    day_start: Kept::Sun,
+    sunrise: Kept::Sun,
+    noon: Kept::Sun,
+};
+
+impl Times {
+    /// The times kept at `coordinates`: its region's; outside every region
+    /// beyond the fallback's latitude north or south, the fallback's;
+    /// elsewhere the real sun.
+    pub(crate) fn at(coordinates: Coordinates) -> Times {
+        if let Some(region) = Region::at(coordinates) {
+            return region.times;
+        }
+        if coordinates.latitude().abs() > REGIONS.latitude {
+            return REGIONS.fallback;
+        }
+        SUN
+    }
+
+    /// When the day changes in the evening of `date` at `location`, if at
+    /// a clock time. In the Fast: the sunsets that begin and end each day
+    /// of ‘Alá.
+    pub(crate) fn day_start(
+        &self,
+        location: Location,
+        date: NaiveDate,
+    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        let is_ala = |day: Option<NaiveDate>| {
+            day.and_then(|day| NaiveBadiDate::try_from(day).ok())
+                .is_some_and(|date| date.month() == BadiMonth::Ala)
+        };
+        let in_fast = is_ala(Some(date)) || is_ala(date.succ_opt());
+        self.day_start.on(location, date, in_fast)
+    }
+
+    /// The sunrise during `date` at `location`, if at a clock time.
+    pub(crate) fn sunrise(
+        &self,
+        location: Location,
+        date: &NaiveBadiDate,
+    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        let in_fast = date.month() == BadiMonth::Ala;
+        self.sunrise
+            .on(location, NaiveDate::from(date.clone()), in_fast)
+    }
+
+    /// The solar noon during `date` at `location`, if at a clock time.
+    pub(crate) fn noon(
+        &self,
+        location: Location,
+        date: &NaiveBadiDate,
+    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        let in_fast = date.month() == BadiMonth::Ala;
+        self.noon
+            .on(location, NaiveDate::from(date.clone()), in_fast)
+    }
+}
+
+/// The clock time of `moment` read as standard time: an hour later during
+/// daylight saving.
+fn in_standard_time(moment: DateTime<Tz>) -> Result<DateTime<Tz>, BadiDateError> {
+    if moment.offset().dst_offset() == TimeDelta::zero() {
+        return Ok(moment);
+    }
+    moment
+        .checked_add_signed(TimeDelta::hours(1))
+        .ok_or(BadiDateError::DateNotSupported)
+}
+
+/// A region whose National Spiritual Assembly sets times differently from
+/// the crate's fallback (the fallback is in "Every country's rule" below),
+/// or keeps the real sun where the fallback would not. Each region is the territory as
 /// the civil government that defines it by law sets it, simplified only to
 /// keep the crate small, at sea; each variant names its sources. More
 /// regions may be added.
@@ -49,17 +158,23 @@ pub(crate) const CLOCK_LATITUDE: f64 = 60.0;
 ///
 /// # Every country's rule
 ///
-/// Written by the tool from its `clock-regions.toml`.
+/// Written by the tool from `docs/clock-regions.toml`.
 ///
 #[doc = include_str!("clock_regions/docs/countries.md")]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]
 #[non_exhaustive]
 pub enum ClockRegion {
+    #[doc = include_str!("clock_regions/docs/alaska.md")]
+    Alaska,
+
     #[doc = include_str!("clock_regions/docs/canada.md")]
     Canada,
 
     #[doc = include_str!("clock_regions/docs/finland.md")]
     Finland,
+
+    #[doc = include_str!("clock_regions/docs/iceland.md")]
+    Iceland,
 
     #[doc = include_str!("clock_regions/docs/norway.md")]
     Norway,
@@ -109,34 +224,73 @@ struct Polygon {
     bounds: Bounds,
 }
 
-/// A region, its polygons and the bounds of all of them.
+/// A region, the times it keeps, its polygons and the bounds of all of
+/// them.
 struct Region {
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "which region it is, checked by the tests")
+    )]
     region: ClockRegion,
+    times: Times,
     polygons: Vec<Polygon>,
     bounds: Bounds,
 }
 
-static REGIONS: LazyLock<Vec<Region>> = LazyLock::new(|| {
+impl Region {
+    /// The region the coordinates are in, if any. The regions do not overlap.
+    fn at(coordinates: Coordinates) -> Option<&'static Region> {
+        let latitude = coordinates.latitude();
+        let longitude = coordinates.longitude();
+        REGIONS
+            .regions
+            .iter()
+            .filter(|region| region.bounds.contains(longitude, latitude))
+            .find(|region| {
+                region.polygons.iter().any(|polygon| {
+                    polygon.bounds.contains(longitude, latitude)
+                        && inside(longitude, latitude, &polygon.points)
+                })
+            })
+    }
+}
+
+/// The fallback and the regions.
+struct Regions {
+    /// Outside every region beyond this latitude north or south, the
+    /// fallback's times are kept.
+    latitude: f64,
+    fallback: Times,
+    regions: Vec<Region>,
+}
+
+static REGIONS: LazyLock<Regions> = LazyLock::new(|| {
     unpack(include_bytes!("clock_regions.bin")).expect("embedded clock regions must be valid")
 });
 
 /// Reads `clock_regions.bin`, as `pack` in `tools/clock-regions/src/pack.rs`
-/// writes it: for each region, its name's length and name, its number of
-/// polygons, and each polygon as its number of points and each point as the
-/// step from the one before (from 0, 0) in longitude and latitude, in
-/// 1/100,000 of a degree. Numbers are zigzag varints.
-fn unpack(bytes: &[u8]) -> Result<Vec<Region>, String> {
+/// writes it: the fallback's latitude, in 1/100,000 of a degree, and its
+/// times; then for each region, its name's length and name, its times, its
+/// number of polygons, and each polygon as its number of points and each
+/// point as the step from the one before (from 0, 0) in longitude and
+/// latitude, in 1/100,000 of a degree. Numbers are zigzag varints.
+fn unpack(bytes: &[u8]) -> Result<Regions, String> {
     let mut reader = Reader { bytes, at: 0 };
+    let latitude = reader.varint()? as f64 / 1e5;
+    let fallback = reader.times()?;
     let mut regions = Vec::new();
     while reader.at < bytes.len() {
         let length = usize::from(reader.byte()?);
         let region = match reader.take(length)? {
+            b"Alaska" => ClockRegion::Alaska,
             b"Canada" => ClockRegion::Canada,
             b"Finland" => ClockRegion::Finland,
+            b"Iceland" => ClockRegion::Iceland,
             b"Norway" => ClockRegion::Norway,
             b"United Kingdom" => ClockRegion::UnitedKingdom,
             name => return Err(format!("unknown region {}", String::from_utf8_lossy(name))),
         };
+        let times = reader.times()?;
         let mut polygons = Vec::new();
         for _ in 0..reader.count()? {
             let (mut x, mut y) = (0_i64, 0_i64);
@@ -152,11 +306,16 @@ fn unpack(bytes: &[u8]) -> Result<Vec<Region>, String> {
         let bounds = Bounds::of(polygons.iter().flat_map(|polygon| &polygon.points));
         regions.push(Region {
             region,
+            times,
             polygons,
             bounds,
         });
     }
-    Ok(regions)
+    Ok(Regions {
+        latitude,
+        fallback,
+        regions,
+    })
 }
 
 /// Reads `clock_regions.bin` from the start.
@@ -201,6 +360,39 @@ impl<'a> Reader<'a> {
         }
         Ok(count)
     }
+
+    /// One time: a byte, 0 for the real sun, or 1 for a clock time, +2 in
+    /// standard time, +4 for the real sun during the Fast; then the
+    /// minutes from midnight.
+    fn kept(&mut self) -> Result<Kept, String> {
+        let kind = self.byte()?;
+        if kind == 0 {
+            return Ok(Kept::Sun);
+        }
+        if kind & 1 == 0 || kind > 7 {
+            return Err(format!("a time of kind {kind} in the regions"));
+        }
+        let minutes = self.varint()?;
+        let time = u32::try_from(minutes)
+            .ok()
+            .and_then(|minutes| minutes.checked_mul(60))
+            .and_then(|seconds| NaiveTime::from_num_seconds_from_midnight_opt(seconds, 0))
+            .ok_or_else(|| format!("a clock time of {minutes} minutes in the regions"))?;
+        Ok(Kept::Clock {
+            time,
+            standard_time: kind & 2 != 0,
+            sun_in_fast: kind & 4 != 0,
+        })
+    }
+
+    /// When the day begins, sunrise and noon.
+    fn times(&mut self) -> Result<Times, String> {
+        Ok(Times {
+            day_start: self.kept()?,
+            sunrise: self.kept()?,
+            noon: self.kept()?,
+        })
+    }
 }
 
 /// Whether the point is inside the polygon, by the even-odd rule.
@@ -219,91 +411,4 @@ fn inside(longitude: f64, latitude: f64, polygon: &[[f64; 2]]) -> bool {
         j = i;
     }
     inside
-}
-
-impl ClockRegion {
-    /// The region the coordinates are in, if any. The regions do not overlap.
-    pub(crate) fn at(coordinates: Coordinates) -> Option<Self> {
-        let latitude = coordinates.latitude();
-        let longitude = coordinates.longitude();
-        REGIONS
-            .iter()
-            .filter(|region| region.bounds.contains(longitude, latitude))
-            .find(|region| {
-                region.polygons.iter().any(|polygon| {
-                    polygon.bounds.contains(longitude, latitude)
-                        && inside(longitude, latitude, &polygon.points)
-                })
-            })
-            .map(|region| region.region)
-    }
-
-    /// Whether the region keeps a clock time in the evening of `date`. The
-    /// United Kingdom never does. In Finland, every sunset that begins or
-    /// ends a day of ‘Alá is the real one: the evenings that end the last
-    /// day of Ayyám-i-Há and each day of ‘Alá.
-    pub(crate) fn uses_clock(self, date: NaiveDate) -> bool {
-        match self {
-            ClockRegion::UnitedKingdom => return false,
-            ClockRegion::Finland => {}
-            ClockRegion::Canada | ClockRegion::Norway => return true,
-        }
-        let Ok(ending) = NaiveBadiDate::try_from(date) else {
-            return true;
-        };
-        let last_of_ayyamiha = ending.month() == BadiMonth::AyyamIHa
-            && BadiMonth::AyyamIHa
-                .number_of_days(ending.year())
-                .expect("a valid Badí‘ date must have a valid Ayyám-i-Há length")
-                == ending.day();
-        !(ending.month() == BadiMonth::Ala || last_of_ayyamiha)
-    }
-
-    /// The clock time at which the day changes in the evening of `date`:
-    /// 18:00; in Finland 18:00 standard time, so 19:00 during daylight
-    /// saving.
-    pub(crate) fn day_change(
-        self,
-        location: Location,
-        date: NaiveDate,
-    ) -> Result<DateTime<Tz>, BadiDateError> {
-        self.at_time(location, date, START_OF_DAY_FALLBACK)
-    }
-
-    /// The sunrise during `date`, which ends in the evening of `ending_on`,
-    /// by the national rules: 06:00; in Canada 06:30; in Finland 06:00
-    /// standard time, so 07:00 during daylight saving. `None` in the United
-    /// Kingdom, and in Finland during ‘Alá, where the sunrise is the real
-    /// one.
-    pub(crate) fn sunrise(
-        self,
-        location: Location,
-        date: &NaiveBadiDate,
-        ending_on: NaiveDate,
-    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let time = match self {
-            ClockRegion::UnitedKingdom => return Ok(None),
-            ClockRegion::Finland if date.month() == BadiMonth::Ala => return Ok(None),
-            ClockRegion::Canada => SUNRISE_FALLBACK + TimeDelta::minutes(30),
-            _ => SUNRISE_FALLBACK,
-        };
-        self.at_time(location, ending_on, time).map(Some)
-    }
-
-    /// `time` on `date` on the region's clock; in Finland in standard time,
-    /// so an hour later during daylight saving.
-    fn at_time(
-        self,
-        location: Location,
-        date: NaiveDate,
-        time: NaiveTime,
-    ) -> Result<DateTime<Tz>, BadiDateError> {
-        let moment = location.on_clock(date, time);
-        if self == ClockRegion::Finland && moment.offset().dst_offset() != TimeDelta::zero() {
-            return moment
-                .checked_add_signed(TimeDelta::hours(1))
-                .ok_or(BadiDateError::DateNotSupported);
-        }
-        Ok(moment)
-    }
 }

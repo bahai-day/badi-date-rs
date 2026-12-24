@@ -3,14 +3,12 @@ use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BadiDateError, BadiDateTime, BadiMonth, Coordinates, NaiveBadiDate,
-    badi_year::naw_ruz,
-    clock_regions::{CLOCK_LATITUDE, ClockRegion, START_OF_DAY_FALLBACK, SUNRISE_FALLBACK},
-    zone_locations::zone_coordinates,
+    BadiDateError, BadiDateTime, BadiMonth, Coordinates, NaiveBadiDate, badi_year::naw_ruz,
+    clock_regions::Times, zone_locations::zone_coordinates,
 };
 
-/// Noon on the clock: each evening's sunset is searched for from the solar
-/// noon nearest it to the next.
+/// Noon on the clock: each evening's sunset is searched for from the mean
+/// solar noon nearest it to the next.
 const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).expect("12:00:00 is a valid clock time");
 
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
@@ -127,10 +125,10 @@ impl Location {
     /// When the Badí‘ date that ends on the Gregorian day `ends_on` ends at
     /// this location, and the next begins ("When a day begins" in
     /// `docs/design.md`): sunset in the evening of `ends_on`, the Sun's
-    /// centre 50′ below a sea-level horizon, from `solar-positioning`. In
-    /// the regions where the Bahá’ís keep clock times, the clock time
-    /// instead; elsewhere beyond 60° north or south, 18:00 on the location's
-    /// clock.
+    /// centre 50′ below a sea-level horizon, from `solar-positioning`. Where
+    /// the Bahá’ís keep a clock time instead, that time (in a
+    /// [`ClockRegion`](crate::ClockRegion), or the fallback beyond it: "Every
+    /// country's rule" there).
     ///
     /// The evening runs from the solar noon nearest noon on the clock to the
     /// next, as SunCalc counts a day's sunset from its solar noon. So a
@@ -154,22 +152,15 @@ impl Location {
         if !self.clock_shows(ends_on) {
             return self.day_end(self.previous_day_shown(ends_on)?);
         }
-        match ClockRegion::at(self.coordinates) {
-            Some(region) if region.uses_clock(ends_on) => {
-                return region.day_change(*self, ends_on);
-            }
-            None if self.coordinates.latitude().abs() > CLOCK_LATITUDE => {
-                return Ok(self.on_clock(ends_on, START_OF_DAY_FALLBACK));
-            }
-            _ => {}
+        if let Some(start) = Times::at(self.coordinates).day_start(*self, ends_on)? {
+            return Ok(start);
         }
         let (start, end) = self.evening(ends_on)?;
 
-        // Not expected here: this path runs only within 60° of the equator,
-        // in Shetland (to 61° N), or in Finland during ‘Alá, where the Sun
-        // sets every day. An error,
-        // not a panic, as the fallbacks that make it so can change (the
-        // switch for clock times, `DECISIONS.md`).
+        // Not expected here: the real sunset is kept only where the Sun sets
+        // every day (within the fallback's latitude, or a region's rule). An
+        // error, not a panic, as the regions and fallback that make it so
+        // can change.
         self.coordinates
             .sunset_between(&start, &end)?
             .ok_or_else(|| {
@@ -205,41 +196,59 @@ impl Location {
     /// sunrise just before midnight on the clock belongs to the day after;
     /// a day the clock skipped has the morning of the next day it shows.
     pub fn real_sunrise(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let date = if self.clock_shows(date) {
-            date
-        } else {
-            self.next_day_shown(date)?
-        };
-        let start = self.solar_noon(self.previous_day_shown(date)?)?;
-        let end = self.solar_noon(date)?;
+        let date = self.this_or_next_day_shown(date)?;
+        let start = self.mean_solar_noon(self.previous_day_shown(date)?)?;
+        let end = self.mean_solar_noon(date)?;
         self.coordinates.sunrise_between(&start, &end)
     }
 
-    /// The sunrise during the Badí‘ `date` at this location, as badiDate
-    /// gives it: the real sunrise between `start` and `end`, the sunsets that
-    /// begin and end the date. In the regions where the Bahá’ís keep clock
-    /// times, the clock time ([`ClockRegion::sunrise`]); elsewhere beyond 60°
-    /// north or south, 06:00 on the location's clock.
+    /// The real solar noon at this location on the Gregorian day `date`,
+    /// whatever clock time the Bahá’ís there keep: when the Sun crosses the
+    /// meridian, from `solar-positioning`. It comes every day, also where
+    /// the Sun does not rise or set. It is the one within half an hour of
+    /// the mean solar noon nearest noon on the clock, which is within 17
+    /// minutes of it; a day the clock skipped has the next day's.
+    ///
+    /// # Errors
+    ///
+    /// [`BadiDateError::CalculationFailed`] if the search for the solar
+    /// noon fails; [`BadiDateError::DateNotSupported`] at the ends of
+    /// chrono's range.
+    pub fn real_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+        let mean = self.mean_solar_noon(self.this_or_next_day_shown(date)?)?;
+        let margin = TimeDelta::minutes(30);
+        let start = mean
+            .checked_sub_signed(margin)
+            .ok_or(BadiDateError::DateNotSupported)?;
+        let end = mean
+            .checked_add_signed(margin)
+            .ok_or(BadiDateError::DateNotSupported)?;
+        // Not expected: the Sun crosses the meridian once a day, within 17
+        // minutes of the mean solar noon. An error, not a panic, as the
+        // search runs inside `solar-positioning`.
+        self.coordinates.noon_between(&start, &end)?.ok_or_else(|| {
+            BadiDateError::CalculationFailed(format!(
+                "no solar noon at {} on {date} ({})",
+                self.coordinates, self.time_zone
+            ))
+        })
+    }
+
+    /// The sunrise during the Badí‘ `date` at this location, as the Bahá’ís
+    /// there keep it: the real sunrise between `start` and `end`, the
+    /// sunsets that begin and end the date, or the clock time kept there
+    /// ([`Times::at`]).
     pub(crate) fn sunrise_during(
         &self,
         date: &NaiveBadiDate,
         start: &DateTime<Tz>,
         end: &DateTime<Tz>,
     ) -> Result<DateTime<Tz>, BadiDateError> {
-        let ending_on = NaiveDate::from(date.clone());
-        match ClockRegion::at(self.coordinates) {
-            Some(region) => {
-                if let Some(sunrise) = region.sunrise(*self, date, ending_on)? {
-                    return Ok(sunrise);
-                }
-            }
-            None if self.coordinates.latitude().abs() > CLOCK_LATITUDE => {
-                return Ok(self.on_clock(ending_on, SUNRISE_FALLBACK));
-            }
-            None => {}
+        if let Some(sunrise) = Times::at(self.coordinates).sunrise(*self, date)? {
+            return Ok(sunrise);
         }
-        // Not expected here, as for `day_end`: within 60°, in Shetland, or
-        // in Finland during ‘Alá, the Sun rises every day. An error, not a panic.
+        // Not expected here, as for `day_end`: the real sunrise is kept only
+        // where the Sun rises every day. An error, not a panic.
         self.coordinates
             .sunrise_between(start, end)?
             .ok_or_else(|| {
@@ -250,19 +259,42 @@ impl Location {
             })
     }
 
-    /// The evening of `date`: from its solar noon to the solar noon of the
-    /// next day the clock shows, across a skipped day.
+    /// The solar noon during the Badí‘ `date` at this location, as the
+    /// Bahá’ís there keep it: the real solar noon on the Gregorian day the
+    /// date ends on, or the clock time kept there ([`Times::at`]).
+    pub(crate) fn solar_noon_during(
+        &self,
+        date: &NaiveBadiDate,
+    ) -> Result<DateTime<Tz>, BadiDateError> {
+        if let Some(noon) = Times::at(self.coordinates).noon(*self, date)? {
+            return Ok(noon);
+        }
+        self.real_solar_noon(NaiveDate::from(date.clone()))
+    }
+
+    /// The evening of `date`: from its mean solar noon to the mean solar noon
+    /// of the next day the clock shows, across a skipped day.
     fn evening(&self, date: NaiveDate) -> Result<(DateTime<Tz>, DateTime<Tz>), BadiDateError> {
         Ok((
-            self.solar_noon(date)?,
-            self.solar_noon(self.next_day_shown(date)?)?,
+            self.mean_solar_noon(date)?,
+            self.mean_solar_noon(self.next_day_shown(date)?)?,
         ))
     }
 
     /// The mean solar noon at this location nearest to noon on its clock on
-    /// `date` ([`Coordinates::solar_noon`]).
-    fn solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        self.coordinates.solar_noon(self.on_clock(date, NOON))
+    /// `date` ([`Coordinates::mean_solar_noon`]).
+    fn mean_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+        self.coordinates.mean_solar_noon(self.on_clock(date, NOON))
+    }
+
+    /// `date` if this location's clock shows it, or else the next day it
+    /// shows.
+    fn this_or_next_day_shown(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+        if self.clock_shows(date) {
+            Ok(date)
+        } else {
+            self.next_day_shown(date)
+        }
     }
 
     /// The moment `time` on `date` on this location's clock. If a

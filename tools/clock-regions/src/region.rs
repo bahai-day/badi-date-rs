@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use geo::{BooleanOps, MultiPolygon};
+use geo::{Area, BooleanOps, Centroid, MultiPolygon};
 
 use crate::config::{Config, Region};
 use crate::fetch::fetch;
@@ -39,17 +39,26 @@ pub fn build(
     let from = crs(config, &source.crs)?;
     let metric = crs(config, &region.metric)?;
     let wgs84 = wgs84();
-    let mut land = shape::join(read(&path, &region.select, &source.crs)?);
-    if let Some(b) = region.clip {
-        land = shape::clip(&land, b);
-    }
-    // Valid already: repaired as read, or joined or cut by the overlay,
-    // whose output is valid.
+    let land = shape::join(read(&path, &region.select, &source.crs)?);
+    // Valid already: repaired as read, or joined by the overlay, whose
+    // output is valid.
     let land = from.polygons(&metric, &land)?;
     let (metric_out, official) = if let Some(near) = &region.near {
         let degrees = wgs84_bounds(&metric, &wgs84, &land)?;
         let foreign = Outline::new(&neighbours(config, data, near, degrees, &metric)?);
         let simple = shape::simplify(&land, &foreign, &config.tolerance)?;
+        // The packed file holds no holes (`pack`); name each one found.
+        for hole in land.iter().flat_map(|p| p.interiors()) {
+            let ring = geo::Polygon::new(hole.clone(), vec![]);
+            let at = metric.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
+            eprintln!(
+                "{}: a hole of {:.3} km² at {:.4}° N, {:.4}° E",
+                region.name,
+                ring.unsigned_area() / 1e6,
+                at.y,
+                at.x
+            );
+        }
         let (border, anywhere) = shape::check(&land, &simple, &foreign, config.tolerance.near);
         eprintln!(
             "{}: {} points; within {border:.0} m along land borders, {anywhere:.0} m anywhere ({:.1} s)",
@@ -89,7 +98,7 @@ pub fn build(
         (out, None)
     };
     let mut degrees = shape::on_one_side(&metric.polygons(&wgs84, &metric_out)?)?;
-    if let Some(b) = region.keep {
+    if let Some(b) = region.clip {
         degrees = shape::clip(&degrees, b);
     }
     if region.near.is_none() {

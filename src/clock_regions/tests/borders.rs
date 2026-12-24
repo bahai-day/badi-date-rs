@@ -7,16 +7,22 @@
 // What each rule means on the clock, three evenings in 2026: 10 March
 // (‘Alá 182; daylight saving not yet in Europe), 21 June (summer) and
 // 21 December (winter).
-// - Sunset: a real sunset and sunrise, never on the hour.
-// - Clock (Norway, Iceland, and beyond 60° where no rule is known): 18:00,
-//   sunrise 06:00.
-// - Canada: 18:00, sunrise 06:30.
+// - Sunset: a real sunset, sunrise and noon, never on the hour.
+// - Clock (beyond 60° where no rule is known): 18:00, sunrise 06:00, noon
+//   12:00.
+// - Iceland: 18:00, sunrise 06:00, noon 13:00.
+// - Norway, all of it, Svalbard and Jan Mayen included: 18:00, sunrise
+//   06:00, noon 12:00 standard time, so 13:00 during summer time.
+// - Canada: 18:00, sunrise 06:30, noon 12:00.
 // - Finland: 18:00 standard time, so 19:00 during daylight saving; sunrise
-//   06:00 or 07:00; in ‘Alá the real sunset and sunrise.
+//   06:00 or 07:00; noon 12:00 or 13:00; in ‘Alá the real sunset,
+//   sunrise and noon.
+// - Alaska, all of it: 18:00, sunrise 06:00, noon 12:00 standard time, so
+//   19:00, 07:00 and 13:00 during daylight saving.
 
 use crate::NaiveBadiDate;
-use chrono::{DateTime, NaiveDate, NaiveTime, Timelike};
-use chrono_tz::{America, Antarctica, Arctic, Asia, Atlantic, Europe, Tz};
+use chrono::{DateTime, NaiveDate, NaiveTime, TimeZone, Timelike};
+use chrono_tz::{America, Antarctica, Arctic, Asia, Atlantic, Europe, OffsetComponents, Tz};
 
 use crate::test_support::location;
 
@@ -24,32 +30,42 @@ use crate::test_support::location;
 enum Rule {
     Sunset,
     Clock,
+    Norway,
     Canada,
     Finland,
+    Alaska,
+    Iceland,
 }
 
 use Rule::*;
 
 /// Name, latitude, longitude, clock, and the rule.
 const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
-    // Norway: its lighthouses and islands, south of 60° too.
-    ("Lindesnes lighthouse", 57.9826, 7.0477, Europe::Oslo, Clock),
-    ("Færder lighthouse", 59.027, 10.5258, Europe::Oslo, Clock),
-    ("Oslo", 59.9139, 10.7522, Europe::Oslo, Clock),
-    ("Utsira", 59.3083, 4.8806, Europe::Oslo, Clock),
-    ("Halden", 59.1229, 11.3875, Europe::Oslo, Clock),
-    ("Tromsø", 69.6492, 18.9553, Europe::Oslo, Clock),
-    ("Kirkenes", 69.7271, 30.045, Europe::Oslo, Clock),
-    ("Vardø", 70.3705, 31.1107, Europe::Oslo, Clock),
-    ("Grense Jakobselv", 69.7883, 30.8, Europe::Oslo, Clock),
+    // Norway: its lighthouses and islands, south of 60° too, Svalbard and
+    // Jan Mayen.
+    (
+        "Lindesnes lighthouse",
+        57.9826,
+        7.0477,
+        Europe::Oslo,
+        Norway,
+    ),
+    ("Færder lighthouse", 59.027, 10.5258, Europe::Oslo, Norway),
+    ("Oslo", 59.9139, 10.7522, Europe::Oslo, Norway),
+    ("Utsira", 59.3083, 4.8806, Europe::Oslo, Norway),
+    ("Halden", 59.1229, 11.3875, Europe::Oslo, Norway),
+    ("Tromsø", 69.6492, 18.9553, Europe::Oslo, Norway),
+    ("Kirkenes", 69.7271, 30.045, Europe::Oslo, Norway),
+    ("Vardø", 70.3705, 31.1107, Europe::Oslo, Norway),
+    ("Grense Jakobselv", 69.7883, 30.8, Europe::Oslo, Norway),
     (
         "Longyearbyen",
         78.2232,
         15.6267,
         Arctic::Longyearbyen,
-        Clock,
+        Norway,
     ),
-    ("Jan Mayen", 70.98, -8.5, Arctic::Longyearbyen, Clock),
+    ("Jan Mayen", 70.98, -8.5, Arctic::Longyearbyen, Norway),
     // Sweden: Norrland only; Stockholm and the south at sunset.
     ("Stockholm", 59.3293, 18.0686, Europe::Stockholm, Sunset),
     ("Uppsala", 59.8586, 17.6389, Europe::Stockholm, Sunset),
@@ -82,11 +98,18 @@ const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
     ("St Petersburg", 59.9343, 30.3351, Europe::Moscow, Sunset),
     ("Anadyr", 64.73, 177.51, Asia::Anadyr, Clock),
     ("Provideniya", 64.42, -173.23, Asia::Anadyr, Clock),
-    // Iceland's box, and the sea inside it.
-    ("Reykjavík", 64.1466, -21.9426, Atlantic::Reykjavik, Clock),
-    ("Vestmannaeyjar", 63.44, -20.27, Atlantic::Reykjavik, Clock),
-    ("Grímsey", 66.54, -18.0, Atlantic::Reykjavik, Clock),
-    ("Kolbeinsey", 67.14, -18.69, Atlantic::Reykjavik, Clock),
+    // Iceland, within its territorial sea, its islands too; the open sea
+    // beyond, about 70 km off the West Fjords, keeps the fallback.
+    ("Reykjavík", 64.1466, -21.9426, Atlantic::Reykjavik, Iceland),
+    (
+        "Vestmannaeyjar",
+        63.44,
+        -20.27,
+        Atlantic::Reykjavik,
+        Iceland,
+    ),
+    ("Grímsey", 66.54, -18.0, Atlantic::Reykjavik, Iceland),
+    ("Kolbeinsey", 67.14, -18.69, Atlantic::Reykjavik, Iceland),
     ("Denmark Strait", 66.5, -24.5, Atlantic::Reykjavik, Clock),
     // North Atlantic islands outside the regions.
     ("Tórshavn", 62.0107, -6.7741, Atlantic::Faroe, Clock),
@@ -199,21 +222,21 @@ const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
         America::Winnipeg,
         Sunset,
     ),
-    // Alaska, no ruling found: beyond 60° 18:00 on the clock; below, from
-    // the Canadian border to the far Aleutians east of 180°, sunset.
-    ("Hyder", 55.9167, -130.0247, America::Sitka, Sunset),
-    ("Anchorage", 61.2181, -149.9003, America::Anchorage, Clock),
-    ("Fairbanks", 64.8378, -147.7164, America::Anchorage, Clock),
-    ("Juneau", 58.3019, -134.4197, America::Juneau, Sunset),
-    ("Ketchikan", 55.3422, -131.6461, America::Sitka, Sunset),
-    ("Metlakatla", 55.13, -131.57, America::Metlakatla, Sunset),
-    ("Northway", 62.96, -141.94, America::Anchorage, Clock),
-    ("Utqiaġvik", 71.29, -156.79, America::Anchorage, Clock),
-    ("Little Diomede", 65.758, -168.95, America::Nome, Clock),
-    ("Unalaska", 53.87, -166.54, America::Nome, Sunset),
-    ("Adak", 51.88, -176.65, America::Adak, Sunset),
-    ("Semisopochnoi", 51.95, 179.6, America::Adak, Sunset),
-    ("Attu", 52.93, 173.18, America::Adak, Sunset),
+    // All of Alaska, from the Canadian border to the far Aleutians past
+    // 180°, south of 60° too.
+    ("Hyder", 55.9167, -130.0247, America::Sitka, Alaska),
+    ("Anchorage", 61.2181, -149.9003, America::Anchorage, Alaska),
+    ("Fairbanks", 64.8378, -147.7164, America::Anchorage, Alaska),
+    ("Juneau", 58.3019, -134.4197, America::Juneau, Alaska),
+    ("Ketchikan", 55.3422, -131.6461, America::Sitka, Alaska),
+    ("Metlakatla", 55.13, -131.57, America::Metlakatla, Alaska),
+    ("Northway", 62.96, -141.94, America::Anchorage, Alaska),
+    ("Utqiaġvik", 71.29, -156.79, America::Anchorage, Alaska),
+    ("Little Diomede", 65.758, -168.95, America::Nome, Alaska),
+    ("Unalaska", 53.87, -166.54, America::Nome, Alaska),
+    ("Adak", 51.88, -176.65, America::Adak, Alaska),
+    ("Semisopochnoi", 51.95, 179.6, America::Adak, Alaska),
+    ("Attu", 52.93, 173.18, America::Adak, Alaska),
     // Big Diomede, 4 km away, is Russian: beyond 60°, 18:00 on its clock.
     ("Big Diomede", 65.78, -169.06, Asia::Anadyr, Clock),
     // The far south, outside every region: beyond 60° 18:00 on the clock,
@@ -228,12 +251,11 @@ const PLACES: &[(&str, f64, f64, Tz, Rule)] = &[
     ("180° W", 51.7, -180.0, America::Adak, Sunset),
 ];
 
-/// The three evenings, whether each is in ‘Alá, and whether Finland keeps
-/// daylight saving on it.
-const EVENINGS: [(i32, u32, u32, bool, bool); 3] = [
-    (2026, 3, 10, true, false),
-    (2026, 6, 21, false, true),
-    (2026, 12, 21, false, false),
+/// The three evenings, and whether each is in ‘Alá.
+const EVENINGS: [(i32, u32, u32, bool); 3] = [
+    (2026, 3, 10, true),
+    (2026, 6, 21, false),
+    (2026, 12, 21, false),
 ];
 
 fn at(hour: u32, minute: u32) -> NaiveTime {
@@ -267,6 +289,9 @@ fn places_near_the_borders() {
         let rule = match cols[5] {
             "Sunset" => Sunset,
             "Clock" => Clock,
+            "Norway" => Norway,
+            "Alaska" => Alaska,
+            "Iceland" => Iceland,
             "Canada" => Canada,
             "Finland" => Finland,
             other => panic!("rule {other}"),
@@ -279,17 +304,23 @@ fn places_near_the_borders() {
     assert!(count > 4_000, "{count}");
 }
 
-/// The day at `place` begins, and its sunrise comes, as `rule` says on
-/// each of the three evenings.
+/// The day at `place` begins, and its sunrise and noon come, as `rule`
+/// says on each of the three evenings.
 fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
-    for (y, m, d, in_ala, fi_dst) in EVENINGS {
+    for (y, m, d, in_ala) in EVENINGS {
         let evening = NaiveDate::from_ymd_opt(y, m, d).unwrap();
+        // Whether the place's own clock keeps summer time at noon that day.
+        let dst = place
+            .time_zone()
+            .from_local_datetime(&evening.and_time(at(12, 0)))
+            .unwrap()
+            .offset()
+            .dst_offset()
+            != chrono::TimeDelta::zero();
         let start = place.day_end(evening).unwrap();
-        let sunrise = NaiveBadiDate::try_from(evening)
-            .unwrap()
-            .sunrise(place)
-            .unwrap()
-            .datetime();
+        let date = NaiveBadiDate::try_from(evening).unwrap();
+        let sunrise = date.sunrise(place).unwrap().datetime();
+        let noon = date.solar_noon(place).unwrap().datetime();
         // A sunset just after midnight on the clock belongs to the evening
         // before (western Alaska in June, on a clock 3 hours ahead of the sun).
         let after_midnight = rule == Sunset && start.date_naive() == evening.succ_opt().unwrap();
@@ -298,22 +329,28 @@ fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
             "{name} {evening}: {start}"
         );
         assert_eq!(sunrise.date_naive(), evening, "{name} {evening}");
-        let expected = match rule {
-            Sunset => None,
-            Clock => Some((at(18, 0), at(6, 0))),
-            Canada => Some((at(18, 0), at(6, 30))),
-            Finland if in_ala => None,
-            Finland if fi_dst => Some((at(19, 0), at(7, 0))),
-            Finland => Some((at(18, 0), at(6, 0))),
+        // Each clock time, or `None` for the real sun.
+        let (begins, rises, noon_at) = match rule {
+            Sunset => (None, None, None),
+            Clock => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
+            Norway if dst => (Some(at(18, 0)), Some(at(6, 0)), Some(at(13, 0))),
+            Norway => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
+            Canada => (Some(at(18, 0)), Some(at(6, 30)), Some(at(12, 0))),
+            Finland if in_ala => (None, None, None),
+            Finland if dst => (Some(at(19, 0)), Some(at(7, 0)), Some(at(13, 0))),
+            Finland => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
+            Alaska if dst => (Some(at(19, 0)), Some(at(7, 0)), Some(at(13, 0))),
+            Alaska => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
+            Iceland => (Some(at(18, 0)), Some(at(6, 0)), Some(at(13, 0))),
         };
-        match expected {
-            Some((begins, rises)) => {
-                assert_eq!(start.time(), begins, "{name} {evening} start");
-                assert_eq!(sunrise.time(), rises, "{name} {evening} sunrise");
-            }
-            None => {
-                assert!(is_real(start), "{name} {evening} start {start}");
-                assert!(is_real(sunrise), "{name} {evening} sunrise {sunrise}");
+        for (what, moment, expected) in [
+            ("start", start, begins),
+            ("sunrise", sunrise, rises),
+            ("noon", noon, noon_at),
+        ] {
+            match expected {
+                Some(time) => assert_eq!(moment.time(), time, "{name} {evening} {what}"),
+                None => assert!(is_real(moment), "{name} {evening} {what} {moment}"),
             }
         }
     }

@@ -1,5 +1,5 @@
-//! Where the Sun is: its rising and setting at a point on Earth, and the
-//! mean solar noon, from `solar-positioning` ("When a day begins" in
+//! Where the Sun is: its rising, setting and solar noon at a point on Earth,
+//! and the mean solar noon, from `solar-positioning` ("When a day begins" in
 //! `docs/design.md`). [`Location`](crate::Location) decides which evening
 //! or morning is wanted; this module finds the crossing in it.
 
@@ -80,12 +80,13 @@ impl From<Coordinates> for SolarLocation {
     }
 }
 
-/// Which crossing of the horizon: the Sun's centre 50′ below a sea-level
-/// horizon, rising or setting.
+/// Which crossing: of the horizon, the Sun's centre 50′ below a sea-level
+/// horizon, rising or setting; or of the meridian, the solar noon.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Crossing {
     Rise,
     Set,
+    Noon,
 }
 
 impl Crossing {
@@ -114,6 +115,9 @@ impl Crossing {
             Crossing::Set => {
                 events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
             }
+            Crossing::Noon => {
+                events.next_transit_from_julian(start_day, end_day, location.longitude, delta_t)
+            }
         }?;
         found
             .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
@@ -129,6 +133,16 @@ impl Coordinates {
         end: &DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         Crossing::Rise.find(self, start, end)
+    }
+
+    /// The Sun's first upper crossing of the meridian here after `start`,
+    /// up to and including `end`: the solar noon.
+    pub(crate) fn noon_between(
+        self,
+        start: &DateTime<Tz>,
+        end: &DateTime<Tz>,
+    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        Crossing::Noon.find(self, start, end)
     }
 
     /// The Sun's first set here after `start`, up to and including `end`.
@@ -160,7 +174,7 @@ impl Coordinates {
     /// 17 minutes of the true one). Each evening's sunset is looked for from
     /// one to the next, as SunCalc counts a day's sunset from its solar
     /// noon; the clock only picks which day.
-    pub(crate) fn solar_noon(
+    pub(crate) fn mean_solar_noon(
         self,
         clock_noon: DateTime<Tz>,
     ) -> Result<DateTime<Tz>, BadiDateError> {

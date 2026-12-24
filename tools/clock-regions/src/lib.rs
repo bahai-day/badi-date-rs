@@ -38,7 +38,7 @@ pub fn run(
     let config = Config::read(config)?;
     std::fs::create_dir_all(docs_dir)
         .with_context(|| format!("creating {}", docs_dir.display()))?;
-    for (name, text) in docs::all(&config.rulings) {
+    for (name, text) in docs::all(&config) {
         let path = docs_dir.join(name);
         std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
     }
@@ -48,13 +48,18 @@ pub fn run(
         || places::geonames(&config.places, &data.join("geonames")),
     );
     let built = built?;
-    let packed: Vec<(&str, &MultiPolygon)> = config
+    let packed = config
         .regions
         .iter()
-        .filter(|r| r.pack)
-        .map(|r| (r.name.as_str(), &built[r.name.as_str()].degrees))
-        .collect();
-    let bytes = pack::pack(&packed)?;
+        .map(|r| {
+            Ok((
+                r.name.as_str(),
+                config.times(&r.name)?,
+                &built[r.name.as_str()].degrees,
+            ))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let bytes = pack::pack(&config.fallback, &packed)?;
     std::fs::write(output, &bytes).with_context(|| format!("writing {}", output.display()))?;
     eprintln!("wrote {} {} KB", output.display(), bytes.len() / 1000);
 
@@ -75,7 +80,13 @@ pub fn run(
         })
         .collect::<Result<Vec<_>>>()?;
     let regions: Vec<_> = config.regions.iter().collect();
-    let lines = places::lines(&found?, &config.places, &regions, &officials)?;
+    let lines = places::lines(
+        &found?,
+        &config.places,
+        config.fallback.latitude,
+        &regions,
+        &officials,
+    )?;
     let mut text = places::HEADER.to_string();
     text.push_str(&lines.join("\n"));
     text.push('\n');
@@ -120,8 +131,15 @@ fn build_all<'a>(config: &'a Config, data: &Path) -> Result<BTreeMap<&'a str, Bu
 /// apart they are (metres) and how much area is in one only (km²), in a
 /// Lambert equal-area projection centred on the region.
 pub fn compare(a: &Path, b: &Path) -> Result<()> {
-    let a = pack::unpack(&std::fs::read(a).with_context(|| format!("reading {}", a.display()))?)?;
-    let b = pack::unpack(&std::fs::read(b).with_context(|| format!("reading {}", b.display()))?)?;
+    let shapes = |path: &Path| -> Result<Vec<(String, MultiPolygon)>> {
+        let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+        let (_, regions) = pack::unpack(&bytes)?;
+        Ok(regions
+            .into_iter()
+            .map(|(name, _, polygons)| (name, polygons))
+            .collect())
+    };
+    let (a, b) = (shapes(a)?, shapes(b)?);
     let wgs84 = region::wgs84();
     let mut names: Vec<&str> = a.iter().chain(&b).map(|(n, _)| n.as_str()).collect();
     names.sort_unstable();
