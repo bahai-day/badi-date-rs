@@ -3,8 +3,8 @@ use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    BadiDateError, BadiDateTime, BadiMonth, Coordinates, NaiveBadiDate, badi_year::naw_ruz,
-    sun::Crossing, zone_locations::zone_coordinates,
+    BadiDateError, BadiDateTime, BadiMonth, ClockRegion, Coordinates, NaiveBadiDate,
+    badi_year::naw_ruz, sun::Crossing, zone_locations::zone_coordinates,
 };
 
 /// Noon on the clock: each evening's sunset is searched for from the mean
@@ -86,6 +86,12 @@ impl Location {
     /// The location's time zone: its clock.
     pub fn time_zone(&self) -> Tz {
         self.time_zone
+    }
+
+    /// The clock region the location lies in, whose National Spiritual
+    /// Assembly's times it keeps ([`ClockRegion`]); `None` elsewhere.
+    pub fn clock_region(&self) -> Option<ClockRegion> {
+        ClockRegion::at(self.coordinates)
     }
 
     /// The moments at this location when its clock shows `hour:min:sec` on
@@ -311,7 +317,9 @@ mod tests {
     use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
     use chrono_tz::{America::Denver, Asia::Tehran, Tz};
 
-    use crate::{BadiDateError, Coordinates, Location, NaiveBadiDate, test_support::location};
+    use crate::{
+        BadiDateError, ClockRegion, Coordinates, Location, NaiveBadiDate, test_support::location,
+    };
 
     fn littleton() -> Coordinates {
         Coordinates::new(39.613319, -105.016647).unwrap()
@@ -576,6 +584,32 @@ mod tests {
             assert_eq!(longyearbyen.real_sunset(date).unwrap(), None, "{date}");
             assert_eq!(longyearbyen.real_sunrise(date).unwrap(), None, "{date}");
         }
+    }
+
+    // The region whose times are kept: Helsinki in Finland; Lerwick in
+    // Shetland, the United Kingdom's region beyond 60°; Tromsø in Norway;
+    // none in Stockholm, which keeps the sun, or at the South Pole, which
+    // keeps the fallback's times.
+    #[test]
+    fn clock_region() {
+        use chrono_tz::{Antarctica, Europe};
+        let region = |latitude, longitude, time_zone| {
+            location(latitude, longitude, time_zone).clock_region()
+        };
+        assert_eq!(
+            region(60.1699, 24.9384, Europe::Helsinki),
+            Some(ClockRegion::Finland)
+        );
+        assert_eq!(
+            region(60.155, -1.145, Europe::London),
+            Some(ClockRegion::UnitedKingdom)
+        );
+        assert_eq!(region(59.3293, 18.0686, Europe::Stockholm), None);
+        assert_eq!(
+            region(69.6492, 18.9553, Europe::Oslo),
+            Some(ClockRegion::Norway)
+        );
+        assert_eq!(region(-90.0, 0.0, Antarctica::South_Pole), None);
     }
 
     // A day the clock skipped (Samoa, Friday 30 December 2011) has the

@@ -1,12 +1,12 @@
-//! Builds badi-date's clock regions (`src/clock_regions.bin`) from national
-//! boundary data, and the places that test them
+//! Builds badi-date's clock regions (`src/clock_regions/generated.rs`)
+//! from national boundary data, and the places that test them
 //! (`tests/data/clock-region-places.tsv`). Sources and regions:
 //! `clock-regions.toml`; the method: `README.md`.
 
 pub mod config;
 pub mod docs;
 pub mod fetch;
-pub mod pack;
+pub mod generate;
 pub mod places;
 pub mod project;
 pub mod read;
@@ -26,42 +26,23 @@ use crate::project::Crs;
 use crate::region::Built;
 use crate::shape::Outline;
 
-/// Builds the regions into `output`, the test places into `places`, and
-/// the crate's docs on the regions into `docs_dir`.
-pub fn run(
-    config: &Path,
-    data: &Path,
-    output: &Path,
-    places_path: &Path,
-    docs_dir: &Path,
-) -> Result<()> {
+/// Builds the regions, with their docs, into `output` (Rust source), and
+/// the test places into `places`.
+pub fn run(config: &Path, data: &Path, output: &Path, places_path: &Path) -> Result<()> {
     let config = Config::read(config)?;
-    std::fs::create_dir_all(docs_dir)
-        .with_context(|| format!("creating {}", docs_dir.display()))?;
-    for (name, text) in docs::all(&config) {
-        let path = docs_dir.join(name);
-        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
-    }
-    eprintln!("wrote the docs in {}", docs_dir.display());
     let (built, found) = rayon::join(
         || build_all(&config, data),
         || places::geonames(&config.places, &data.join("geonames")),
     );
     let built = built?;
-    let packed = config
+    let shapes: Vec<(&str, &MultiPolygon)> = config
         .regions
         .iter()
-        .map(|r| {
-            Ok((
-                r.name.as_str(),
-                config.times(&r.name)?,
-                &built[r.name.as_str()].degrees,
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let bytes = pack::pack(&config.fallback, &packed)?;
-    std::fs::write(output, &bytes).with_context(|| format!("writing {}", output.display()))?;
-    eprintln!("wrote {} {} KB", output.display(), bytes.len() / 1000);
+        .map(|r| (r.name.as_str(), &built[r.name.as_str()].degrees))
+        .collect();
+    let text = generate::generate(&config, &shapes)?;
+    std::fs::write(output, &text).with_context(|| format!("writing {}", output.display()))?;
+    eprintln!("wrote {} {} KB", output.display(), text.len() / 1000);
 
     let officials = config
         .regions
@@ -127,17 +108,14 @@ fn build_all<'a>(config: &'a Config, data: &Path) -> Result<BTreeMap<&'a str, Bu
     Ok(built)
 }
 
-/// For each region in either packed file: its points in each, and how far
-/// apart they are (metres) and how much area is in one only (km²), in a
-/// Lambert equal-area projection centred on the region.
+/// For each region in either generated file: its points in each, and how
+/// far apart they are (metres) and how much area is in one only (km²), in
+/// a Lambert equal-area projection centred on the region.
 pub fn compare(a: &Path, b: &Path) -> Result<()> {
     let shapes = |path: &Path| -> Result<Vec<(String, MultiPolygon)>> {
-        let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
-        let (_, regions) = pack::unpack(&bytes)?;
-        Ok(regions
-            .into_iter()
-            .map(|(name, _, polygons)| (name, polygons))
-            .collect())
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        generate::read(&text).with_context(|| path.display().to_string())
     };
     let (a, b) = (shapes(a)?, shapes(b)?);
     let wgs84 = region::wgs84();

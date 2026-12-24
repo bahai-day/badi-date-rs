@@ -239,6 +239,31 @@ arm in two methods on four types. A table is one row. It also leaves the
 slot for program-supplied names ("Names a program supplies" in the design)
 to fall back into.
 
+### 11a. No invented words in names
+
+**What.** Rename, so every name is either plain English or a term the
+calendar or astronomy already uses:
+
+- Public: `NameForm::Language` → `NameForm::Name` (the name as the language
+  writes it; beside `Transliteration` and `Meaning`).
+- Crate-private: `Crossing` → `SunEvent`; `Times` → `SunTimes`; the clock's
+  "shown" family after the design's own words, a day the clock *skipped*:
+  `clock_shows(date)` → `!clock_skipped(date)`, `next_day_shown` →
+  `next_day_not_skipped`, `previous_day_shown` →
+  `previous_day_not_skipped`, `this_or_next_day_shown` →
+  `this_or_next_day_not_skipped` (and the `previous` one); `FIRST_YEAR`
+  (172, the table's first year) → `FIRST_TABLE_YEAR`; in formatting,
+  `Holds` → `FormatKind`, `small()` → inline `u8::try_from(..).unwrap_or(u8::MAX)`
+  with a comment, or `to_u8_saturating`.
+- The TOML: `metric` → `projection`; `in_crate` → `the_crate` (the table's
+  column is "The crate").
+- `Bahai*` → `Badi*` (`BahaiHolyDay`, `BahaiEvent`): **Decision** for Tom;
+  one prefix, or keep the two (Holy Days belong to the Faith, months to the
+  calendar).
+
+**Why.** Tom's test: a name must mean something to a person who has not
+read the crate. "Kept", "shown", "crossing", "holds", "metric" fail it.
+
 ## Part 4. Formatting module tidy
 
 ### 12. Plain-text `FromStr` without the feature

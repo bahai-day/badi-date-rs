@@ -239,9 +239,12 @@ evening) or the real sunset, sunrise or solar noon of that day.
 
 Every region's times and the fallback's are settings in
 `docs/clock-regions.toml`, beside the rules they come from;
-the tool writes them into the crate's data and docs, and the crate reads
-them from there. Every country's rule found, the times kept, and the
-sources: "Every country's rule" on `ClockRegion`.
+`tools/clock-regions` writes them, with the enum `ClockRegion`, its docs
+and the regions' shapes, into Rust source, `src/clock_regions/generated.rs`,
+which the crate compiles: nothing is read or can fail at run time.
+`Location::clock_region()` gives the region a location lies in. Every
+country's rule found, the times kept, and the sources: "Every country's
+rule" on `ClockRegion`.
 
 The regions' shapes are built from national boundary data by
 `tools/clock-regions` (method in its `README.md`; each region's sources on

@@ -1,9 +1,10 @@
 # Clock regions
 
-Builds badi-date's clock regions, `src/clock_regions.bin`: the
-shapes of the regions where the Badí‘ day begins at a clock time ("Clock
-times in the far north and south" in [`docs/design.md`](../../docs/design.md)),
-from national boundary data. Also writes the places that test them,
+Builds badi-date's clock regions, `src/clock_regions/generated.rs`: the
+enum `ClockRegion` with its docs, the times kept, and the shapes of the
+regions where the Badí‘ day begins at a clock time ("Clock times in the
+far north and south" in [`docs/design.md`](../../docs/design.md)), from
+national boundary data. Also writes the places that test them,
 `tests/data/clock-region-places.tsv`.
 
 A Rust program of its own (not part of the crate, not published), since
@@ -24,16 +25,16 @@ writes both files.
 
 | Command | Does |
 |---|---|
-| `cargo run` | Builds `src/clock_regions.bin` and `tests/data/clock-region-places.tsv` |
+| `cargo run` | Builds `src/clock_regions/generated.rs` and `tests/data/clock-region-places.tsv` |
 | `cargo run -- --output F --places G` | Writes the two files elsewhere, to compare before replacing |
 | `cargo run -- --config F --data D` | Another regions file or download folder |
-| `cargo run -- compare A B` | Compares two packed files, region by region: points in each, how far apart at most (m), and area in one only (km²) |
+| `cargo run -- compare A B` | Compares two generated files, region by region: points in each, how far apart at most (m), and area in one only (km²) |
 | `cargo run -- --help` | Lists the options |
 | `cargo test` | Tests the tool on small made-up shapes (`tests/`) |
 
 To check a change: build to other files, `compare` them with the crate's
-`src/clock_regions.bin`, `diff` the places, then build in place and run the
-crate's tests.
+`src/clock_regions/generated.rs`, `diff` the places, then build in place
+and run the crate's tests.
 
 ## Files
 
@@ -44,7 +45,7 @@ crate's tests.
   territorial sea, land taken out, and its test places' rule), the test
   places' rules, every country's Bahá’í rule with its sources
   (`[[rulings]]`), and the times each region keeps and the fallback's
-  (`[fallback]`), which the tool writes into the crate's data.
+  (`[fallback]`), which the tool writes into the crate's generated file.
   Its comments explain each field. A region's exception goes here, with
   its reason.
 - `src/`: the steps, the same for every region.
@@ -60,10 +61,11 @@ crate's tests.
   - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers; a GML ring
     may come in pieces, joined end to end.
   - `fetch.rs`: downloads and unzips.
-  - `pack.rs`: the packed file; `places.rs`: the test places.
-  - `docs.rs`: the crate's docs on the regions, from the rulings, into
-    `src/clock_regions/docs/`: one file per region and the table of every
-    country, shown on `ClockRegion`.
+  - `generate.rs`: the generated file, and the line reader `compare`
+    uses; `places.rs`: the test places.
+  - `docs.rs`: the crate's docs on the regions, from the rulings: one per
+    region, on its variant, and the table of every country, on
+    `ClockRegion`.
 - `tests/tool.rs` and `tests/fixtures/`: the tests. Their answers come from
   hand, from formulas, from pyproj (a separate implementation), or from a
   slower method (every segment one by one).
@@ -157,9 +159,13 @@ Every region goes through steps 1 to 5 in order (`build` in
    east of the 141st meridian, Canada's line in the Beaufort Sea. The
    United Kingdom keeps sunset, which differs from the fallback only
    beyond 60°, so Shetland is kept only north of 59.9° N.
-6. **Packed.** Points to 1/100,000 of a degree (about 1 m), each as the step
-   from the one before, as zigzag varints (`src/pack.rs`;
-   `unpack` in `src/clock_regions.rs`).
+6. **Generated.** Written as Rust into the crate's
+   `src/clock_regions/generated.rs` (`src/generate.rs`): the enum
+   `ClockRegion`, a variant per region with its docs, the fallback, and
+   each region's times and polygons, points to 1/100,000 of a degree
+   (about 1 m) as 32-bit integers, with each polygon's and region's
+   bounds; one polygon per line. The types it fills are in the crate's
+   `src/clock_regions.rs`.
 
 ## Checks
 
@@ -219,13 +225,14 @@ In this order:
    the region, its test places' rule, the times it keeps (`times` in its
    ruling, beside the rule), and any exception with its reason;
    a file format or step the tool lacks goes into its `src/`, with a test.
-   Add the region to `src/clock_regions.rs` in the crate.
+   No crate code changes: the build writes the region's variant of
+   `ClockRegion`.
 6. **Build.** Run `cargo run`; it downloads, unzips and builds.
    Never download anything by hand, not even to see a file name: if the
    tool fails, fix the tool.
-7. **Docs.** The build writes the region's docs from its ruling; update
-   "Clock times in the far north and south" in `docs/design.md` where its
-   text changes.
+7. **Docs.** The build writes the region's docs from its ruling, on its
+   variant; update "Clock times in the far north and south" in
+   `docs/design.md` where its text changes.
 8. **Finish.** Run the tests, mark the item done in the roadmap, and
    commit.
 

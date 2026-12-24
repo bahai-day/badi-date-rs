@@ -38,9 +38,12 @@
 - **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
   Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
 - **Clock regions tool:** `cargo run` in `tools/clock-regions` downloads its
-  sources and rebuilds `src/clock_regions.bin` and
+  sources and rebuilds `src/clock_regions/generated.rs` (the enum
+  `ClockRegion`, its docs and the region data) and
   `tests/data/clock-region-places.tsv` in about 2 seconds; regions in
   `docs/clock-regions.toml`, options in its `README.md`, its own tips in its `TIPS.md`.
+  `cargo run -- compare A B` reads two generated files line by line (one
+  polygon per line, `read` in its `src/generate.rs`).
 - **Map data in Python without installing** (spot checks only): `uv run --with shapely --with pyproj
   --with pyogrio python -I script.py`; pyogrio without geopandas reads through
   `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.

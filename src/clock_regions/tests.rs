@@ -4,7 +4,7 @@
 use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Timelike};
 use chrono_tz::{America, Europe, Tz};
 
-use super::{ClockRegion, REGIONS, unpack};
+use super::{ClockRegion, REGIONS};
 use crate::{BadiDateLike, BadiMonth, Location, NaiveBadiDate, test_support::location};
 
 mod borders;
@@ -20,7 +20,7 @@ mod borders;
 // 12 nautical miles of sea (0.2° of latitude, 0.4° of longitude).
 #[test]
 fn regions_are_read() {
-    let regions = &REGIONS.regions;
+    let regions = REGIONS;
     let names: Vec<ClockRegion> = regions.iter().map(|region| region.region).collect();
     assert_eq!(
         names,
@@ -36,7 +36,7 @@ fn regions_are_read() {
     let near = |a: f64, b: f64| (a - b).abs() < 0.5;
     for region in regions {
         assert!(!region.polygons.is_empty());
-        let [west, south, east, north] = region.bounds.0;
+        let [west, south, east, north] = region.bounds.map(|b| f64::from(b) / 1e5);
         let (s, n) = match region.region {
             ClockRegion::Alaska => (51.2, 71.4),
             ClockRegion::Iceland => (63.1, 67.3),
@@ -59,68 +59,39 @@ fn regions_are_read() {
     }
 }
 
-// `ClockRegion::ALL` lists every region in the shapes file, and no other.
+// `ClockRegion::ALL` lists every region in the shapes, and no other.
 #[test]
 fn all_lists_every_region_in_the_shapes() {
-    let read: Vec<ClockRegion> = REGIONS.regions.iter().map(|region| region.region).collect();
+    let read: Vec<ClockRegion> = REGIONS.iter().map(|region| region.region).collect();
     assert_eq!(ClockRegion::ALL.len(), read.len());
     for region in &read {
         assert!(ClockRegion::ALL.contains(region), "{region:?}");
     }
 }
 
-// A file cut short, a region the crate does not know, a number too long
-// to read, a negative count, an unknown kind of time, or a clock time past
-// the day is an error, never a panic. Each file begins with the fallback:
-// its latitude, 0 here, and its three times, each 0 for the real sun.
+// The bounds the tool writes are those of the points, found here one point
+// at a time: each polygon's, and each region's of all its polygons.
 #[test]
-fn a_bad_file_is_an_error() {
-    let bytes = include_bytes!("../clock_regions.bin");
-    for length in [1, 5, 100, bytes.len() / 2, bytes.len() - 1] {
-        assert_eq!(
-            unpack(&bytes[..length]).err(),
-            Some("the regions end too soon".to_string()),
-            "{length}"
-        );
+fn bounds_are_the_points_bounds() {
+    let of = |points: &mut dyn Iterator<Item = &[i32; 2]>| {
+        let mut bounds = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
+        for &[x, y] in points {
+            bounds = [
+                bounds[0].min(x),
+                bounds[1].min(y),
+                bounds[2].max(x),
+                bounds[3].max(y),
+            ];
+        }
+        bounds
+    };
+    for region in REGIONS {
+        for polygon in region.polygons {
+            assert_eq!(polygon.bounds, of(&mut polygon.points.iter()));
+        }
+        let all = &mut region.polygons.iter().flat_map(|p| p.points);
+        assert_eq!(region.bounds, of(all), "{:?}", region.region);
     }
-    assert!(unpack(&[0xFF; 20]).is_err());
-    let fallback: &[u8] = b"\x00\x00\x00\x00";
-    assert_eq!(
-        unpack(&[fallback, b"\x06Sweden"].concat()).err(),
-        Some("unknown region Sweden".to_string())
-    );
-    // Ten bytes that each say "more follows": past 64 bits.
-    let too_long = [fallback, b"\x06Canada\x00\x00\x00", &[0x80; 10]].concat();
-    assert_eq!(
-        unpack(&too_long).err(),
-        Some("a number in the regions is too long".to_string())
-    );
-    // Zigzag 1 is −1.
-    assert_eq!(
-        unpack(&[fallback, b"\x06Canada\x00\x00\x00\x01"].concat()).err(),
-        Some("a count of -1 in the regions".to_string())
-    );
-    assert_eq!(
-        unpack(&[fallback, b"\x06Canada\x08"].concat()).err(),
-        Some("a time of kind 8 in the regions".to_string())
-    );
-    // A clock time of 1,440 minutes, 24:00: zigzag 2,880, written 0xC0 0x16.
-    assert_eq!(
-        unpack(b"\x00\x01\xC0\x16\x00\x00").err(),
-        Some("a clock time of 1440 minutes in the regions".to_string())
-    );
-}
-
-// Unpacking every region, once, at the first lookup: about 0.3 ms
-// optimized, under 20 ms in a debug build.
-#[test]
-fn regions_unpack_quickly() {
-    let bytes = include_bytes!("../clock_regions.bin");
-    let start = std::time::Instant::now();
-    let regions = unpack(bytes).unwrap();
-    let elapsed = start.elapsed();
-    println!("unpacked {} regions in {elapsed:?}", regions.regions.len());
-    assert!(elapsed.as_millis() < 100, "{elapsed:?}");
 }
 
 /// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.

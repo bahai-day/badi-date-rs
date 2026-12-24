@@ -4,9 +4,9 @@
 # build settings.
 #
 # The crate does not read this file. The tool `tools/clock-regions` reads
-# it and writes the crate's region data (src/clock_regions.bin) and docs
-# (src/clock_regions/docs/, shown on `ClockRegion`). After any change, run
-# the tool: `cargo run` in tools/clock-regions. Method, checks and reasons:
+# it and writes the crate's region data and docs, the enum `ClockRegion`
+# included, into src/clock_regions/generated.rs. After any change, run the
+# tool: `cargo run` in tools/clock-regions. Method, checks and reasons:
 # tools/clock-regions/README.md.
 
 # The times kept outside every region beyond `latitude` north or south,
@@ -16,15 +16,16 @@
 # Noon is 12:00, the crate's own estimate: no rule found sets one, and
 # badiDate gives 12:00 in its clock regions (`src/localBadiDate.ts`, line
 # 45, <https://github.com/janrg/badiDate/blob/master/src/localBadiDate.ts>,
-# retrieved 23 December 2026). Each time is "sun", the real
-# sun, or { clock = "HH:MM" }, with `standard_time = true` for a clock time
-# in standard time (an hour later during daylight saving) and
-# `sun_in_fast = true` for the real sun during the Fast: for the day's
-# start, the sunsets that begin and end each day of ‘Alá; for sunrise and
-# noon, each day of ‘Alá.
+# retrieved 23 December 2026). The three times are `sunset` (when the day
+# begins), `sunrise` and `noon`. Each is "sun", the real sun, or
+# { clock = "HH:MM" }, with `standard_time = true` for a clock time in
+# standard time (an hour later during daylight saving) and
+# `sun_in_fast = true` for the real sun during the Fast: for sunset, the
+# sunsets that begin and end each day of ‘Alá; for sunrise and noon, each
+# day of ‘Alá.
 [fallback]
 latitude = 60
-times.day_start = { clock = "18:00" }
+times.sunset = { clock = "18:00" }
 times.sunrise = { clock = "06:00" }
 times.noon = { clock = "12:00" }
 
@@ -236,7 +237,7 @@ otherwise = "Sunset"
 # and `area`, its times and any `note` begin that region's docs. Each source: `kind`
 # (rule, boundary or data), `text` (with any quote), `url`, `retrieved`
 # (when it was downloaded) and `credit`. The tool writes them into the
-# crate's docs, src/clock_regions/docs/, which `ClockRegion` shows.
+# docs of `ClockRegion` and its variants.
 
 [[rulings]]
 country = "Finland"
@@ -248,7 +249,7 @@ area = "Finland"
 # (`DOCUMENTATION.md`, line 317,
 # <https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md>,
 # retrieved 23 December 2026).
-times.day_start = { clock = "18:00", standard_time = true, sun_in_fast = true }
+times.sunset = { clock = "18:00", standard_time = true, sun_in_fast = true }
 times.sunrise = { clock = "06:00", standard_time = true, sun_in_fast = true }
 times.noon = { clock = "12:00", standard_time = true, sun_in_fast = true }
 sources = [
@@ -262,7 +263,7 @@ rule = "18:00: the national community; sunrise 06:00 and noon 13:00: badiDate"
 in_crate = "the rule, and badiDate's sunrise and noon"
 region = "Iceland"
 area = "Iceland"
-times.day_start = { clock = "18:00" }
+times.sunset = { clock = "18:00" }
 times.sunrise = { clock = "06:00" }
 times.noon = { clock = "13:00" }
 sources = [
@@ -280,7 +281,7 @@ region = "Norway"
 area = "Norway, Svalbard and Jan Mayen included"
 # The morning from 06:00, the noon prayer from 12:00 standard time (13:00
 # during summer time), the day's start unchanged.
-times.day_start = { clock = "18:00" }
+times.sunset = { clock = "18:00" }
 times.sunrise = { clock = "06:00" }
 times.noon = { clock = "12:00", standard_time = true }
 sources = [
@@ -299,7 +300,7 @@ region = "Canada"
 area = "Canada at and north of 60°"
 note = "Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian."
 # The rule sets sunrise and sunset; noon as the fallback's.
-times.day_start = { clock = "18:00" }
+times.sunset = { clock = "18:00" }
 times.sunrise = { clock = "06:30" }
 times.noon = { clock = "12:00" }
 sources = [
@@ -327,7 +328,7 @@ rule = "06:00 and 18:00 Alaska Standard Time: badiDate, 2015, \"in accordance wi
 in_crate = "badiDate's times"
 region = "Alaska"
 area = "Alaska"
-times.day_start = { clock = "18:00", standard_time = true }
+times.sunset = { clock = "18:00", standard_time = true }
 times.sunrise = { clock = "06:00", standard_time = true }
 times.noon = { clock = "12:00", standard_time = true }
 sources = [
@@ -346,7 +347,7 @@ in_crate = "the rule: sunset (region beyond 60°)"
 region = "United Kingdom"
 area = "Shetland, in the United Kingdom, north of 59.9° N"
 note = "Also beyond 60°."
-times.day_start = "sun"
+times.sunset = "sun"
 times.sunrise = "sun"
 times.noon = "sun"
 sources = [

@@ -208,9 +208,11 @@ In order; each item needs the ones before it.
   `parse_from_str_with_names` ("Names a program supplies" in
   `docs/design.md`).
 - Times of day counted from sunset, such as "two hours after sunset".
-- The regions' names from their data: the tool writes the `ClockRegion`
-  list and the names the data reader knows, so adding a region needs no
-  change to the crate's code.
+- **Done.** The regions' names from their data: the tool writes the
+  `ClockRegion` enum, its docs and the region data as Rust,
+  `src/clock_regions/generated.rs`, so adding a region needs no change to
+  the crate's code; `Location::clock_region()` gives a location's region
+  (`regions_are_read` in `src/clock_regions/tests.rs`).
 - One home for each region's description: `docs/clock-regions.toml`, with
   `DECISIONS.md`, `docs/design.md` and the tool's `README.md` pointing to
   it instead of describing the regions again.

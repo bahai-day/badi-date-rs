@@ -1,17 +1,41 @@
 //! The crate's docs on the regions, from the rulings in
-//! `clock-regions.toml`: one file per region, for its variant of
-//! `ClockRegion`, and the table of every country, for `ClockRegion` itself
-//! (`src/clock_regions/docs/` in the crate).
+//! `clock-regions.toml`: one for each region, on its variant of
+//! `ClockRegion`, and one for `ClockRegion` itself, ending in the table of
+//! every country (`generate.rs` writes them into the crate).
 
-use crate::config::{Citation, Clock, Config, Fallback, Kept, Kind, Ruling, Times};
+use crate::config::{Citation, Clock, Config, Fallback, Kind, Rule, Ruling, Times};
 
-/// The file a region's docs go in: its name in lower case, `_` for spaces.
-pub fn file_name(region: &str) -> String {
-    format!("{}.md", region.to_lowercase().replace(' ', "_"))
+/// The docs of `ClockRegion` before the table of countries.
+const CLOCK_REGION: &str = "\
+A region whose National Spiritual Assembly sets times differently from
+the crate's fallback (the fallback is in \"Every country's rule\" below),
+or keeps the real sun where the fallback would not. Each region is the territory as
+the civil government that defines it by law sets it, simplified only to
+keep the crate small, at sea; each variant names its sources. More
+regions may be added.
+
+The shapes are lossy, simplified copies of the official ones, made only
+for this crate. For the shapes themselves, use the cited sources. The
+tool that downloads the sources and builds the shapes, and its method,
+are published so anyone can rebuild them or report an error:
+<https://github.com/bahai-day/badi-date-rs/tree/main/tools/clock-regions>.
+
+```
+use badi_date::ClockRegion;
+
+assert!(ClockRegion::ALL.contains(&ClockRegion::UnitedKingdom));
+```
+
+# Every country's rule
+
+Written by the tool from `docs/clock-regions.toml`.
+
+";
+
+/// A region's variant of `ClockRegion`: its name without spaces.
+pub fn variant(region: &str) -> String {
+    region.replace(' ', "")
 }
-
-/// The file the table of countries goes in.
-pub const COUNTRIES: &str = "countries.md";
 
 /// A clock time as `HH:MM`, `minutes` from midnight.
 fn hh_mm(minutes: u16) -> String {
@@ -35,26 +59,26 @@ fn clock(clock: &Clock) -> String {
 /// The times in words: when the day begins, sunrise and noon, then those
 /// that are the real sun during ‘Alá.
 pub fn times(times: &Times) -> String {
-    let day_start = match &times.day_start {
-        Kept::Sun(_) => "the day begins at sunset".to_string(),
-        Kept::Clock(c) => format!("the day begins at {}", clock(c)),
+    let sunset = match &times.sunset {
+        Rule::Sun(_) => "the day begins at sunset".to_string(),
+        Rule::Clock(c) => format!("the day begins at {}", clock(c)),
     };
     let sunrise = match &times.sunrise {
-        Kept::Sun(_) => "the real sunrise".to_string(),
-        Kept::Clock(c) => format!("sunrise {}", clock(c)),
+        Rule::Sun(_) => "the real sunrise".to_string(),
+        Rule::Clock(c) => format!("sunrise {}", clock(c)),
     };
     let noon = match &times.noon {
-        Kept::Sun(_) => "the real noon".to_string(),
-        Kept::Clock(c) => format!("noon {}", clock(c)),
+        Rule::Sun(_) => "the real noon".to_string(),
+        Rule::Clock(c) => format!("noon {}", clock(c)),
     };
-    let mut text = format!("{day_start}, {sunrise}, {noon}");
+    let mut text = format!("{sunset}, {sunrise}, {noon}");
     let in_fast: Vec<&str> = [
-        (times.day_start, "sunset"),
+        (times.sunset, "sunset"),
         (times.sunrise, "sunrise"),
         (times.noon, "noon"),
     ]
     .iter()
-    .filter(|(kept, _)| matches!(kept, Kept::Clock(c) if c.sun_in_fast))
+    .filter(|(rule, _)| matches!(rule, Rule::Clock(c) if c.sun_in_fast))
     .map(|(_, name)| *name)
     .collect();
     if let Some((last, first)) = in_fast.split_last() {
@@ -97,11 +121,7 @@ pub fn countries(rulings: &[Ruling], fallback: &Fallback) -> String {
     let mut text = String::from("| Country | Rule found | The crate |\n|---|---|---|\n");
     for ruling in rulings {
         let in_crate = match &ruling.region {
-            Some(region) => format!(
-                "{} ([`ClockRegion::{}`])",
-                ruling.in_crate,
-                region.replace(' ', "")
-            ),
+            Some(region) => format!("{} ([`ClockRegion::{}`])", ruling.in_crate, variant(region)),
             None => ruling.in_crate.clone(),
         };
         text.push_str(&format!(
@@ -123,18 +143,12 @@ pub fn countries(rulings: &[Ruling], fallback: &Fallback) -> String {
     text
 }
 
-/// Every file, by name, with its text.
-pub fn all(config: &Config) -> Vec<(String, String)> {
-    let mut files: Vec<(String, String)> = config
-        .rulings
-        .iter()
-        .filter_map(|r| r.region.as_deref().map(|name| (file_name(name), region(r))))
-        .collect();
-    files.push((
-        COUNTRIES.to_string(),
-        countries(&config.rulings, &config.fallback),
-    ));
-    files
+/// The docs of `ClockRegion` itself: what a region is, then every country.
+pub fn clock_region(config: &Config) -> String {
+    format!(
+        "{CLOCK_REGION}{}",
+        countries(&config.rulings, &config.fallback)
+    )
 }
 
 /// A source: its text and address, when it was downloaded, and its credit.

@@ -3,7 +3,7 @@ name = "clock-regions"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Builds badi-date's clock regions (src/clock_regions.bin) from national boundary data"
+description = "Builds badi-date's clock regions (src/clock_regions/generated.rs) from national boundary data"
 
 [dependencies]
 anyhow = "1"
