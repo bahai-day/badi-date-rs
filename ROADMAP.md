@@ -213,6 +213,12 @@ In order; each item needs the ones before it.
   `src/clock_regions/generated.rs`, so adding a region needs no change to
   the crate's code; `Location::clock_region()` gives a location's region
   (`regions_are_read` in `src/clock_regions/tests.rs`).
+- **Done.** Each region's shape, to draw on a map: `ClockRegion::polygons()`
+  and `ClockRegion::bounds()`, as `Coordinates`, checked as the crate
+  compiles so they cannot panic, and
+  `examples/clock_regions_geojson.rs`, which writes every region as GeoJSON
+  (`polygons_are_closed_rings`, `places_lie_in_their_polygons` and
+  `bounds_are_the_regions_extent` in `src/clock_regions/tests.rs`).
 - One home for each region's description: `docs/clock-regions.toml`, with
   `DECISIONS.md`, `docs/design.md` and the tool's `README.md` pointing to
   it instead of describing the regions again.

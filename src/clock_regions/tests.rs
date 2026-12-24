@@ -5,7 +5,9 @@ use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Timelike};
 use chrono_tz::{America, Europe, Tz};
 
 use super::{ClockRegion, REGIONS};
-use crate::{BadiDateLike, BadiMonth, Location, NaiveBadiDate, test_support::location};
+use crate::{
+    BadiDateLike, BadiMonth, Coordinates, Location, NaiveBadiDate, test_support::location,
+};
 
 mod borders;
 
@@ -91,6 +93,132 @@ fn bounds_are_the_points_bounds() {
         }
         let all = &mut region.polygons.iter().flat_map(|p| p.points);
         assert_eq!(region.bounds, of(all), "{:?}", region.region);
+    }
+}
+
+/// A point's latitude and longitude, to compare exactly.
+fn degrees(point: Coordinates) -> (f64, f64) {
+    (point.latitude(), point.longitude())
+}
+
+// `polygons` gives each polygon as a closed ring of points, its last
+// repeating its first exactly. Finland lies 59.5–70.1° N, 19.1–31.6° E (as
+// in `regions_are_read`), so a point with its latitude and longitude
+// swapped would fall outside it. Canada's region begins at 60° N, and its
+// western edge is the 141st meridian, its boundary with Alaska.
+#[test]
+fn polygons_are_closed_rings() {
+    for region in ClockRegion::ALL {
+        let polygons = region.polygons();
+        assert!(!polygons.is_empty(), "{region:?}");
+        for ring in &polygons {
+            assert!(ring.len() >= 4, "{region:?}");
+            let (first, last) = (ring[0], ring[ring.len() - 1]);
+            assert_eq!(degrees(first), degrees(last), "{region:?}");
+        }
+    }
+    for point in ClockRegion::Finland.polygons().into_iter().flatten() {
+        assert!(
+            (59.4..=70.2).contains(&point.latitude()) && (19.0..=31.7).contains(&point.longitude()),
+            "{point}"
+        );
+    }
+    let canada: Vec<Coordinates> = ClockRegion::Canada
+        .polygons()
+        .into_iter()
+        .flatten()
+        .collect();
+    assert!(canada.iter().all(|point| point.latitude() >= 59.9999));
+    assert!(canada.iter().any(|point| point.longitude() == -141.0));
+}
+
+/// Whether `point` is inside `ring` by its winding number: a different rule
+/// from the crate's even-odd test.
+fn winds_around(ring: &[Coordinates], point: Coordinates) -> bool {
+    let (y, x) = degrees(point);
+    let mut winding = 0;
+    for edge in ring.windows(2) {
+        let ((y0, x0), (y1, x1)) = (degrees(edge[0]), degrees(edge[1]));
+        let side = (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0);
+        if y0 <= y && y < y1 && side > 0.0 {
+            winding += 1;
+        } else if y1 <= y && y < y0 && side < 0.0 {
+            winding -= 1;
+        }
+    }
+    winding != 0
+}
+
+// Known places lie inside their own region's polygons and no other's:
+// Helsinki in Finland, Tromsø in Norway, Anchorage in Alaska, Yellowknife
+// in Canada, Lerwick in Shetland, Reykjavík in Iceland; Stockholm in none.
+#[test]
+fn places_lie_in_their_polygons() {
+    let places = [
+        ([60.1699, 24.9384], Some(ClockRegion::Finland)),
+        ([69.6492, 18.9553], Some(ClockRegion::Norway)),
+        ([61.2181, -149.9003], Some(ClockRegion::Alaska)),
+        ([62.454, -114.3718], Some(ClockRegion::Canada)),
+        ([60.155, -1.145], Some(ClockRegion::UnitedKingdom)),
+        ([64.1466, -21.9426], Some(ClockRegion::Iceland)),
+        ([59.3293, 18.0686], None),
+    ];
+    for ([latitude, longitude], expected) in places {
+        let point = Coordinates::new(latitude, longitude).unwrap();
+        for region in ClockRegion::ALL {
+            let inside = region
+                .polygons()
+                .iter()
+                .any(|ring| winds_around(ring, point));
+            assert_eq!(inside, expected == Some(*region), "{point} {region:?}");
+        }
+    }
+}
+
+// `bounds` is the south-west and north-east corners. Alaska crosses the
+// 180th meridian, so its west, Attu Island at 172.4° E, is greater than its
+// east, the Portland Canal at 130.0° W; south and north as in
+// `regions_are_read`. Canada's west is the 141st meridian; Finland's extent
+// as in `regions_are_read`. Every region's points lie within its bounds.
+#[test]
+fn bounds_are_the_regions_extent() {
+    let near = |a: f64, b: f64, within: f64| (a - b).abs() < within;
+    let [south_west, north_east] = ClockRegion::Alaska.bounds();
+    let ((south, west), (north, east)) = (degrees(south_west), degrees(north_east));
+    assert!(
+        near(west, 172.4, 0.2) && near(east, -130.0, 0.2),
+        "{west} {east}"
+    );
+    assert!(
+        near(south, 51.2, 0.5) && near(north, 71.4, 0.5),
+        "{south} {north}"
+    );
+    assert_eq!(ClockRegion::Canada.bounds()[0].longitude(), -141.0);
+    let [south_west, north_east] = ClockRegion::Finland.bounds();
+    let ((south, west), (north, east)) = (degrees(south_west), degrees(north_east));
+    assert!(
+        near(west, 19.1, 0.5) && near(east, 31.6, 0.5),
+        "{west} {east}"
+    );
+    assert!(
+        near(south, 59.5, 0.5) && near(north, 70.1, 0.5),
+        "{south} {north}"
+    );
+    for region in ClockRegion::ALL {
+        let [south_west, north_east] = region.bounds();
+        let ((south, west), (north, east)) = (degrees(south_west), degrees(north_east));
+        for point in region.polygons().into_iter().flatten() {
+            let (latitude, longitude) = degrees(point);
+            let across = if west <= east {
+                west <= longitude && longitude <= east
+            } else {
+                west <= longitude || longitude <= east
+            };
+            assert!(
+                across && south <= latitude && latitude <= north,
+                "{region:?}: {latitude} {longitude}"
+            );
+        }
     }
 }
 

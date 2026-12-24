@@ -148,7 +148,129 @@ impl ClockRegion {
     pub(crate) fn at(coordinates: Coordinates) -> Option<ClockRegion> {
         Region::at(coordinates).map(|region| region.region)
     }
+
+    /// The region's polygons, each a closed ring of points, the last
+    /// repeating the first. The regions' polygons have no holes. Each call
+    /// builds a new list. `examples/clock_regions_geojson.rs` writes every
+    /// region as GeoJSON, to draw on a map.
+    pub fn polygons(self) -> Vec<Vec<Coordinates>> {
+        Region::of(self)
+            .polygons
+            .iter()
+            .map(|polygon| {
+                polygon
+                    .points
+                    .iter()
+                    .chain(polygon.points.first())
+                    .map(|&[x, y]| point(x, y))
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// The region's bounds: its south-west and north-east corners. A region
+    /// that crosses the 180th meridian, such as Alaska, has its south-west
+    /// corner east of its north-east one.
+    pub fn bounds(self) -> [Coordinates; 2] {
+        let region = Region::of(self);
+        let [_, south, _, north] = region.bounds;
+        // Each polygon's longitudes, west to east, joined where they overlap.
+        let mut spans: Vec<[i32; 2]> = region
+            .polygons
+            .iter()
+            .map(|polygon| [polygon.bounds[0], polygon.bounds[2]])
+            .collect();
+        spans.sort_unstable();
+        let mut joined: Vec<[i32; 2]> = Vec::new();
+        for [west, east] in spans {
+            match joined.last_mut() {
+                Some(last) if west <= last[1] => last[1] = last[1].max(east),
+                _ => joined.push([west, east]),
+            }
+        }
+        // The bounds leave out the widest stretch of longitude with no
+        // polygon: the one across the 180th meridian, unless one between
+        // two polygons is wider.
+        let (Some(first), Some(last)) = (joined.first(), joined.last()) else {
+            unreachable!("every region has a polygon, checked as the crate compiles")
+        };
+        let (mut west, mut east) = (first[0], last[1]);
+        let mut widest = FULL_CIRCLE - (east - west);
+        for pair in joined.windows(2) {
+            let stretch = pair[1][0] - pair[0][1];
+            if stretch > widest {
+                (widest, west, east) = (stretch, pair[1][0], pair[0][1]);
+            }
+        }
+        [point(west, south), point(east, north)]
+    }
 }
+
+/// 360°, in 1/100,000 of a degree.
+const FULL_CIRCLE: i32 = 36_000_000;
+
+/// The point at longitude `x` and latitude `y`, stored in 1/100,000 of a
+/// degree.
+fn point(x: i32, y: i32) -> Coordinates {
+    Coordinates::new(f64::from(y) / 1e5, f64::from(x) / 1e5)
+        .expect("every stored point and bound is within range, checked as the crate compiles")
+}
+
+/// Whether a longitude `x` and latitude `y`, in 1/100,000 of a degree, are
+/// within ±180° and ±90°, as [`Coordinates::new`] accepts them.
+const fn in_range(x: i32, y: i32) -> bool {
+    x.abs() <= FULL_CIRCLE / 2 && y.abs() <= FULL_CIRCLE / 4
+}
+
+// Checked while the crate compiles, so a mistake in the generated data stops
+// the build instead of panicking at run time: every `ClockRegion` has an
+// entry in `REGIONS` with at least one polygon, which `Region::of` and
+// `ClockRegion::bounds` rely on; and every point and bound is within ±180°
+// and ±90°, which `Coordinates::new` accepts. Compile-time code cannot use
+// `for` or `==` on the enum (trait methods), so it uses `while` and each
+// variant's number.
+const _: () = {
+    let mut v = 0;
+    while v < ClockRegion::ALL.len() {
+        let mut found = false;
+        let mut r = 0;
+        while r < REGIONS.len() {
+            if REGIONS[r].region as u8 == ClockRegion::ALL[v] as u8 {
+                found = true;
+            }
+            r += 1;
+        }
+        assert!(found, "a ClockRegion with no entry in REGIONS");
+        v += 1;
+    }
+    let mut r = 0;
+    while r < REGIONS.len() {
+        let region = &REGIONS[r];
+        assert!(!region.polygons.is_empty(), "a region with no polygons");
+        let [west, south, east, north] = region.bounds;
+        assert!(
+            in_range(west, south) && in_range(east, north),
+            "bounds out of range"
+        );
+        let mut p = 0;
+        while p < region.polygons.len() {
+            let polygon = &region.polygons[p];
+            let [west, south, east, north] = polygon.bounds;
+            assert!(
+                in_range(west, south) && in_range(east, north),
+                "bounds out of range"
+            );
+            let mut i = 0;
+            while i < polygon.points.len() {
+                let [x, y] = polygon.points[i];
+                assert!(in_range(x, y), "a point out of range");
+                i += 1;
+            }
+            p += 1;
+        }
+        r += 1;
+    }
+};
 
 /// A point, longitude `x` then latitude `y`, in 1/100,000 of a degree, as
 /// the regions' points are, and the whole numbers just below and above
@@ -203,6 +325,14 @@ struct Region {
 }
 
 impl Region {
+    /// `region`'s entry.
+    fn of(region: ClockRegion) -> &'static Region {
+        REGIONS
+            .iter()
+            .find(|entry| entry.region == region)
+            .expect("every ClockRegion has an entry, checked as the crate compiles")
+    }
+
     /// The region the coordinates are in, if any. The regions do not overlap.
     fn at(coordinates: Coordinates) -> Option<&'static Region> {
         let point = Point::of(coordinates);
