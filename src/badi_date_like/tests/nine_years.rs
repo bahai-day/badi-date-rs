@@ -3,7 +3,7 @@
 //! forward and back.
 //!
 //! The expected days come from the official sources, not from the crate
-//! (`docs/README.md`): Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há from
+//! (`docs/sources/README.md`): Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há from
 //! the World Centre table; the other Holy Days from their fixed Badí‘ dates
 //! in the letter of 10 July 2014, counted from the official Naw-Rúz in
 //! months of 19 days. Results are compared as the Gregorian day each date

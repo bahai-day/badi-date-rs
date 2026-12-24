@@ -1,5 +1,20 @@
 # Sources for the official dates
 
+## Files in this folder
+
+Letters are named `YYYY-MM-DD-<from>-to-<to>-<subject>.pdf`; other
+documents `<date or publication>-<title>.pdf`.
+
+| File | What it is |
+|---|---|
+| `2014-07-10-uhj-to-bahais-of-the-world.pdf` | The Universal House of Justice, 10 July 2014, to the Bahá’ís of the World: the rules of the Badí‘ calendar from Naw-Rúz 172 (2 pages) |
+| `2014-07-10-uhj-to-bahais-of-the-world-scan.pdf` | The same letter, a scanned copy |
+| `2014-07-10-uhj-significant-bahai-dates-172.pdf` | "Significant Bahá’í Dates, 172 B.E. (2015–2016)": Feasts and Holy Days for the first year under the new rules (1 page; the PDF was created on 10 July 2014) |
+| `2014-11-24-secretariat-to-individual-twin-birthdays-new-moon.pdf` | The Universal House of Justice, Department of the Secretariat, 24 November 2014, to an individual (name removed): the new moon that sets the Twin Holy Birthdays |
+| `2014-12-11-secretariat-to-nsas-50-year-table.pdf` | The Department of the Secretariat, 11 December 2014, to all National Spiritual Assemblies, with the World Centre table "Bahá’í Dates 172 to 221 B.E." (3 pages) |
+| `bahai-world-vol-17-calendar-festivals-and-dates.pdf` | *The Bahá’í World*, volume 17, section VIII, "Bahá’í Calendar, Festivals and Dates of Historical Significance", from page 386 (4 pages) |
+| `bahai-org-dates-172-221.tsv` | The 50-year table behind bahai.org's calendar page (below) |
+
 ## Primary sources
 
 - **Rules:** The Universal House of Justice, letter of 10 July 2014 to the
@@ -81,8 +96,10 @@ Badí‘ day begins at sunset the evening before.
 
 ## How the crate is checked
 
-`tests/official_dates.rs` checks Naw-Rúz, both Twin Holy Birthdays, and the
-first and last day of Ayyám-i-Há for every year 172–221 against this file.
+`matches_official_dates_172_to_221` in `src/bahai_holy_day.rs` checks
+Naw-Rúz, both Twin Holy Birthdays, and the first and last day of Ayyám-i-Há
+for every year 172–221 against this file; `src/test_support.rs`
+(`official_years`) reads it.
 
 ## Secondary copies (not official)
 

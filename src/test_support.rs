@@ -5,7 +5,7 @@ use crate::{BadiDateError, BadiDateTime, Coordinates, Location, NaiveBadiDate};
 use chrono::{DateTime, NaiveDate, TimeDelta, Timelike};
 use chrono_tz::Tz;
 
-/// One year of the World Centre table (`docs/README.md`): the Gregorian
+/// One year of the World Centre table (`docs/sources/README.md`): the Gregorian
 /// days on which each date ends.
 pub struct OfficialYear {
     pub year: u16,
@@ -18,7 +18,7 @@ pub struct OfficialYear {
 
 /// The World Centre table for 172–221 BE.
 pub fn official_years() -> Vec<OfficialYear> {
-    let mut lines = include_str!("../docs/bahai-org-dates-172-221.tsv").lines();
+    let mut lines = include_str!("../docs/sources/bahai-org-dates-172-221.tsv").lines();
     assert_eq!(
         lines.next(),
         Some("year\tnaw_ruz\tbirth_bab\tbirth_bahaullah\tayyamiha_start\tayyamiha_end")

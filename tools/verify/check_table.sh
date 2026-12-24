@@ -7,7 +7,7 @@ set -eu
 cd "$(dirname "$0")"
 BSP="${DE440S:-de440s.bsp}"
 PY="${PYTHON:-.venv/bin/python}"
-TABLE=../../docs/bahai-org-dates-172-221.tsv
+TABLE=../../docs/sources/bahai-org-dates-172-221.tsv
 mkdir -p out/skyfield out/crate
 "$PY" -I python/de440_extra.py "$BSP" out/skyfield
 "$PY" -I python/ref.py "$BSP" > out/de440.tsv

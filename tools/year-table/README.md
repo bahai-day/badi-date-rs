@@ -24,4 +24,5 @@ cargo test     # checks it
 `cargo test` checks that the committed table is exactly what the astronomy
 gives for every year, and that its Naw-Rúz dates, and so Ayyám-i-Há, agree
 with Noda Time's table for 172–1000 BE. The World Centre table is checked by
-the library's own tests (`tests/official_dates.rs`).
+the library's own tests (`matches_official_dates_172_to_221` in
+`src/bahai_holy_day.rs`).

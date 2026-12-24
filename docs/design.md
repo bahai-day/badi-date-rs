@@ -7,14 +7,14 @@ done.
 ## What the calendar fixes
 
 The rules come from the Universal House of Justice's letter of 10 July
-2014.[^uhj] Its words are quoted in [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
+2014.[^uhj] Its words are quoted in [`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md).
 
 - A Badí‘ day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
   as the point of reference. So a Badí‘ **date** is the same everywhere. Only
   the clock times at which it begins and ends depend on the location.
 - bahai.org lists each Badí‘ date by the Gregorian day it ends on; it began at
-  sunset the evening before ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)). The crate does
+  sunset the evening before ([`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md)). The crate does
   the same.
 
 ## Naw-Rúz and the Twin Holy Birthdays
@@ -587,9 +587,9 @@ At several locations and seasons, every minute across sunset:
   Ayyám-i-Há, the intercalary days, fills the year up to the next
   Naw-Rúz:[^aqdas-16] 5 days when that February has 29 days, otherwise 4.
   Quotes:
-  [`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md).
+  [`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md).
 - 172–221 BE: the World Centre table is the authority for Naw-Rúz, the Twin
-  Holy Birthdays and Ayyám-i-Há ([`docs/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/README.md)).
+  Holy Birthdays and Ayyám-i-Há ([`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md)).
 - 222–1155 BE: from the year table, and unconfirmed. The World Centre has
   published no dates for these years, and the forecast of the Earth's
   slowing grows less certain the further ahead it goes.
@@ -645,7 +645,7 @@ None.
 
 [^secretariat]: The Universal House of Justice, Department of the
     Secretariat, letter to an individual, 24 November 2014,
-    `docs/letters/2014-11-24-secretariat-twin-birthdays-new-moon.pdf`.
+    `docs/sources/2014-11-24-secretariat-to-individual-twin-birthdays-new-moon.pdf`.
 
 [^muhj-glossary]: *Messages from the Universal House of Justice 1963–1986*,
     Glossary (by the volume's editors), entries "Holy Day" and "Naw-Rúz",

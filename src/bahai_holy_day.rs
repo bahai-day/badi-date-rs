@@ -67,7 +67,7 @@ impl BahaiHolyDay {
     /// (183 BE in the test `all_holy_days_183`). The Twin Holy Birthdays'
     /// 214 and 237 are 20 October and 12 November counted from Naw-Rúz on
     /// 21 March, their Gregorian anniversaries before 172 BE (sources in
-    /// `docs/README.md`).
+    /// `docs/sources/README.md`).
     const fn fixed_day_of_year(&self) -> u16 {
         match self {
             BahaiHolyDay::NawRuz => 1,
@@ -293,7 +293,7 @@ mod tests {
     }
 
     // Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
-    // Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/README.md`.
+    // Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/sources/README.md`.
 
     /// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
     fn ends_on(date: &NaiveBadiDate) -> NaiveDate {
@@ -359,7 +359,7 @@ mod tests {
 
     // From the fixed dates kept in the West until 171 BE (Naw-Rúz on 21 March,
     // the Twin Holy Birthdays on 20 October and 12 November) to the dates of
-    // the World Centre table from 172 BE. Sources: `docs/README.md`.
+    // the World Centre table from 172 BE. Sources: `docs/sources/README.md`.
     #[test]
     fn from_fixed_dates_to_the_table() {
         assert_eq!(

@@ -103,7 +103,7 @@ impl BahaiEvent {
 mod tests {
     //! The official events in a date range, a Badí‘ month and a Gregorian month.
     //! Answers are written out from the Holy Day dates and the World Centre
-    //! table (`docs/README.md`).
+    //! table (`docs/sources/README.md`).
 
     use std::collections::BTreeSet;
 

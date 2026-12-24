@@ -71,7 +71,7 @@ pub(crate) fn naw_ruz(year: u16) -> Result<NaiveDate> {
 }
 
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
-/// Naw-Rúz, as the Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/README.md`).
+/// Naw-Rúz, as the Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/sources/README.md`).
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
     let days = (naw_ruz(year + 1)? - naw_ruz(year)?).num_days() - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
