@@ -1,6 +1,7 @@
 # badi-date CHANGELOG
 
 ## 0.2.7
+
 - FIX: Birth of the Báb / Birth of Bahá’u’lláh in 190 BE (2033) are 10, 11 ‘Ilm (24, 25 Oct 2033), not 10, 11 Qudrat
 - ADD: test checking Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há for 172–221 BE against the official dates (see `docs/README.md` for sources)
 - FIX: sunset no longer panics when there is none; the day starts at the 18:00 fallback instead
@@ -9,6 +10,7 @@
 - DOCS: example moved to `examples/basic.rs` (now included in the package); README asks for `chrono-tz@0.10`
 
 ## 0.2.6
+
 - FIX: fix some dropped value errors
 - FIX: remove `println!`s
 - FIX: `BadiDateOps::previous_feast()` no longer returns 1 Ayyám-i-Há if `self` during Ayyám-i-Há
@@ -18,20 +20,25 @@
 - CHORE: add sensible `#[derive(...`s to enums
 
 ## 0.2.5
+
 - FIX: corrected the incorrect calculations around/during Ayyám-i-Há
 - ADD: impl std::fmt::Display and serde::Serialize/Deserialize
 
 ## 0.2.4
+
 - minor clippy linter fixes for Rust best practices
 
 ## 0.2.3
+
 - update CHANGELOG
 
 ## 0.2.2
+
 - holy day names
 - fix README example
 
 ## 0.2.1
+
 - Add holy day support:
   - `BahaiHolyDay` enum
   - `HolyDayProviding` trait
@@ -40,6 +47,7 @@
 ## 0.2.0
 
 ### Breaking changes
+
 - BadiDate renamed to LocalBadiDate; BadiDate is now without timezone/coordinates
 - parameters order: LocalBadiDate::new(year, month, day, timezone, coordinates) to be consistent with other date/time libraries (ymd)
 - parameter types (day: u16, year: u8) - to help avoid mixing up order of variables
@@ -48,12 +56,14 @@
 - BadiDate is now "generic" without timezone/coordinates
 
 ### Minor changes
+
 - rename `ToGregorian` and `FromLocal` traits to `ToDateTime` and `FromDateTime`
 - fix documentation so it shows up in docs.rs
 
 ## 0.1.0
 
 ### Initial release
+
 - `BadiDate` and `BadiMonth` types
 - Creation of `BadiDate`s via `BadiDate::new`
 - Conversion from local Gregorian to `BadiDate` via `BadiDate::from_local`

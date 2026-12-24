@@ -44,21 +44,21 @@ sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
   of Denmark gives the day as beginning at sunset and names no exception
   for the Faroe Islands or Greenland.[^denmark]
 
+[^uk]: The National Spiritual Assembly of the Bahá’ís of the United
+    Kingdom; quote and link on `ClockRegion::UnitedKingdom`
+    (`src/clock_regions.rs`).
+
 [^extreme]: Wikipedia, "Extreme points of Norway",
     <https://en.wikipedia.org/wiki/Extreme_points_of_Norway>; "Extreme points
     of Finland", <https://en.wikipedia.org/wiki/Extreme_points_of_Finland>.
+
+[^geonames]: GeoNames, populated places by country,
+    <https://download.geonames.org/export/dump/>.
 
 [^denmark]: Bahá’í-samfundet i Danmark, "Helligdage",
     <https://www.bahai.dk/deltag/helligdage/>: "i Badi kalenderen
     (bahá’íernes kalender) begynder dagen ved solnedgang" (in the Badí‘
     calendar the day begins at sunset).
-
-[^uk]: The National Spiritual Assembly of the Bahá’ís of the United
-    Kingdom; quote and link on `ClockRegion::UnitedKingdom`
-    (`src/clock_regions.rs`).
-
-[^geonames]: GeoNames, populated places by country,
-    <https://download.geonames.org/export/dump/>.
 
 ## Regions follow the civil boundary
 

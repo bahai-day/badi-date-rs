@@ -70,11 +70,11 @@
   the crate computes them.
 - **Apps using the crate:** bahai.day `crates/core/src/calendar.rs`;
   bahaiminder-rs `src/events/` and `src/consts.rs`; the bahai-date command-line
-  tool by Mitch Effendi, `src/main.rs` (https://github.com/bahaidev/bahai-date-rust).
+  tool by Mitch Effendi, `src/main.rs` (<https://github.com/bahaidev/bahai-date-rust>).
 - **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
   paragraph; in the Rambla browser, `document.body.innerText` gives the text.
 - **Spelling:** Shoghi Effendi's transliteration, with its letter table and word
-  list: https://www.bahai.org/library/transliteration/. ʿayn (ع) is U+2018 ‘
+  list: <https://www.bahai.org/library/transliteration/>. ʿayn (ع) is U+2018 ‘
   (Badí‘, ‘Abdu’l-Bahá); hamza (ء) is U+2019 ’ (Bahá’í). Underlined pairs
   (sh, kh, gh, dh, th, zh, ch) are written in this crate with U+035F between
   the letters (S͟haraf, Mas͟híyyat).
@@ -82,7 +82,7 @@
   (19 Váḥids); it is never counted past 19. Váḥid means "unity" (value 19);
   Kull-i-S͟hay’ means "all things" (value 361). Table of the first 361 years
   with the 19 year names and their meanings (Alif "A" … Váḥid "Unity"):
-  https://bahai-library.com/bolhuis_kull_shay. badiDate, Time4J and
+  <https://bahai-library.com/bolhuis_kull_shay>. badiDate, Time4J and
   badidatetime do the same; the Dart `badi_date` doesn't.
 - **Semver check:** `cargo semver-checks` is installed.
 - **README sync:** `cargo rdme --check` always fails, because `just readme`

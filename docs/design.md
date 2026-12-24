@@ -647,23 +647,6 @@ None.
     Secretariat, letter to an individual, 24 November 2014,
     `docs/sources/2014-11-24-secretariat-to-individual-twin-birthdays-new-moon.pdf`.
 
-[^muhj-glossary]: *Messages from the Universal House of Justice 1963–1986*,
-    Glossary (by the volume's editors), entries "Holy Day" and "Naw-Rúz",
-    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf>.
-
-[^muhj-147]: The Universal House of Justice, "Laws of the Kitáb-i-Aqdas Not
-    Binding in the West", *Messages from the Universal House of Justice
-    1963–1986*, ¶147.16, item IV.D.(1)(f); same file as above.
-
-[^icu4x-provider]: ICU4X, `icu_datetime::DateTimeFormatter`: `try_new` uses
-    the built-in data; `try_new_with_buffer_provider` and `try_new_unstable`
-    take the program's own,
-    <https://docs.rs/icu_datetime/latest/icu_datetime/struct.DateTimeFormatter.html>,
-    retrieved 2026-12-23.
-
-[^aqdas-16]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶16 and notes 27–28,
-    <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12>.
-
 [^vsop2013]: J.-L. Simon, G. Francou, A. Fienga and H. Manche, "New analytical
     planetary theories VSOP2013 and TOP2013", *Astronomy & Astrophysics* 557,
     A49 (2013), <https://doi.org/10.1051/0004-6361/201321843>. Files:
@@ -685,18 +668,41 @@ None.
     mid-2026, then to the median of Agnew's (2026) simulations,
     <https://docs.rs/solar-positioning/0.8.0/solar_positioning/delta_t/>.
 
-[^solar-positioning]: `solar-positioning`,
-    <https://github.com/klausbrunner/solarpositioning-rs>.
-
 [^de440]: NASA Jet Propulsion Laboratory, planetary and lunar ephemerides,
     <https://ssd.jpl.nasa.gov/planets/eph_export.html>.
+
+[^noda]: Noda Time, `src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs`,
+    <https://github.com/nodatime/nodatime>.
+
+[^glittle]: Glen Little, Badí‘ Calendar browser extension,
+    `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.
+
+[^lessan]: Lessan Vaezi, `bahai_date` (Ruby), <https://github.com/lessan/bahai-date>;
+    bahaidate.today, "Table of dates", archived 3 May 2015,
+    <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>.
+
+[^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
+
+[^rust-deref]: Rust API Guidelines, "Only smart pointers implement Deref and
+    DerefMut (C-DEREF)", <https://rust-lang.github.io/api-guidelines/predictability.html#c-deref>.
 
 [^usno]: US Naval Observatory, "Rise, Set, and Twilight Definitions",
     <https://aa.usno.navy.mil/faq/RST_defs>.
 
-[^usno-api]: US Naval Observatory, "Sun and Moon Data for One Day", API,
-    <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
-    (change `date` for the other days).
+[^solar-positioning]: `solar-positioning`,
+    <https://github.com/klausbrunner/solarpositioning-rs>.
+
+[^samoa]: Samoa, International Date Line Act 2011, quoted in the IANA time
+    zone database, file `australasia`: "changed Samoa from UT -11 to +13,
+    effective '12 o'clock midnight, on Thursday 29th December 2011'",
+    <http://www.parliament.gov.ws/images/ACTS/International_Date_Line_Act__2011_-_Eng.pdf>.
+
+[^sitka]: IANA time zone database, file `northamerica` (chrono-tz 0.10.4),
+    "Alaska": Alaska switched "from east-of-GMT to west-of-GMT days, when
+    the US bought it from Russia", at the transfer at Sitka on 18 October
+    1867; "Sitka workers … celebrated two Sundays that week". Each Alaska
+    zone's first rule ends on "1867 Oct 19"; Sitka's offset goes from
+    +14:58:47 to −9:01:13 at 15:30.
 
 [^aqdas-10]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶10,
     <https://www.bahai.org/r/474608985>.
@@ -707,54 +713,16 @@ None.
 [^synopsis]: *The Kitáb-i-Aqdas*, Synopsis and Codification,
     <https://www.bahai.org/r/195359824>.
 
-[^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
-
-[^chrono]: chrono documentation, <https://docs.rs/chrono>.
-
-[^sitka]: IANA time zone database, file `northamerica` (chrono-tz 0.10.4),
-    "Alaska": Alaska switched "from east-of-GMT to west-of-GMT days, when
-    the US bought it from Russia", at the transfer at Sitka on 18 October
-    1867; "Sitka workers … celebrated two Sundays that week". Each Alaska
-    zone's first rule ends on "1867 Oct 19"; Sitka's offset goes from
-    +14:58:47 to −9:01:13 at 15:30.
-
-[^samoa]: Samoa, International Date Line Act 2011, quoted in the IANA time
-    zone database, file `australasia`: "changed Samoa from UT -11 to +13,
-    effective '12 o'clock midnight, on Thursday 29th December 2011'",
-    <http://www.parliament.gov.ws/images/ACTS/International_Date_Line_Act__2011_-_Eng.pdf>.
-
-[^bayan-declaration]: The Báb, Persian Bayán 2:7: "when two hours and eleven
-    minutes had passed on the eve of the fifth of Jamádíyu’l-Avval, 1260 A.H.",
-    *Selections from the Writings of the Báb*,
-    <https://www.bahai.org/r/280033641>; "the clock registered two hours and
-    eleven minutes after sunset", *The Dawn-Breakers*, ch. 3,
-    <https://reference.bahai.org/en/t/nz/DB/db-22.html>.
-
-[^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
-    for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.
-
-[^chrono-format]: chrono 0.4.46, `src/format/formatting.rs`,
-    `DelayedFormat::write_to` returns `fmt::Error` for a bad code and for a
-    time piece with no time; Rust's `ToString` panics when `Display` returns
-    an error, <https://doc.rust-lang.org/std/string/trait.ToString.html>.
-
-[^noda]: Noda Time, `src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs`,
-    <https://github.com/nodatime/nodatime>.
-
-[^time4j]: Time4J, `base/src/main/java/net/time4j/calendar/bahai/BadiCalendar.java`,
-    <https://github.com/MenoData/Time4J>.
-
-[^uhj-1969]: The Universal House of Justice, letter to the National
-    Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
-    Guidance*, "Fasting in High Latitudes",
-    <https://oceanoflights.org/lights-of-guidance-016-en/>.
-
 [^uhj-1976-1978]: Letters written on behalf of the Universal House of
     Justice, 27 July 1976 and 13 June 1978, in *Notes on Obligatory Prayers
     and Ablutions*, quoted in *Lights of Guidance*, "In High Latitudes the
     National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
     Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
 
+[^uhj-1969]: The Universal House of Justice, letter to the National
+    Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
+    Guidance*, "Fasting in High Latitudes",
+    <https://oceanoflights.org/lights-of-guidance-016-en/>.
 
 [^nz]: The National Spiritual Assembly of the Bahá’ís of New Zealand,
     guidelines for Local Spiritual Assemblies, "Holy Days", revised 2022:
@@ -764,23 +732,43 @@ None.
 [^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
     90c40b8, <https://github.com/Soroosh/badi_date>.
 
-[^glittle]: Glen Little, Badí‘ Calendar browser extension,
-    `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.
-
-[^lessan]: Lessan Vaezi, `bahai_date` (Ruby), <https://github.com/lessan/bahai-date>;
-    bahaidate.today, "Table of dates", archived 3 May 2015,
-    <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>.
-
-[^rust-deref]: Rust API Guidelines, "Only smart pointers implement Deref and
-    DerefMut (C-DEREF)", <https://rust-lang.github.io/api-guidelines/predictability.html#c-deref>.
+[^bayan-declaration]: The Báb, Persian Bayán 2:7: "when two hours and eleven
+    minutes had passed on the eve of the fifth of Jamádíyu’l-Avval, 1260 A.H.",
+    *Selections from the Writings of the Báb*,
+    <https://www.bahai.org/r/280033641>; "the clock registered two hours and
+    eleven minutes after sunset", *The Dawn-Breakers*, ch. 3,
+    <https://reference.bahai.org/en/t/nz/DB/db-22.html>.
 
 [^rust-from]: Rust standard library, trait `From`,
     <https://doc.rust-lang.org/std/convert/trait.From.html>.
+
+[^usno-api]: US Naval Observatory, "Sun and Moon Data for One Day", API,
+    <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
+    (change `date` for the other days).
+
+[^chrono]: chrono documentation, <https://docs.rs/chrono>.
+
+[^time4j]: Time4J, `base/src/main/java/net/time4j/calendar/bahai/BadiCalendar.java`,
+    <https://github.com/MenoData/Time4J>.
+
+[^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
+    for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.
 
 [^badidate-weekday]: Jan Greis, badiDate, `src/badiDate.ts`, `weekday`:
     "between 1 (Jalál ~> Saturday) and 7 (Istiqlál ~> Friday)", taken from
     the Gregorian date "on whose sunset the Badí' date ends"; `yearInVahid`,
     `vahid` and `kullIShay`; commit 89baa49, <https://github.com/janrg/badiDate>.
+
+[^badidatetime-weekday]: Carl J. Nobile, badidatetime (Python),
+    `badidatetime/datetime.py`, `isoweekday`: "Jalál (Saturday) == 1 ...
+    Istiqlāl (Friday) == 7", commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
+
+[^bolhuis]: A. Bolhuis, "The First Kull-i-Shay' of the Bahá'í Era" (1999):
+    "Each cycle of nineteen years is called Váhid. Nineteen cycles
+    constitute a period called Kull-i-Shay"; Váhid "signifies unity",
+    Kull-i-Shay "literally means 'all things'"; its table numbers the Váḥids
+    1–19 and names the 19 years with their meanings, <https://bahai-library.com/bolhuis_kull_shay>.
 
 [^badidate-names]: Jan Greis, badiDate, `src/locale/*.ts`: each language
     has `month` (the name: "Qawl" in English, the Arabic word in Arabic,
@@ -798,11 +786,19 @@ None.
     in German, the numbers unpadded; commit 35120a1,
     <https://github.com/MenoData/Time4J>.
 
-[^bolhuis]: A. Bolhuis, "The First Kull-i-Shay' of the Bahá'í Era" (1999):
-    "Each cycle of nineteen years is called Váhid. Nineteen cycles
-    constitute a period called Kull-i-Shay"; Váhid "signifies unity",
-    Kull-i-Shay "literally means 'all things'"; its table numbers the Váḥids
-    1–19 and names the 19 years with their meanings, <https://bahai-library.com/bolhuis_kull_shay>.
+[^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
+    Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and
+    `longitude` as getters (`src/localBadiDate.ts`), commit 89baa49,
+    <https://github.com/janrg/badiDate>. Carl J. Nobile, badidatetime,
+    `badidatetime/_timedateutils.py`, the strftime codes: `%z`, `%:z` and
+    `%Z` and no codes for a location; `TZWithCoords` holds `lat` and `lon`
+    (`badidatetime/datetime.py`), commit aaaaa2f,
+    <https://github.com/cnobile2012/bahai-calendar>.
+
+[^chrono-format]: chrono 0.4.46, `src/format/formatting.rs`,
+    `DelayedFormat::write_to` returns `fmt::Error` for a bad code and for a
+    time piece with no time; Rust's `ToString` panics when `Display` returns
+    an error, <https://doc.rust-lang.org/std/string/trait.ToString.html>.
 
 [^chrono-parse]: chrono 0.4.46: `NaiveDate::parse_from_str` and
     `parse_and_remainder` (`src/naive/date/mod.rs`); `src/format/parse.rs`,
@@ -819,13 +815,6 @@ None.
     matched ignoring capitals (`IGNORECASE`); commit aaaaa2f,
     <https://github.com/cnobile2012/bahai-calendar>.
 
-[^elasticsearch-fuzzy]: Elasticsearch, "Fuzziness": `AUTO` allows, by the
-    term's length, "0..2 Must match exactly, 3..5 One edit allowed, >5 Two
-    edits allowed", <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options>;
-    "Fuzzy query": an edit is changing, removing or inserting a character,
-    or "Transposing two adjacent characters (act → cat)",
-    <https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-fuzzy-query>.
-
 [^lucene-arabic]: Apache Lucene, `ArabicNormalizer.java` (alef with madda
     or hamza as alef, dotless yeh as yeh, teh marbuta as heh; tatweel and
     the vowel marks removed) and `PersianNormalizer.java` (Farsi yeh and
@@ -833,16 +822,26 @@ None.
     `lucene/analysis/common/src/java/org/apache/lucene/analysis/ar/` and
     `fa/`, <https://github.com/apache/lucene>.
 
-[^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
-    Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and
-    `longitude` as getters (`src/localBadiDate.ts`), commit 89baa49,
-    <https://github.com/janrg/badiDate>. Carl J. Nobile, badidatetime,
-    `badidatetime/_timedateutils.py`, the strftime codes: `%z`, `%:z` and
-    `%Z` and no codes for a location; `TZWithCoords` holds `lat` and `lon`
-    (`badidatetime/datetime.py`), commit aaaaa2f,
-    <https://github.com/cnobile2012/bahai-calendar>.
+[^elasticsearch-fuzzy]: Elasticsearch, "Fuzziness": `AUTO` allows, by the
+    term's length, "0..2 Must match exactly, 3..5 One edit allowed, >5 Two
+    edits allowed", <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options>;
+    "Fuzzy query": an edit is changing, removing or inserting a character,
+    or "Transposing two adjacent characters (act → cat)",
+    <https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-fuzzy-query>.
 
-[^badidatetime-weekday]: Carl J. Nobile, badidatetime (Python),
-    `badidatetime/datetime.py`, `isoweekday`: "Jalál (Saturday) == 1 ...
-    Istiqlāl (Friday) == 7", commit aaaaa2f,
-    <https://github.com/cnobile2012/bahai-calendar>.
+[^icu4x-provider]: ICU4X, `icu_datetime::DateTimeFormatter`: `try_new` uses
+    the built-in data; `try_new_with_buffer_provider` and `try_new_unstable`
+    take the program's own,
+    <https://docs.rs/icu_datetime/latest/icu_datetime/struct.DateTimeFormatter.html>,
+    retrieved 2026-12-23.
+
+[^muhj-glossary]: *Messages from the Universal House of Justice 1963–1986*,
+    Glossary (by the volume's editors), entries "Holy Day" and "Naw-Rúz",
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf>.
+
+[^muhj-147]: The Universal House of Justice, "Laws of the Kitáb-i-Aqdas Not
+    Binding in the West", *Messages from the Universal House of Justice
+    1963–1986*, ¶147.16, item IV.D.(1)(f); same file as above.
+
+[^aqdas-16]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶16 and notes 27–28,
+    <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12>.

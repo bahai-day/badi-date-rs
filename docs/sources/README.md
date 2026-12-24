@@ -19,7 +19,7 @@ documents `<date or publication>-<title>.pdf`.
 
 - **Rules:** The Universal House of Justice, letter of 10 July 2014 to the
   Bahá’ís of the World:
-  https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1
+  <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1>
   - Start: "The setting of the sun on 20 March 2015 will signalize the end
     of the year 171 … We call upon the Bahá’ís of the East and West to adopt,
     on that auspicious occasion, the provisions that will unite them in the
@@ -46,7 +46,7 @@ documents `<date or publication>-<title>.pdf`.
     provided to all National Spiritual Assemblies in due course."
 - **Dates celebrated in the West before 172 BE:** *Messages from the
   Universal House of Justice 1963–1986*:
-  https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf
+  <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf>
   - Glossary (by the volume's editors), "Naw-Rúz": "it is celebrated in the
     West on 21 March, until such time as the Universal House of Justice fixes
     the standard for the date throughout the world in accordance with
@@ -61,7 +61,7 @@ documents `<date or publication>-<title>.pdf`.
     Badí‘ calendar."
 - **Ayyám-i-Há:** Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶16 and notes 27–28,
   retrieved 2026-12-23:
-  https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12
+  <https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/12>
   - ¶16: "Let the days in excess of the months be placed before the month of
     fasting."
   - Note 28: "Known as the Ayyám-i-Há (the Days of Há), the Intercalary
@@ -73,7 +73,7 @@ documents `<date or publication>-<title>.pdf`.
     the year has 366 days when its February has 29 days and 365 otherwise,
     so Ayyám-i-Há has 5 days or 4.
 - **Dates for 172–221 BE (2015–2064):** The Bahá’í Calendar, bahai.org:
-  https://www.bahai.org/action/devotional-life/calendar. Pick a year in its
+  <https://www.bahai.org/action/devotional-life/calendar>. Pick a year in its
   menu to see that year's Naw-Rúz, Twin Holy Birthdays and Ayyám-i-Há.
 
 ## `bahai-org-dates-172-221.tsv`
@@ -106,9 +106,9 @@ for every year 172–221 against this file; `src/test_support.rs`
 The World Centre table, "Bahá’í Dates 172 to 221 B.E.", is not on any
 official site. Two private copies match bahai.org on every date:
 
-- 19months.com: https://19months.com/Baha'i%20Dates%20172%20to%20221%20B%20E%20.pdf
+- 19months.com: <https://19months.com/Baha>'i%20Dates%20172%20to%20221%20B%20E%20.pdf
   (PDF created 11 December 2014).
-- bahai-library.com: https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf
+- bahai-library.com: <https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf>
   (retyped in 2021). Its Table B gives 1 ‘Alá’ as 1 or 2 March; the original
   says "see below" (the day after Ayyám-i-Há), and the retyped dates are
   wrong in 23 of the 50 years.

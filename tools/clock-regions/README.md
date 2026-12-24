@@ -112,8 +112,8 @@ its boundary, and its data, with credits) are in `[[rulings]]` in
 
 | Use | Source | Scale |
 |---|---|---|
-| Which edges are near a neighbour's land | Natural Earth, Admin 0 – Countries: https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip | 1:10,000,000 |
-| Test places | GeoNames, populated places by country: https://download.geonames.org/export/dump/; GeoNames (https://www.geonames.org), CC BY 4.0 | gazetteer |
+| Which edges are near a neighbour's land | Natural Earth, Admin 0 – Countries: <https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip> | 1:10,000,000 |
+| Test places | GeoNames, populated places by country: <https://download.geonames.org/export/dump/>; GeoNames (<https://www.geonames.org>), CC BY 4.0 | gazetteer |
 
 Natural Earth only chooses each edge's tolerance; none of its lines is in
 the shapes.

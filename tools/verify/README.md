@@ -19,6 +19,7 @@ Skyfield, a separate, widely used astronomy library.
 ## Setup
 
 1. Rust (any recent stable) and Python 3.
+
 2. In this folder:
 
    ```sh

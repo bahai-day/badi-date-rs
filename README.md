@@ -193,12 +193,15 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
 1. **Update:** `cargo add badi-date@0.3`. If you used the `now` crate only for `tz.now()`, `cargo remove now`.
 
 2. **Imports:** replace your `use badi_date::{...}` line with:
+
    ```rust
    use badi_date::prelude::*;
    ```
+
    The traits `BadiDateOps`, `HolyDayProviding`, `FromDateTime`, `ToDateTime` and `LocalBadiDateLike` are gone; their methods are now on `BadiDateLike`.
 
 3. **Define your location once.** In 0.2 you passed a time zone and `Option<Coordinates>` around; in 0.3 they are one `Location`:
+
    ```rust
    let location = Location::new(Coordinates::new(39.613319, -105.016647)?, denver);
    // 0.2's `None` (no coordinates): use the time zone's main city instead
@@ -223,6 +226,7 @@ Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í i
 5. **Add `?` where a call can fail.** These return `Result`: `add_days`, `add_months`, `next_day`, `previous_day`, `next_month`, `previous_month`, `next_feast`, `previous_feast`, `previous_or_current_feast`, `next_naw_ruz`, `previous_naw_ruz`, `end`, `NaiveBadiDate::{start, sunrise, midnight}`, `BadiDateTime::{sunrise, midnight}`, `NaiveBadiDateTime::and_location`, `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`. `BadiDateTime::start` returns a moment directly.
 
 Before and after:
+
 ```rust
 // 0.2
 let coords = Some(Coordinates::new(39.613319, -105.016647).unwrap());
@@ -245,7 +249,7 @@ The crate is tested against the official dates, and at edge cases such as daylig
 
 ## Installation
 
-```
+```text
 cargo add badi-date@0.3
 ```
 
