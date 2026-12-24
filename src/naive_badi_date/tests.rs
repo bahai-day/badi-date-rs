@@ -95,30 +95,15 @@ fn with_fields_at_their_edges() {
         date(183, BadiMonth::Ala, 19)
     );
 
-    assert_eq!(
-        d.with_year_and_doy(182, 1).unwrap(),
-        date(182, BadiMonth::Baha, 1)
-    );
-    assert_eq!(
-        d.with_year_and_doy(182, 342).unwrap(),
-        date(182, BadiMonth::Mulk, 19)
-    );
-    assert_eq!(
-        d.with_year_and_doy(182, 343).unwrap(),
-        date(182, ayyamiha, 1)
-    );
-    assert_eq!(
-        d.with_year_and_doy(182, 366).unwrap(),
-        date(182, BadiMonth::Ala, 19)
-    );
-    assert_eq!(
-        d.with_year_and_doy(183, 365).unwrap(),
-        date(183, BadiMonth::Ala, 19)
-    );
-    assert!(d.with_year_and_doy(183, 366).is_err());
-    assert!(d.with_year_and_doy(182, 367).is_err());
-    assert!(d.with_year_and_doy(182, 0).is_err());
-    assert!(d.with_year_and_doy(182, u16::MAX).is_err());
+    assert_eq!(d.with_yo(182, 1).unwrap(), date(182, BadiMonth::Baha, 1));
+    assert_eq!(d.with_yo(182, 342).unwrap(), date(182, BadiMonth::Mulk, 19));
+    assert_eq!(d.with_yo(182, 343).unwrap(), date(182, ayyamiha, 1));
+    assert_eq!(d.with_yo(182, 366).unwrap(), date(182, BadiMonth::Ala, 19));
+    assert_eq!(d.with_yo(183, 365).unwrap(), date(183, BadiMonth::Ala, 19));
+    assert!(d.with_yo(183, 366).is_err());
+    assert!(d.with_yo(182, 367).is_err());
+    assert!(d.with_yo(182, 0).is_err());
+    assert!(d.with_yo(182, u16::MAX).is_err());
 }
 
 // `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions" in
@@ -130,7 +115,7 @@ fn gregorian(text: &str) -> NaiveDate {
 
 /// `badi` ends on `day`, both ways.
 fn check(badi: NaiveBadiDate, day: NaiveDate) {
-    assert_eq!(NaiveDate::from(badi.clone()), day, "{badi:?}");
+    assert_eq!(NaiveDate::from(badi), day, "{badi:?}");
     assert_eq!(NaiveBadiDate::try_from(day).unwrap(), badi, "{day}");
 }
 
@@ -163,23 +148,21 @@ fn matches_the_world_centre_table() {
 // ends the last supported year ("Supported range").
 #[test]
 fn naw_ruz_of_a_year() {
+    use crate::badi_year::naw_ruz;
     for official in official_years() {
         assert_eq!(
-            crate::naw_ruz(official.year).unwrap(),
+            naw_ruz(official.year).unwrap(),
             official.naw_ruz,
             "{}",
             official.year
         );
     }
-    assert_eq!(crate::naw_ruz(1).unwrap(), gregorian("1844-03-21"));
-    assert_eq!(crate::naw_ruz(171).unwrap(), gregorian("2014-03-21"));
-    assert_eq!(crate::naw_ruz(1156).unwrap(), gregorian("2999-03-20"));
+    assert_eq!(naw_ruz(1).unwrap(), gregorian("1844-03-21"));
+    assert_eq!(naw_ruz(171).unwrap(), gregorian("2014-03-21"));
+    assert_eq!(naw_ruz(1156).unwrap(), gregorian("2999-03-20"));
+    assert!(matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported)));
     assert!(matches!(
-        crate::naw_ruz(0),
-        Err(BadiDateError::DateNotSupported)
-    ));
-    assert!(matches!(
-        crate::naw_ruz(1157),
+        naw_ruz(1157),
         Err(BadiDateError::DateNotSupported)
     ));
 }
@@ -272,7 +255,7 @@ fn first_and_last_supported_days() {
 #[test]
 fn conversion_agrees_with_adding_days() {
     for start in [month(171, 18, 10), ayyamiha(174, 5), month(500, 1, 1)] {
-        let day = NaiveDate::from(start.clone());
+        let day = NaiveDate::from(start);
         for days in [-800, -366, -365, -5, -1, 1, 4, 5, 365, 366, 800] {
             let expected = day
                 .checked_add_signed(chrono::TimeDelta::days(days))
@@ -323,7 +306,7 @@ fn every_day_both_ways() {
     let mut badi = date(1, BadiMonth::Baha, 1);
     let mut day = gregorian("1844-03-21");
     loop {
-        check(badi.clone(), day);
+        check(badi, day);
         let Ok(next) = badi.add_days(1) else { break };
         badi = next;
         day = day + Days::new(1);
@@ -364,7 +347,7 @@ fn follows_the_gregorian_days() {
         date(182, BadiMonth::Ala, 15),
         date(1, BadiMonth::Baha, 1),
     ] {
-        let gregorian = NaiveDate::from(start.clone()).iter_days().take(40);
+        let gregorian = NaiveDate::from(start).iter_days().take(40);
         let badi = start.iter_days().take(40).map(NaiveDate::from);
         assert!(badi.eq(gregorian), "{start:?}");
     }

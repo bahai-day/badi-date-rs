@@ -96,7 +96,7 @@ fn sunrise_of_a_badi_date_time() {
     let noon = Utc.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let moment = BadiDateTime::at(noon, Location::TEHRAN).unwrap();
     let today = moment.sunrise().unwrap();
-    near(today.clone(), 2, 38);
+    near(today, 2, 38);
     assert_eq!(today.date(), moment.date());
     assert_eq!(today.location(), moment.location());
     let tomorrow = moment.end().unwrap().sunrise().unwrap();
@@ -201,7 +201,7 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
     let masail_19 = NaiveBadiDate::new(168, BadiMonth::Masail, 19).unwrap();
     assert_eq!(
         masail_19.midnight(apia),
-        Err(BadiDateError::DateNeverHappens(masail_19.clone()))
+        Err(BadiDateError::DateNeverHappens(masail_19))
     );
     let sharaf_1 = masail_19.next_day().unwrap();
     let midnight = sharaf_1.midnight(apia).unwrap();

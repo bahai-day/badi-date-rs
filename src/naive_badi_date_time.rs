@@ -10,7 +10,7 @@ use crate::{BadiDateError, BadiDateLike, BadiDateTime, Location, NaiveBadiDate};
 /// Equal when the date and the clock time match. Not ordered: whether 7 pm
 /// comes before or after noon on the same date depends on where the sun
 /// sets.
-#[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct NaiveBadiDateTime {
     date: NaiveBadiDate,
     time: NaiveTime,
@@ -24,7 +24,7 @@ impl NaiveBadiDateTime {
 
     /// The Badí‘ date.
     pub fn date(&self) -> NaiveBadiDate {
-        self.date.clone()
+        self.date
     }
 
     /// The clock time.
@@ -45,7 +45,7 @@ impl NaiveBadiDateTime {
         &self,
         location: Location,
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
-        let ends_on = NaiveDate::from(self.date.clone());
+        let ends_on = NaiveDate::from(self.date);
         let start = location.day_start(ends_on)?;
         let end = location.day_end(ends_on)?;
         let tz = location.time_zone();
@@ -65,15 +65,14 @@ impl NaiveBadiDateTime {
             )
             .filter(|moment| start <= *moment && *moment < end)
             .collect();
-        let at = |moment: &DateTime<Tz>| {
-            BadiDateTime::within(*moment, location, self.date(), start, end)
-        };
+        let at =
+            |moment: DateTime<Tz>| BadiDateTime::within(moment, location, self.date, start, end);
         // Three or more would need the clock to show the same time three
         // times within one Badí‘ day; no time zone does. The first and last are kept.
         Ok(match moments.as_slice() {
             [] => MappedLocalTime::None,
-            [only] => MappedLocalTime::Single(at(only)),
-            [first, .., last] => MappedLocalTime::Ambiguous(at(first), at(last)),
+            [only] => MappedLocalTime::Single(at(*only)),
+            [first, .., last] => MappedLocalTime::Ambiguous(at(*first), at(*last)),
         })
     }
 }
@@ -92,7 +91,7 @@ impl BadiDateLike for NaiveBadiDateTime {
 impl NaiveBadiDate {
     /// The clock time `time` on this date.
     pub fn and_time(&self, time: NaiveTime) -> NaiveBadiDateTime {
-        NaiveBadiDateTime::new(self.clone(), time)
+        NaiveBadiDateTime::new(*self, time)
     }
 }
 

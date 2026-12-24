@@ -44,7 +44,8 @@ In order; each item needs the ones before it.
    their zones.
 10. **Done.** Events: `BTreeSet` instead of `HashSet`; remove leftover `println!` and
    template comments in tests (`src/events.rs`,
-   `src/badi_date/from_datetime.rs`); finish the doc on `is_fallback_day`.
+   `src/badi_date/from_datetime.rs`); finish the doc on the Twin Holy
+    Birthdays' Gregorian anniversaries before 172 BE.
 11. **Done.** One shared trait, `BadiDateLike` ("Types" in
     `docs/design.md`), on `NaiveBadiDate`, `NaiveBadiDateTime` and
     `BadiDateTime`: the parts, Feasts, Holy Days, events and moves, written

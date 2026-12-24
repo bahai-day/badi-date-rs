@@ -75,29 +75,6 @@ const ARABIC: [&str; 20] = [
     "علاء",
 ];
 
-const ADDITIONAL_MEANINGS: [&str; 20] = [
-    "intercalary days",
-    "glory, light, excellence",
-    "majesty",
-    "charm",
-    "glory, majesty, dominion, greatness",
-    "radiance, brightness, splendour, effulgence, illumination",
-    "blessing, grace, favour, loving kindness, providence, compassion",
-    "utterance, the word of God",
-    "excellence, fullness, consummation, maturity",
-    "titles, attributes, designations",
-    "glory, power, exaltation, honour, majesty, grandeur, strength, sovereignty, magnificence",
-    "purpose, the primal will, the will of God",
-    "wisdom, divine knowledge, revelation",
-    "might, authority, dominion, celestial might, omnipotence, transcendent power, indomitable strength, all-pervading power, ascendancy, divine power",
-    "words, testimony",
-    "principles, truths, matters, mysteries, subtleties, obscurities, intricacies, problems",
-    "excellence, glory",
-    "king, lord, majesty, sovereign, monarch, authority, potency, the power of sovereignty, the all-possessing, the most potent of rulers",
-    "sovereignty, kingdom, realm, universe",
-    "glory",
-];
-
 /// One of the 19 Bahá’í months or Ayyám-i-Há, written in year order, like
 /// chrono's `Month`. Numbered 1–19 as on bahai.org; Ayyám-i-Há, which has no
 /// number there, is 0. Saved by name, such as `"Jalal"`.
@@ -188,8 +165,8 @@ impl BadiMonth {
     pub const ALL: &'static [BadiMonth] = <Self as VariantArray>::VARIANTS;
 
     /// The month's number: 1–19, or 0 for Ayyám-i-Há.
-    pub const fn number(self) -> u8 {
-        self as u8
+    pub const fn number(&self) -> u8 {
+        *self as u8
     }
 
     /// Where the month falls in the year, 0–19: its index in [`Self::ALL`].
@@ -201,23 +178,15 @@ impl BadiMonth {
         }
     }
 
-    /// First month of the year (Bahá)
-    pub fn first() -> Self {
-        BadiMonth::Baha
-    }
-
-    /// Last month of the year (‘Alá’)
-    pub fn last() -> Self {
-        BadiMonth::Ala
-    }
-
-    /// Next month of the year (None if `self` is ‘Alá’)
-    pub fn next(&self) -> Option<Self> {
+    /// The next period of the year, like chrono's `Month::succ`; `None`
+    /// after ‘Alá’, the last.
+    pub fn succ(&self) -> Option<Self> {
         Self::ALL.get(self.position() + 1).copied()
     }
 
-    /// Previous month of the year (None if `self` is Bahá)
-    pub fn previous(&self) -> Option<Self> {
+    /// The previous period of the year, like chrono's `Month::pred`;
+    /// `None` before Bahá, the first.
+    pub fn pred(&self) -> Option<Self> {
         let position = self.position().checked_sub(1)?;
         Self::ALL.get(position).copied()
     }
@@ -231,66 +200,14 @@ impl BadiMonth {
         }
     }
 
-    /// Shortcut for 'Transliteration (English name)' of the month
-    pub fn translit_english(&self) -> String {
-        format!("{} ({})", self.transliteration(), self.english())
-    }
-
-    /// Additional meanings in authorized English translations of Bahá’í scripture
-    /// <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>
-    pub fn additional_meanings(&self) -> &'static str {
-        ADDITIONAL_MEANINGS
-            .get(usize::from(self.number()))
-            .copied()
-            .expect("every month must have an additional meaning")
-    }
-
-    /// Get a (debug) description of the month
-    pub fn description(&self) -> String {
+    /// The month in an error message: "the month of Bahá", or
+    /// "Ayyám-i-Há".
+    pub(crate) fn description(&self) -> String {
         match self {
             BadiMonth::AyyamIHa => self.transliteration().to_string(),
             _ => format!("the month of {}", self.transliteration()),
         }
     }
-
-    /// The Bahá’í month of Bahá (Splendour)
-    pub const SPLENDOUR: BadiMonth = BadiMonth::Baha;
-    /// The Bahá’í month of Jalál (Glory)
-    pub const GLORY: BadiMonth = BadiMonth::Jalal;
-    /// The Bahá’í month of Jamál (Beauty)
-    pub const BEAUTY: BadiMonth = BadiMonth::Jamal;
-    /// The Bahá’í month of ‘Aẓamat (Grandeur)
-    pub const GRANDEUR: BadiMonth = BadiMonth::Azamat;
-    /// The Bahá’í month of Núr (Light)
-    pub const LIGHT: BadiMonth = BadiMonth::Nur;
-    /// The Bahá’í month of Raḥmat (Mercy)
-    pub const MERCY: BadiMonth = BadiMonth::Rahmat;
-    /// The Bahá’í month of Kalimát (Words)
-    pub const WORDS: BadiMonth = BadiMonth::Kalimat;
-    /// The Bahá’í month of Kamál (Perfection)
-    pub const PERFECTION: BadiMonth = BadiMonth::Kamal;
-    /// The Bahá’í month of Asmá’ (Names)
-    pub const NAMES: BadiMonth = BadiMonth::Asma;
-    /// The Bahá’í month of ‘Izzat (Might)
-    pub const MIGHT: BadiMonth = BadiMonth::Izzat;
-    /// The Bahá’í month of Mas͟híyyat (Will)
-    pub const WILL: BadiMonth = BadiMonth::Mashiyyat;
-    /// The Bahá’í month of ‘Ilm (Knowledge)
-    pub const KNOWLEDGE: BadiMonth = BadiMonth::Ilm;
-    /// The Bahá’í month of Qudrat (Power)
-    pub const POWER: BadiMonth = BadiMonth::Qudrat;
-    /// The Bahá’í month of Qawl (Speech)
-    pub const SPEECH: BadiMonth = BadiMonth::Qawl;
-    /// The Bahá’í month of Masá’il (Questions)
-    pub const QUESTIONS: BadiMonth = BadiMonth::Masail;
-    /// The Bahá’í month of S͟haraf (Honour)
-    pub const HONOUR: BadiMonth = BadiMonth::Sharaf;
-    /// The Bahá’í month of Sulṭán (Sovereignty)
-    pub const SOVEREIGNTY: BadiMonth = BadiMonth::Sultan;
-    /// The Bahá’í month of Mulk (Dominion)
-    pub const DOMINION: BadiMonth = BadiMonth::Mulk;
-    /// The Bahá’í month of ‘Alá’ (Loftiness)
-    pub const LOFTINESS: BadiMonth = BadiMonth::Ala;
 }
 
 #[cfg(test)]
@@ -394,33 +311,16 @@ mod tests {
         );
     }
 
-    // Stepping through the year.
+    // Stepping through the year, like chrono's `Month::succ` and `pred`,
+    // but ending at either end of the year instead of wrapping.
     #[test]
-    fn next_and_previous() {
-        assert_eq!(BadiMonth::Mulk.next(), Some(BadiMonth::AyyamIHa));
-        assert_eq!(BadiMonth::AyyamIHa.next(), Some(BadiMonth::Ala));
-        assert_eq!(BadiMonth::Ala.next(), None);
-        assert_eq!(BadiMonth::Ala.previous(), Some(BadiMonth::AyyamIHa));
-        assert_eq!(BadiMonth::Baha.previous(), None);
-        assert_eq!(BadiMonth::first(), BadiMonth::Baha);
-        assert_eq!(BadiMonth::last(), BadiMonth::Ala);
-    }
-
-    // The name with its English, as bahai.org lists the months: "Bahá
-    // (Splendour)" … "‘Alá’ (Loftiness)"; and Ayyám-i-Há's meaning, the
-    // intercalary days.
-    #[test]
-    fn names_with_their_english() {
-        assert_eq!(BadiMonth::Baha.translit_english(), "Bahá (Splendour)");
-        assert_eq!(BadiMonth::Ala.translit_english(), "‘Alá’ (Loftiness)");
-        assert_eq!(
-            BadiMonth::AyyamIHa.additional_meanings(),
-            "intercalary days"
-        );
-        assert!(
-            BadiMonth::ALL
-                .iter()
-                .all(|month| !month.additional_meanings().is_empty())
-        );
+    fn succ_and_pred() {
+        assert_eq!(BadiMonth::Baha.succ(), Some(BadiMonth::Jalal));
+        assert_eq!(BadiMonth::Mulk.succ(), Some(BadiMonth::AyyamIHa));
+        assert_eq!(BadiMonth::AyyamIHa.succ(), Some(BadiMonth::Ala));
+        assert_eq!(BadiMonth::Ala.succ(), None);
+        assert_eq!(BadiMonth::Ala.pred(), Some(BadiMonth::AyyamIHa));
+        assert_eq!(BadiMonth::AyyamIHa.pred(), Some(BadiMonth::Mulk));
+        assert_eq!(BadiMonth::Baha.pred(), None);
     }
 }

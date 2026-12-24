@@ -444,7 +444,7 @@ impl From<NaiveDateTimeFormat> for DateTimeFormat {
 }
 
 impl DateNumber {
-    fn value(self, date: &NaiveBadiDate) -> u16 {
+    fn value(self, date: NaiveBadiDate) -> u16 {
         match self {
             DateNumber::Year => date.year(),
             DateNumber::Month => date.month().number().into(),
@@ -481,7 +481,7 @@ impl NameForm {
 impl DateName {
     fn text(
         self,
-        date: &NaiveBadiDate,
+        date: NaiveBadiDate,
         form: NameForm,
         language: &LanguageIdentifier,
     ) -> &'static str {
@@ -496,7 +496,7 @@ impl DateName {
 impl DateItem {
     fn write(
         &self,
-        date: &NaiveBadiDate,
+        date: NaiveBadiDate,
         language: &LanguageIdentifier,
         out: &mut String,
     ) -> fmt::Result {
@@ -561,7 +561,7 @@ impl ZoneItem {
 
     /// chrono prints these pieces of any moment with a time zone, and writing
     /// to a `String` cannot fail, so this always returns `Ok`.
-    fn write(self, date_time: &BadiDateTime, out: &mut String) -> fmt::Result {
+    fn write(self, date_time: BadiDateTime, out: &mut String) -> fmt::Result {
         let item = self.chrono_item();
         let moment = date_time.datetime();
         write!(out, "{}", moment.format_with_items(std::iter::once(item)))
@@ -604,7 +604,7 @@ impl<F: Borrow<DateFormat>> fmt::Display for FormattedDate<F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut out = String::new();
         for item in self.format.borrow().items() {
-            item.write(&self.date, &self.language, &mut out)?;
+            item.write(self.date, &self.language, &mut out)?;
         }
         f.pad(&out)
     }
@@ -617,7 +617,7 @@ impl<F: Borrow<NaiveDateTimeFormat>> fmt::Display for FormattedNaiveDateTime<F> 
         let date = self.date_time.date();
         for item in self.format.borrow().items() {
             match item {
-                NaiveDateTimeItem::Date(item) => item.write(&date, &self.language, &mut out)?,
+                NaiveDateTimeItem::Date(item) => item.write(date, &self.language, &mut out)?,
                 NaiveDateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
             }
         }
@@ -632,9 +632,9 @@ impl<F: Borrow<DateTimeFormat>> fmt::Display for FormattedDateTime<F> {
         let date = self.date_time.date();
         for item in self.format.borrow().items() {
             match item {
-                DateTimeItem::Date(item) => item.write(&date, &self.language, &mut out)?,
+                DateTimeItem::Date(item) => item.write(date, &self.language, &mut out)?,
                 DateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
-                DateTimeItem::Zone(item) => item.write(&self.date_time, &mut out)?,
+                DateTimeItem::Zone(item) => item.write(self.date_time, &mut out)?,
             }
         }
         f.pad(&out)
@@ -656,7 +656,7 @@ impl NaiveBadiDate {
         language: &LanguageIdentifier,
     ) -> FormattedDate<F> {
         FormattedDate {
-            date: self.clone(),
+            date: *self,
             format,
             language: language.clone(),
         }
@@ -678,7 +678,7 @@ impl NaiveBadiDateTime {
         language: &LanguageIdentifier,
     ) -> FormattedNaiveDateTime<F> {
         FormattedNaiveDateTime {
-            date_time: self.clone(),
+            date_time: *self,
             format,
             language: language.clone(),
         }
@@ -701,7 +701,7 @@ impl BadiDateTime {
         language: &LanguageIdentifier,
     ) -> FormattedDateTime<F> {
         FormattedDateTime {
-            date_time: self.clone(),
+            date_time: *self,
             format,
             language: language.clone(),
         }

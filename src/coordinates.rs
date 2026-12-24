@@ -3,8 +3,9 @@ use std::fmt;
 use serde::{Deserialize, Deserializer, Serialize};
 use wherror::Error;
 
-/// WGS-84 GPS coordinates used to calculate sunset times at a [`Location`][`crate::Location`].
-/// Construct them with [`Coordinates::new`], which checks their ranges:
+/// A point on Earth in WGS-84 latitude and longitude, as from GPS: where a
+/// [`Location`][`crate::Location`]'s sunsets are found. Made only by
+/// [`Coordinates::new`], which checks the ranges:
 ///
 /// ```compile_fail
 /// use badi_date::Coordinates;
@@ -16,8 +17,8 @@ pub struct Coordinates {
     longitude: f64,
 }
 
-/// Implement `PartialEq` by rounding each coordinate to nearest 1e-3 degree
-/// (about 111 m), which moves sunset by less than a second.
+/// Equal when both coordinates match to the nearest 0.001° (about 111 m),
+/// which moves sunset by less than a second.
 impl PartialEq for Coordinates {
     fn eq(&self, other: &Self) -> bool {
         ((self.latitude * 1e3).round() as i64) == ((other.latitude * 1e3).round() as i64)
@@ -43,8 +44,7 @@ impl<'de> Deserialize<'de> for Coordinates {
     }
 }
 
-/// Implement `Hash` by rounding each coordinate to nearest 1e-3 degree,
-/// matching `PartialEq`.
+/// Hashed to the nearest 0.001°, as compared.
 impl std::hash::Hash for Coordinates {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         ((self.latitude * 1e3).round() as i64).hash(state);
@@ -79,18 +79,21 @@ impl Coordinates {
         longitude: 51.3890,
     };
 
-    /// The latitude `(-90...=90.)` in the WGS-84 coordinate system.
-    pub const fn latitude(self) -> f64 {
+    /// The latitude in degrees, −90 to 90, north positive.
+    pub const fn latitude(&self) -> f64 {
         self.latitude
     }
 
-    /// The longitude `(-180...=180.)` in the WGS-84 coordinate system.
-    pub const fn longitude(self) -> f64 {
+    /// The longitude in degrees, −180 to 180, east positive.
+    pub const fn longitude(&self) -> f64 {
         self.longitude
     }
 
-    /// Create a new set of WGS-84 GPS coordinates used in calculating sunset times
-    /// (ensure these match the time zone being used!)
+    /// The point at `latitude` and `longitude`, in degrees.
+    /// [`CoordinatesError::LatitudeInvalid`] outside −90 to 90, and
+    /// [`CoordinatesError::LongitudeInvalid`] outside −180 to 180, NaN
+    /// included. A [`Location`][`crate::Location`] pairs them with the time
+    /// zone whose clock is kept there.
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {
         if !(-90.0..=90.0).contains(&latitude) {
             return Err(CoordinatesError::LatitudeInvalid);
@@ -311,7 +314,7 @@ mod tests {
         let null_island = BadiDateTime::at(moment, location(0.0, 0.0, Tz::UTC)).unwrap();
         assert_eq!(tehran, null_island);
         assert_ne!(tehran.date(), null_island.date());
-        let set: HashSet<BadiDateTime> = [tehran.clone(), null_island].into_iter().collect();
+        let set: HashSet<BadiDateTime> = [tehran, null_island].into_iter().collect();
         assert_eq!(set.len(), 1);
         let later = tehran
             .checked_add_signed(TimeDelta::nanoseconds(1))

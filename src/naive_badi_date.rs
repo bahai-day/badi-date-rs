@@ -1,3 +1,9 @@
+//! [`NaiveBadiDate`]. As in chrono, a method that produces another type
+//! lives in that type's module: `and_time` in `naive_badi_date_time.rs`;
+//! `start`, `end`, `sunrise`, `solar_noon` and `midnight` in
+//! `badi_date_time.rs`; `format` in `format.rs` and `parse_from_str` in
+//! `format/read.rs`.
+
 use std::fmt;
 
 use chrono::{Datelike, Days, NaiveDate};
@@ -15,8 +21,9 @@ mod tests;
 /// days.
 const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 
-/// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
-#[derive(Clone, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
+/// A date in the Badí‘ calendar, with no location: like chrono's
+/// `NaiveDate` ("Types" in `docs/design.md`). Sorted in calendar order.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
 pub struct NaiveBadiDate {
     year: u16,
     month: BadiMonth,
@@ -50,7 +57,9 @@ impl<'de> Deserialize<'de> for NaiveBadiDate {
 }
 
 impl NaiveBadiDate {
-    /// Create a new [`NaiveBadiDate`] given day, [`BadiMonth`], and year; checks for validity
+    /// The date `day` `month` `year`. [`BadiDateError::DayInvalid`] if the
+    /// month has no such day, and [`BadiDateError::DateNotSupported`]
+    /// outside the supported years.
     pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         let days = month.number_of_days(year)?;
@@ -104,9 +113,7 @@ impl NaiveBadiDate {
     /// `NaiveDate::iter_days`: forward to the last supported day, or
     /// backward with `rev()` to the first.
     pub fn iter_days(&self) -> NaiveBadiDateDaysIterator {
-        NaiveBadiDateDaysIterator {
-            value: Some(self.clone()),
-        }
+        NaiveBadiDateDaysIterator { value: Some(*self) }
     }
 }
 
@@ -133,7 +140,7 @@ impl Iterator for NaiveBadiDateDaysIterator {
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         // The days up to the Naw-Rúz after the last supported year.
-        let days = self.value.clone().map_or(0, |date| {
+        let days = self.value.map_or(0, |date| {
             let end = naw_ruz(LAST_YEAR_SUPPORTED + 1)
                 .expect("Naw-Rúz after the last supported year must be in the year table");
             (end - NaiveDate::from(date)).num_days()
@@ -163,7 +170,7 @@ impl std::iter::FusedIterator for NaiveBadiDateDaysIterator {}
 
 impl BadiDateLike for NaiveBadiDate {
     fn date(&self) -> NaiveBadiDate {
-        self.clone()
+        *self
     }
 
     fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {

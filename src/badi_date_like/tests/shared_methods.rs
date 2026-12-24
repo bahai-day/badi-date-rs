@@ -54,10 +54,7 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
             "with_ymd",
             Box::new(|d: &T| d.with_ymd(182, BadiMonth::AyyamIHa, 1)),
         ),
-        (
-            "with_year_and_doy",
-            Box::new(|d: &T| d.with_year_and_doy(182, 100)),
-        ),
+        ("with_yo", Box::new(|d: &T| d.with_yo(182, 100))),
         ("next_feast", Box::new(|d: &T| d.next_feast())),
         ("previous_feast", Box::new(|d: &T| d.previous_feast())),
         (

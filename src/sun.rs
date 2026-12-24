@@ -95,11 +95,11 @@ impl Crossing {
     fn find(
         self,
         coordinates: Coordinates,
-        start: &DateTime<Tz>,
-        end: &DateTime<Tz>,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let start_day = julian_day(start);
-        let end_day = julian_day(end);
+        let start_day = julian_day(&start);
+        let end_day = julian_day(&end);
         let delta_t = delta_t_seconds(start_day)?;
         let events = SolarEvents::new();
         let location = SolarLocation::from(coordinates);
@@ -129,8 +129,8 @@ impl Coordinates {
     /// The Sun's first rise here after `start`, up to and including `end`.
     pub(crate) fn sunrise_between(
         self,
-        start: &DateTime<Tz>,
-        end: &DateTime<Tz>,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         Crossing::Rise.find(self, start, end)
     }
@@ -139,8 +139,8 @@ impl Coordinates {
     /// up to and including `end`: the solar noon.
     pub(crate) fn noon_between(
         self,
-        start: &DateTime<Tz>,
-        end: &DateTime<Tz>,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         Crossing::Noon.find(self, start, end)
     }
@@ -151,10 +151,10 @@ impl Coordinates {
     /// range, the whole range by the full search.
     pub(crate) fn sunset_between(
         self,
-        start: &DateTime<Tz>,
-        end: &DateTime<Tz>,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let from = julian_day(start);
+        let from = julian_day(&start);
         if self.latitude().abs() <= GUESS_LATITUDE
             && let Some(guess) = self.estimated_sunset(from - GUESS_MARGIN)
             && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)
@@ -162,7 +162,7 @@ impl Coordinates {
             let sunset = from_julian_day(sunset)?.with_timezone(&start.timezone());
             // Outside the range only when the caller's range excludes the
             // evening's sunset; the callers pass a whole evening.
-            if *start < sunset && sunset <= *end {
+            if start < sunset && sunset <= end {
                 return Ok(Some(sunset));
             }
         }

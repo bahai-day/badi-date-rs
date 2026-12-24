@@ -107,22 +107,20 @@ impl Times {
     pub(crate) fn sunrise(
         &self,
         location: Location,
-        date: &NaiveBadiDate,
+        date: NaiveBadiDate,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         let in_fast = date.month() == BadiMonth::Ala;
-        self.sunrise
-            .on(location, NaiveDate::from(date.clone()), in_fast)
+        self.sunrise.on(location, NaiveDate::from(date), in_fast)
     }
 
     /// The solar noon during `date` at `location`, if at a clock time.
     pub(crate) fn noon(
         &self,
         location: Location,
-        date: &NaiveBadiDate,
+        date: NaiveBadiDate,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
         let in_fast = date.month() == BadiMonth::Ala;
-        self.noon
-            .on(location, NaiveDate::from(date.clone()), in_fast)
+        self.noon.on(location, NaiveDate::from(date), in_fast)
     }
 }
 

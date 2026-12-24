@@ -161,14 +161,12 @@ impl Location {
         // every day (within the fallback's latitude, or a region's rule). An
         // error, not a panic, as the regions and fallback that make it so
         // can change.
-        self.coordinates
-            .sunset_between(&start, &end)?
-            .ok_or_else(|| {
-                BadiDateError::CalculationFailed(format!(
-                    "no sunset at {} in the evening of {ends_on} ({})",
-                    self.coordinates, self.time_zone
-                ))
-            })
+        self.coordinates.sunset_between(start, end)?.ok_or_else(|| {
+            BadiDateError::CalculationFailed(format!(
+                "no sunset at {} in the evening of {ends_on} ({})",
+                self.coordinates, self.time_zone
+            ))
+        })
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -185,7 +183,7 @@ impl Location {
             self.previous_day_shown(date)?
         };
         let (start, end) = self.evening(date)?;
-        self.coordinates.sunset_between(&start, &end)
+        self.coordinates.sunset_between(start, end)
     }
 
     /// The real sunrise at this location in the morning of the Gregorian
@@ -199,7 +197,7 @@ impl Location {
         let date = self.this_or_next_day_shown(date)?;
         let start = self.mean_solar_noon(self.previous_day_shown(date)?)?;
         let end = self.mean_solar_noon(date)?;
-        self.coordinates.sunrise_between(&start, &end)
+        self.coordinates.sunrise_between(start, end)
     }
 
     /// The real solar noon at this location on the Gregorian day `date`,
@@ -226,7 +224,7 @@ impl Location {
         // Not expected: the Sun crosses the meridian once a day, within 17
         // minutes of the mean solar noon. An error, not a panic, as the
         // search runs inside `solar-positioning`.
-        self.coordinates.noon_between(&start, &end)?.ok_or_else(|| {
+        self.coordinates.noon_between(start, end)?.ok_or_else(|| {
             BadiDateError::CalculationFailed(format!(
                 "no solar noon at {} on {date} ({})",
                 self.coordinates, self.time_zone
@@ -240,9 +238,9 @@ impl Location {
     /// ([`Times::at`]).
     pub(crate) fn sunrise_during(
         &self,
-        date: &NaiveBadiDate,
-        start: &DateTime<Tz>,
-        end: &DateTime<Tz>,
+        date: NaiveBadiDate,
+        start: DateTime<Tz>,
+        end: DateTime<Tz>,
     ) -> Result<DateTime<Tz>, BadiDateError> {
         if let Some(sunrise) = Times::at(self.coordinates).sunrise(*self, date)? {
             return Ok(sunrise);
@@ -264,12 +262,12 @@ impl Location {
     /// date ends on, or the clock time kept there ([`Times::at`]).
     pub(crate) fn solar_noon_during(
         &self,
-        date: &NaiveBadiDate,
+        date: NaiveBadiDate,
     ) -> Result<DateTime<Tz>, BadiDateError> {
         if let Some(noon) = Times::at(self.coordinates).noon(*self, date)? {
             return Ok(noon);
         }
-        self.real_solar_noon(NaiveDate::from(date.clone()))
+        self.real_solar_noon(NaiveDate::from(date))
     }
 
     /// The evening of `date`: from its mean solar noon to the mean solar noon

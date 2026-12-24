@@ -1,4 +1,4 @@
-//! A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
+//! A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars.
 //!
 //! Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há are computed from
 //! astronomy, under the rules in the
@@ -166,24 +166,7 @@
 //!
 //! Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00; the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
 //!
-//! The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
-//! ```text
-//! bahai_year = current_gregorian_year - 1844
-//! if current_date >= naw_ruz_of_current_gregorian_year
-//!     bahai_year = bahai_year + 1
-//! ```
-//!
-//! Ayyám-i-Há (the intercalary days) is fixed to start on the 342nd day of each Badi year, thus the month and day of the month prior to Ayyám-i-Há are calculated as follows:
-//! ```text
-//! badi_month = 1 + (day_of_badi_year - 1) / 19
-//! badi_day = 1 + (day_of_badi_year - 1) % 19
-//! ```
-//!
-//! and after Ayyám-i-Há as follows:
-//! ```text
-//! badi_month = 19
-//! badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
-//! ```
+//! How the crate finds Naw-Rúz and turns a Gregorian date into a Badí‘ year, month and day is in “Naw-Rúz and the Twin Holy Birthdays” and “Conversions” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md).
 //!
 //! > “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
 //!
@@ -209,7 +192,6 @@ pub use badi_date_like::{BadiDateLike, DayChangeAction};
 pub use badi_date_time::BadiDateTime;
 pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
-pub use badi_year::naw_ruz;
 pub use bahai_holy_day::BahaiHolyDay;
 pub use clock_regions::ClockRegion;
 pub use coordinates::{Coordinates, CoordinatesError};

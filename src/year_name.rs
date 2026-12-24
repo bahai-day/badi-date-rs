@@ -119,8 +119,8 @@ impl YearName {
     pub const ALL: &'static [YearName] = <Self as VariantArray>::VARIANTS;
 
     /// The year's number in the Váḥid, 1–19.
-    pub const fn number(self) -> u8 {
-        self as u8
+    pub const fn number(&self) -> u8 {
+        *self as u8
     }
 }
 

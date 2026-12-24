@@ -64,16 +64,12 @@ fn main() {
 
         // A moment at the location, moved onto that date, is an error.
         let noon_before = tz
-            .from_local_datetime(
-                &NaiveDate::from(before.clone())
-                    .and_hms_opt(12, 0, 0)
-                    .unwrap(),
-            )
+            .from_local_datetime(&NaiveDate::from(before).and_hms_opt(12, 0, 0).unwrap())
             .unwrap();
         let moment = BadiDateTime::at(noon_before, location).unwrap();
         assert_eq!(moment.date(), before);
         let moved = moment.next_day();
-        assert_eq!(moved, Err(BadiDateError::DateNeverHappens(never.clone())));
+        assert_eq!(moved, Err(BadiDateError::DateNeverHappens(never)));
         println!("  at {name}: {before} → next day: {}", moved.unwrap_err());
 
         // Stepping day by day, a program steps one day further.

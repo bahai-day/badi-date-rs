@@ -5,17 +5,18 @@ use serde::{Deserialize, Serialize};
 
 use crate::{BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate};
 
-/// Bahá’í event occurring on a given `NaiveBadiDate`.
-/// There can be more than one event for a given `NaiveBadiDate`, but not more than one of the same type.
+/// A Bahá’í event on a date ([`BadiDateLike::events`]). A date can have
+/// several, each at most once; they sort in the order written here, Holy
+/// Days last.
 #[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum BahaiEvent {
-    /// A Bahá’í Feast day (first day of the Badí‘ month, except Ayyám-i-Há)
+    /// A Feast: the first day of a month (Ayyám-i-Há has none).
     Feast,
-    /// A Bahá’í Fast day (all 19 days of the month of Ala)
+    /// A day of the Fast: each of the 19 days of ‘Alá’.
     Fast,
-    /// Ayyám-i-Há (Intercalary Days)
+    /// A day of Ayyám-i-Há, the intercalary days.
     AyyamIHa,
-    /// A Bahá’í Holy Day
+    /// A Holy Day.
     HolyDay(BahaiHolyDay),
 }
 
@@ -23,12 +24,13 @@ impl BahaiEvent {
     /// The days from `from` to `to`, both included, that have events, each
     /// with its events. Empty if `to` is before `from`.
     pub fn between(
-        from: &NaiveBadiDate,
-        to: &NaiveBadiDate,
+        from: NaiveBadiDate,
+        to: NaiveBadiDate,
     ) -> Vec<(NaiveBadiDate, BTreeSet<BahaiEvent>)> {
         from.iter_days()
-            .take_while(|day| day <= to)
-            .filter_map(|day| day.events().map(|events| (day, events)))
+            .take_while(|day| *day <= to)
+            .map(|day| (day, day.events()))
+            .filter(|(_, events)| !events.is_empty())
             .collect()
     }
 
@@ -40,7 +42,7 @@ impl BahaiEvent {
     ) -> Result<Vec<(NaiveBadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
         let first = NaiveBadiDate::new(year, month, 1)?;
         let last = NaiveBadiDate::new(year, month, month.number_of_days(year)?)?;
-        Ok(Self::between(&first, &last))
+        Ok(Self::between(first, last))
     }
 
     /// The days of a Gregorian month that have events, each with its events,
@@ -60,8 +62,8 @@ impl BahaiEvent {
             .and_then(|next| next.pred_opt())
             .ok_or(BadiDateError::DateNotSupported)?;
         Ok(Self::between(
-            &NaiveBadiDate::try_from(first)?,
-            &NaiveBadiDate::try_from(last)?,
+            NaiveBadiDate::try_from(first)?,
+            NaiveBadiDate::try_from(last)?,
         ))
     }
 
@@ -69,7 +71,7 @@ impl BahaiEvent {
     pub(crate) fn events_for_year(
         year: u16,
     ) -> Result<BTreeMap<u16, BTreeSet<BahaiEvent>>, BadiDateError> {
-        let mut events: BTreeMap<u16, BTreeSet<BahaiEvent>> = BahaiHolyDay::map_holy_days(year)?
+        let mut events: BTreeMap<u16, BTreeSet<BahaiEvent>> = BahaiHolyDay::days_of_year(year)?
             .into_iter()
             .map(|(day, holy_day)| (day, BTreeSet::from([BahaiEvent::HolyDay(holy_day)])))
             .collect();
@@ -141,8 +143,8 @@ mod tests {
     fn badi_month_ayyamiha() {
         let days = BahaiEvent::in_month(183, BadiMonth::AyyamIHa).unwrap();
         assert_eq!(days.len(), 4);
-        assert_eq!(NaiveDate::from(days[0].0.clone()), gregorian("2027-02-26"));
-        assert_eq!(NaiveDate::from(days[3].0.clone()), gregorian("2027-03-01"));
+        assert_eq!(NaiveDate::from(days[0].0), gregorian("2027-02-26"));
+        assert_eq!(NaiveDate::from(days[3].0), gregorian("2027-03-01"));
         assert!(days.iter().all(|(_, e)| *e == set([BahaiEvent::AyyamIHa])));
     }
 
@@ -214,10 +216,8 @@ mod tests {
     // 183 BE, 4 days of Ayyám-i-Há.
     #[test]
     fn range_over_a_year() {
-        let days = BahaiEvent::between(
-            &date(183, BadiMonth::Baha, 1),
-            &date(183, BadiMonth::Ala, 19),
-        );
+        let days =
+            BahaiEvent::between(date(183, BadiMonth::Baha, 1), date(183, BadiMonth::Ala, 19));
         let count = |event: fn(&BahaiEvent) -> bool| {
             days.iter()
                 .flat_map(|(_, e)| e.iter())
@@ -237,16 +237,16 @@ mod tests {
         let from = date(182, BadiMonth::Ala, 19);
         let to = date(183, BadiMonth::Baha, 2);
         assert_eq!(
-            BahaiEvent::between(&from, &to),
+            BahaiEvent::between(from, to),
             [
-                (from.clone(), set([BahaiEvent::Fast])),
+                (from, set([BahaiEvent::Fast])),
                 (
                     date(183, BadiMonth::Baha, 1),
                     set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
                 ),
             ]
         );
-        assert!(BahaiEvent::between(&to, &from).is_empty());
+        assert!(BahaiEvent::between(to, from).is_empty());
     }
 
     // Bad input: a Gregorian month past 12, and a Gregorian month partly
@@ -290,16 +290,19 @@ mod tests {
     #[test]
     fn events_are_sorted() {
         let naw_ruz = date(181, BadiMonth::Baha, 1);
-        let events: BTreeSet<BahaiEvent> = naw_ruz.events().unwrap();
+        let events: BTreeSet<BahaiEvent> = naw_ruz.events();
         assert_eq!(
             events.into_iter().collect::<Vec<_>>(),
             [BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)]
         );
-        let ala_1: Vec<BahaiEvent> = date(183, BadiMonth::Ala, 1)
-            .events()
-            .unwrap()
-            .into_iter()
-            .collect();
+        let ala_1: Vec<BahaiEvent> = date(183, BadiMonth::Ala, 1).events().into_iter().collect();
         assert_eq!(ala_1, [BahaiEvent::Feast, BahaiEvent::Fast]);
+    }
+
+    // A day with no Feast, Holy Day, Fast or Ayyám-i-Há has an empty set:
+    // 2 Bahá, the day after Naw-Rúz.
+    #[test]
+    fn a_day_without_events_is_empty() {
+        assert!(date(183, BadiMonth::Baha, 2).events().is_empty());
     }
 }

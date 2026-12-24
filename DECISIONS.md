@@ -189,6 +189,21 @@ Accepted:
     <https://www.bahai.ru/public/uploads/books/bahaulla-i-novaja-jera.pdf>,
     retrieved 2026-12-23.
 
+## One error type, generated region data, `sunset` as the kept time's name
+
+Decided for the refactor in `REFACTOR.md`:
+
+- One error type, `BadiDateError`; `CoordinatesError` is folded into it.
+  Every constructor then fails the same way, and `?` works everywhere.
+- The clock regions ship as generated Rust source
+  (`src/clock_regions/generated.rs`), written by `tools/clock-regions`, as
+  chrono-tz generates its zone tables: nothing is parsed or can fail at run
+  time, the kept times are readable in the source, and adding a region
+  touches only `docs/clock-regions.toml`.
+- The three kept times are named after the Sun's events: `sunset`,
+  `sunrise`, `noon` (the TOML key `day_start` becomes `sunset`). "Day start"
+  keeps its one meaning: the moment a Badí‘ date begins at a location.
+
 ## No user-set line or clock times
 
 Users cannot set their own latitude line or their own clock times. chrono

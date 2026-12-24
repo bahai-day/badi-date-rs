@@ -538,15 +538,15 @@ mod tests {
             "5 Masa‘il 183",
             "5 Masāʼil 183",
         ] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(masail_5.clone()), "{text}");
+            assert_eq!(read(text, "%-d %B %Y"), Ok(masail_5), "{text}");
         }
         let sharaf_1 = date(183, BadiMonth::Sharaf, 1);
         for text in ["1 S͟haraf 183", "1 Sharaf 183"] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(sharaf_1.clone()), "{text}");
+            assert_eq!(read(text, "%-d %B %Y"), Ok(sharaf_1), "{text}");
         }
         let ala_1 = date(183, BadiMonth::Ala, 1);
         for text in ["1 ‘Alá’ 183", "1 'Ala' 183", "1 Ala 183"] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(ala_1.clone()), "{text}");
+            assert_eq!(read(text, "%-d %B %Y"), Ok(ala_1), "{text}");
         }
         // An accent written as a separate mark (a + U+0301) reads the same.
         assert_eq!(read("5 Masa\u{301}’il 183", "%-d %B %Y"), Ok(masail_5));
@@ -559,7 +559,7 @@ mod tests {
             "1 Ayyamiha 183",
             "1 ayyam-i-ha 183",
         ] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(ayyam_i_ha_1.clone()), "{text}");
+            assert_eq!(read(text, "%-d %B %Y"), Ok(ayyam_i_ha_1), "{text}");
         }
         // Underlined pairs and dots below, typed plainly.
         let mashiyyat_1 = date(183, BadiMonth::Mashiyyat, 1);
@@ -814,7 +814,7 @@ mod tests {
                 let text = day.format_localized(&format, &language).to_string();
                 assert_eq!(
                     NaiveBadiDate::parse_from_str_localized(&text, &format, &language),
-                    Ok(day.clone()),
+                    Ok(day),
                     "{text}"
                 );
             }

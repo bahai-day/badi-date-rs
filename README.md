@@ -4,7 +4,7 @@ Upgrading from 0.2? See [Migrating from 0.2 to 0.3](#migrating-from-02-to-03).
 
 <!-- cargo-rdme start -->
 
-A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars for the Rust language.
+A Rust crate that provides types and conversions between the Gregorian and Badi (Bahá’í) calendars.
 
 Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há are computed from
 astronomy, under the rules in the
@@ -105,7 +105,7 @@ assert_eq!(
 
 // Now, and the sunsets that begin and end today's Badí‘ date
 let now = BadiDateTime::now(littleton).unwrap();
-let start = now.date().start(littleton);
+let start = now.date().start(littleton).unwrap();
 let end = now.date().end(littleton).unwrap();
 assert!(start <= now && now < end);
 
@@ -146,7 +146,7 @@ let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(),
 let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
 let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
 // One moment, two or none: near sunset a clock time can happen twice or not at all.
-let moment = naw_ruz.and_time(seven_pm).and_location(littleton);
+let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
 
 // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
 let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();
@@ -172,24 +172,7 @@ The Bahá’í calendar, known as the Badí‘ calendar, is a **solar** calendar
 
 Each Bahá’í / Badi day starts at sunset in the local area (thus, like other calendars, the start of the day is “rolling” across the world from east to west). In the case of extreme north and south latitudes, the start of day time is instead fixed by clocks (usually 18:00; the regions and clock times are in “Clock times in the far north and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)). This crate includes calculation of local sunset times for a given latitude, longitude, and time zone.
 
-The current Bahá’í Era (B.E.) year can be calculated by subtracting 1844 from the current Gregorian year prior to Naw-Rúz, or 1843 from the current Gregorian year after Naw-Rúz. Another way:
-```text
-bahai_year = current_gregorian_year - 1844
-if current_date >= naw_ruz_of_current_gregorian_year
-    bahai_year = bahai_year + 1
-```
-
-Ayyám-i-Há (the intercalary days) is fixed to start on the 342nd day of each Badi year, thus the month and day of the month prior to Ayyám-i-Há are calculated as follows:
-```text
-badi_month = 1 + (day_of_badi_year - 1) / 19
-badi_day = 1 + (day_of_badi_year - 1) % 19
-```
-
-and after Ayyám-i-Há as follows:
-```text
-badi_month = 19
-badi_day = day_of_badi_year - (341 + number_of_days_in_ayyamiha)
-```
+How the crate finds Naw-Rúz and turns a Gregorian date into a Badí‘ year, month and day is in “Naw-Rúz and the Twin Holy Birthdays” and “Conversions” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md).
 
 > “The Festival of Naw-Rúz falleth on the day that the sun entereth the sign of Aries, even should this occur no more than one minute before sunset.” – Bahá’u’lláh
 

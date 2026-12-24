@@ -23,12 +23,12 @@ const JUMPS: [i32; 12] = [1, 4, 5, 18, 19, 20, 38, 342, 365, 366, 1_461, 7_000];
 fn days_there_and_back_and_on_the_gregorian_calendar() {
     let mut count = 0;
     for day in every_day() {
-        let gregorian = NaiveDate::from(day.clone());
+        let gregorian = NaiveDate::from(day);
         for jump in JUMPS.into_iter().flat_map(|n| [n, -n]) {
             let moved = day.add_days(jump).unwrap();
             assert_eq!(moved.add_days(-jump).unwrap(), day, "{day} {jump}");
             assert_eq!(
-                (NaiveDate::from(moved.clone()) - gregorian).num_days(),
+                (NaiveDate::from(moved) - gregorian).num_days(),
                 i64::from(jump),
                 "{day} {jump}"
             );
@@ -64,7 +64,7 @@ fn months_make_a_year() {
                     first.add_months(-19, FirstInMonth, true).unwrap(),
                     first.add_years(-1).unwrap()
                 );
-                let mut stepped = first.clone();
+                let mut stepped = first;
                 for _ in 0..19 {
                     stepped = stepped.next_feast().unwrap();
                 }
@@ -149,14 +149,14 @@ fn a_feast_on_a_holy_day() {
             found += 1;
             let date = NaiveBadiDate::new(year, BadiMonth::Baha, 1)
                 .unwrap()
-                .with_year_and_doy(year, day_of_year)
+                .with_yo(year, day_of_year)
                 .unwrap();
             assert_eq!(date.day(), 1);
-            let events = date.events().unwrap();
+            let events = date.events();
             assert!(events.contains(&BahaiEvent::Feast), "{date}");
             assert!(events.contains(&BahaiEvent::HolyDay(holy_day)), "{date}");
             let (next, next_events) = date.previous_day().unwrap().next_day_with_events().unwrap();
-            assert_eq!((next, next_events), (date.clone(), events.clone()));
+            assert_eq!((next, next_events), (date, events.clone()));
             let (previous, previous_events) =
                 date.next_day().unwrap().previous_day_with_events().unwrap();
             assert_eq!(previous, date);

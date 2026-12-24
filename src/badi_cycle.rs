@@ -44,14 +44,14 @@ impl BadiCycle {
     /// [`BadiDateError::DateNotSupported`] outside the supported years.
     pub fn from_year(year: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
-        Ok(Self::of_year(year))
+        Ok(Self::for_supported_year(year))
     }
 
     /// The cycle of a year already checked to be supported. All three
     /// numbers are worked out here; each getter on `BadiDateLike` reads one,
     /// and the optimizer drops the work for the others.
     #[inline]
-    pub(crate) const fn of_year(year: u16) -> Self {
+    pub(crate) const fn for_supported_year(year: u16) -> Self {
         let years_before = year.saturating_sub(1);
         let vahids_before = years_before / NINETEEN;
         Self {

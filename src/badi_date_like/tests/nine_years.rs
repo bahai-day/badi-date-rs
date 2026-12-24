@@ -31,7 +31,7 @@ fn badi(day: NaiveDate) -> NaiveBadiDate {
 }
 
 fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
-    NaiveDate::from(date.clone())
+    NaiveDate::from(*date)
 }
 
 fn day_before(day: NaiveDate) -> NaiveDate {
@@ -258,7 +258,7 @@ fn ayyamiha_and_the_fast() {
         lengths.insert((end - start).num_days() + 1);
 
         let mulk_19 = badi(day_before(start));
-        assert_eq!(mulk_19.events(), None, "{year}");
+        assert_eq!(mulk_19.events(), BTreeSet::new(), "{year}");
         let (first, events) = mulk_19.next_day_with_events().unwrap();
         assert_eq!(gregorian(&first), start, "{year}");
         assert_eq!(events, BTreeSet::from([BahaiEvent::AyyamIHa]));
@@ -267,7 +267,7 @@ fn ayyamiha_and_the_fast() {
         let mut day = start;
         while day <= end {
             let date = badi(day);
-            assert_eq!(date.events(), Some(BTreeSet::from([BahaiEvent::AyyamIHa])));
+            assert_eq!(date.events(), BTreeSet::from([BahaiEvent::AyyamIHa]));
             assert_eq!(gregorian(&date.previous_feast().unwrap()), mulk_1);
             assert_eq!(
                 gregorian(&date.previous_or_current_feast().unwrap()),
@@ -279,15 +279,12 @@ fn ayyamiha_and_the_fast() {
         let ala_1 = badi(day_after(end));
         assert_eq!(
             ala_1.events(),
-            Some(BTreeSet::from([BahaiEvent::Feast, BahaiEvent::Fast]))
+            BTreeSet::from([BahaiEvent::Feast, BahaiEvent::Fast])
         );
         let (last_of_ayyamiha, _) = ala_1.previous_day_with_events().unwrap();
         assert_eq!(gregorian(&last_of_ayyamiha), end, "{year}");
         let last_of_fast = badi(day_before(next_naw_ruz));
-        assert_eq!(
-            last_of_fast.events(),
-            Some(BTreeSet::from([BahaiEvent::Fast]))
-        );
+        assert_eq!(last_of_fast.events(), BTreeSet::from([BahaiEvent::Fast]));
         let (naw_ruz, events) = last_of_fast.next_day_with_events().unwrap();
         assert_eq!(gregorian(&naw_ruz), next_naw_ruz, "{year}");
         assert_eq!(

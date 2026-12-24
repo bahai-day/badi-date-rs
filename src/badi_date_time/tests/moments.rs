@@ -135,7 +135,7 @@ fn moment_on_the_places_clock() {
     let badi = BadiDateTime::at(utc, littleton()).unwrap();
     assert_eq!(badi.datetime().timezone(), Denver);
     assert_eq!(badi.datetime(), utc);
-    assert_eq!(DateTime::<Tz>::from(badi.clone()), utc);
+    assert_eq!(DateTime::<Tz>::from(badi), utc);
     assert_eq!(badi.date(), month(183, 3, 1));
     assert_eq!(badi.location(), littleton());
 }
@@ -230,7 +230,7 @@ fn after_sunset() {
     let cases = [
         (Location::TEHRAN, month(183, 4, 8)),
         (littleton(), month(183, 1, 1)),
-        (littleton(), clock_change.clone()),
+        (littleton(), clock_change),
     ];
     for (location, date) in cases {
         let start = date.start(location).unwrap().datetime();

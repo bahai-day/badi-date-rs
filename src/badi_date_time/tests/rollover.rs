@@ -149,8 +149,8 @@ fn a_nanosecond_before_ala_is_the_last_day_of_ayyamiha() {
         assert!(NaiveBadiDate::new(year, BadiMonth::AyyamIHa, days + 1).is_err());
         let first = date(year, BadiMonth::AyyamIHa, 1);
         let mulk = date(year, BadiMonth::Mulk, 19);
-        assert_eq!(NaiveDate::from(first.clone()), official.ayyamiha_start);
-        assert_eq!(NaiveDate::from(last.clone()), official.ayyamiha_end);
+        assert_eq!(NaiveDate::from(first), official.ayyamiha_start);
+        assert_eq!(NaiveDate::from(last), official.ayyamiha_end);
         for (name, place) in places() {
             assert_rolls(name, place, &ala, &last);
             assert_rolls(name, place, &first, &mulk);
@@ -191,7 +191,7 @@ fn a_nanosecond_before_naw_ruz_in_early_years() {
     for year in [2, 57, 100, 157, 171, 172] {
         let naw_ruz = date(year, BadiMonth::Baha, 1);
         assert_eq!(
-            NaiveDate::from(naw_ruz.clone()),
+            NaiveDate::from(naw_ruz),
             NaiveDate::from_ymd_opt(1843 + i32::from(year), 3, 21).unwrap()
         );
         let last = date(year - 1, BadiMonth::Ala, 19);
@@ -223,7 +223,7 @@ fn the_ends_of_the_range() {
             Err(BadiDateError::DateNotSupported)
         ));
 
-        let end = NaiveDate::from(last.clone());
+        let end = NaiveDate::from(last);
         let at_end = BadiDateTime::at(place.day_end(end).unwrap() - ns(1), place).unwrap();
         assert_eq!(at_end.date(), last, "{name}");
         assert!(

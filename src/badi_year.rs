@@ -57,7 +57,7 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
 /// The Gregorian day on which Naw-Rúz of `year` ends; it begins at sunset
 /// the evening before. Up to 1156 BE, whose Naw-Rúz ends the last supported
 /// year; other years return [`BadiDateError::DateNotSupported`].
-pub fn naw_ruz(year: u16) -> Result<NaiveDate> {
+pub(crate) fn naw_ruz(year: u16) -> Result<NaiveDate> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
     let day = if year < FIRST_YEAR {
         21

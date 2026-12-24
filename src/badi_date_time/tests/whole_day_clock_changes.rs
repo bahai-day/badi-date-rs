@@ -47,7 +47,7 @@ fn the_skipped_date_never_happens() {
     assert_eq!(start, date.end(apia()).unwrap());
     assert_eq!(
         date.sunrise(apia()).unwrap_err(),
-        BadiDateError::DateNeverHappens(date.clone())
+        BadiDateError::DateNeverHappens(date)
     );
     assert_eq!(
         start.sunrise().unwrap(),

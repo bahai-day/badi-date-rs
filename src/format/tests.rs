@@ -449,12 +449,12 @@ fn every_day_of_the_table_reads_back() {
         .take_while(|day| day.year() <= 222)
     {
         let plain = day.to_string();
-        assert_eq!(plain.parse::<NaiveBadiDate>(), Ok(day.clone()), "{plain}");
+        assert_eq!(plain.parse::<NaiveBadiDate>(), Ok(day), "{plain}");
         for format in &formats {
             let text = day.format(format).to_string();
             assert_eq!(
                 NaiveBadiDate::parse_from_str(&text, format),
-                Ok(day.clone()),
+                Ok(day),
                 "{text}"
             );
         }

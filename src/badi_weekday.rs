@@ -99,8 +99,8 @@ impl BadiWeekday {
     pub const ALL: &'static [BadiWeekday] = <Self as VariantArray>::VARIANTS;
 
     /// The weekday's number, 1–7.
-    pub const fn number(self) -> u8 {
-        self as u8
+    pub const fn number(&self) -> u8 {
+        *self as u8
     }
 }
 

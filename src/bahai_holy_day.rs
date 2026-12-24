@@ -1,27 +1,32 @@
 use chrono::NaiveDate;
 use icu_locale_core::LanguageIdentifier;
 use serde::{Deserialize, Serialize};
+use strum::VariantArray;
 
 use crate::{
     BadiDateError, NaiveBadiDate,
     badi_year::{FIRST_YEAR, birth_of_bab},
 };
 
-/// List of the 11 Bahá’í Holy Days (9 on which work is to be suspended)
-/// See <https://www.bahai.org/action/devotional-life/calendar>
-// Taken from: https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
-#[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+/// One of the eleven Bahá’í Holy Days, written in the order they fall in
+/// the year, as The Bahá’í Calendar on bahai.org lists them:
+/// <https://www.bahai.org/action/devotional-life/calendar>. Work is
+/// suspended on nine of them ([`Self::work_suspended`]). Sorted in year
+/// order.
+#[derive(
+    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
+)]
 pub enum BahaiHolyDay {
     /// Naw-Rúz
     NawRuz,
 
-    /// 1st day of Riḍván
+    /// First Day of Riḍván
     Ridvan1st,
 
-    /// 9th day of Riḍván
+    /// Ninth Day of Riḍván
     Ridvan9th,
 
-    /// 12th day of Riḍván
+    /// Twelfth Day of Riḍván
     Ridvan12th,
 
     /// Declaration of the Báb
@@ -48,23 +53,17 @@ pub enum BahaiHolyDay {
 
 impl BahaiHolyDay {
     /// All Holy Days, in the order they fall in the year.
-    pub const ALL: [BahaiHolyDay; 11] = [
-        BahaiHolyDay::NawRuz,
-        BahaiHolyDay::Ridvan1st,
-        BahaiHolyDay::Ridvan9th,
-        BahaiHolyDay::Ridvan12th,
-        BahaiHolyDay::DeclarationOfTheBab,
-        BahaiHolyDay::AscensionOfBahaullah,
-        BahaiHolyDay::MartyrdomOfTheBab,
-        BahaiHolyDay::BirthOfTheBab,
-        BahaiHolyDay::BirthOfBahaullah,
-        BahaiHolyDay::DayOfTheCovenant,
-        BahaiHolyDay::AscensionOfAbdulBaha,
-    ];
+    pub const ALL: &'static [BahaiHolyDay] = <Self as VariantArray>::VARIANTS;
 
-    /// Day of the year of the Holy Day, fixed except for the Twin Holy
-    /// Birthdays from 172 BE.
-    /// https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
+    /// The day of the year (Naw-Rúz is 1) on which the Holy Day falls, the
+    /// same every year except for the Twin Holy Birthdays from 172 BE.
+    /// Source for the nine others: The Bahá’í Calendar, bahai.org,
+    /// <https://www.bahai.org/action/devotional-life/calendar>; each year's
+    /// Holy Days there fall on these days counted from that year's Naw-Rúz
+    /// (183 BE in the test `all_holy_days_183`). The Twin Holy Birthdays'
+    /// 214 and 237 are 20 October and 12 November counted from Naw-Rúz on
+    /// 21 March, their Gregorian anniversaries before 172 BE (sources in
+    /// `docs/README.md`).
     const fn fixed_day_of_year(&self) -> u16 {
         match self {
             BahaiHolyDay::NawRuz => 1,
@@ -81,8 +80,8 @@ impl BahaiHolyDay {
         }
     }
 
-    /// English name of the holy day, as on
-    /// <https://www.bahai.org/action/devotional-life/calendar>
+    /// The Holy Day's English name, as The Bahá’í Calendar on bahai.org
+    /// writes it: <https://www.bahai.org/action/devotional-life/calendar>.
     pub fn english(&self) -> &'static str {
         match self {
             BahaiHolyDay::NawRuz => "Naw-Rúz",
@@ -102,33 +101,36 @@ impl BahaiHolyDay {
     /// Whether this is one of the Twin Holy Birthdays in a year before
     /// 172 BE, when they kept their Gregorian anniversaries (20 October and
     /// 12 November) instead of following the moon.
-    pub fn is_fallback_day(&self, year: u16) -> bool {
+    fn keeps_gregorian_anniversary(&self, year: u16) -> bool {
         matches!(
             self,
             BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah
         ) && year < FIRST_YEAR
     }
 
-    /// Name of the holy day in a language, by its language tag
+    /// The Holy Day's name in a language, by its language tag
     /// (`langid!("en")`). Only English so far; every language falls back to
     /// it.
     pub fn name(&self, _language: &LanguageIdentifier) -> &'static str {
         self.english()
     }
 
-    /// Get the 1-based Badi day of the Badi year on which the holy day occurs in the given Badi `year`.
-    /// [`BadiDateError::DateNotSupported`] for the Twin Holy Birthdays outside the supported years.
+    /// The day of the Badí‘ `year` (Naw-Rúz is 1) on which the Holy Day
+    /// falls. [`BadiDateError::DateNotSupported`] for the Twin Holy
+    /// Birthdays outside the supported years.
     pub fn day_of_year(&self, year: u16) -> Result<u16, BadiDateError> {
         match self {
-            BahaiHolyDay::BirthOfTheBab if !self.is_fallback_day(year) => birth_of_bab(year),
-            BahaiHolyDay::BirthOfBahaullah if !self.is_fallback_day(year) => {
+            BahaiHolyDay::BirthOfTheBab if !self.keeps_gregorian_anniversary(year) => {
+                birth_of_bab(year)
+            }
+            BahaiHolyDay::BirthOfBahaullah if !self.keeps_gregorian_anniversary(year) => {
                 Ok(birth_of_bab(year)? + 1)
             }
             _ => Ok(self.fixed_day_of_year()),
         }
     }
 
-    /// The Gregorian day on which the holy day ends in the Badí‘ `year`; it
+    /// The Gregorian day on which the Holy Day ends in the Badí‘ `year`; it
     /// begins at sunset the evening before ("Conversions" in
     /// `docs/design.md`). [`BadiDateError::DateNotSupported`] outside the
     /// supported years.
@@ -139,17 +141,17 @@ impl BahaiHolyDay {
         )?))
     }
 
-    /// Whether work is to be suspended on this holy day
+    /// Whether work is to be suspended on this Holy Day: on all but the Day
+    /// of the Covenant and the Ascension of ‘Abdu’l-Bahá.
     pub fn work_suspended(&self) -> bool {
-        ![
-            BahaiHolyDay::DayOfTheCovenant,
-            BahaiHolyDay::AscensionOfAbdulBaha,
-        ]
-        .contains(self)
+        !matches!(
+            self,
+            BahaiHolyDay::DayOfTheCovenant | BahaiHolyDay::AscensionOfAbdulBaha
+        )
     }
 
     /// The day of the year of each Holy Day in `year`, in order.
-    pub(crate) fn map_holy_days(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, BadiDateError> {
+    pub(crate) fn days_of_year(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, BadiDateError> {
         Self::ALL
             .iter()
             .map(|holy_day| Ok((holy_day.day_of_year(year)?, *holy_day)))
@@ -197,6 +199,8 @@ mod tests {
                 "{holy_day:?}"
             );
         }
+        // `ALL` lists them in the order they fall in the year.
+        assert_eq!(BahaiHolyDay::ALL, cases.map(|(holy_day, _)| holy_day));
     }
 
     // Naw-Rúz and the Twin Holy Birthdays in the World Centre table, 172–221 BE.
@@ -228,9 +232,12 @@ mod tests {
     #[test]
     fn twin_birthdays_before_172() {
         let twins = [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah];
-        for holy_day in BahaiHolyDay::ALL {
-            assert_eq!(holy_day.is_fallback_day(171), twins.contains(&holy_day));
-            assert!(!holy_day.is_fallback_day(172), "{holy_day:?}");
+        for &holy_day in BahaiHolyDay::ALL {
+            assert_eq!(
+                holy_day.keeps_gregorian_anniversary(171),
+                twins.contains(&holy_day)
+            );
+            assert!(!holy_day.keeps_gregorian_anniversary(172), "{holy_day:?}");
         }
         assert_eq!(
             BahaiHolyDay::BirthOfTheBab.gregorian_date(171),
@@ -259,7 +266,7 @@ mod tests {
 
     /// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
     fn ends_on(date: &NaiveBadiDate) -> NaiveDate {
-        NaiveDate::from(date.clone())
+        NaiveDate::from(*date)
     }
 
     #[test]
@@ -274,7 +281,7 @@ mod tests {
             let holy_day = |hd: BahaiHolyDay| {
                 ends_on(
                     &naw_ruz
-                        .with_year_and_doy(year, hd.day_of_year(year).unwrap())
+                        .with_yo(year, hd.day_of_year(year).unwrap())
                         .unwrap(),
                 )
             };

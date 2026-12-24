@@ -67,7 +67,7 @@ fn full_search_sunsets(
             .mean_solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
             .unwrap();
         let sunset = Crossing::Set
-            .find(coordinates, &start, &end)
+            .find(coordinates, start, end)
             .unwrap()
             .unwrap();
         (start, sunset)
@@ -114,7 +114,7 @@ fn sunsets_on_the_grid() {
                 // The search itself, so a point inside a clock region
                 // (60° N, 135° W is in Canada's) is still checked.
                 let end = start + TimeDelta::days(1);
-                let sunset = coordinates.sunset_between(&start, &end).unwrap().unwrap();
+                let sunset = coordinates.sunset_between(start, end).unwrap().unwrap();
                 let sunset = julian_day(&sunset);
                 let before = coordinates.sun_above_horizon(sunset - margin, delta_t);
                 let after = coordinates.sun_above_horizon(sunset + margin, delta_t);
@@ -144,7 +144,7 @@ fn the_search_from_a_wrong_guess_gives_up() {
     assert_eq!(tehran.sunset_near(afternoon, delta_t), None);
     let noon = noon.with_timezone(&Tz::Asia__Tehran);
     let early = noon + TimeDelta::hours(1);
-    assert_eq!(tehran.sunset_between(&noon, &early).unwrap(), None);
+    assert_eq!(tehran.sunset_between(noon, early).unwrap(), None);
 }
 
 // Where the sun does not set, there is no guess.
@@ -162,7 +162,7 @@ fn no_estimate_without_a_sunset() {
 fn a_reversed_internal_search_interval_is_an_error() {
     let noon = Tz::UTC.with_ymd_and_hms(2026, 3, 20, 12, 0, 0).unwrap();
     let later = noon + TimeDelta::days(1);
-    let reversed = Coordinates::TEHRAN.sunset_between(&later, &noon);
+    let reversed = Coordinates::TEHRAN.sunset_between(later, noon);
     assert!(
         matches!(reversed, Err(BadiDateError::CalculationFailed(_))),
         "{reversed:?}"

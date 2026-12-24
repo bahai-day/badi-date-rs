@@ -163,7 +163,7 @@ fn reference_add_days(start: &NaiveBadiDate, days: i32) -> NaiveBadiDate {
         day -= length(year);
         year += 1;
     }
-    start.with_year_and_doy(year, day as u16).unwrap()
+    start.with_yo(year, day as u16).unwrap()
 }
 
 #[test]
@@ -175,9 +175,7 @@ fn add_days_matches_the_reference_on_every_day() {
     for year in [168, 171, 172, 174, 176, 182, 183, 500] {
         let length = 361 + BadiMonth::AyyamIHa.number_of_days(year).unwrap();
         for day_of_year in 1..=length {
-            let start = date(year, 1, 1)
-                .with_year_and_doy(year, day_of_year)
-                .unwrap();
+            let start = date(year, 1, 1).with_yo(year, day_of_year).unwrap();
             for days in jumps {
                 assert_eq!(
                     start.add_days(days).unwrap(),
@@ -288,9 +286,9 @@ fn reference_add_months(
     let (mut year, mut month, mut day) = (start.year(), start.month(), start.day());
     for _ in 0..months.unsigned_abs() {
         let step = if months > 0 {
-            month.next()
+            month.succ()
         } else {
-            month.previous()
+            month.pred()
         };
         month = match step {
             Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
