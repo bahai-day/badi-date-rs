@@ -18,6 +18,7 @@ use crate::{BadiMonth, NaiveBadiDate, badi_year::LAST_YEAR_SUPPORTED};
 ///         BadiDateError::VahidInvalid(_) => "Váḥid",
 ///         BadiDateError::YearInVahidInvalid(_) => "year in Váḥid",
 ///         BadiDateError::GregorianMonthInvalid(_) => "Gregorian month",
+///         BadiDateError::DateTextInvalid(_) => "date text",
 ///         BadiDateError::DateNotSupported => "range",
 ///         BadiDateError::DateNeverHappens(_) => "never happens",
 ///         BadiDateError::LatitudeInvalid => "latitude",
@@ -82,6 +83,10 @@ pub enum BadiDateError {
     /// The Gregorian month number is not 1–12
     #[error("Gregorian month {0} is not in the range 1–12")]
     GregorianMonthInvalid(u32),
+
+    /// Text is not a date in the form YYY-MM-DD, such as "183-14-05"
+    #[error("{0:?} is not a date in the form YYY-MM-DD")]
+    DateTextInvalid(String),
 
     // The range
     /// The date passed in is not in the supported range

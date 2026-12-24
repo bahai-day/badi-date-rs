@@ -1,5 +1,8 @@
 # Refactor plan: one design, not a patchwork
 
+Status: every item is done and committed; "On hold" lists the one naming
+choice still open. Kept as the record of what changed and why.
+
 A review of the crate as a senior Rust engineer would do it before release.
 Each item says **what** to change, **why**, and gives the implementing agent
 enough direction to do it. Implementation details are left to the agent.
@@ -27,7 +30,7 @@ Sun.
 
 ## Part 1. Foundations (small changes, wide effect)
 
-### 1. Make the date types `Copy`, as chrono's are
+### 1. Make the date types `Copy`, as chrono's are — done
 
 **What.** Derive `Copy` on `NaiveBadiDate`, `NaiveBadiDateTime` and
 `BadiDateTime`; then remove the `.clone()` calls (46 in `src/`), take dates
@@ -39,7 +42,7 @@ by value instead of `&NaiveBadiDate`, and pass `DateTime<Tz>` by value in
 `NaiveDateTime` and `DateTime<Tz>` are all `Copy`. The clones are noise
 that makes a reader ask "why is this cloned?" when nothing is owned.
 
-### 2. One error type
+### 2. One error type — done
 
 **Decision.** Fold `CoordinatesError::{LatitudeInvalid, LongitudeInvalid}`
 into `BadiDateError` and delete `CoordinatesError`. Alternative: keep two
@@ -54,7 +57,7 @@ day, days_in_month }`), as `DayOfYearInvalid` has. Order the variants:
 calendar, range, location, calculation, then the `unstable-format` ones.
 Update the `compile_fail` doc test and the JSON table in `lib.rs`.
 
-### 3. Public API trims and renames
+### 3. Public API trims and renames — done
 
 **What**, one item per line:
 
@@ -84,7 +87,7 @@ Update the `compile_fail` doc test and the JSON table in `lib.rs`.
 Duplicates and leftovers from 0.1 (aliases, convenience strings) make it
 look assembled rather than designed.
 
-### 4. One voice in the docs
+### 4. One voice in the docs — done
 
 **What.** Rewrite the doc comments still in the old voice to the voice of
 the newer modules: `BadiDateLike`'s methods ("Returns a copy with the given
@@ -108,7 +111,7 @@ its own "if a clock time, return it; else search the Sun; else
 `CalculationFailed`" block, and `Times` has three near-identical methods
 with the Fast computed three ways. One mechanism should do it.
 
-### 5. One `Crossing` enum shared by the Sun and the kept times
+### 5. One `Crossing` enum shared by the Sun and the kept times — done
 
 **What.** `sun.rs` already has `Crossing { Rise, Set, Noon }`. Make it the
 crate's one vocabulary for the three events: rename to `Sunrise`, `Sunset`,
@@ -144,7 +147,7 @@ search. The three copies disagree in small ways today (`day_start` takes a
 Gregorian day and swallows a conversion error with `.ok()`; the others take
 a Badí‘ date). One path cannot disagree with itself.
 
-### 6. Generated Rust instead of a binary blob and a reader
+### 6. Generated Rust instead of a binary blob and a reader — done
 
 **Decision.** The tool writes `src/clock_regions/generated.rs` (Rust source,
 as chrono-tz generates its zone tables) instead of `clock_regions.bin`.
@@ -172,7 +175,7 @@ time, the Sun in the Fast") instead of inside a binary; and adding a region
 touches only the TOML (the roadmap's open item "the regions' names from
 their data"). chrono-tz does exactly this.
 
-### 7. Adding a region touches no crate code
+### 7. Adding a region touches no crate code — done
 
 **What.** Follows from item 6: the enum, its docs and the data are
 generated. Update "Adding a region" in the tool's `README.md` (drop step
@@ -181,7 +184,7 @@ the tool writes "`src/clock_regions.bin`". The region tests in
 `clock_regions/tests.rs` that list the six regions keep listing them: that
 is the test's job.
 
-### 8. Say which rule applies: `Location::clock_region()`
+### 8. Say which rule applies: `Location::clock_region()` — done
 
 **What.** A public `fn clock_region(&self) -> Option<ClockRegion>`, and the
 module doc of `clock_regions.rs` stating the rule in one sentence (a
@@ -192,7 +195,7 @@ the Sun).
 18:00 here because Finland's National Assembly says so". It also makes
 `Region.region` a used field. Making the kept `Times` public can wait.
 
-### 9. The kept times are named after the Sun's events
+### 9. The kept times are named after the Sun's events — done
 
 **Decision.** In `docs/clock-regions.toml`, rename `times.day_start` to
 `times.sunset`, so the three keys are `sunset`, `sunrise`, `noon`, matching
@@ -203,7 +206,7 @@ in the tool.
 TOML, and `Location::day_start(ends_on)`, the moment a date begins. One
 word per idea.
 
-### 10. The tool: one pipeline for every region
+### 10. The tool: one pipeline for every region — done
 
 **What.** In `tools/clock-regions/src/region.rs`, replace the two branches
 (`near`: simplify an official outline that reaches the sea; `sea`: buffer
@@ -220,7 +223,7 @@ A fixed sequence of optional steps is what "declarative" means.
 
 ## Part 3. Names, ready for more languages
 
-### 11. Seal `Named` and make languages data
+### 11. Seal `Named` and make languages data — done
 
 **What.** `Named` becomes a sealed trait (private supertrait), so only the
 crate's four types implement it; remove its `# Panics` sections and the
@@ -239,7 +242,7 @@ arm in two methods on four types. A table is one row. It also leaves the
 slot for program-supplied names ("Names a program supplies" in the design)
 to fall back into.
 
-### 11a. No invented words in names
+### 11a. No invented words in names — done
 
 **What.** Rename, so every name is either plain English or a term the
 calendar or astronomy already uses:
@@ -257,16 +260,30 @@ calendar or astronomy already uses:
   with a comment, or `to_u8_saturating`.
 - The TOML: `metric` → `projection`; `in_crate` → `the_crate` (the table's
   column is "The crate").
-- `Bahai*` → `Badi*` (`BahaiHolyDay`, `BahaiEvent`): **Decision** for Tom;
-  one prefix, or keep the two (Holy Days belong to the Faith, months to the
-  calendar).
+- `BahaiHolyDay` and `BahaiEvent` keep their prefix (Tom's decision): Holy
+  Days and events belong to the Faith, months and weekdays to the calendar.
+- `Named`'s `index()` and `TRANSLITERATION` move into the sealed part, so
+  the public trait shows only `name(language)`, `transliteration()` and
+  `meaning(language)`.
+- The `skip_ayyamiha: bool` of `add_months`, `next_month` and
+  `previous_month` is gone: a month is one of the nineteen, as in Time4J
+  and Noda Time, and the methods have one meaning ("A month is one of the
+  nineteen" in `DECISIONS.md`). An enum was tried first and dropped.
+- `BadiDateTime::naive()` → `naive_local()`, chrono's name for the same
+  thing.
+- TOML `[places]`: `beyond` / `otherwise` → `beyond_fallback_latitude` /
+  `within_fallback_latitude`.
+- In the generated file, each clock time as a short `clock(18, 0)` call
+  (a `const fn` in `clock_regions.rs`) instead of the long
+  `from_hms_opt(..).expect(..)`, and the enum's variants in alphabetical
+  order, as before, with the data in TOML order.
 
 **Why.** Tom's test: a name must mean something to a person who has not
 read the crate. "Kept", "shown", "crossing", "holds", "metric" fail it.
 
 ## Part 4. Formatting module tidy
 
-### 12. Plain-text `FromStr` without the feature
+### 12. Plain-text `FromStr` without the feature — done
 
 **What.** `NaiveBadiDate: FromStr` for `"183-14-05"` moves to
 `naive_badi_date.rs` as a small hand parser (split on `-`, three numbers),
@@ -276,7 +293,7 @@ available always; `Display` already is. The fuzzy reader under
 **Why.** A type whose `Display` is always on but whose `FromStr` needs a
 feature flag is lopsided.
 
-### 13. One `Formatted` type (optional)
+### 13. One `Formatted` type (optional) — done
 
 **What.** Replace `FormattedDate`, `FormattedNaiveDateTime` and
 `FormattedDateTime` with one generic `Formatted<T, F>` and a private trait
@@ -289,7 +306,7 @@ Low priority; do it last.
 
 ## Part 5. Panics and last checks
 
-### 14. Panic audit
+### 14. Panic audit — done
 
 Every `expect`/`unreachable!` outside tests was reviewed. All but one
 assert a true crate invariant with its reason written. Fix the one:
@@ -299,12 +316,16 @@ assert a true crate invariant with its reason written. Fix the one:
   `expect` whose message gives the reason (every caller passes a day the
   clock shows, and no clock gap exceeds 24 hours), and say in the doc that
   the date must be one the clock shows.
+  Done as a `Result`: the `expect` could be reached on chrono's last day,
+  so `on_clock` returns `DateNotSupported` there. Along the way a bug was
+  found and fixed: `sunrise` and `solar_noon` on a day the clock skipped,
+  at a place with a clock rule, gave midnight of the next day.
 
 Items 6 and 11 remove three more (`embedded clock regions must be valid`,
 `listed`, `read_name`'s "at least one name"). `BadiMonth::additional_meanings`'s
 goes with item 3.
 
-### 15. Docs and records
+### 15. Docs and records — done
 
 - `docs/design.md`: "Clock times in the far north and south" describes the
   one mechanism (item 5), the generated data (item 6) and `clock_region()`.

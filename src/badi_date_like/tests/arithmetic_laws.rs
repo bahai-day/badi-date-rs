@@ -1,8 +1,8 @@
 // Rules any calendar's arithmetic must keep, on every day from 172 BE to
 // 222 BE, the World Centre table and the year after it ("Arithmetic" in
 // docs/design.md). A move there and back returns; two moves make one; a
-// move of n days is n days on the Gregorian calendar; 19 months (20 with
-// Ayyám-i-Há) make a year. Then a leap second, and Feasts on Holy Days.
+// move of n days is n days on the Gregorian calendar; 19 months make a
+// year. Then a leap second, and Feasts on Holy Days.
 
 use crate::{
     BadiDateLike, BadiDateTime, BadiMonth, BahaiEvent, BahaiHolyDay, DayChangeAction, Location,
@@ -48,9 +48,9 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
     assert_eq!(count, (last - first).num_days() + 1);
 }
 
-// From each month's first day, 19 months skipping Ayyám-i-Há, or 20 with
-// it, are a year; a month forward and back is where it began; two moves
-// make one.
+// From each month's first day, 19 months are a year; a move never lands in
+// Ayyám-i-Há; a month forward and back is where it began; two moves make
+// one.
 #[test]
 fn months_make_a_year() {
     use DayChangeAction::FirstInMonth;
@@ -59,9 +59,9 @@ fn months_make_a_year() {
             let first = NaiveBadiDate::new(year, month, 1).unwrap();
             let next_year = first.add_years(1).unwrap();
             if month != BadiMonth::AyyamIHa {
-                assert_eq!(first.add_months(19, FirstInMonth, true).unwrap(), next_year);
+                assert_eq!(first.add_months(19, FirstInMonth).unwrap(), next_year);
                 assert_eq!(
-                    first.add_months(-19, FirstInMonth, true).unwrap(),
+                    first.add_months(-19, FirstInMonth).unwrap(),
                     first.add_years(-1).unwrap()
                 );
                 let mut stepped = first;
@@ -70,23 +70,18 @@ fn months_make_a_year() {
                 }
                 assert_eq!(stepped, next_year, "{first}");
             }
-            assert_eq!(
-                first.add_months(20, FirstInMonth, false).unwrap(),
-                next_year
-            );
-            for skip in [false, true] {
-                for n in [1, 2, 7, 19, 20, 21] {
-                    let there = first.add_months(n, FirstInMonth, skip).unwrap();
-                    let back = there.add_months(-n, FirstInMonth, skip).unwrap();
-                    if month != BadiMonth::AyyamIHa || !skip {
-                        assert_eq!(back, first, "{first} {n} skip {skip}");
-                    }
-                    assert_eq!(
-                        there.add_months(3, FirstInMonth, skip).unwrap(),
-                        first.add_months(n + 3, FirstInMonth, skip).unwrap(),
-                        "{first} {n} skip {skip}"
-                    );
+            for n in [1, 2, 7, 19, 20, 21] {
+                let there = first.add_months(n, FirstInMonth).unwrap();
+                assert_ne!(there.month(), BadiMonth::AyyamIHa, "{first} {n}");
+                let back = there.add_months(-n, FirstInMonth).unwrap();
+                if month != BadiMonth::AyyamIHa {
+                    assert_eq!(back, first, "{first} {n}");
                 }
+                assert_eq!(
+                    there.add_months(3, FirstInMonth).unwrap(),
+                    first.add_months(n + 3, FirstInMonth).unwrap(),
+                    "{first} {n}"
+                );
             }
         }
     }

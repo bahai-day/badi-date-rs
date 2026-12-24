@@ -15,8 +15,7 @@ mod tests;
 /// ([`BadiDateLike::add_months`]).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub enum DayChangeAction {
-    /// The same day, or the new month's last if it has fewer days: 19 Mulk
-    /// moved on to Ayyám-i-Há lands on its last day, the 4th or 5th.
+    /// The same day: 3 Ayyám-i-Há moved on a month is 3 ‘Alá’.
     #[default]
     Keep,
     /// The new month's first day.
@@ -145,14 +144,14 @@ pub trait BadiDateLike: Clone {
     /// The next Feast: the first day of the next month, passing over
     /// Ayyám-i-Há.
     fn next_feast(&self) -> Result<Self, BadiDateError> {
-        self.add_months(1, DayChangeAction::FirstInMonth, true)
+        self.add_months(1, DayChangeAction::FirstInMonth)
     }
 
     /// The previous Feast: the first day of this month if this date is later
     /// in it, else of the month before; passing over Ayyám-i-Há.
     fn previous_feast(&self) -> Result<Self, BadiDateError> {
         if self.is_feast() || self.month() == BadiMonth::AyyamIHa {
-            self.add_months(-1, DayChangeAction::FirstInMonth, true)
+            self.add_months(-1, DayChangeAction::FirstInMonth)
         } else {
             self.with_day(1)
         }
@@ -194,39 +193,34 @@ pub trait BadiDateLike: Clone {
         self.with_yo(year, day_of_year)
     }
 
-    /// `months` months later, or earlier if negative. `day_change_action`
-    /// picks the day in the new month ([`DayChangeAction`]). With
-    /// `skip_ayyamiha`, Ayyám-i-Há is not counted as a month: from Mulk, one
-    /// month on is ‘Alá’; without it, Ayyám-i-Há.
+    /// `months` months later, or earlier if negative, through the nineteen
+    /// months only, never landing in Ayyám-i-Há, as in Time4J and Noda Time.
+    /// From Ayyám-i-Há, one month on is ‘Alá’ and one month back is Mulk,
+    /// its neighbours, as in Noda Time. `day_change_action` picks the day in
+    /// the new month ([`DayChangeAction`]).
     fn add_months(
         &self,
         months: i32,
         day_change_action: DayChangeAction,
-        skip_ayyamiha: bool,
     ) -> Result<Self, BadiDateError> {
         if months == 0 {
             return Ok(self.clone());
         }
-        // Count months from the start of 0 BE: 20 a year (Ayyám-i-Há is the
-        // 19th), or 19 when skipping it. Skipping from Ayyám-i-Há, it counts
-        // as Mulk going forward and as ‘Alá’ going back.
-        let per_year: i64 = if skip_ayyamiha { 19 } else { 20 };
+        // Count months from the start of 0 BE, 19 a year (‘Alá’ is the
+        // 19th). Ayyám-i-Há is not one of them: so that one month on is
+        // ‘Alá’ and one month back is Mulk, it stands at Mulk's number
+        // going forward and at ‘Alá’'s going back.
         let index: i64 = match self.month() {
-            BadiMonth::AyyamIHa if skip_ayyamiha && months > 0 => 17,
+            BadiMonth::AyyamIHa if months > 0 => 17,
             BadiMonth::AyyamIHa => 18,
-            BadiMonth::Ala => per_year - 1,
             month => i64::from(month.number()) - 1,
         };
-        let count = i64::from(self.year()) * per_year + index + i64::from(months);
-        let year = u16::try_from(count.div_euclid(per_year))
+        let count = i64::from(self.year()) * 19 + index + i64::from(months);
+        let year = u16::try_from(count.div_euclid(19))
             .ok()
             .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
             .ok_or(BadiDateError::DateNotSupported)?;
-        let month = match count.rem_euclid(per_year) {
-            index if index < 18 => BadiMonth::try_from(index as u8 + 1)?,
-            18 if !skip_ayyamiha => BadiMonth::AyyamIHa,
-            _ => BadiMonth::Ala,
-        };
+        let month = BadiMonth::try_from(count.rem_euclid(19) as u8 + 1)?;
         let length = month.number_of_days(year)?;
         let day = match day_change_action {
             DayChangeAction::Keep => self.day().min(length),
@@ -249,15 +243,17 @@ pub trait BadiDateLike: Clone {
     }
 
     /// One month later, keeping the day ([`Self::add_months`] with
-    /// [`DayChangeAction::Keep`]).
-    fn next_month(&self, skip_ayyamiha: bool) -> Result<Self, BadiDateError> {
-        self.add_months(1, DayChangeAction::Keep, skip_ayyamiha)
+    /// [`DayChangeAction::Keep`]): Mulk moves on to ‘Alá’, passing over
+    /// Ayyám-i-Há, as in Time4J and Noda Time.
+    fn next_month(&self) -> Result<Self, BadiDateError> {
+        self.add_months(1, DayChangeAction::Keep)
     }
 
     /// One month earlier, keeping the day ([`Self::add_months`] with
-    /// [`DayChangeAction::Keep`]).
-    fn previous_month(&self, skip_ayyamiha: bool) -> Result<Self, BadiDateError> {
-        self.add_months(-1, DayChangeAction::Keep, skip_ayyamiha)
+    /// [`DayChangeAction::Keep`]): ‘Alá’ moves back to Mulk, passing over
+    /// Ayyám-i-Há, as in Time4J and Noda Time.
+    fn previous_month(&self) -> Result<Self, BadiDateError> {
+        self.add_months(-1, DayChangeAction::Keep)
     }
 
     /// The next day.

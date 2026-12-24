@@ -122,8 +122,8 @@ fn every_move_keeps_the_share() {
         ("-1000 days", |x| x.add_days(-1000), |x| x.add_days(-1000)),
         (
             "+1 month",
-            |x| x.add_months(1, DayChangeAction::Keep, false),
-            |x| x.add_months(1, DayChangeAction::Keep, false),
+            |x| x.add_months(1, DayChangeAction::Keep),
+            |x| x.add_months(1, DayChangeAction::Keep),
         ),
         ("+1 year", |x| x.add_years(1), |x| x.add_years(1)),
         ("next Feast", |x| x.next_feast(), |x| x.next_feast()),

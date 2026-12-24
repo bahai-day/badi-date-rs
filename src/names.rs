@@ -8,7 +8,7 @@
 use icu_locale_core::{LanguageIdentifier, subtags::Language};
 
 /// One language's row in a name table: each value's name as the language
-/// writes it, and its meaning, in the order of [`Named::index`].
+/// writes it, and its meaning, in the order of [`private::Sealed::index`].
 pub struct Names {
     /// The names as the language writes them.
     pub name: &'static [&'static str],
@@ -43,6 +43,13 @@ pub(crate) mod private {
         /// The names by language: a row per language the crate has. The
         /// first row is English, whose meanings are the fallback.
         const LANGUAGES: &'static [(Language, Names)];
+
+        /// Shoghi Effendi's transliteration of each value's name, in the
+        /// order of [`Self::index`]; the same in every language.
+        const TRANSLITERATION: &'static [&'static str];
+
+        /// The value's place in the name lists.
+        fn index(self) -> usize;
     }
 }
 
@@ -51,13 +58,6 @@ pub(crate) mod private {
 /// English and Arabic are the languages the crate has. In a language it
 /// doesn't have, the name is the transliteration and the meaning is English.
 pub trait Named: private::Sealed + PartialEq {
-    /// Shoghi Effendi's transliteration of each value's name, in the order
-    /// of [`Self::index`]; the same in every language.
-    const TRANSLITERATION: &'static [&'static str];
-
-    /// The value's place in the name lists.
-    fn index(self) -> usize;
-
     /// Transliteration of the Arabic name, such as "Jalál".
     fn transliteration(self) -> &'static str {
         Self::TRANSLITERATION[self.index()]

@@ -1,7 +1,7 @@
 //! Reading dates from text with a format ("Reading dates from text" in
 //! `docs/design.md`).
 
-use std::{iter, str::FromStr};
+use std::iter;
 
 use chrono::{
     NaiveTime,
@@ -398,16 +398,6 @@ impl NaiveBadiDate {
     }
 }
 
-/// Reads the plain text form, such as `"183-14-05"`
-/// ([`DateFormat::YEAR_MONTH_DAY`]).
-impl FromStr for NaiveBadiDate {
-    type Err = BadiDateError;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        Self::parse_from_str(text, &DateFormat::YEAR_MONTH_DAY)
-    }
-}
-
 impl NaiveBadiDateTime {
     /// Reads a date and clock time from text with a format, names in
     /// English: `"5 Qawl 183 14:05"` with
@@ -487,20 +477,6 @@ mod tests {
                 &DateFormat::WEEKDAY_DAY_MONTH_YEAR
             ),
             Ok(qawl_5())
-        );
-    }
-
-    // The plain text form, as Display writes it.
-    #[test]
-    fn plain_text_form() {
-        assert_eq!("183-14-05".parse::<NaiveBadiDate>(), Ok(qawl_5()));
-        assert_eq!(
-            "183-00-01".parse::<NaiveBadiDate>(),
-            Ok(date(183, BadiMonth::AyyamIHa, 1))
-        );
-        assert_eq!(
-            "019-01-01".parse::<NaiveBadiDate>(),
-            Ok(date(19, BadiMonth::Baha, 1))
         );
     }
 

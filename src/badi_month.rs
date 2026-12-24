@@ -165,17 +165,16 @@ impl PartialOrd for BadiMonth {
 }
 
 /// Names by month number: Ayyám-i-Há (0), then Bahá (1) to ‘Alá’ (19).
-impl Named for BadiMonth {
+impl Named for BadiMonth {}
+
+impl Sealed for BadiMonth {
+    const ALL: &'static [Self] = BadiMonth::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
 
     fn index(self) -> usize {
         usize::from(self.number())
     }
-}
-
-impl Sealed for BadiMonth {
-    const ALL: &'static [Self] = BadiMonth::ALL;
-    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }
 
 /// The month with this number: 1–19, or 0 for Ayyám-i-Há. Otherwise

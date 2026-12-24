@@ -58,15 +58,10 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
     assert_eq!(badi.add_days(-21)?, ayyamiha(180, 4));
     assert_eq!(ayyamiha(180, 4).add_days(1)?, date(180, 19, 1));
     assert_eq!(date(180, 18, 19).add_days(5)?, date(180, 19, 1));
-    assert_eq!(badi.next_month(true)?, date(181, 2, 2));
-    assert_eq!(date(180, 18, 17).next_month(true)?, date(180, 19, 17));
-    assert_eq!(date(180, 18, 17).next_month(false)?, ayyamiha(180, 4));
+    assert_eq!(badi.next_month()?, date(181, 2, 2));
+    assert_eq!(date(180, 18, 17).next_month()?, date(180, 19, 17));
     assert_eq!(
-        date(180, 18, 17).add_months(2, DayChangeAction::Keep, false)?,
-        date(180, 19, 17)
-    );
-    assert_eq!(
-        date(180, 18, 17).add_months(2, DayChangeAction::Keep, true)?,
+        date(180, 18, 17).add_months(2, DayChangeAction::Keep)?,
         date(181, 1, 17)
     );
     assert_eq!(date(180, 18, 17).next_feast()?, date(180, 19, 1));
@@ -76,6 +71,30 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
         date(180, 18, 17).previous_feast()?.previous_feast()?,
         date(180, 17, 1)
     );
+    Ok(())
+}
+
+// A month move goes through the nineteen months only ("A month is one of the
+// nineteen" in DECISIONS.md): from Ayyám-i-Há it counts as the end of Mulk
+// going forward and the start of ‘Alá’ going back, and never lands in it.
+#[test]
+fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
+    use DayChangeAction::Keep;
+    let ayyamiha_3 = NaiveBadiDate::new(183, BadiMonth::AyyamIHa, 3)?;
+    assert_eq!(date(183, 18, 19).add_months(1, Keep)?, date(183, 19, 19));
+    assert_eq!(ayyamiha_3.add_months(1, Keep)?, date(183, 19, 3));
+    assert_eq!(ayyamiha_3.next_month()?, date(183, 19, 3));
+    // Time4J's test moves Ayyám-i-Há 3 on by 3 months to Jalál of the next
+    // year (BadiUnitTest.java); the day kept is the 3rd.
+    assert_eq!(ayyamiha_3.add_months(3, Keep)?, date(184, 2, 3));
+    assert_eq!(ayyamiha_3.add_months(-1, Keep)?, date(183, 18, 3));
+    assert_eq!(ayyamiha_3.previous_month()?, date(183, 18, 3));
+    assert_eq!(date(183, 19, 1).add_months(1, Keep)?, date(184, 1, 1));
+    assert_eq!(date(184, 1, 1).add_months(-1, Keep)?, date(183, 19, 1));
+    assert_eq!(date(183, 5, 7).add_months(19, Keep)?, date(184, 5, 7));
+    assert_eq!(date(184, 5, 7).add_months(-19, Keep)?, date(183, 5, 7));
+    assert_eq!(ayyamiha_3.add_months(19, Keep)?, date(184, 18, 3));
+    assert_eq!(ayyamiha_3.add_months(-19, Keep)?, date(182, 19, 3));
     Ok(())
 }
 
@@ -155,12 +174,12 @@ fn extreme_moves_are_err() {
     assert!(last_day().add_days(i32::MIN).is_err());
     assert!(
         first_day()
-            .add_months(i32::MAX, DayChangeAction::Keep, true)
+            .add_months(i32::MAX, DayChangeAction::Keep)
             .is_err()
     );
     assert!(
         last_day()
-            .add_months(i32::MIN, DayChangeAction::Keep, true)
+            .add_months(i32::MIN, DayChangeAction::Keep)
             .is_err()
     );
 }

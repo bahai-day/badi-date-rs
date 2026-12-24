@@ -131,17 +131,16 @@ impl BadiWeekday {
 }
 
 /// Names in week order, Jalál first.
-impl Named for BadiWeekday {
+impl Named for BadiWeekday {}
+
+impl Sealed for BadiWeekday {
+    const ALL: &'static [Self] = BadiWeekday::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
 
     fn index(self) -> usize {
         usize::from(self.number() - 1)
     }
-}
-
-impl Sealed for BadiWeekday {
-    const ALL: &'static [Self] = BadiWeekday::ALL;
-    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }
 
 #[cfg(test)]

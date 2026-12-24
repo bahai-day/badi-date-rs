@@ -4,7 +4,7 @@
 //! `badi_date_time.rs`; `format` in `format.rs` and `parse_from_str` in
 //! `format/read.rs`.
 
-use std::fmt;
+use std::{fmt, str::FromStr};
 
 use chrono::{Datelike, Days, NaiveDate};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -230,5 +230,35 @@ impl fmt::Display for NaiveBadiDate {
             self.month.number(),
             self.day,
         )
+    }
+}
+
+/// The number in `part` if it is 1 digit up to `width` digits.
+fn digits<T: FromStr>(part: Option<&str>, width: usize) -> Option<T> {
+    part.filter(|part| {
+        (1..=width).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
+    })
+    .and_then(|part| part.parse().ok())
+}
+
+/// Reads the plain text form that `Display` writes, such as `"183-14-05"`:
+/// the year, the month (0 for Ayyám-i-Há) and the day, each from 1 digit up
+/// to its width (4, 2, 2). Text in another form is
+/// [`BadiDateError::DateTextInvalid`]; a date the calendar doesn't have is
+/// the error of [`NaiveBadiDate::new`].
+impl FromStr for NaiveBadiDate {
+    type Err = BadiDateError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let mut parts = text.split('-');
+        let (Some(year), Some(month), Some(day), None) = (
+            digits::<u16>(parts.next(), 4),
+            digits::<u8>(parts.next(), 2),
+            digits::<u16>(parts.next(), 2),
+            parts.next(),
+        ) else {
+            return Err(BadiDateError::DateTextInvalid(text.to_string()));
+        };
+        Self::new(year, BadiMonth::try_from(month)?, day)
     }
 }

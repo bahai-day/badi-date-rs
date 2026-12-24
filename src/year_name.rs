@@ -151,15 +151,14 @@ impl YearName {
 }
 
 /// Names in Váḥid order, Alif first.
-impl Named for YearName {
+impl Named for YearName {}
+
+impl Sealed for YearName {
+    const ALL: &'static [Self] = YearName::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
 
     fn index(self) -> usize {
         usize::from(self.number() - 1)
     }
-}
-
-impl Sealed for YearName {
-    const ALL: &'static [Self] = YearName::ALL;
-    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }

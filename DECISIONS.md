@@ -204,6 +204,35 @@ Decided for the refactor in `REFACTOR.md`:
   `sunrise`, `noon` (the TOML key `day_start` becomes `sunset`). "Day start"
   keeps its one meaning: the moment a Badí‘ date begins at a location.
 
+## Names: two prefixes, no invented words
+
+`BahaiHolyDay` and `BahaiEvent` keep their prefix beside `BadiMonth`,
+`BadiWeekday` and `BadiCycle`: Holy Days and events belong to the Faith,
+months, weekdays and cycles to the calendar, and each prefix says which.
+
+Every other name must mean something to a reader who has not read the
+crate: plain English, or a word the calendar, chrono or astronomy already
+uses. So `SunEvent`, `SunTimes`, `Rule`, `Location::sunset`, "a day the
+clock skipped"; not "kept", "shown", "crossing", "holds", "metric".
+chrono's names are used where chrono has the same thing (`succ`, `pred`,
+`naive_local`).
+
+## A month is one of the nineteen
+
+`add_months`, `next_month` and `previous_month` move through the nineteen
+months and never land in Ayyám-i-Há, as Time4J (`BadiCalendar.java`,
+"interprete ayyam-i-ha as extension of month 18") and Noda Time
+(`BadiYearMonthDayCalculator.cs`, "Ayyam-i-Ha are counted as extra days at
+the end of month 18") do. From Ayyám-i-Há the crate follows Noda Time: one
+month on is ‘Alá’ and one month back is Mulk, its neighbours, and the day is
+kept (3 Ayyám-i-Há + 1 month = 3 ‘Alá’, − 1 month = 3 Mulk). Time4J instead
+treats Ayyám-i-Há as part of Mulk in both directions, so a month back from
+it lands in S͟haraf, and it sets the day to 19. There is no switch, as
+neither library has one and chrono gives each method one meaning. Ayyám-i-Há
+is reached by name (`with_month(BadiMonth::AyyamIHa)`) or by days;
+`BadiMonth::succ`/`pred` step through all twenty periods of the year, which
+is a different question (the next page of a calendar).
+
 ## No user-set line or clock times
 
 Users cannot set their own latitude line or their own clock times. chrono

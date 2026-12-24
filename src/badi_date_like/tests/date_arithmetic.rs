@@ -190,17 +190,11 @@ fn add_days_matches_the_reference_on_every_day() {
 // Months. With `Keep`, the day is lowered only in the month landed in
 // ("Arithmetic" in docs/design.md).
 
-fn check_months(
-    start: NaiveBadiDate,
-    months: i32,
-    action: DayChangeAction,
-    skip_ayyamiha: bool,
-    end: NaiveBadiDate,
-) {
+fn check_months(start: NaiveBadiDate, months: i32, action: DayChangeAction, end: NaiveBadiDate) {
     assert_eq!(
-        start.add_months(months, action, skip_ayyamiha).unwrap(),
+        start.add_months(months, action).unwrap(),
         end,
-        "{start:?} + {months} months, {action:?}, skip {skip_ayyamiha}"
+        "{start:?} + {months} months, {action:?}"
     );
 }
 
@@ -209,79 +203,59 @@ use DayChangeAction::{FirstInMonth, Keep, LastInMonth};
 #[test]
 fn add_months_within_the_year() {
     for (y, _) in YEARS {
-        for skip in [false, true] {
-            check_months(date(y, 1, 10), 1, Keep, skip, date(y, 2, 10));
-            check_months(date(y, 1, 10), 17, Keep, skip, date(y, 18, 10));
-            check_months(date(y, 18, 10), -17, Keep, skip, date(y, 1, 10));
-        }
+        check_months(date(y, 1, 10), 1, Keep, date(y, 2, 10));
+        check_months(date(y, 1, 10), 17, Keep, date(y, 18, 10));
+        check_months(date(y, 18, 10), -17, Keep, date(y, 1, 10));
     }
 }
 
 #[test]
-fn add_months_into_ayyamiha() {
-    for (y, a) in YEARS {
-        check_months(date(y, 18, 17), 1, Keep, false, ayyamiha(y, a));
-        check_months(date(y, 18, 3), 1, Keep, false, ayyamiha(y, 3));
-        check_months(date(y, 19, 17), -1, Keep, false, ayyamiha(y, a));
-        check_months(date(y, 1, 1), 18, LastInMonth, false, ayyamiha(y, a));
-        check_months(date(y, 5, 9), 14, FirstInMonth, false, ayyamiha(y, 1));
-    }
-}
-
-#[test]
-fn add_months_skipping_ayyamiha() {
+fn add_months_passes_over_ayyamiha() {
     for (y, _) in YEARS {
-        check_months(date(y, 18, 17), 1, Keep, true, date(y, 19, 17));
-        check_months(date(y, 19, 17), -1, Keep, true, date(y, 18, 17));
-        check_months(date(y, 5, 9), 14, FirstInMonth, true, date(y, 19, 1));
-        check_months(date(y, 1, 1), 18, LastInMonth, true, date(y, 19, 19));
+        check_months(date(y, 18, 17), 1, Keep, date(y, 19, 17));
+        check_months(date(y, 19, 17), -1, Keep, date(y, 18, 17));
+        check_months(date(y, 5, 9), 14, FirstInMonth, date(y, 19, 1));
+        check_months(date(y, 1, 1), 18, LastInMonth, date(y, 19, 19));
     }
 }
 
 #[test]
 fn add_months_from_ayyamiha() {
     for (y, _) in YEARS {
-        for skip in [false, true] {
-            check_months(ayyamiha(y, 3), 1, Keep, skip, date(y, 19, 3));
-            check_months(ayyamiha(y, 3), -1, Keep, skip, date(y, 18, 3));
-            check_months(ayyamiha(y, 3), 2, Keep, skip, date(y + 1, 1, 3));
-        }
+        check_months(ayyamiha(y, 3), 1, Keep, date(y, 19, 3));
+        check_months(ayyamiha(y, 3), -1, Keep, date(y, 18, 3));
+        check_months(ayyamiha(y, 3), 2, Keep, date(y + 1, 1, 3));
     }
 }
 
 #[test]
 fn add_months_through_ayyamiha() {
-    for (y, a) in YEARS {
+    for (y, _) in YEARS {
         // Passing Ayyám-i-Há does not lower the day.
-        check_months(date(y, 18, 17), 2, Keep, false, date(y, 19, 17));
-        check_months(date(y, 18, 17), 2, Keep, true, date(y + 1, 1, 17));
-        check_months(date(y, 18, 17), 2, FirstInMonth, false, date(y, 19, 1));
-        check_months(date(y, 18, 17), 2, LastInMonth, false, date(y, 19, 19));
-        check_months(date(y + 1, 1, 10), -1, Keep, false, date(y, 19, 10));
-        check_months(date(y + 1, 1, 10), -2, Keep, false, ayyamiha(y, a));
-        check_months(date(y + 1, 1, 10), -3, Keep, false, date(y, 18, 10));
+        check_months(date(y, 18, 17), 2, Keep, date(y + 1, 1, 17));
+        check_months(date(y + 1, 1, 10), -1, Keep, date(y, 19, 10));
+        check_months(date(y + 1, 1, 10), -2, Keep, date(y, 18, 10));
     }
 }
 
 #[test]
 fn add_months_across_years() {
     for (y, _) in YEARS {
-        check_months(date(y, 1, 10), 20, Keep, false, date(y + 1, 1, 10));
-        check_months(date(y, 1, 10), 19, Keep, true, date(y + 1, 1, 10));
-        check_months(date(y, 1, 10), 20, Keep, true, date(y + 1, 2, 10));
-        check_months(date(y, 1, 10), 200, FirstInMonth, false, date(y + 10, 1, 1));
-        check_months(date(y, 1, 10), 190, Keep, true, date(y + 10, 1, 10));
-        check_months(date(y, 1, 10), -19, Keep, true, date(y - 1, 1, 10));
-        check_months(date(y, 1, 10), -1, Keep, false, date(y - 1, 19, 10));
+        check_months(date(y, 1, 10), 19, Keep, date(y + 1, 1, 10));
+        check_months(date(y, 1, 10), 20, Keep, date(y + 1, 2, 10));
+        check_months(date(y, 1, 10), 190, Keep, date(y + 10, 1, 10));
+        check_months(date(y, 1, 10), 190, FirstInMonth, date(y + 10, 1, 1));
+        check_months(date(y, 1, 10), -19, Keep, date(y - 1, 1, 10));
+        check_months(date(y, 1, 10), -1, Keep, date(y - 1, 19, 10));
     }
 }
 
-/// Steps one month at a time, then sets the day in the month landed in.
+/// Steps one month at a time, passing over Ayyám-i-Há, then sets the day in
+/// the month landed in.
 fn reference_add_months(
     start: &NaiveBadiDate,
     months: i32,
     action: DayChangeAction,
-    skip_ayyamiha: bool,
 ) -> NaiveBadiDate {
     let (mut year, mut month, mut day) = (start.year(), start.month(), start.day());
     for _ in 0..months.unsigned_abs() {
@@ -291,7 +265,7 @@ fn reference_add_months(
             month.pred()
         };
         month = match step {
-            Some(BadiMonth::AyyamIHa) if skip_ayyamiha => {
+            Some(BadiMonth::AyyamIHa) => {
                 if months > 0 {
                     BadiMonth::Ala
                 } else {
@@ -331,13 +305,11 @@ fn add_months_matches_the_reference() {
         for start in starts {
             for n in months {
                 for action in [Keep, FirstInMonth, LastInMonth] {
-                    for skip in [false, true] {
-                        assert_eq!(
-                            start.add_months(n, action, skip).unwrap(),
-                            reference_add_months(&start, n, action, skip),
-                            "{start:?} + {n} months, {action:?}, skip {skip}"
-                        );
-                    }
+                    assert_eq!(
+                        start.add_months(n, action).unwrap(),
+                        reference_add_months(&start, n, action),
+                        "{start:?} + {n} months, {action:?}"
+                    );
                 }
             }
         }
@@ -353,8 +325,8 @@ fn long_jumps_are_fast() {
     for _ in 0..1000 {
         date(1, 1, 1).add_days(400_000).unwrap();
         date(1155, 19, 19).add_days(-400_000).unwrap();
-        date(1, 1, 1).add_months(20_000, Keep, false).unwrap();
-        date(1155, 19, 19).add_months(-20_000, Keep, true).unwrap();
+        date(1, 1, 1).add_months(20_000, Keep).unwrap();
+        date(1155, 19, 19).add_months(-20_000, Keep).unwrap();
     }
     assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
 }
@@ -429,36 +401,24 @@ fn adding_nothing_changes_nothing() {
         assert_eq!(start.add_days(0).unwrap(), start);
         assert_eq!(start.add_years(0).unwrap(), start);
         for action in [Keep, FirstInMonth, LastInMonth] {
-            for skip in [false, true] {
-                assert_eq!(start.add_months(0, action, skip).unwrap(), start);
-            }
+            assert_eq!(start.add_months(0, action).unwrap(), start);
         }
     }
 }
 
 #[test]
 fn add_months_from_the_fifth_day_of_ayyamiha() {
-    check_months(ayyamiha(182, 5), 1, Keep, false, date(182, 19, 5));
-    check_months(ayyamiha(182, 5), -1, Keep, false, date(182, 18, 5));
-    check_months(ayyamiha(182, 5), 20, Keep, false, ayyamiha(183, 4));
-    check_months(ayyamiha(182, 5), 19, Keep, true, date(183, 18, 5));
-    check_months(ayyamiha(182, 5), 20, Keep, true, date(183, 19, 5));
-}
-
-#[test]
-fn add_months_to_the_last_day_of_ayyamiha() {
-    check_months(date(182, 18, 1), 1, LastInMonth, false, ayyamiha(182, 5));
-    check_months(date(183, 18, 1), 1, LastInMonth, false, ayyamiha(183, 4));
-    check_months(date(182, 19, 10), -1, LastInMonth, false, ayyamiha(182, 5));
-    check_months(date(183, 19, 10), -1, LastInMonth, false, ayyamiha(183, 4));
+    check_months(ayyamiha(182, 5), 1, Keep, date(182, 19, 5));
+    check_months(ayyamiha(182, 5), -1, Keep, date(182, 18, 5));
+    check_months(ayyamiha(182, 5), 19, Keep, date(183, 18, 5));
+    check_months(ayyamiha(182, 5), 20, Keep, date(183, 19, 5));
 }
 
 #[test]
 fn add_months_at_the_ends_of_the_range() {
-    check_months(date(1155, 18, 1), 1, Keep, false, ayyamiha(1155, 1));
-    check_months(date(1155, 18, 1), 1, Keep, true, date(1155, 19, 1));
-    assert!(date(1155, 19, 1).add_months(1, Keep, false).is_err());
-    assert!(date(1, 1, 1).add_months(-1, Keep, true).is_err());
+    check_months(date(1155, 18, 1), 1, Keep, date(1155, 19, 1));
+    assert!(date(1155, 19, 1).add_months(1, Keep).is_err());
+    assert!(date(1, 1, 1).add_months(-1, Keep).is_err());
 }
 
 #[test]

@@ -22,9 +22,9 @@ macro_rules! call_every_method {
         let _ = value.previous_or_current_feast();
         let _ = (value.next_naw_ruz(), value.previous_naw_ruz());
         let _ = value.add_days(1);
-        let _ = value.add_months(1, badi_date::DayChangeAction::Keep, true);
+        let _ = value.add_months(1, badi_date::DayChangeAction::Keep);
         let _ = value.add_years(1);
-        let _ = (value.next_month(true), value.previous_month(true));
+        let _ = (value.next_month(), value.previous_month());
         let _ = (value.next_day(), value.previous_day());
         let _ = (
             value.holy_day(),

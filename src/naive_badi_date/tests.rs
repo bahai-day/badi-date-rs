@@ -388,3 +388,72 @@ fn forward_to_the_last_day() {
     assert_eq!(days.len(), 19);
     assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }
+
+// The plain text form, as Display writes it ("Reading dates from text" in
+// docs/design.md). Numbers are read padded or not, from 1 digit up to
+// their width. 5 Qawl is month 14, day 5; Ayyám-i-Há is month 0.
+#[test]
+fn plain_text_form() {
+    assert_eq!(
+        "183-14-05".parse::<NaiveBadiDate>(),
+        Ok(date(183, BadiMonth::Qawl, 5))
+    );
+    assert_eq!(
+        "183-00-01".parse::<NaiveBadiDate>(),
+        Ok(date(183, BadiMonth::AyyamIHa, 1))
+    );
+    assert_eq!(
+        "019-01-01".parse::<NaiveBadiDate>(),
+        Ok(date(19, BadiMonth::Baha, 1))
+    );
+    assert_eq!(
+        "183-14-5".parse::<NaiveBadiDate>(),
+        Ok(date(183, BadiMonth::Qawl, 5))
+    );
+}
+
+// Text not in the form YYY-MM-DD, and dates that are not in the calendar.
+#[test]
+fn plain_text_form_errors() {
+    for text in [
+        "183/14/05",
+        "5 Qawl 183",
+        "",
+        "183-14",
+        "183-14-05-01",
+        "183-14-",
+        "-14-05",
+        "183-+1-05",
+        "183-14-005",
+        "01830-14-05",
+    ] {
+        assert_eq!(
+            text.parse::<NaiveBadiDate>(),
+            Err(BadiDateError::DateTextInvalid(text.to_string())),
+            "{text:?}"
+        );
+    }
+    assert_eq!(
+        "183-25-05".parse::<NaiveBadiDate>(),
+        Err(BadiDateError::MonthInvalid(25))
+    );
+    assert_eq!(
+        "183-14-20".parse::<NaiveBadiDate>(),
+        Err(BadiDateError::DayInvalid {
+            month: BadiMonth::Qawl,
+            day: 20,
+            days_in_month: 19,
+        })
+    );
+    assert_eq!(
+        "1200-01-01".parse::<NaiveBadiDate>(),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_eq!(
+        "183/14/05"
+            .parse::<NaiveBadiDate>()
+            .unwrap_err()
+            .to_string(),
+        r#""183/14/05" is not a date in the form YYY-MM-DD"#
+    );
+}

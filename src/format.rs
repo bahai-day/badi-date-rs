@@ -568,74 +568,129 @@ impl ZoneItem {
     }
 }
 
-/// A date formatted in a language; print it with `format!` or
-/// `to_string()`. From [`NaiveBadiDate::format`]. Holds its format by
-/// value (a ready-made one) or by reference (a parsed one), as chrono's
+/// The part of formatting only the crate can implement: each date type
+/// writes the pieces of its own kind of format.
+pub(crate) mod private {
+    use std::fmt;
+
+    use icu_locale_core::LanguageIdentifier;
+
+    /// Sealed: only [`NaiveBadiDate`][`crate::NaiveBadiDate`],
+    /// [`NaiveBadiDateTime`][`crate::NaiveBadiDateTime`] and
+    /// [`BadiDateTime`][`crate::BadiDateTime`] implement it.
+    pub trait Formattable: Copy {
+        /// The type's format: `DateFormat`, `NaiveDateTimeFormat` or
+        /// `DateTimeFormat`.
+        type Format;
+
+        /// One piece of that format.
+        type Item;
+
+        /// The format's pieces.
+        fn items(format: &Self::Format) -> &[Self::Item];
+
+        /// Writes one piece of the value in `language`. Writing to a
+        /// `String` cannot fail, so this always returns `Ok`.
+        fn write_item(
+            &self,
+            item: &Self::Item,
+            language: &LanguageIdentifier,
+            out: &mut String,
+        ) -> fmt::Result;
+    }
+}
+
+use private::Formattable;
+
+impl Formattable for NaiveBadiDate {
+    type Format = DateFormat;
+    type Item = DateItem;
+
+    fn items(format: &DateFormat) -> &[DateItem] {
+        format.items()
+    }
+
+    fn write_item(
+        &self,
+        item: &DateItem,
+        language: &LanguageIdentifier,
+        out: &mut String,
+    ) -> fmt::Result {
+        item.write(*self, language, out)
+    }
+}
+
+impl Formattable for NaiveBadiDateTime {
+    type Format = NaiveDateTimeFormat;
+    type Item = NaiveDateTimeItem;
+
+    fn items(format: &NaiveDateTimeFormat) -> &[NaiveDateTimeItem] {
+        format.items()
+    }
+
+    fn write_item(
+        &self,
+        item: &NaiveDateTimeItem,
+        language: &LanguageIdentifier,
+        out: &mut String,
+    ) -> fmt::Result {
+        match item {
+            NaiveDateTimeItem::Date(item) => item.write(self.date(), language, out),
+            NaiveDateTimeItem::Time(item) => item.write(self.time(), out),
+        }
+    }
+}
+
+impl Formattable for BadiDateTime {
+    type Format = DateTimeFormat;
+    type Item = DateTimeItem;
+
+    fn items(format: &DateTimeFormat) -> &[DateTimeItem] {
+        format.items()
+    }
+
+    fn write_item(
+        &self,
+        item: &DateTimeItem,
+        language: &LanguageIdentifier,
+        out: &mut String,
+    ) -> fmt::Result {
+        match item {
+            DateTimeItem::Date(item) => item.write(self.date(), language, out),
+            DateTimeItem::Time(item) => item.write(self.time(), out),
+            DateTimeItem::Zone(item) => item.write(*self, out),
+        }
+    }
+}
+
+/// A [`NaiveBadiDate`], [`NaiveBadiDateTime`] or [`BadiDateTime`] formatted
+/// in a language; print it with `format!` or `to_string()`. From the
+/// types' `format` and `format_localized`. Holds its format by value (a
+/// ready-made one) or by reference (a parsed one), as chrono's
 /// `DelayedFormat` holds its pieces.
 #[derive(Clone, Debug)]
-pub struct FormattedDate<F> {
-    date: NaiveBadiDate,
+pub struct Formatted<T, F> {
+    value: T,
     format: F,
     language: LanguageIdentifier,
 }
 
-/// A naive date-time formatted in a language; print it with `format!` or
-/// `to_string()`. From [`NaiveBadiDateTime::format`]. Holds its format by
-/// value or by reference.
-#[derive(Clone, Debug)]
-pub struct FormattedNaiveDateTime<F> {
-    date_time: NaiveBadiDateTime,
-    format: F,
-    language: LanguageIdentifier,
-}
-
-/// A [`BadiDateTime`] formatted in a language; print it with `format!` or
-/// `to_string()`. From [`BadiDateTime::format`]. Holds its format by value
-/// or by reference.
-#[derive(Clone, Debug)]
-pub struct FormattedDateTime<F> {
-    date_time: BadiDateTime,
-    format: F,
-    language: LanguageIdentifier,
-}
-
-/// Width and alignment apply to the whole text, as in chrono.
-impl<F: Borrow<DateFormat>> fmt::Display for FormattedDate<F> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut out = String::new();
-        for item in self.format.borrow().items() {
-            item.write(self.date, &self.language, &mut out)?;
+impl<T, F> Formatted<T, F> {
+    fn new(value: T, format: F, language: &LanguageIdentifier) -> Self {
+        Self {
+            value,
+            format,
+            language: language.clone(),
         }
-        f.pad(&out)
     }
 }
 
 /// Width and alignment apply to the whole text, as in chrono.
-impl<F: Borrow<NaiveDateTimeFormat>> fmt::Display for FormattedNaiveDateTime<F> {
+impl<T: Formattable, F: Borrow<T::Format>> fmt::Display for Formatted<T, F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut out = String::new();
-        let date = self.date_time.date();
-        for item in self.format.borrow().items() {
-            match item {
-                NaiveDateTimeItem::Date(item) => item.write(date, &self.language, &mut out)?,
-                NaiveDateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
-            }
-        }
-        f.pad(&out)
-    }
-}
-
-/// Width and alignment apply to the whole text, as in chrono.
-impl<F: Borrow<DateTimeFormat>> fmt::Display for FormattedDateTime<F> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut out = String::new();
-        let date = self.date_time.date();
-        for item in self.format.borrow().items() {
-            match item {
-                DateTimeItem::Date(item) => item.write(date, &self.language, &mut out)?,
-                DateTimeItem::Time(item) => item.write(self.date_time.time(), &mut out)?,
-                DateTimeItem::Zone(item) => item.write(self.date_time, &mut out)?,
-            }
+        for item in T::items(self.format.borrow()) {
+            self.value.write_item(item, &self.language, &mut out)?;
         }
         f.pad(&out)
     }
@@ -644,7 +699,7 @@ impl<F: Borrow<DateTimeFormat>> fmt::Display for FormattedDateTime<F> {
 impl NaiveBadiDate {
     /// The date as text in English. Pass a ready-made format by value
     /// (`DateFormat::DAY_MONTH_YEAR`) or a parsed one by reference.
-    pub fn format<F: Borrow<DateFormat>>(&self, format: F) -> FormattedDate<F> {
+    pub fn format<F: Borrow<DateFormat>>(&self, format: F) -> Formatted<Self, F> {
         self.format_localized(format, &langid!("en"))
     }
 
@@ -654,19 +709,15 @@ impl NaiveBadiDate {
         &self,
         format: F,
         language: &LanguageIdentifier,
-    ) -> FormattedDate<F> {
-        FormattedDate {
-            date: *self,
-            format,
-            language: language.clone(),
-        }
+    ) -> Formatted<Self, F> {
+        Formatted::new(*self, format, language)
     }
 }
 
 impl NaiveBadiDateTime {
     /// The date and clock time as text in English. Pass a ready-made format
     /// by value or a parsed one by reference.
-    pub fn format<F: Borrow<NaiveDateTimeFormat>>(&self, format: F) -> FormattedNaiveDateTime<F> {
+    pub fn format<F: Borrow<NaiveDateTimeFormat>>(&self, format: F) -> Formatted<Self, F> {
         self.format_localized(format, &langid!("en"))
     }
 
@@ -676,12 +727,8 @@ impl NaiveBadiDateTime {
         &self,
         format: F,
         language: &LanguageIdentifier,
-    ) -> FormattedNaiveDateTime<F> {
-        FormattedNaiveDateTime {
-            date_time: *self,
-            format,
-            language: language.clone(),
-        }
+    ) -> Formatted<Self, F> {
+        Formatted::new(*self, format, language)
     }
 }
 
@@ -689,7 +736,7 @@ impl BadiDateTime {
     /// The date, the clock time at its location and its time zone as text
     /// in English. Pass a ready-made format by value or a parsed one by
     /// reference.
-    pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> FormattedDateTime<F> {
+    pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> Formatted<Self, F> {
         self.format_localized(format, &langid!("en"))
     }
 
@@ -699,11 +746,7 @@ impl BadiDateTime {
         &self,
         format: F,
         language: &LanguageIdentifier,
-    ) -> FormattedDateTime<F> {
-        FormattedDateTime {
-            date_time: *self,
-            format,
-            language: language.clone(),
-        }
+    ) -> Formatted<Self, F> {
+        Formatted::new(*self, format, language)
     }
 }

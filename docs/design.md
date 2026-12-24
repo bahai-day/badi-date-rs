@@ -351,10 +351,12 @@ happens. The Badí‘ date and coordinates are already valid, so no separate
 ## Arithmetic
 
 - `NaiveBadiDate`: add or subtract days; add or subtract months, with a
-  `DayChangeAction` and an option to skip Ayyám-i-Há. With `Keep`, the day
-  is lowered only when the month landed in is shorter, as chrono does
-  (31 January + 2 months is 31 March); months passed on the way do not
-  change it. Add or subtract years: the same month and day; 5 Ayyám-i-Há
+  `DayChangeAction`, through the nineteen months only, never landing in
+  Ayyám-i-Há, as Noda Time and Time4J do;[^noda][^time4j] from Ayyám-i-Há
+  one month on is ‘Alá’ and one month back is Mulk, its neighbours, as in
+  Noda Time ("A month is one of the nineteen" in `DECISIONS.md`). Every
+  month has 19 days, so `Keep` keeps the day.
+  Add or subtract years: the same month and day; 5 Ayyám-i-Há
   becomes 4 Ayyám-i-Há in a year that has 4, as Noda Time and Time4J
   do,[^noda][^time4j] and as chrono turns 29 February + 12 months into
   28 February.
@@ -496,7 +498,9 @@ strings:[^chrono-parse] `NaiveBadiDate::parse_from_str(text, &format)` with
 a `DateFormat`, and `NaiveBadiDateTime::parse_from_str` with a
 `NaiveDateTimeFormat`; `parse_from_str_localized` reads names in a chosen
 language, as `format_localized` writes them. `"183-14-05".parse()` reads a
-`NaiveBadiDate`'s plain text form. A `BadiDateTime` is read as a
+`NaiveBadiDate`'s plain text form, the one `Display` writes, with or
+without the `unstable-format` feature: three numbers joined by `-`, each
+1 digit up to its width (year 4, month 2, day 2). A `BadiDateTime` is read as a
 `NaiveBadiDateTime`, then placed with `and_location` ("Conversions").
 
 - **Numbers**, as in chrono and badidatetime:[^badidatetime-parse] leading
@@ -611,6 +615,7 @@ handle. Deserializing checks a value the same way as creating it.
 | `DayInvalid`           | the day is not in the month |
 | `MonthInvalid`         | the month is not 1–19 or Ayyám-i-Há |
 | `DayOfYearInvalid`     | the day of the year is 0 or past the end of the year |
+| `DateTextInvalid`      | text read with `parse()` is not a date in the form YYY-MM-DD, such as "183-14-05" |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
 | `DateNeverHappens`     | a `BadiDateTime` move lands on a date that never happens at its location ("Arithmetic") |
