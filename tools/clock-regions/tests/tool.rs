@@ -4,16 +4,16 @@
 use std::path::Path;
 
 use clock_regions::config::{
-    Clock, Config, Fallback, Kept, Minutes, Places, Region, Ruling, Select, Source, SunWord, Times,
-    Tolerance,
+    Bounds, Clock, Config, Fallback, Kept, Minutes, Places, Region, Ruling, Select, Source,
+    SunWord, Times, Tolerance,
 };
 use clock_regions::pack::{pack, unpack, varint};
 use clock_regions::places::{self, Official};
 use clock_regions::project::Crs;
 use clock_regions::read::read;
 use clock_regions::shape::{self, Outline};
-use clock_regions::{docs, fetch};
-use geo::{Area, Coord, Distance, LineString, MultiPolygon, Polygon, polygon};
+use clock_regions::{docs, fetch, region};
+use geo::{Area, Coord, Distance, Euclidean, LineString, MultiPolygon, Polygon, polygon};
 
 const T: Tolerance = Tolerance {
     near: 3_000.0,
@@ -389,13 +389,181 @@ fn adds_sea_and_fills_lakes() {
                 .clone(),
         ],
     )]);
-    let sea = shape::with_sea(&land, 1_000.0, 0.5);
+    let sea = shape::with_sea(&land, 1_000.0);
     assert_eq!(sea.0.len(), 1);
     assert!(sea.0[0].interiors().is_empty());
     let circle_64 = 32.0 * (std::f64::consts::TAU / 64.0).sin();
     let expected = 100.0 + 40.0 + circle_64;
     let area = sea.unsigned_area() / 1e6;
     assert!((area - expected).abs() < 0.01, "{area} km², not {expected}");
+    // Kept to 0.5 m, the round corners stay.
+    let area = shape::simplify_to(&sea, 0.5).unsigned_area() / 1e6;
+    assert!((area - expected).abs() < 0.01, "{area} km², not {expected}");
+}
+
+/// A made-up project for `region::build`: degree squares as GeoJSON
+/// sources in a data folder, and `regions` (TOML) with a ruling each.
+fn project(name: &str, sources: &[(&str, Bounds)], regions: &str) -> std::path::PathBuf {
+    let folder = std::env::temp_dir().join(format!("clock-regions-{name}"));
+    let _ = std::fs::remove_dir_all(&folder);
+    let mut toml = String::from(
+        "[fallback]\nlatitude = 60\ntimes = { day_start = \"sun\", sunrise = \"sun\", noon = \"sun\" }\n\
+         [tolerance]\nnear = 3_000\nborder = 1\nsea = 1\n\
+         [crs]\nutm = \"+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs\"\n\
+         [neighbours]\nsource = \"countries\"\nfield = \"ADM0_A3\"\n\
+         [places]\ncountries = []\nmin_latitude = 50\nwithin = 1\nband = [59.9, 60.1]\n\
+         too_close = 1\nbeyond = \"Clock\"\notherwise = \"Sunset\"\n\
+         [sources.countries]\nurl = \"none\"\nfile = \"countries.geojson\"\ncrs = \"EPSG:4326\"\n",
+    );
+    let countries = folder.join("data/countries");
+    std::fs::create_dir_all(&countries).unwrap();
+    std::fs::write(
+        countries.join("countries.geojson"),
+        "{\"type\": \"FeatureCollection\", \"features\": []}",
+    )
+    .unwrap();
+    for (source, [w, s, e, n]) in sources {
+        let dir = folder.join("data").join(source);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(format!("{source}.geojson")),
+            format!(
+                "{{\"type\": \"FeatureCollection\", \"features\": [{{\"type\": \"Feature\", \"properties\": {{}}, \
+                 \"geometry\": {{\"type\": \"Polygon\", \"coordinates\": \
+                 [[[{w}, {s}], [{e}, {s}], [{e}, {n}], [{w}, {n}], [{w}, {s}]]]}}}}]}}"
+            ),
+        )
+        .unwrap();
+        toml.push_str(&format!(
+            "[sources.{source}]\nurl = \"none\"\nfile = \"{source}.geojson\"\ncrs = \"EPSG:4326\"\n"
+        ));
+    }
+    toml.push_str(regions);
+    for line in regions.lines().filter(|l| l.starts_with("name = ")) {
+        let region = &line["name = ".len()..];
+        toml.push_str(&format!(
+            "[[rulings]]\ncountry = {region}\nrule = \"\"\nin_crate = \"\"\nregion = {region}\n\
+             area = \"\"\ntimes = {{ day_start = \"sun\", sunrise = \"sun\", noon = \"sun\" }}\nsources = []\n"
+        ));
+    }
+    let path = folder.join("clock-regions.toml");
+    std::fs::write(&path, &toml).unwrap();
+    folder
+}
+
+/// Builds every region of a made-up project, in order.
+fn build_project(folder: &Path) -> Vec<(String, region::Built)> {
+    let config = Config::read(&folder.join("clock-regions.toml")).unwrap();
+    let mut built: Vec<(String, region::Built)> = Vec::new();
+    for r in &config.regions {
+        let before: Vec<(&str, &region::Built)> =
+            built.iter().map(|(n, b)| (n.as_str(), b)).collect();
+        let b = region::build(&config, r, &folder.join("data"), &before).unwrap();
+        built.push((r.name.clone(), b));
+    }
+    built
+}
+
+fn near_bounds(got: Option<Bounds>, expected: Bounds) {
+    let got = got.unwrap();
+    assert!(
+        // About 10 cm.
+        got.iter().zip(expected).all(|(g, e)| (g - e).abs() < 1e-6),
+        "{got:?}, not {expected:?}"
+    );
+}
+
+// Every region goes through the same steps: `without` takes land out of a
+// region simplified against its neighbours (`near`), as out of any other;
+// a region with neither `sea` nor a tolerance is its land as read. All
+// rectangles in degrees, so each answer is a rectangle's corners.
+#[test]
+fn every_region_takes_out_without() {
+    let folder = project(
+        "without",
+        // The cut overhangs the land: shared edges, projected, part by
+        // slivers.
+        &[
+            ("land", [3.0, 0.0, 3.1, 0.1]),
+            ("cut", [2.9, -0.1, 3.05, 0.2]),
+            ("inner", [3.0, 0.02, 3.09, 0.08]),
+        ],
+        "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\nnear = []\n\
+         without = [{ source = \"cut\" }]\n\
+         [[regions]]\nname = \"B\"\nsource = \"inner\"\nmetric = \"utm\"\n\
+         without = [{ region = \"A\", clip = [3.07, -1, 4, 1] }]\n",
+    );
+    let built = build_project(&folder);
+    // A: the east half; its official outline is the whole square, as read.
+    near_bounds(shape::bounds(&built[0].1.degrees), [3.05, 0.0, 3.1, 0.1]);
+    let official = built[0].1.official.as_ref().unwrap();
+    let utm = Crs::new("+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs").unwrap();
+    near_bounds(
+        shape::bounds(&utm.polygons(&region::wgs84(), official).unwrap()),
+        [3.0, 0.0, 3.1, 0.1],
+    );
+    // B: its land less A's part east of 3.07°, which overhangs it.
+    near_bounds(shape::bounds(&built[1].1.degrees), [3.0, 0.02, 3.07, 0.08]);
+    assert!(built[1].1.official.is_none());
+}
+
+// `sea` and `near` together: the official outline is the land with its
+// sea, the square's area, its sides' strips and the corners' 64-gon.
+#[test]
+fn sea_then_near() {
+    let folder = project(
+        "sea-near",
+        &[("land", [3.0, 0.0, 3.1, 0.1])],
+        "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\nsea = 1_000\nnear = []\n",
+    );
+    let built = build_project(&folder);
+    let utm = Crs::new("+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs").unwrap();
+    let land = region::wgs84()
+        .polygons(&utm, &square(3.0, 0.0, 3.1, 0.1))
+        .unwrap();
+    let perimeter: f64 = land.0[0]
+        .exterior()
+        .lines()
+        .map(|l| Euclidean.distance(l.start, l.end))
+        .sum();
+    let circle_64 = 32.0 * (std::f64::consts::TAU / 64.0).sin() * 1e6;
+    let expected = land.unsigned_area() + perimeter * 1_000.0 + circle_64;
+    let official = built[0].1.official.as_ref().unwrap().unsigned_area();
+    assert!(
+        (official - expected).abs() < 1e-4 * expected,
+        "{official} m², not {expected}"
+    );
+}
+
+// `Config::check` asks only what the steps need: `sea` a tolerance
+// (`near` or `sea_tolerance`), one tolerance only, and each `without` a
+// source or a region built before.
+#[test]
+fn checks_what_the_steps_need() {
+    let reads = |regions: &str| {
+        let folder = project("check", &[("land", [3.0, 0.0, 3.1, 0.1])], regions);
+        Config::read(&folder.join("clock-regions.toml")).is_ok()
+    };
+    let region = "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\n";
+    assert!(reads(region), "no step but reading");
+    assert!(reads(&format!("{region}sea = 1\nsea_tolerance = 1\n")));
+    assert!(reads(&format!("{region}sea = 1\nnear = []\n")));
+    assert!(reads(&format!("{region}sea_tolerance = 1\n")));
+    assert!(!reads(&format!("{region}sea = 1\n")), "sea, no tolerance");
+    assert!(
+        !reads(&format!("{region}near = []\nsea_tolerance = 1\n")),
+        "two tolerances"
+    );
+    assert!(
+        !reads(&format!("{region}without = [{{ clip = [0, 0, 1, 1] }}]\n")),
+        "a without with nothing"
+    );
+    assert!(
+        !reads(&format!(
+            "{region}without = [{{ region = \"B\" }}]\n[[regions]]\nname = \"B\"\nsource = \"land\"\nmetric = \"utm\"\n"
+        )),
+        "a region built after"
+    );
 }
 
 #[test]

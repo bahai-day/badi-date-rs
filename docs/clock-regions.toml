@@ -106,17 +106,19 @@ crs = "EPSG:27700"
 source = "ne"
 field = "ADM0_A3"
 
-# The regions, built in this order. Each takes the features of `source`
-# (in `layer`, where `field` is `is`), joined into one outline, and
-# measured in `metric`. Then either:
-# - `near`: the official outline reaches the territorial sea; it is
-#   simplified, kept to `border` within `near` metres of these neighbours'
-#   land and to `sea` elsewhere; or
-# - `sea`: the outline is land only; it gets `sea` metres of territorial
-#   sea around it, its lakes filled, kept to `sea_tolerance`; then
-#   `without` takes out other land.
-# Last, it is cut to `clip` (west, south, east, north, in degrees); a
-# `without` region's `clip` is the part of it taken out.
+# The regions, in this order. Every region goes through the same steps
+# ("Method" in the tool's README.md); a step whose field is not set is
+# skipped:
+# 1. The features of `source` (in `layer`, where `field` is `is`), joined
+#    into one outline and measured in `metric`.
+# 2. `sea`: metres of territorial sea added around land, its lakes filled.
+# 3. Simplified: with `near`, kept to `border` within `near` metres of
+#    these neighbours' land and to `sea` elsewhere (`[tolerance]`); the
+#    outline before this is the official outline. Otherwise, with
+#    `sea_tolerance`, kept to it all round. Not both; `sea` needs one.
+# 4. `without`: land taken out, a source's features or a region built
+#    before, the part of it in its `clip`.
+# 5. `clip`: the part kept (west, south, east, north, in degrees).
 # `places`: the test places' rule ("Checks" in the tool's README.md). With
 # `by = "outline"`, a place is the region's if the official outline holds
 # it, and must then be in one of `countries`; with `by = "country"`, if it

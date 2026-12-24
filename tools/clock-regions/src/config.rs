@@ -174,6 +174,8 @@ pub struct Select {
     pub reaches_north_of: Option<f64>,
 }
 
+/// A region and its build steps, each on where its field is set: the
+/// comments above `[[regions]]` in `clock-regions.toml`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Region {
@@ -264,8 +266,8 @@ impl Config {
             .with_context(|| format!("region {name}: no ruling with times"))
     }
 
-    /// Every name the regions use is defined, and each region is built one
-    /// way.
+    /// Every name the regions use is defined, and each region's steps have
+    /// what they need (`region::build`).
     fn check(&self) -> Result<()> {
         let crs = |name: &str| self.proj(name).map(|_| ());
         let source = |name: &str| {
@@ -288,12 +290,14 @@ impl Config {
         for (i, r) in self.regions.iter().enumerate() {
             source(&r.source)?;
             crs(&r.metric)?;
-            match (&r.near, r.sea, r.sea_tolerance) {
-                (Some(_), None, None) | (None, Some(_), Some(_)) => {}
-                _ => bail!(
-                    "region {}: give either near, or sea with sea_tolerance",
+            if r.near.is_some() && r.sea_tolerance.is_some() {
+                bail!(
+                    "region {}: simplified one way, by near or by sea_tolerance",
                     r.name
-                ),
+                );
+            }
+            if r.sea.is_some() && r.near.is_none() && r.sea_tolerance.is_none() {
+                bail!("region {}: sea needs near or sea_tolerance", r.name);
             }
             for w in &r.without {
                 match (&w.source, &w.region) {

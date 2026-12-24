@@ -118,39 +118,46 @@ the shapes.
 
 ## Method
 
-1. **Outlines.** Finland's municipalities reach out to the
+Every region goes through steps 1 to 5 in order (`build` in
+`src/region.rs`); a step is skipped where the region's field for it in
+`clock-regions.toml` is not set.
+
+1. **Outlines** (`source`). Finland's municipalities reach out to the
    territorial-sea line; Norway's territorial area, from Kartverket's
    maritime boundaries, is all its land and sea within the territorial
    limit; Iceland's is the area its territorial-sea line, from the
-   Icelandic Coast Guard, closes; Alaska's state outline, to its state waters
-   (3 nautical miles), kept to 20 m along its land borders. Canada's outline is
-   its land, at 1:1,000,000 (within about 500 m), with its territorial
-   sea, 12 nautical miles (Oceans Act, section 4), added around it and its
-   lakes filled. Shetland's is its council area from
-   Boundary-Line, to mean low water springs, with the United Kingdom's
-   territorial sea, 12 nautical miles, added around it, kept to 500 m.
-   Each territorial sea is drawn from the coastline kept to 1/100 of its
-   breadth (222 m), as GEOS's buffer drops shallower detail
+   Icelandic Coast Guard, closes; Alaska's state outline reaches its state
+   waters (3 nautical miles). Canada's outline is its land, at
+   1:1,000,000 (within about 500 m); Shetland's is its council area from
+   Boundary-Line, to mean low water springs.
+2. **Territorial sea** (`sea`), around an outline of land only: Canada's,
+   12 nautical miles (Oceans Act, section 4), and the United Kingdom's
+   around Shetland, 12 nautical miles; lakes are filled. Each territorial
+   sea is drawn from the coastline kept to 1/100 of its breadth (222 m),
+   as GEOS's buffer drops shallower detail
    (`OffsetCurveBuilder::SIMPLIFY_FACTOR`).
-2. **Only where a time differs from the fallback.** A region is kept only
-   where its times (`[[rulings]]` in `clock-regions.toml`), from a national
-   rule or, where none is found, from badiDate, differ from the fallback
-   (`[fallback]`); Sweden has none found and follows the fallback. Iceland
-   (noon 13:00) and Alaska (standard time) are kept whole, as badiDate
-   gives them. Norway's noon, 13:00 in summer time, differs from the
-   fallback's 12:00, so Norway is kept whole, Svalbard and Jan Mayen
-   included, Bouvetøya left out. Canada is
-   kept at and north of 60° N (its Assembly's words; the cut is 1 m south
-   of 60°), without Greenland's land and without Alaska's outline as
-   simplified here, and only east of the 141st meridian, Canada's line in
-   the Beaufort Sea. The United Kingdom keeps sunset, which differs from
-   the fallback only beyond 60°, so Shetland is kept only north of
-   59.9° N.
-3. **Simplified, two ways.** Within 3 km of a neighbour's land, each edge is
-   kept to 20 m of the official line; elsewhere it is at sea, kilometres
-   from land, and kept to 500 m (Canada's to 2 km).
-   So no land or island is cut off, and land borders are exact to 20 m.
-4. **Packed.** Points to 1/100,000 of a degree (about 1 m), each as the step
+3. **Simplified** (`near` or `sea_tolerance`). Against neighbours
+   (`near`): within 3 km of a neighbour's land, each edge is kept to 20 m
+   of the official line; elsewhere it is at sea, kilometres from land, and
+   kept to 500 m. So no land or island is cut off, and land borders are
+   exact to 20 m. Otherwise to one tolerance all round (`sea_tolerance`):
+   Canada's to 2 km, Shetland's to 500 m.
+4. **Land taken out** (`without`). Canada's region is without Greenland's
+   land and without Alaska's outline as simplified here, so the two meet
+   exactly.
+5. **Only where a time differs from the fallback** (`clip`). A region is
+   kept only where its times (`[[rulings]]` in `clock-regions.toml`), from
+   a national rule or, where none is found, from badiDate, differ from the
+   fallback (`[fallback]`); Sweden has none found and follows the
+   fallback. Iceland (noon 13:00) and Alaska (standard time) are kept
+   whole, as badiDate gives them. Norway's noon, 13:00 in summer time,
+   differs from the fallback's 12:00, so Norway is kept whole, Svalbard
+   and Jan Mayen included, Bouvetøya left out. Canada is kept at and north
+   of 60° N (its Assembly's words; the cut is 1 m south of 60°), and only
+   east of the 141st meridian, Canada's line in the Beaufort Sea. The
+   United Kingdom keeps sunset, which differs from the fallback only
+   beyond 60°, so Shetland is kept only north of 59.9° N.
+6. **Packed.** Points to 1/100,000 of a degree (about 1 m), each as the step
    from the one before, as zigzag varints (`src/pack.rs`;
    `unpack` in `src/clock_regions.rs`).
 

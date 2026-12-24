@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use geo::{Area, BooleanOps, Centroid, MultiPolygon};
 
-use crate::config::{Config, Region};
+use crate::config::{Config, Region, Without};
 use crate::fetch::fetch;
 use crate::project::Crs;
 use crate::read::{features, read};
@@ -26,7 +26,10 @@ pub fn crs(config: &Config, name: &str) -> Result<Crs> {
     Crs::new(config.proj(name)?)
 }
 
-/// Builds `region`, given the regions built before it.
+/// Builds `region`, given the regions built before it. Every region goes
+/// through the same steps, each on where its field is set ("Method" in the
+/// tool's README.md): read and join; add `sea`; simplify, against `near`
+/// or to `sea_tolerance`; take out each `without`; cut to `clip`.
 pub fn build(
     config: &Config,
     region: &Region,
@@ -39,77 +42,88 @@ pub fn build(
     let from = crs(config, &source.crs)?;
     let metric = crs(config, &region.metric)?;
     let wgs84 = wgs84();
-    let land = shape::join(read(&path, &region.select, &source.crs)?);
     // Valid already: repaired as read, or joined by the overlay, whose
     // output is valid.
+    let land = shape::join(read(&path, &region.select, &source.crs)?);
     let land = from.polygons(&metric, &land)?;
-    let (metric_out, official) = if let Some(near) = &region.near {
-        let degrees = wgs84_bounds(&metric, &wgs84, &land)?;
-        let foreign = Outline::new(&neighbours(config, data, near, degrees, &metric)?);
-        let simple = shape::simplify(&land, &foreign, &config.tolerance)?;
-        // The packed file holds no holes (`pack`); name each one found.
-        for hole in land.iter().flat_map(|p| p.interiors()) {
-            let ring = geo::Polygon::new(hole.clone(), vec![]);
-            let at = metric.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
-            eprintln!(
-                "{}: a hole of {:.3} km² at {:.4}° N, {:.4}° E",
-                region.name,
-                ring.unsigned_area() / 1e6,
-                at.y,
-                at.x
-            );
-        }
-        let (border, anywhere) = shape::check(&land, &simple, &foreign, config.tolerance.near);
-        eprintln!(
-            "{}: {} points; within {border:.0} m along land borders, {anywhere:.0} m anywhere ({:.1} s)",
-            region.name,
-            shape::points(&simple),
-            start.elapsed().as_secs_f64()
-        );
-        (simple, Some(land))
-    } else {
-        let sea = region.sea.context("a region needs near or sea")?;
-        let tolerance = region.sea_tolerance.context("sea needs sea_tolerance")?;
-        let mut out = shape::with_sea(&land, sea, tolerance);
-        for w in &region.without {
-            let other = match (&w.source, &w.region) {
-                (Some(s), _) => {
-                    let s = &config.sources[s];
-                    let path = fetch(s, &data.join(w.source.as_deref().unwrap_or_default()))?;
-                    let wanted = |v: Option<&str>| w.select.is.as_deref() == v;
-                    let found = features(&path, &w.select, &s.crs, &wanted)?;
-                    crs(config, &s.crs)?.polygons(&metric, &shape::join(found))?
-                }
-                (None, Some(name)) => {
-                    let (_, other) = built
-                        .iter()
-                        .find(|(n, _)| n == name)
-                        .with_context(|| format!("no region {name}"))?;
-                    let other = match w.clip {
-                        Some(b) => shape::clip(&other.degrees, b),
-                        None => other.degrees.clone(),
-                    };
-                    wgs84.polygons(&metric, &other)?
-                }
-                (None, None) => anyhow::bail!("{}: a `without` with nothing", region.name),
-            };
-            out = out.difference(&other);
-        }
-        (out, None)
+    let outline = match region.sea {
+        Some(sea) => shape::with_sea(&land, sea),
+        None => land,
     };
-    let mut degrees = shape::on_one_side(&metric.polygons(&wgs84, &metric_out)?)?;
+    // The packed file holds no holes (`pack`); name each one found.
+    for hole in outline.iter().flat_map(|p| p.interiors()) {
+        let ring = geo::Polygon::new(hole.clone(), vec![]);
+        let at = metric.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
+        eprintln!(
+            "{}: a hole of {:.3} km² at {:.4}° N, {:.4}° E",
+            region.name,
+            ring.unsigned_area() / 1e6,
+            at.y,
+            at.x
+        );
+    }
+    let (mut out, official) = match (&region.near, region.sea_tolerance) {
+        (Some(near), _) => {
+            let degrees = wgs84_bounds(&metric, &wgs84, &outline)?;
+            let foreign = Outline::new(&neighbours(config, data, near, degrees, &metric)?);
+            let simple = shape::simplify(&outline, &foreign, &config.tolerance)?;
+            let (border, anywhere) =
+                shape::check(&outline, &simple, &foreign, config.tolerance.near);
+            eprintln!(
+                "{}: within {border:.0} m along land borders, {anywhere:.0} m anywhere",
+                region.name
+            );
+            (simple, Some(outline))
+        }
+        (None, Some(tolerance)) => (shape::simplify_to(&outline, tolerance), None),
+        (None, None) => (outline, None),
+    };
+    for w in &region.without {
+        out = out.difference(&without(config, data, built, w, &metric)?);
+    }
+    let mut degrees = shape::on_one_side(&metric.polygons(&wgs84, &out)?)?;
     if let Some(b) = region.clip {
         degrees = shape::clip(&degrees, b);
     }
-    if region.near.is_none() {
-        eprintln!(
-            "{}: {} points ({:.1} s)",
-            region.name,
-            shape::points(&degrees),
-            start.elapsed().as_secs_f64()
-        );
-    }
+    eprintln!(
+        "{}: {} points ({:.1} s)",
+        region.name,
+        shape::points(&degrees),
+        start.elapsed().as_secs_f64()
+    );
     Ok(Built { degrees, official })
+}
+
+/// The land a `without` takes out, in `metric`: a source's features, or
+/// another region's outline as built, the part in its `clip`.
+fn without(
+    config: &Config,
+    data: &Path,
+    built: &[(&str, &Built)],
+    w: &Without,
+    metric: &Crs,
+) -> Result<MultiPolygon> {
+    match (&w.source, &w.region) {
+        (Some(name), _) => {
+            let s = &config.sources[name];
+            let path = fetch(s, &data.join(name))?;
+            let wanted = |v: Option<&str>| w.select.is.as_deref() == v;
+            let found = features(&path, &w.select, &s.crs, &wanted)?;
+            crs(config, &s.crs)?.polygons(metric, &shape::join(found))
+        }
+        (None, Some(name)) => {
+            let (_, other) = built
+                .iter()
+                .find(|(n, _)| n == name)
+                .with_context(|| format!("no region {name}"))?;
+            let other = match w.clip {
+                Some(b) => shape::clip(&other.degrees, b),
+                None => other.degrees.clone(),
+            };
+            wgs84().polygons(metric, &other)
+        }
+        (None, None) => anyhow::bail!("a `without` with nothing"),
+    }
 }
 
 /// The outline's bounds in degrees, from its outer rings; all longitudes

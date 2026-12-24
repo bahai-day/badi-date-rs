@@ -239,13 +239,13 @@ pub fn simplify(region: &MultiPolygon, foreign: &Outline, t: &Tolerance) -> Resu
 /// over this (`OffsetCurveBuilder::SIMPLIFY_FACTOR`); so does `with_sea`.
 pub const BUFFER_DETAIL: f64 = 100.0;
 
-/// Land with `sea` of sea around it, its lakes filled, kept to
-/// `tolerance`. Round corners at 16 segments a quarter circle, as GEOS's
-/// buffer. Lakes too wide for the margin to fill are the country's too, so
-/// they are left out from the start; each island is buffered on its own,
-/// its outline first kept to `sea / BUFFER_DETAIL` (222 m for 12 nautical
-/// miles), and then all are joined.
-pub fn with_sea(land: &MultiPolygon, sea: f64, tolerance: f64) -> MultiPolygon {
+/// Land with `sea` of sea around it, its lakes filled. Round corners at 16
+/// segments a quarter circle, as GEOS's buffer. Lakes too wide for the
+/// margin to fill are the country's too, so they are left out from the
+/// start; each island is buffered on its own, its outline first kept to
+/// `sea / BUFFER_DETAIL` (222 m for 12 nautical miles), and then all are
+/// joined.
+pub fn with_sea(land: &MultiPolygon, sea: f64) -> MultiPolygon {
     let buffered: Vec<Polygon> = land
         .0
         .par_iter()
@@ -260,14 +260,22 @@ pub fn with_sea(land: &MultiPolygon, sea: f64, tolerance: f64) -> MultiPolygon {
         })
         .collect();
     let joined = union(&MultiPolygon(buffered));
-    let filled = MultiPolygon(
+    // An island in a filled lake lies inside the land around it; the union
+    // drops it.
+    union(&MultiPolygon(
         joined
             .0
             .into_iter()
             .map(|p| Polygon::new(p.exterior().clone(), vec![]))
             .collect(),
-    );
-    let simple: Vec<Polygon> = filled
+    ))
+}
+
+/// Each ring kept to `tolerance`, at least a triangle; a polygon whose
+/// outer ring is left with fewer than three points is dropped. The rings
+/// are then joined.
+pub fn simplify_to(polygons: &MultiPolygon, tolerance: f64) -> MultiPolygon {
+    let simple: Vec<Polygon> = polygons
         .0
         .par_iter()
         .filter_map(|p| {
