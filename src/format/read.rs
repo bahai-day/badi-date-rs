@@ -280,7 +280,7 @@ fn read_text(text: &str, fixed: &str) -> Option<usize> {
 
 /// Converts a parsed number to `u8`, saturating larger input at 255 so later
 /// validation rejects it without overflowing.
-fn small(value: u16) -> u8 {
+fn to_u8_saturating(value: u16) -> u8 {
     u8::try_from(value).unwrap_or(u8::MAX)
 }
 
@@ -306,19 +306,22 @@ impl DateItem {
                 };
                 match number {
                     DateNumber::Year => set(&mut fields.year, value)?,
-                    DateNumber::Month => {
-                        set(&mut fields.month, BadiMonth::try_from(small(value))?)?
-                    }
+                    DateNumber::Month => set(
+                        &mut fields.month,
+                        BadiMonth::try_from(to_u8_saturating(value))?,
+                    )?,
                     DateNumber::Day => set(&mut fields.day, value)?,
                     DateNumber::DayOfYear => set(&mut fields.day_of_year, value)?,
-                    DateNumber::Weekday => {
-                        set(&mut fields.weekday, BadiWeekday::try_from(small(value))?)?
-                    }
-                    DateNumber::KullIShay => set(&mut fields.kull_i_shay, small(value))?,
-                    DateNumber::Vahid => set(&mut fields.vahid, small(value))?,
-                    DateNumber::YearInVahid => {
-                        set(&mut fields.year_in_vahid, YearName::try_from(small(value))?)?
-                    }
+                    DateNumber::Weekday => set(
+                        &mut fields.weekday,
+                        BadiWeekday::try_from(to_u8_saturating(value))?,
+                    )?,
+                    DateNumber::KullIShay => set(&mut fields.kull_i_shay, to_u8_saturating(value))?,
+                    DateNumber::Vahid => set(&mut fields.vahid, to_u8_saturating(value))?,
+                    DateNumber::YearInVahid => set(
+                        &mut fields.year_in_vahid,
+                        YearName::try_from(to_u8_saturating(value))?,
+                    )?,
                 }
                 Ok(Some(length))
             }

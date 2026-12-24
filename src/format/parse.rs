@@ -13,7 +13,7 @@ use crate::BadiDateError;
 
 /// Which format a string is parsed for: what it can hold.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Holds {
+pub(super) enum FormatKind {
     /// Date pieces
     Date,
     /// Date and time pieces
@@ -122,10 +122,7 @@ fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
                 ('Y', 1) => DateName::YearInVahid,
                 _ => return None,
             };
-            one(date(DateItem::Name(
-                name,
-                form.unwrap_or(NameForm::Language),
-            )))
+            one(date(DateItem::Name(name, form.unwrap_or(NameForm::Name))))
         }
         ('F', 0) if plain => Some(vec![
             number(Year, Pad::Zero),
@@ -194,11 +191,11 @@ fn push(items: &mut Vec<DateTimeItem>, item: DateTimeItem) {
     }
 }
 
-/// The pieces of a format string for a format that holds `holds`. A time
-/// code where no time is held is [`BadiDateError::FormatTimeCodeInDate`]; a
-/// time zone code where none is held,
+/// The pieces of a format string for a format of this `kind`. A time code
+/// where no time is held is [`BadiDateError::FormatTimeCodeInDate`]; a time
+/// zone code where none is held,
 /// [`BadiDateError::FormatZoneCodeWithoutZone`].
-pub(super) fn parse(format: &str, holds: Holds) -> Result<Vec<DateTimeItem>, BadiDateError> {
+pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<DateTimeItem>, BadiDateError> {
     let mut items = Vec::new();
     let mut rest = format;
     let push_text = |items: &mut Vec<DateTimeItem>, text: &str| {
@@ -214,10 +211,10 @@ pub(super) fn parse(format: &str, holds: Holds) -> Result<Vec<DateTimeItem>, Bad
         let pieces = pieces(&code).ok_or_else(|| BadiDateError::FormatCodeInvalid(written()))?;
         for piece in pieces {
             match piece {
-                DateTimeItem::Time(_) if holds == Holds::Date => {
+                DateTimeItem::Time(_) if kind == FormatKind::Date => {
                     return Err(BadiDateError::FormatTimeCodeInDate(written()));
                 }
-                DateTimeItem::Zone(_) if holds != Holds::DateTime => {
+                DateTimeItem::Zone(_) if kind != FormatKind::DateTime => {
                     return Err(BadiDateError::FormatZoneCodeWithoutZone(written()));
                 }
                 piece => push(&mut items, piece),

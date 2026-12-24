@@ -1,10 +1,15 @@
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::{BadiDateError, Named, badi_year::ayyamiha_days};
+use icu_locale_core::subtags::{Language, language};
 
-// The names, one list per language, by month number: Ayyám-i-Há (0), then
-// Bahá (1) to ‘Alá’ (19).
+use crate::{
+    BadiDateError, Named,
+    badi_year::ayyamiha_days,
+    names::{Names, private::Sealed},
+};
+
+// The names by month number: Ayyám-i-Há (0), then Bahá (1) to ‘Alá’ (19).
 
 const TRANSLITERATION: [&str; 20] = [
     "Ayyám-i-Há",
@@ -75,6 +80,27 @@ const ARABIC: [&str; 20] = [
     "علاء",
 ];
 
+// The names by language, a row each, English first. Adding a language is
+// adding a row, with its source; the languages accepted and their sources
+// are in `TRANSLATIONS.md`.
+const LANGUAGES: [(Language, Names); 2] = [
+    (
+        language!("en"),
+        Names {
+            name: &TRANSLITERATION,
+            meaning: &ENGLISH,
+        },
+    ),
+    // The meaning in Arabic is the Arabic word itself, as in badiDate.
+    (
+        language!("ar"),
+        Names {
+            name: &ARABIC,
+            meaning: &ARABIC,
+        },
+    ),
+];
+
 /// One of the 19 Bahá’í months or Ayyám-i-Há, written in year order, like
 /// chrono's `Month`. Numbered 1–19 as on bahai.org; Ayyám-i-Há, which has no
 /// number there, is 0. Saved by name, such as `"Jalal"`.
@@ -140,14 +166,16 @@ impl PartialOrd for BadiMonth {
 
 /// Names by month number: Ayyám-i-Há (0), then Bahá (1) to ‘Alá’ (19).
 impl Named for BadiMonth {
-    const ALL: &'static [Self] = <Self as VariantArray>::VARIANTS;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
-    const ENGLISH: &'static [&'static str] = &ENGLISH;
-    const ARABIC: &'static [&'static str] = &ARABIC;
 
     fn index(self) -> usize {
         usize::from(self.number())
     }
+}
+
+impl Sealed for BadiMonth {
+    const ALL: &'static [Self] = BadiMonth::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }
 
 /// The month with this number: 1–19, or 0 for Ayyám-i-Há. Otherwise

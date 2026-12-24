@@ -48,7 +48,7 @@ use icu_locale_core::{LanguageIdentifier, langid};
 pub use chrono::format::Pad;
 
 use crate::{BadiDateError, BadiDateLike, BadiDateTime, NaiveBadiDate, NaiveBadiDateTime, Named};
-use parse::Holds;
+use parse::FormatKind;
 
 mod parse;
 mod read;
@@ -94,7 +94,7 @@ pub enum DateName {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum NameForm {
     /// The name as the language writes it: "Qawl" in English (`%B`)
-    Language,
+    Name,
     /// Shoghi Effendi's transliteration, the same in every language (`%~B`)
     Transliteration,
     /// The meaning in the language: "Speech" in English (`%=B`)
@@ -219,7 +219,7 @@ const fn text(text: &'static str) -> DateItem {
 }
 
 const DAY: DateItem = DateItem::Number(DateNumber::Day, Pad::None);
-const MONTH_NAME: DateItem = DateItem::Name(DateName::Month, NameForm::Language);
+const MONTH_NAME: DateItem = DateItem::Name(DateName::Month, NameForm::Name);
 const YEAR: DateItem = DateItem::Number(DateNumber::Year, Pad::None);
 
 impl DateFormat {
@@ -232,7 +232,7 @@ impl DateFormat {
     /// (`%A, %-d %B %Y`)
     pub const WEEKDAY_DAY_MONTH_YEAR: DateFormat = DateFormat {
         items: Cow::Borrowed(&[
-            DateItem::Name(DateName::Weekday, NameForm::Language),
+            DateItem::Name(DateName::Weekday, NameForm::Name),
             text(", "),
             DAY,
             text(" "),
@@ -268,7 +268,7 @@ impl DateFormat {
     /// zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
         // Only date pieces come back: `parse` refused the others.
-        let items = parse::parse(format, Holds::Date)?
+        let items = parse::parse(format, FormatKind::Date)?
             .into_iter()
             .filter_map(|item| match item {
                 DateTimeItem::Date(item) => Some(item),
@@ -325,7 +325,7 @@ impl NaiveDateTimeFormat {
     /// for a time zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
         // Only date and time pieces come back: `parse` refused zone pieces.
-        let items = parse::parse(format, Holds::NaiveDateTime)?
+        let items = parse::parse(format, FormatKind::NaiveDateTime)?
             .into_iter()
             .filter_map(|item| match item {
                 DateTimeItem::Date(item) => Some(NaiveDateTimeItem::Date(item)),
@@ -394,7 +394,7 @@ impl DateTimeFormat {
     /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
     /// formatting doesn't have.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        Ok(Self::new(parse::parse(format, Holds::DateTime)?))
+        Ok(Self::new(parse::parse(format, FormatKind::DateTime)?))
     }
 
     /// The pieces.
@@ -471,7 +471,7 @@ impl NameForm {
     /// `value`'s name in this form.
     fn of<N: Named>(self, value: N, language: &LanguageIdentifier) -> &'static str {
         match self {
-            NameForm::Language => value.name(language),
+            NameForm::Name => value.name(language),
             NameForm::Transliteration => value.transliteration(),
             NameForm::Meaning => value.meaning(language),
         }

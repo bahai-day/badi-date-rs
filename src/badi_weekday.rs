@@ -7,10 +7,15 @@ use chrono::Weekday;
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::{BadiDateError, Named};
+use icu_locale_core::subtags::{Language, language};
 
-// The names, one list per language, in week order. Spelled as in Shoghi
-// Effendi's transliteration (‘ for ‘ayn).
+use crate::{
+    BadiDateError, Named,
+    names::{Names, private::Sealed},
+};
+
+// The names in week order. Spelled as in Shoghi Effendi's transliteration
+// (‘ for ‘ayn).
 
 const TRANSLITERATION: [&str; 7] = [
     "Jalál",
@@ -33,6 +38,27 @@ const ENGLISH: [&str; 7] = [
 ];
 
 const ARABIC: [&str; 7] = ["جلال", "جمال", "كمال", "فضال", "عدال", "استجلال", "استقلال"];
+
+// The names by language, a row each, English first. Adding a language is
+// adding a row, with its source; the languages accepted and their sources
+// are in `TRANSLATIONS.md`.
+const LANGUAGES: [(Language, Names); 2] = [
+    (
+        language!("en"),
+        Names {
+            name: &TRANSLITERATION,
+            meaning: &ENGLISH,
+        },
+    ),
+    // The meaning in Arabic is the Arabic word itself, as in badiDate.
+    (
+        language!("ar"),
+        Names {
+            name: &ARABIC,
+            meaning: &ARABIC,
+        },
+    ),
+];
 
 /// One of the seven Badí‘ weekdays, written in week order from Jalál
 /// (Saturday) to Istiqlál (Friday), numbered 1–7. A date's weekday is that
@@ -106,14 +132,16 @@ impl BadiWeekday {
 
 /// Names in week order, Jalál first.
 impl Named for BadiWeekday {
-    const ALL: &'static [Self] = <Self as VariantArray>::VARIANTS;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
-    const ENGLISH: &'static [&'static str] = &ENGLISH;
-    const ARABIC: &'static [&'static str] = &ARABIC;
 
     fn index(self) -> usize {
         usize::from(self.number() - 1)
     }
+}
+
+impl Sealed for BadiWeekday {
+    const ALL: &'static [Self] = BadiWeekday::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }
 
 #[cfg(test)]

@@ -1,11 +1,15 @@
 use chrono::NaiveDate;
-use icu_locale_core::LanguageIdentifier;
+use icu_locale_core::{
+    LanguageIdentifier,
+    subtags::{Language, language},
+};
 use serde::{Deserialize, Serialize};
 use strum::VariantArray;
 
 use crate::{
     BadiDateError, NaiveBadiDate,
     badi_year::{FIRST_YEAR, birth_of_bab},
+    names::in_language,
 };
 
 /// One of the eleven Bahá’í Holy Days, written in the order they fall in
@@ -80,22 +84,33 @@ impl BahaiHolyDay {
         }
     }
 
-    /// The Holy Day's English name, as The Bahá’í Calendar on bahai.org
-    /// writes it: <https://www.bahai.org/action/devotional-life/calendar>.
-    pub fn english(&self) -> &'static str {
-        match self {
-            BahaiHolyDay::NawRuz => "Naw-Rúz",
-            BahaiHolyDay::Ridvan1st => "First Day of Riḍván",
-            BahaiHolyDay::Ridvan9th => "Ninth Day of Riḍván",
-            BahaiHolyDay::Ridvan12th => "Twelfth Day of Riḍván",
-            BahaiHolyDay::DeclarationOfTheBab => "Declaration of the Báb",
-            BahaiHolyDay::AscensionOfBahaullah => "Ascension of Bahá’u’lláh",
-            BahaiHolyDay::MartyrdomOfTheBab => "Martyrdom of the Báb",
-            BahaiHolyDay::BirthOfTheBab => "Birth of the Báb",
-            BahaiHolyDay::BirthOfBahaullah => "Birth of Bahá’u’lláh",
-            BahaiHolyDay::DayOfTheCovenant => "Day of the Covenant",
-            BahaiHolyDay::AscensionOfAbdulBaha => "Ascension of ‘Abdu’l-Bahá",
-        }
+    /// The names by language, a row each, English first, in the order of
+    /// [`Self::ALL`]. Adding a language is adding a row, with its source;
+    /// the languages accepted and their sources are in `TRANSLATIONS.md`.
+    const LANGUAGES: &'static [(Language, &'static [&'static str])] = &[
+        // As The Bahá’í Calendar on bahai.org writes them:
+        // <https://www.bahai.org/action/devotional-life/calendar>.
+        (
+            language!("en"),
+            &[
+                "Naw-Rúz",
+                "First Day of Riḍván",
+                "Ninth Day of Riḍván",
+                "Twelfth Day of Riḍván",
+                "Declaration of the Báb",
+                "Ascension of Bahá’u’lláh",
+                "Martyrdom of the Báb",
+                "Birth of the Báb",
+                "Birth of Bahá’u’lláh",
+                "Day of the Covenant",
+                "Ascension of ‘Abdu’l-Bahá",
+            ],
+        ),
+    ];
+
+    /// The Holy Day's place in [`Self::ALL`] and the name lists.
+    const fn index(&self) -> usize {
+        *self as usize
     }
 
     /// Whether this is one of the Twin Holy Birthdays in a year before
@@ -109,10 +124,11 @@ impl BahaiHolyDay {
     }
 
     /// The Holy Day's name in a language, by its language tag
-    /// (`langid!("en")`). Only English so far; every language falls back to
-    /// it.
-    pub fn name(&self, _language: &LanguageIdentifier) -> &'static str {
-        self.english()
+    /// (`langid!("en")`), such as "Naw-Rúz" in English. Only English so
+    /// far; a language the crate doesn't have falls back to it.
+    pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
+        let (_, english) = &Self::LANGUAGES[0];
+        in_language(Self::LANGUAGES, language).unwrap_or(english)[self.index()]
     }
 
     /// The day of the Badí‘ `year` (Naw-Rúz is 1) on which the Holy Day
@@ -165,6 +181,7 @@ mod tests {
     // printed calendars show it.
 
     use chrono::{Days, NaiveDate};
+    use icu_locale_core::subtags::language;
 
     use crate::{
         BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate,
@@ -201,6 +218,20 @@ mod tests {
         }
         // `ALL` lists them in the order they fall in the year.
         assert_eq!(BahaiHolyDay::ALL, cases.map(|(holy_day, _)| holy_day));
+    }
+
+    // Every language's list has one name per Holy Day, and each Holy Day's
+    // index is its own place in the lists: so looking a name up can't miss.
+    #[test]
+    fn every_list_has_one_name_per_holy_day() {
+        let count = BahaiHolyDay::ALL.len();
+        let mut indexes: Vec<usize> = BahaiHolyDay::ALL.iter().map(|day| day.index()).collect();
+        indexes.sort_unstable();
+        assert_eq!(indexes, (0..count).collect::<Vec<_>>());
+        assert_eq!(BahaiHolyDay::LANGUAGES[0].0, language!("en"));
+        for (language, names) in BahaiHolyDay::LANGUAGES {
+            assert_eq!(names.len(), count, "{language}");
+        }
     }
 
     // Naw-Rúz and the Twin Holy Birthdays in the World Centre table, 172–221 BE.

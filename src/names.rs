@@ -1,105 +1,85 @@
 //! Names of the months, weekdays and years of a Váḥid, from fixed lists in
-//! the code, one list per language.
+//! the code: each type keeps one table, a row per language.
 //!
 //! Each name has three forms ("Formatting" in `docs/design.md`): the name as
 //! the language writes it, Shoghi Effendi's transliteration, and the
 //! meaning in the language. Only the language counts, not the region.
 
-use icu_locale_core::{LanguageIdentifier, subtags};
+use icu_locale_core::{LanguageIdentifier, subtags::Language};
+
+/// One language's row in a name table: each value's name as the language
+/// writes it, and its meaning, in the order of [`Named::index`].
+pub struct Names {
+    /// The names as the language writes them.
+    pub name: &'static [&'static str],
+    /// The meanings in the language.
+    pub meaning: &'static [&'static str],
+}
+
+/// The row for `language` in a table of `(language, row)` pairs, if the
+/// crate has that language. Only the language counts, not the region.
+pub(crate) fn in_language<T>(
+    table: &'static [(Language, T)],
+    language: &LanguageIdentifier,
+) -> Option<&'static T> {
+    table
+        .iter()
+        .find(|(row_language, _)| *row_language == language.language)
+        .map(|(_, row)| row)
+}
+
+/// The part of [`Named`] only the crate can implement, so every name list
+/// is the crate's own and checked by its tests.
+pub(crate) mod private {
+    use icu_locale_core::subtags::Language;
+
+    use super::Names;
+
+    /// Sealed: only the crate's month, weekday and year types implement it.
+    pub trait Sealed: Copy + 'static {
+        /// Every value, in order: the type's own `ALL`.
+        const ALL: &'static [Self];
+
+        /// The names by language: a row per language the crate has. The
+        /// first row is English, whose meanings are the fallback.
+        const LANGUAGES: &'static [(Language, Names)];
+    }
+}
 
 /// A month, weekday or year of a Váḥid: its name in each form, by language.
 ///
 /// English and Arabic are the languages the crate has. In a language it
 /// doesn't have, the name is the transliteration and the meaning is English.
-pub trait Named: Copy + PartialEq + 'static {
-    /// Every value, in order.
-    const ALL: &'static [Self];
-
+pub trait Named: private::Sealed + PartialEq {
     /// Shoghi Effendi's transliteration of each value's name, in the order
-    /// of [`Self::index`].
+    /// of [`Self::index`]; the same in every language.
     const TRANSLITERATION: &'static [&'static str];
-
-    /// The English meaning of each value's name.
-    const ENGLISH: &'static [&'static str];
-
-    /// Each value's name in Arabic script.
-    const ARABIC: &'static [&'static str];
 
     /// The value's place in the name lists.
     fn index(self) -> usize;
 
     /// Transliteration of the Arabic name, such as "Jalál".
-    ///
-    /// # Panics
-    ///
-    /// Panics if an implementation's [`Self::index`] has no entry in
-    /// [`Self::TRANSLITERATION`]. Implementations must list every value.
     fn transliteration(self) -> &'static str {
-        listed(Self::TRANSLITERATION, self.index())
-    }
-
-    /// English name (the meaning), such as "Glory".
-    ///
-    /// # Panics
-    ///
-    /// Panics if an implementation's [`Self::index`] has no entry in
-    /// [`Self::ENGLISH`]. Implementations must list every value.
-    fn english(self) -> &'static str {
-        listed(Self::ENGLISH, self.index())
-    }
-
-    /// Arabic name in Arabic script.
-    ///
-    /// # Panics
-    ///
-    /// Panics if an implementation's [`Self::index`] has no entry in
-    /// [`Self::ARABIC`]. Implementations must list every value.
-    fn arabic(self) -> &'static str {
-        listed(Self::ARABIC, self.index())
+        Self::TRANSLITERATION[self.index()]
     }
 
     /// Name as a language writes it, by its language tag (`langid!("en")`):
     /// in English the transliteration ("Jalál"), in Arabic the Arabic word;
     /// in a language the crate doesn't have, the transliteration.
-    ///
-    /// # Panics
-    ///
-    /// Panics under the same invalid implementation conditions as
-    /// [`Self::transliteration`] and [`Self::arabic`].
     fn name(self, language: &LanguageIdentifier) -> &'static str {
-        if is_arabic(language) {
-            self.arabic()
-        } else {
-            self.transliteration()
-        }
+        in_language(Self::LANGUAGES, language)
+            .map_or_else(|| self.transliteration(), |row| row.name[self.index()])
     }
 
     /// Meaning of the name in a language: in English "Glory" for Jalál, in
     /// Arabic the Arabic word itself, as in badiDate; in a language the
     /// crate doesn't have, English.
-    ///
-    /// # Panics
-    ///
-    /// Panics under the same invalid implementation conditions as
-    /// [`Self::english`] and [`Self::arabic`].
     fn meaning(self, language: &LanguageIdentifier) -> &'static str {
-        if is_arabic(language) {
-            self.arabic()
-        } else {
-            self.english()
-        }
+        let (_, english) = &Self::LANGUAGES[0];
+        in_language(Self::LANGUAGES, language)
+            .unwrap_or(english)
+            .meaning[self.index()]
     }
-}
-
-/// The entry at `index`; every name list has one entry per value.
-fn listed(list: &[&'static str], index: usize) -> &'static str {
-    list.get(index)
-        .copied()
-        .expect("every named value must have an entry in each name list")
-}
-
-fn is_arabic(language: &LanguageIdentifier) -> bool {
-    language.language == subtags::language!("ar")
 }
 
 #[cfg(test)]
@@ -107,6 +87,8 @@ mod tests {
     //! Names by language, chosen by an ICU4X language tag. English names and
     //! transliterations as on
     //! <https://www.bahai.org/action/devotional-life/calendar>.
+
+    use icu_locale_core::subtags::language;
 
     use crate::{BadiMonth, BadiWeekday, BahaiHolyDay, Named, YearName, langid};
 
@@ -270,8 +252,7 @@ mod tests {
         assert_eq!(cases.len(), BadiWeekday::ALL.len());
         for (weekday, transliteration, english, arabic) in cases {
             assert_eq!(weekday.transliteration(), transliteration);
-            assert_eq!(weekday.english(), english);
-            assert_eq!(weekday.arabic(), arabic);
+            assert_eq!(weekday.meaning(&langid!("en")), english);
             assert_eq!(weekday.name(&langid!("en-GB")), transliteration);
             assert_eq!(weekday.meaning(&langid!("en-GB")), english);
             assert_eq!(weekday.name(&langid!("ar")), arabic);
@@ -307,8 +288,6 @@ mod tests {
         assert_eq!(cases.len(), YearName::ALL.len());
         for (year, transliteration, english, arabic) in cases {
             assert_eq!(year.transliteration(), transliteration);
-            assert_eq!(year.english(), english);
-            assert_eq!(year.arabic(), arabic);
             assert_eq!(year.name(&langid!("en")), transliteration);
             assert_eq!(year.meaning(&langid!("en")), english);
             assert_eq!(year.name(&langid!("ar")), arabic);
@@ -316,6 +295,28 @@ mod tests {
             assert_eq!(year.name(&langid!("ja")), transliteration);
             assert_eq!(year.meaning(&langid!("ja")), english);
         }
+    }
+
+    // Every name list has one entry per value, in every language the crate
+    // has, and each value's index is its own place in the lists: so looking
+    // a name up can't miss.
+    #[test]
+    fn every_list_has_one_entry_per_value() {
+        fn check<N: Named>() {
+            let count = N::ALL.len();
+            let mut indexes: Vec<usize> = N::ALL.iter().map(|value| value.index()).collect();
+            indexes.sort_unstable();
+            assert_eq!(indexes, (0..count).collect::<Vec<_>>());
+            assert_eq!(N::TRANSLITERATION.len(), count);
+            assert_eq!(N::LANGUAGES[0].0, language!("en"));
+            for (language, names) in N::LANGUAGES {
+                assert_eq!(names.name.len(), count, "{language}");
+                assert_eq!(names.meaning.len(), count, "{language}");
+            }
+        }
+        check::<BadiMonth>();
+        check::<BadiWeekday>();
+        check::<YearName>();
     }
 
     // The new names are fixed text in the library too.

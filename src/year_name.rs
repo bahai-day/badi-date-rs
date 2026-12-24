@@ -7,9 +7,14 @@
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
-use crate::{BadiDateError, Named};
+use icu_locale_core::subtags::{Language, language};
 
-// The names, one list per language, in order. Spelled as in Shoghi
+use crate::{
+    BadiDateError, Named,
+    names::{Names, private::Sealed},
+};
+
+// The names in order. Spelled as in Shoghi
 // Effendi's transliteration (‘ for ‘ayn, ’ for hamza). Wikipedia writes
 // Vahháb in Arabic presentation forms and Badí‘ with a Persian yeh; here
 // they are in plain Arabic letters, as the month names are.
@@ -44,6 +49,27 @@ const ENGLISH: [&str; 19] = [
 const ARABIC: [&str; 19] = [
     "أ", "ب", "أب", "د", "باب", "و", "أبد", "جاد", "بهاء", "حب", "بهاج", "جواب", "احد", "وهاب",
     "وداد", "بديع", "بهي", "ابهى", "واحد",
+];
+
+// The names by language, a row each, English first. Adding a language is
+// adding a row, with its source; the languages accepted and their sources
+// are in `TRANSLATIONS.md`.
+const LANGUAGES: [(Language, Names); 2] = [
+    (
+        language!("en"),
+        Names {
+            name: &TRANSLITERATION,
+            meaning: &ENGLISH,
+        },
+    ),
+    // The meaning in Arabic is the Arabic word itself, as in badiDate.
+    (
+        language!("ar"),
+        Names {
+            name: &ARABIC,
+            meaning: &ARABIC,
+        },
+    ),
 ];
 
 /// One of the 19 named years of a Váḥid, written in order, numbered 1–19.
@@ -126,12 +152,14 @@ impl YearName {
 
 /// Names in Váḥid order, Alif first.
 impl Named for YearName {
-    const ALL: &'static [Self] = <Self as VariantArray>::VARIANTS;
     const TRANSLITERATION: &'static [&'static str] = &TRANSLITERATION;
-    const ENGLISH: &'static [&'static str] = &ENGLISH;
-    const ARABIC: &'static [&'static str] = &ARABIC;
 
     fn index(self) -> usize {
         usize::from(self.number() - 1)
     }
+}
+
+impl Sealed for YearName {
+    const ALL: &'static [Self] = YearName::ALL;
+    const LANGUAGES: &'static [(Language, Names)] = &LANGUAGES;
 }
