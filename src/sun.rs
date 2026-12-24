@@ -81,11 +81,12 @@ impl From<Coordinates> for SolarLocation {
 }
 
 /// Which crossing: of the horizon, the Sun's centre 50′ below a sea-level
-/// horizon, rising or setting; or of the meridian, the solar noon.
+/// horizon, rising or setting; or of the meridian, the solar noon. The
+/// crate's one name for each of the three events, real or kept.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Crossing {
-    Rise,
-    Set,
+    Sunrise,
+    Sunset,
     Noon,
 }
 
@@ -109,10 +110,10 @@ impl Crossing {
         // The search can still fail inside `solar-positioning` (a non-finite
         // position, its evaluation limit), which this crate cannot rule out.
         let found = match self {
-            Crossing::Rise => {
+            Crossing::Sunrise => {
                 events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
             }
-            Crossing::Set => {
+            Crossing::Sunset => {
                 events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
             }
             Crossing::Noon => {
@@ -132,7 +133,7 @@ impl Coordinates {
         start: DateTime<Tz>,
         end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        Crossing::Rise.find(self, start, end)
+        Crossing::Sunrise.find(self, start, end)
     }
 
     /// The Sun's first upper crossing of the meridian here after `start`,
@@ -166,7 +167,7 @@ impl Coordinates {
                 return Ok(Some(sunset));
             }
         }
-        Crossing::Set.find(self, start, end)
+        Crossing::Sunset.find(self, start, end)
     }
 
     /// The mean solar noon here nearest to the moment `clock_noon`: when the

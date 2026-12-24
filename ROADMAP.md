@@ -98,7 +98,7 @@ In order; each item needs the ones before it.
   day the location's clock skipped (`tests/sweep_moves.rs`).
 - **Done.** `BadiDateTime::after_sunset`: the time elapsed since the sunset
   that began its date ("Conversions" in `docs/design.md`).
-- **Done.** Nothing before 1 BE: `Location::day_end` (then `get_sunset`) for an evening before
+- **Done.** Nothing before 1 BE: `Location::sunset` (then `get_sunset`) for an evening before
   20 March 1844 is `DateNotSupported` ("Supported range" in
   `docs/design.md`; `tests/rollover.rs`).
 - **Done.** Each evening's sunset is searched from one mean solar noon to

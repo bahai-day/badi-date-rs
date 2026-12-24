@@ -1,4 +1,4 @@
-use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeZone};
+use chrono::{DateTime, MappedLocalTime, NaiveTime, TimeZone};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
@@ -45,9 +45,7 @@ impl NaiveBadiDateTime {
         &self,
         location: Location,
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
-        let ends_on = NaiveDate::from(self.date);
-        let start = location.day_start(ends_on)?;
-        let end = location.day_end(ends_on)?;
+        let (start, end) = self.date.sunsets(location)?;
         let tz = location.time_zone();
         // The clock time on each day the clock shows from the start to the
         // end: usually two days, three when the sun sets after midnight

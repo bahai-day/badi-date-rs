@@ -32,7 +32,7 @@ impl BadiDateTime {
         let moment = moment.with_timezone(&location.time_zone());
         // The evening whose sunset began the date in progress: the clock's
         // day, or one or two days before where the sunset is near midnight
-        // or far from evening on the clock (`Location::day_end`). An
+        // or far from evening on the clock (`Location::sunset`). An
         // evening's sunset follows the solar noon nearest noon on the clock
         // that day, so it is never before the day's midnight: the moment is
         // never past the end of the date that begins at its own day's
@@ -51,7 +51,7 @@ impl BadiDateTime {
         {
             return Err(BadiDateError::DateNotSupported);
         }
-        let mut end = location.day_end(evening)?;
+        let mut end = location.sunset(evening)?;
         if end <= moment {
             // A moment at sunset belongs to the day that begins then.
             return Ok(Self {
@@ -61,7 +61,7 @@ impl BadiDateTime {
         }
         loop {
             let before = location.previous_day_shown(evening)?;
-            let start = location.day_end(before)?;
+            let start = location.sunset(before)?;
             if start <= moment {
                 return Ok(Self {
                     moment,
@@ -88,7 +88,7 @@ impl BadiDateTime {
             location,
             date: NaiveBadiDate::try_from(ends_on)?,
             start: sunset,
-            end: location.day_end(ends_on)?,
+            end: location.sunset(ends_on)?,
         })
     }
 
@@ -180,7 +180,8 @@ impl BadiDateTime {
     }
 
     /// The sunrise during its date at its location, as the Bahá’ís there keep
-    /// it ([`NaiveBadiDate::sunrise`]); the real one is
+    /// it ([`Location::sunrise`] on the Gregorian day its date ends on); the
+    /// real one is
     /// [`Self::real_sunrise`]. For the next date's, call it on [`Self::end`].
     ///
     /// # Errors
@@ -188,10 +189,10 @@ impl BadiDateTime {
     /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
     /// fails.
     pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
-        let moment = self
-            .location
-            .sunrise_during(self.date, self.start, self.end)?;
-        Ok(Self { moment, ..*self })
+        Ok(Self {
+            moment: self.location.sunrise(NaiveDate::from(self.date))?,
+            ..*self
+        })
     }
 
     /// The real sunrise at its location in the morning of the Gregorian day
@@ -212,7 +213,8 @@ impl BadiDateTime {
     }
 
     /// The solar noon during its date at its location, as the Bahá’ís there
-    /// keep it ([`NaiveBadiDate::solar_noon`]); the real one is
+    /// keep it ([`Location::solar_noon`] on the Gregorian day its date ends
+    /// on); the real one is
     /// [`Self::real_solar_noon`]. For the next date's, call it on
     /// [`Self::end`].
     ///
@@ -222,7 +224,7 @@ impl BadiDateTime {
     /// noon fails.
     pub fn solar_noon(&self) -> Result<BadiDateTime, BadiDateError> {
         Ok(Self {
-            moment: self.location.solar_noon_during(self.date)?,
+            moment: self.location.solar_noon(NaiveDate::from(self.date))?,
             ..*self
         })
     }
@@ -302,10 +304,8 @@ impl NaiveBadiDate {
     /// [`BadiDateError::CalculationFailed`] if the search for its sunsets
     /// fails.
     pub fn start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let begins_on = NaiveDate::from(*self)
-            .pred_opt()
-            .expect("a supported Badí‘ date, from 1844 on, has a Gregorian day before it");
-        BadiDateTime::at_sunset(location, begins_on, location.day_end(begins_on)?)
+        let begins_on = self.evening_before()?;
+        BadiDateTime::at_sunset(location, begins_on, location.sunset(begins_on)?)
     }
 
     /// The sunset at `location` that ends this date and begins the next one
@@ -314,7 +314,7 @@ impl NaiveBadiDate {
     /// since the next one is not.
     pub fn end(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(*self);
-        BadiDateTime::at_sunset(location, ends_on, location.day_end(ends_on)?)
+        BadiDateTime::at_sunset(location, ends_on, location.sunset(ends_on)?)
     }
 
     /// The sunrise during this date at `location`, on the location's clock,
@@ -350,13 +350,31 @@ impl NaiveBadiDate {
     /// This date at `location`, at the moment it begins there.
     /// [`BadiDateError::DateNeverHappens`] if it never happens there.
     fn at_start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let ends_on = NaiveDate::from(*self);
-        let start = location.day_start(ends_on)?;
-        let end = location.day_end(ends_on)?;
+        let (start, end) = self.sunsets(location)?;
         if start == end {
             return Err(BadiDateError::DateNeverHappens(*self));
         }
         Ok(BadiDateTime::within(start, location, *self, start, end))
+    }
+
+    /// The sunsets at `location` that begin and end this date
+    /// ([`Location::sunset`]); the same moment if it never happens there.
+    pub(crate) fn sunsets(
+        &self,
+        location: Location,
+    ) -> Result<(DateTime<Tz>, DateTime<Tz>), BadiDateError> {
+        Ok((
+            location.sunset(self.evening_before()?)?,
+            location.sunset(NaiveDate::from(*self))?,
+        ))
+    }
+
+    /// The Gregorian day before the one this date ends on: the evening its
+    /// starting sunset falls in.
+    fn evening_before(&self) -> Result<NaiveDate, BadiDateError> {
+        NaiveDate::from(*self)
+            .pred_opt()
+            .ok_or(BadiDateError::DateNotSupported)
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the
@@ -386,9 +404,7 @@ impl BadiDateLike for BadiDateTime {
     }
 
     fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
-        let ends_on = NaiveDate::from(date);
-        let start = self.location.day_start(ends_on)?;
-        let end = self.location.day_end(ends_on)?;
+        let (start, end) = date.sunsets(self.location)?;
         let length = nanoseconds(end - start);
         if length == 0 {
             // The date never happens at the location (`NaiveBadiDate::start`).

@@ -68,7 +68,7 @@ fn sunsets_match_the_naval_observatory() {
     let mut worst = TimeDelta::zero();
     for row in &rows {
         let place = location(row.latitude, row.longitude, row.time_zone);
-        let sunset = place.day_end(row.date).unwrap();
+        let sunset = place.sunset(row.date).unwrap();
         let off = gap(sunset, row, row.sunset);
         worst = worst.max(off);
         assert!(

@@ -126,7 +126,7 @@ fn regions_unpack_quickly() {
 /// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.
 fn begins(location: Location, y: i32, m: u32, d: u32) -> DateTime<Tz> {
     location
-        .day_end(NaiveDate::from_ymd_opt(y, m, d).unwrap())
+        .sunset(NaiveDate::from_ymd_opt(y, m, d).unwrap())
         .unwrap()
 }
 
@@ -247,4 +247,31 @@ fn finland_around_the_fast() {
         .with_ymd_and_hms(2027, 3, 10, 6, 53, 0)
         .unwrap();
     assert!((sunrise - usno).abs() <= TimeDelta::minutes(1), "{sunrise}");
+}
+
+// Finland's sunrise and noon around the Fast: the real ones on each day of
+// ‘Alá only, not on the day before it, whose ending sunset is real, nor on
+// Naw-Rúz, whose starting sunset is real. Otherwise 06:00 and 12:00 in
+// winter time (the rule on `ClockRegion::Finland`). Days as in
+// `finland_around_the_fast`.
+#[test]
+fn finland_sunrise_and_noon_around_the_fast() {
+    let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
+    let ending = |m, d| NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(2027, m, d).unwrap());
+    for (m, d) in [(3, 1), (3, 21)] {
+        let date = ending(m, d).unwrap();
+        assert_ne!(date.month(), BadiMonth::Ala);
+        assert_eq!(
+            date.sunrise(helsinki).unwrap().datetime(),
+            clock(helsinki, 2027, m, d, 6)
+        );
+        assert_eq!(noon(helsinki, 2027, m, d), clock(helsinki, 2027, m, d, 12));
+    }
+    for (m, d) in [(3, 2), (3, 20)] {
+        let date = ending(m, d).unwrap();
+        assert_eq!(date.month(), BadiMonth::Ala);
+        let sunrise = date.sunrise(helsinki).unwrap().datetime();
+        assert!(is_real(sunrise), "{sunrise}");
+        assert!(is_real(noon(helsinki, 2027, m, d)), "{m}-{d}");
+    }
 }

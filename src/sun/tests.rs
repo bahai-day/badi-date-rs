@@ -17,7 +17,7 @@ mod published;
 #[test]
 fn tehran_sunset_20_march_2026() {
     let date = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
-    let sunset = Location::TEHRAN.day_end(date).unwrap().with_timezone(&Utc);
+    let sunset = Location::TEHRAN.sunset(date).unwrap().with_timezone(&Utc);
     let second = Utc.with_ymd_and_hms(2026, 3, 20, 14, 45, 56).unwrap();
     assert!(
         second <= sunset && sunset < second + TimeDelta::seconds(1),
@@ -39,13 +39,13 @@ fn near_usno(moment: DateTime<Tz>, day: u32, h: u32, m: u32) {
 fn null_island_and_the_date_line() {
     let evening = NaiveDate::from_ymd_opt(2026, 3, 20).unwrap();
     let null_island = location(0.0, 0.0, Tz::UTC);
-    near_usno(null_island.day_end(evening).unwrap(), 20, 18, 11);
+    near_usno(null_island.sunset(evening).unwrap(), 20, 18, 11);
     let date = NaiveBadiDate::try_from(evening).unwrap();
     near_usno(date.sunrise(null_island).unwrap().datetime(), 20, 6, 4);
     // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
     for longitude in [180.0, -180.0] {
         let line = location(0.0, longitude, Tz::Etc__GMTMinus12);
-        near_usno(line.day_end(evening).unwrap(), 20, 6, 11);
+        near_usno(line.sunset(evening).unwrap(), 20, 6, 11);
     }
 }
 
@@ -66,7 +66,7 @@ fn full_search_sunsets(
         let end = coordinates
             .mean_solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
             .unwrap();
-        let sunset = Crossing::Set
+        let sunset = Crossing::Sunset
             .find(coordinates, start, end)
             .unwrap()
             .unwrap();
@@ -192,5 +192,5 @@ fn bad_astronomy_inputs_are_errors() {
 #[test]
 fn sunset_outside_the_astronomy_range_is_err() {
     let date = NaiveDate::from_ymd_opt(7000, 3, 20).unwrap();
-    assert!(Location::TEHRAN.day_end(date).is_err());
+    assert!(Location::TEHRAN.sunset(date).is_err());
 }

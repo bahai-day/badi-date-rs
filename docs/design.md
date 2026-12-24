@@ -232,7 +232,10 @@ calendar".[^uhj-1976-1978] No official source gives a latitude.
 
 Where a national rule sets clock times, they are kept: when the day
 begins, sunrise and noon. Where no rule is found, the fallback beyond 60°
-north or south, and the real sun closer to the equator.
+north or south, and the real sun closer to the equator. All three are found
+the same way: the time kept for the place, then either that clock time on
+the Gregorian day the date ends on (for when the day begins, in its
+evening) or the real sunset, sunrise or solar noon of that day.
 
 Every region's times and the fallback's are settings in
 `docs/clock-regions.toml`, beside the rules they come from;
@@ -250,10 +253,8 @@ Bouvetøya left out. The United Kingdom's is Shetland's land with its
 territorial sea, 12 nautical miles, north of 59.9° N.
 
 The times kept, as the Bahá’ís there keep them, are `sunrise()` and
-`solar_noon()`; where the real sun is kept, the real sunrise between the
-sunsets that begin and end the day, measured as sunset is, and the real
-solar noon on the Gregorian day the date ends on. The real ones everywhere
-are `real_sunrise()` and `real_sunset()`, `None` where the sun does not
+`solar_noon()`. The real ones everywhere are `real_sunrise()` and
+`real_sunset()`, measured as sunset is, `None` where the sun does not
 rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
 from `solar-positioning`, which happens every day ("Real sunrise and sunset
 everywhere" in `DECISIONS.md`).

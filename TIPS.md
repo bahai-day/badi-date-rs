@@ -12,7 +12,7 @@
   Moon series inside it (Earth = barycentre − Moon share,
   `celestial-ephemeris-0.5.0/src/earth.rs`). Unoptimized, it is far slower, so
   `tools/year-table/Cargo.toml` builds at `opt-level = 3`.
-- **Sunset:** `Location::day_end` in `src/location.rs`; the search itself in
+- **Sunset:** `Location::sunset` in `src/location.rs`; the search itself in
   `src/sun.rs`. `solar-positioning` 0.8
   works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
   searches `(start, end]` and returns `Result<Option<f64>>`; ΔT is an argument,

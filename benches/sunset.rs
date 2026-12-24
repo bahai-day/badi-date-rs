@@ -33,11 +33,11 @@ fn sunset(c: &mut Criterion) {
     let places = places();
     let evenings = evenings();
     let mut i = 0;
-    c.bench_function("Location::day_end", |b| {
+    c.bench_function("Location::sunset", |b| {
         b.iter(|| {
             i += 1;
             let place = places[i % places.len()];
-            black_box(place.day_end(evenings[i % evenings.len()]).unwrap())
+            black_box(place.sunset(evenings[i % evenings.len()]).unwrap())
         })
     });
 }
@@ -55,11 +55,11 @@ fn far_north(c: &mut Criterion) {
     ];
     let evenings = evenings();
     let mut i = 0;
-    c.bench_function("Location::day_end far north", |b| {
+    c.bench_function("Location::sunset far north", |b| {
         b.iter(|| {
             i += 1;
             let place = places[i % places.len()];
-            black_box(place.day_end(evenings[i % evenings.len()]).unwrap())
+            black_box(place.sunset(evenings[i % evenings.len()]).unwrap())
         })
     });
 }

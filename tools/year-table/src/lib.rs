@@ -15,7 +15,7 @@ pub type Result<T> = std::result::Result<T, String>;
 
 /// The sunset in Ṭihrán on its local `date`, from the library.
 fn tehran_sunset(date: NaiveDate) -> Result<DateTime<Utc>> {
-    let sunset = Location::TEHRAN.day_end(date);
+    let sunset = Location::TEHRAN.sunset(date);
     Ok(sunset
         .map_err(|error| error.to_string())?
         .with_timezone(&Utc))

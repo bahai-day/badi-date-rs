@@ -317,7 +317,7 @@ fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
             .offset()
             .dst_offset()
             != chrono::TimeDelta::zero();
-        let start = place.day_end(evening).unwrap();
+        let start = place.sunset(evening).unwrap();
         let date = NaiveBadiDate::try_from(evening).unwrap();
         let sunrise = date.sunrise(place).unwrap().datetime();
         let noon = date.solar_noon(place).unwrap().datetime();
@@ -366,8 +366,8 @@ fn both_sides_of_the_180th_meridian_agree() {
             for day in [(2026, 3, 10), (2026, 6, 21), (2045, 12, 21)] {
                 let evening = NaiveDate::from_ymd_opt(day.0, day.1, day.2).unwrap();
                 assert_eq!(
-                    east.day_end(evening).unwrap(),
-                    west.day_end(evening).unwrap(),
+                    east.sunset(evening).unwrap(),
+                    west.sunset(evening).unwrap(),
                     "{latitude} {tz} {evening}"
                 );
             }

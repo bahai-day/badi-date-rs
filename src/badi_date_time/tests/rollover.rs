@@ -224,7 +224,7 @@ fn the_ends_of_the_range() {
         ));
 
         let end = NaiveDate::from(last);
-        let at_end = BadiDateTime::at(place.day_end(end).unwrap() - ns(1), place).unwrap();
+        let at_end = BadiDateTime::at(place.sunset(end).unwrap() - ns(1), place).unwrap();
         assert_eq!(at_end.date(), last, "{name}");
         assert!(
             matches!(
@@ -249,14 +249,14 @@ fn no_evening_before_the_first_year() {
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
         assert_eq!(
-            place.day_end(first_evening).unwrap(),
+            place.sunset(first_evening).unwrap(),
             first.start(place).unwrap().datetime(),
             "{name}"
         );
         for (y, m, d) in [(1844, 3, 19), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
             let evening = NaiveDate::from_ymd_opt(y, m, d).unwrap();
             assert!(
-                matches!(place.day_end(evening), Err(BadiDateError::DateNotSupported)),
+                matches!(place.sunset(evening), Err(BadiDateError::DateNotSupported)),
                 "{name} {evening}"
             );
         }

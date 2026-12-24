@@ -117,17 +117,23 @@ crate's one vocabulary for the three events: rename to `Sunrise`, `Sunset`,
 - `Times` keeps one `Kept` per `Crossing`: `fn kept(&self, Crossing) ->
   Kept` (fields or a `[Kept; 3]`, whichever reads better). Delete
   `Times::day_start`, `sunrise`, `noon`.
-- One function on `Location`, `fn kept(&self, crossing, date:
-  NaiveBadiDate) -> Result<DateTime<Tz>>`: looks up `Times::at`, picks the
-  `Kept` for the crossing, decides "in the Fast" in one place (for
+- One function, `Crossing::at(location, day)`: looks up `Times::at`, picks
+  the rule for the crossing, decides "in the Fast" in one place (for
   `Sunset`: the date or the next date is in ‘Alá, since the sunsets that
   begin and end each day of ‘Alá are real; for `Sunrise` and `Noon`: the
   date is in ‘Alá), and either returns the clock moment (`on_clock`, then
   `in_standard_time`) or calls the one real-Sun function for that crossing
   and turns "no crossing" into `CalculationFailed` through one helper.
-- `day_end`, `sunrise_during` and `solar_noon_during` become one-line calls
-  to `kept`. `real_sunset`, `real_sunrise`, `real_solar_noon` stay public
-  and are the only places that search the Sun.
+- `Location` gets six public functions in two matching rows, named as
+  `BadiDateTime`'s are: `sunset(day)`, `sunrise(day)`, `solar_noon(day)`
+  as the Bahá’ís there keep them, each one line through `Crossing::at`;
+  `real_sunset`, `real_sunrise`, `real_solar_noon` for the Sun, the only
+  places that search it. `day_start`, `day_end`, `sunrise_during` and
+  `solar_noon_during` go; `NaiveBadiDate::start/end(location)` stay the
+  way to ask for a date's two sunsets. (Done.)
+- In item 6's generated file, the enum `Kept` becomes `Rule` (`Sun`, or
+  `Clock { time, standard_time, sun_in_fast }`) and `Times::kept` becomes
+  `Times::rule`, so "kept" names nothing in the code.
 - Add `this_or_previous_day_shown` beside `this_or_next_day_shown`, and
   use it in `day_end` (today a recursion) and `real_sunset` (today an
   inline `if`).
@@ -282,6 +288,13 @@ goes with item 3.
 - `ROADMAP.md`: mark "The regions' names from their data" done; add the
   languages (item 11) under "More languages" as the next step.
 - `TIPS.md`: where the generated file is and how `compare` reads it.
+
+## On hold
+
+- Whether to keep chrono's short names `from_yo` / `with_yo` (year and
+  ordinal, chrono's word for the day of the year) or use plain long ones
+  (`from_year_and_day_of_year`, `with_year_and_day_of_year`). Tom is
+  undecided; the names stay as they are until he chooses.
 
 ## Order of work
 
