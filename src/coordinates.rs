@@ -1,7 +1,8 @@
 use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize};
-use wherror::Error;
+
+use crate::BadiDateError;
 
 /// A point on Earth in WGS-84 latitude and longitude, as from GPS: where a
 /// [`Location`][`crate::Location`]'s sunsets are found. Made only by
@@ -52,18 +53,6 @@ impl std::hash::Hash for Coordinates {
     }
 }
 
-/// Error returned for invalid [`Coordinates`]
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Error, PartialEq, Serialize)]
-pub enum CoordinatesError {
-    /// The latitude is not from -90 to 90
-    #[error("latitude must be from -90 to 90")]
-    LatitudeInvalid,
-
-    /// The longitude is not from -180 to 180
-    #[error("longitude must be from -180 to 180")]
-    LongitudeInvalid,
-}
-
 impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:.6},{:.6}", self.latitude, self.longitude)
@@ -90,16 +79,16 @@ impl Coordinates {
     }
 
     /// The point at `latitude` and `longitude`, in degrees.
-    /// [`CoordinatesError::LatitudeInvalid`] outside −90 to 90, and
-    /// [`CoordinatesError::LongitudeInvalid`] outside −180 to 180, NaN
+    /// [`BadiDateError::LatitudeInvalid`] outside −90 to 90, and
+    /// [`BadiDateError::LongitudeInvalid`] outside −180 to 180, NaN
     /// included. A [`Location`][`crate::Location`] pairs them with the time
     /// zone whose clock is kept there.
-    pub fn new(latitude: f64, longitude: f64) -> Result<Self, CoordinatesError> {
+    pub fn new(latitude: f64, longitude: f64) -> Result<Self, BadiDateError> {
         if !(-90.0..=90.0).contains(&latitude) {
-            return Err(CoordinatesError::LatitudeInvalid);
+            return Err(BadiDateError::LatitudeInvalid);
         }
         if !(-180.0..=180.0).contains(&longitude) {
-            return Err(CoordinatesError::LongitudeInvalid);
+            return Err(BadiDateError::LongitudeInvalid);
         }
         Ok(Self {
             latitude,
@@ -119,31 +108,30 @@ mod tests {
     use chrono_tz::{America, Tz};
 
     use crate::{
-        BadiDateTime, Coordinates, CoordinatesError, Location, NaiveBadiDate,
-        test_support::location,
+        BadiDateError, BadiDateTime, Coordinates, Location, NaiveBadiDate, test_support::location,
     };
 
     #[test]
     fn rejects_nan_and_infinity() {
         assert_eq!(
             Coordinates::new(0.0, f64::NAN),
-            Err(CoordinatesError::LongitudeInvalid)
+            Err(BadiDateError::LongitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(f64::INFINITY, 0.0),
-            Err(CoordinatesError::LatitudeInvalid)
+            Err(BadiDateError::LatitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(f64::NEG_INFINITY, 0.0),
-            Err(CoordinatesError::LatitudeInvalid)
+            Err(BadiDateError::LatitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(0.0, f64::INFINITY),
-            Err(CoordinatesError::LongitudeInvalid)
+            Err(BadiDateError::LongitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(0.0, f64::NEG_INFINITY),
-            Err(CoordinatesError::LongitudeInvalid)
+            Err(BadiDateError::LongitudeInvalid)
         );
     }
 
@@ -203,19 +191,19 @@ mod tests {
         }
         assert_eq!(
             Coordinates::new(90.0_f64.next_up(), 0.0),
-            Err(CoordinatesError::LatitudeInvalid)
+            Err(BadiDateError::LatitudeInvalid)
         );
         assert_eq!(
             Coordinates::new((-90.0_f64).next_down(), 0.0),
-            Err(CoordinatesError::LatitudeInvalid)
+            Err(BadiDateError::LatitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(0.0, 180.0_f64.next_up()),
-            Err(CoordinatesError::LongitudeInvalid)
+            Err(BadiDateError::LongitudeInvalid)
         );
         assert_eq!(
             Coordinates::new(0.0, (-180.0_f64).next_down()),
-            Err(CoordinatesError::LongitudeInvalid)
+            Err(BadiDateError::LongitudeInvalid)
         );
     }
 
@@ -229,7 +217,7 @@ mod tests {
                     let pole = location(latitude, longitude, tz);
                     for day in [(2026, 3, 20), (2026, 6, 21), (2026, 12, 21)] {
                         let day = NaiveDate::from_ymd_opt(day.0, day.1, day.2).unwrap();
-                        let start = pole.day_end(day).unwrap();
+                        let start = pole.sunset(day).unwrap();
                         assert_eq!(start.naive_local(), day.and_time(at(18)), "{pole:?} {day}");
                         let sunrise = NaiveBadiDate::try_from(day).unwrap().sunrise(pole).unwrap();
                         assert_eq!(
@@ -248,13 +236,13 @@ mod tests {
     #[test]
     fn null_island_and_the_date_line() {
         let null_island = location(0.0, 0.0, Tz::UTC);
-        near_usno(null_island.day_end(evening()).unwrap(), 20, 18, 11);
+        near_usno(null_island.sunset(evening()).unwrap(), 20, 18, 11);
         let date = NaiveBadiDate::try_from(evening()).unwrap();
         near_usno(date.sunrise(null_island).unwrap().datetime(), 20, 6, 4);
         // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
         for longitude in [180.0, -180.0] {
             let line = location(0.0, longitude, Tz::Etc__GMTMinus12);
-            near_usno(line.day_end(evening()).unwrap(), 20, 6, 11);
+            near_usno(line.sunset(evening()).unwrap(), 20, 6, 11);
         }
     }
 
@@ -271,12 +259,12 @@ mod tests {
             Coordinates::new(0.000_4, -0.000_4).unwrap(),
             Coordinates::new(-0.000_4, 0.000_4).unwrap(),
         ];
-        let sunset = Location::new(zero, Tz::UTC).day_end(evening()).unwrap();
+        let sunset = Location::new(zero, Tz::UTC).sunset(evening()).unwrap();
         for other in others {
             assert_eq!(other, zero);
             let set: HashSet<Coordinates> = [zero, other].into_iter().collect();
             assert_eq!(set.len(), 1, "{other:?}");
-            let gap = (Location::new(other, Tz::UTC).day_end(evening()).unwrap() - sunset).abs();
+            let gap = (Location::new(other, Tz::UTC).sunset(evening()).unwrap() - sunset).abs();
             assert!(gap < TimeDelta::milliseconds(100), "{other:?}: {gap}");
         }
         // A thousandth of a degree (about 111 m) apart is another place.
@@ -291,13 +279,13 @@ mod tests {
         for (latitude, beyond) in [(60.0, 60.0_f64.next_up()), (-60.0, (-60.0_f64).next_down())] {
             let on = location(latitude, -45.0, Tz::UTC);
             let off = location(beyond, -45.0, Tz::UTC);
-            let start = on.day_end(evening()).unwrap();
+            let start = on.sunset(evening()).unwrap();
             assert!(
                 start.second() != 0 || start.nanosecond() != 0,
                 "{latitude}: {start}"
             );
             assert_eq!(
-                off.day_end(evening()).unwrap().naive_local(),
+                off.sunset(evening()).unwrap().naive_local(),
                 evening().and_time(at(18)),
                 "{beyond}"
             );

@@ -489,7 +489,11 @@ fn the_fifth_day_of_ayyamiha() {
     assert_eq!("174-00-05".parse::<NaiveBadiDate>(), Ok(fifth));
     assert!(matches!(
         "173-00-05".parse::<NaiveBadiDate>(),
-        Err(BadiDateError::DayInvalid(BadiMonth::AyyamIHa, 5, 4))
+        Err(BadiDateError::DayInvalid {
+            month: BadiMonth::AyyamIHa,
+            day: 5,
+            days_in_month: 4
+        })
     ));
 }
 

@@ -11,17 +11,19 @@ use crate::{BadiMonth, NaiveBadiDate, badi_year::LAST_YEAR_SUPPORTED};
 /// use badi_date::BadiDateError;
 /// fn name(error: BadiDateError) -> &'static str {
 ///     match error {
-///         BadiDateError::DayInvalid(..) => "day",
+///         BadiDateError::DayInvalid { .. } => "day",
 ///         BadiDateError::MonthInvalid(_) => "month",
+///         BadiDateError::DayOfYearInvalid { .. } => "day of year",
 ///         BadiDateError::WeekdayInvalid(_) => "weekday",
 ///         BadiDateError::VahidInvalid(_) => "Váḥid",
 ///         BadiDateError::YearInVahidInvalid(_) => "year in Váḥid",
 ///         BadiDateError::GregorianMonthInvalid(_) => "Gregorian month",
-///         BadiDateError::DayOfYearInvalid { .. } => "day of year",
 ///         BadiDateError::DateNotSupported => "range",
-///         BadiDateError::CalculationFailed(_) => "calculation",
-///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
 ///         BadiDateError::DateNeverHappens(_) => "never happens",
+///         BadiDateError::LatitudeInvalid => "latitude",
+///         BadiDateError::LongitudeInvalid => "longitude",
+///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
+///         BadiDateError::CalculationFailed(_) => "calculation",
 ///     }
 /// }
 /// ```
@@ -37,13 +39,33 @@ let _ = badi_date::BadiDateError::TextIncomplete;
 #[derive(Clone, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum BadiDateError {
-    /// The day is not in the month: the month, the day, and the month's number of days
-    #[error("day {1} is not in {month}, which has days 1–{2}", month = .0.description())]
-    DayInvalid(BadiMonth, u16, u16),
+    // The calendar
+    /// The day is not in the month
+    #[error("day {day} is not in {name}, which has days 1–{days_in_month}", name = .month.description())]
+    DayInvalid {
+        /// The month
+        month: BadiMonth,
+
+        /// The day that was passed in
+        day: u16,
+
+        /// The number of days in the month
+        days_in_month: u16,
+    },
 
     /// The month number is not 1–19
     #[error("month {0} is not in the range 1–19")]
     MonthInvalid(u8),
+
+    /// The day of the year is not in the given Badí‘ year
+    #[error("day of year {day_of_year} is not in the range 1–{days_in_year}")]
+    DayOfYearInvalid {
+        /// The day of the year that was passed in
+        day_of_year: u16,
+
+        /// The number of days in that Badí‘ year
+        days_in_year: u16,
+    },
 
     /// The weekday number is not 1–7
     #[error("weekday {0} is not in the range 1–7")]
@@ -61,16 +83,37 @@ pub enum BadiDateError {
     #[error("Gregorian month {0} is not in the range 1–12")]
     GregorianMonthInvalid(u32),
 
-    /// The day of the year is not in the given Badí‘ year
-    #[error("day of year {day_of_year} is not in the range 1–{days_in_year}")]
-    DayOfYearInvalid {
-        /// The day of the year that was passed in
-        day_of_year: u16,
+    // The range
+    /// The date passed in is not in the supported range
+    #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
+    DateNotSupported,
 
-        /// The number of days in that Badí‘ year
-        days_in_year: u16,
-    },
+    /// A `BadiDateTime` move lands on a date that never happens at its
+    /// location: the location's clock skipped the day the date would end on,
+    /// as Samoa's skipped Friday 30 December 2011 ("When a day begins" in
+    /// `docs/design.md`)
+    #[error("{0} never happens at this location: its clock skipped the day it ends on")]
+    DateNeverHappens(NaiveBadiDate),
 
+    // The location
+    /// The latitude is not from -90 to 90
+    #[error("latitude must be from -90 to 90")]
+    LatitudeInvalid,
+
+    /// The longitude is not from -180 to 180
+    #[error("longitude must be from -180 to 180")]
+    LongitudeInvalid,
+
+    /// The time zone has no location, such as UTC or a fixed offset
+    #[error("time zone {0} has no location")]
+    TimeZoneHasNoLocation(Tz),
+
+    // The calculation
+    /// An astronomical calculation, such as a sunset, failed
+    #[error("astronomical calculation failed: {0}")]
+    CalculationFailed(String),
+
+    // Formatting and reading text (`unstable-format`)
     /// A format string holds a code that formatting doesn't have
     /// (`docs/format.md`), such as `%b` or a lone `%`
     #[cfg(feature = "unstable-format")]
@@ -108,25 +151,6 @@ pub enum BadiDateError {
     #[cfg(feature = "unstable-format")]
     #[error("text is left over after the format, from position {0}")]
     TextTooLong(usize),
-
-    /// The date passed in is not in the supported range
-    #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
-    DateNotSupported,
-
-    /// An astronomical calculation, such as a sunset, failed
-    #[error("astronomical calculation failed: {0}")]
-    CalculationFailed(String),
-
-    /// The time zone has no location, such as UTC or a fixed offset
-    #[error("time zone {0} has no location")]
-    TimeZoneHasNoLocation(Tz),
-
-    /// A `BadiDateTime` move lands on a date that never happens at its
-    /// location: the location's clock skipped the day the date would end on,
-    /// as Samoa's skipped Friday 30 December 2011 ("When a day begins" in
-    /// `docs/design.md`)
-    #[error("{0} never happens at this location: its clock skipped the day it ends on")]
-    DateNeverHappens(NaiveBadiDate),
 }
 
 /// A failure in `solar-positioning`: a sunrise or sunset search, or the
@@ -141,7 +165,7 @@ impl From<solar_positioning::Error> for BadiDateError {
 mod tests {
     //! Errors can be compared and copied, and each has one plain message.
 
-    use crate::{BadiDateError, BadiMonth, Coordinates, CoordinatesError, NaiveBadiDate};
+    use crate::{BadiDateError, BadiMonth, Coordinates, NaiveBadiDate};
 
     #[test]
     fn errors_compare_with_eq() {
@@ -152,14 +176,30 @@ mod tests {
             BadiDateError::DateNotSupported,
         );
         assert_eq!(
-            Coordinates::new(91.0, 0.0).unwrap_err(),
-            CoordinatesError::LatitudeInvalid,
+            Coordinates::new(91.0, 0.0),
+            Err(BadiDateError::LatitudeInvalid),
+        );
+        assert_eq!(
+            Coordinates::new(91.0, 0.0).unwrap_err().to_string(),
+            "latitude must be from -90 to 90",
+        );
+        assert_eq!(
+            Coordinates::new(0.0, 181.0).unwrap_err().to_string(),
+            "longitude must be from -180 to 180",
         );
     }
 
     #[test]
     fn day_invalid_names_the_month() {
         let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
+        assert_eq!(
+            error,
+            BadiDateError::DayInvalid {
+                month: BadiMonth::Baha,
+                day: 20,
+                days_in_month: 19,
+            },
+        );
         assert_eq!(
             error.to_string(),
             "day 20 is not in the month of Bahá, which has days 1–19",

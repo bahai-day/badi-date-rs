@@ -64,7 +64,11 @@ impl NaiveBadiDate {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         let days = month.number_of_days(year)?;
         if !(1..=days).contains(&day) {
-            return Err(BadiDateError::DayInvalid(month, day, days));
+            return Err(BadiDateError::DayInvalid {
+                month,
+                day,
+                days_in_month: days,
+            });
         }
         let day_of_year = match month {
             BadiMonth::AyyamIHa => AYYAMIHA_DAY_1 - 1 + day,

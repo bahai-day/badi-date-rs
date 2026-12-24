@@ -42,7 +42,6 @@
 //! | [`BahaiHolyDay`] | `"NawRuz"` |
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 //! | [`DayChangeAction`] | `"Keep"` |
-//! | [`CoordinatesError`] | `"LatitudeInvalid"` |
 //!
 //! Example: save a [`BadiDateTime`] and read it back:
 //!
@@ -194,7 +193,7 @@ pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
 pub use bahai_holy_day::BahaiHolyDay;
 pub use clock_regions::ClockRegion;
-pub use coordinates::{Coordinates, CoordinatesError};
+pub use coordinates::Coordinates;
 pub use error::BadiDateError;
 pub use events::BahaiEvent;
 pub use location::Location;

@@ -48,7 +48,6 @@ Every type in this crate implements serde's `Serialize` and
 | [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"NawRuz"` |
 | [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 | [`DayChangeAction`](https://docs.rs/badi-date/latest/badi_date/enum.DayChangeAction.html) | `"Keep"` |
-| [`CoordinatesError`](https://docs.rs/badi-date/latest/badi_date/enum.CoordinatesError.html) | `"LatitudeInvalid"` |
 
 Example: save a [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) and read it back:
 
