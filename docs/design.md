@@ -242,6 +242,11 @@ Every region's times and the fallback's are settings in
 `tools/clock-regions` writes them, with the enum `ClockRegion`, its docs
 and the regions' shapes, into Rust source, `src/clock_regions/generated.rs`,
 which the crate compiles: nothing is read or can fail at run time.
+The crate checks that data as it compiles (`src/clock_regions.rs`): every
+region has an entry with at least one polygon, and every point and bound
+is within ±90° and ±180°. A mistake in it stops the build, so finding a
+location's region, and `ClockRegion::polygons()` and `bounds()`, which give
+each region's shape to draw on a map, cannot panic.
 `Location::clock_region()` gives the region a location lies in. Every
 country's rule found, the times kept, and the sources: "Every country's
 rule" on `ClockRegion`.

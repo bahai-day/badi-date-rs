@@ -38,7 +38,7 @@ pub(crate) enum Rule {
 /// The clock time `hours:minutes`, as the generated file writes each time.
 pub(crate) const fn clock(hours: u32, minutes: u32) -> NaiveTime {
     NaiveTime::from_hms_opt(hours, minutes, 0)
-        .expect("the tool writes clock times from 00:00 to 23:59")
+        .expect("clock times are built as the crate compiles, so a bad one stops the build")
 }
 
 /// The times a place keeps, one for each [`SunEvent`]: its sunset, when
@@ -212,8 +212,9 @@ const FULL_CIRCLE: i32 = 36_000_000;
 /// The point at longitude `x` and latitude `y`, stored in 1/100,000 of a
 /// degree.
 fn point(x: i32, y: i32) -> Coordinates {
-    Coordinates::new(f64::from(y) / 1e5, f64::from(x) / 1e5)
-        .expect("every stored point and bound is within range, checked as the crate compiles")
+    Coordinates::new(f64::from(y) / 1e5, f64::from(x) / 1e5).expect(
+        "every stored point and bound is within ±90° and ±180°, checked as the crate compiles",
+    )
 }
 
 /// Whether a longitude `x` and latitude `y`, in 1/100,000 of a degree, are
@@ -222,14 +223,30 @@ const fn in_range(x: i32, y: i32) -> bool {
     x.abs() <= FULL_CIRCLE / 2 && y.abs() <= FULL_CIRCLE / 4
 }
 
-// Checked while the crate compiles, so a mistake in the generated data stops
-// the build instead of panicking at run time: every `ClockRegion` has an
-// entry in `REGIONS` with at least one polygon, which `Region::of` and
-// `ClockRegion::bounds` rely on; and every point and bound is within ±180°
-// and ±90°, which `Coordinates::new` accepts. Compile-time code cannot use
-// `for` or `==` on the enum (trait methods), so it uses `while` and each
-// variant's number.
+/// Checks the generated region data while the crate compiles, so a mistake
+/// in it stops the build instead of panicking in a program that uses the
+/// crate.
+///
+/// Rust works out the value of every constant as it compiles. This one has
+/// no name (`_`) and no value (`()`): it exists only so the compiler runs
+/// this block, and nothing of it is in the compiled crate. A failed
+/// `assert!` here is a compile error carrying its message, so `cargo
+/// check`, `cargo test` and `cargo publish` all stop.
+///
+/// It proves what the `expect` and `unreachable!` calls in this module rely
+/// on:
+/// - every [`ClockRegion`] has an entry in `REGIONS`, which `Region::of`
+///   finds;
+/// - every entry has at least one polygon, which [`ClockRegion::bounds`]
+///   needs;
+/// - every point and bound is within ±180° longitude and ±90° latitude, so
+///   `point` can make each one into [`Coordinates`].
+///
+/// Code run at compile time cannot use `for` or `==` on the enum, as both
+/// call trait methods, so it loops with `while` and compares each variant
+/// by its number (`as u8`).
 const _: () = {
+    // Every ClockRegion has an entry in REGIONS.
     let mut v = 0;
     while v < ClockRegion::ALL.len() {
         let mut found = false;
@@ -243,6 +260,8 @@ const _: () = {
         assert!(found, "a ClockRegion with no entry in REGIONS");
         v += 1;
     }
+    // Every entry has a polygon, and its bounds, each polygon's bounds and
+    // every point are in range.
     let mut r = 0;
     while r < REGIONS.len() {
         let region = &REGIONS[r];
