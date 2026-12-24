@@ -23,7 +23,7 @@ fn tehran_sunset(date: NaiveDate) -> Result<DateTime<Utc>> {
 
 /// The first year set by the Universal House of Justice letter of 10 July
 /// 2014; earlier years keep fixed dates.
-pub const FIRST_YEAR: u16 = 172;
+pub const FIRST_TABLE_YEAR: u16 = 172;
 
 /// The last supported year ("Supported range" in `docs/design.md`). Naw-Rúz
 /// runs one year further: Naw-Rúz 1156 ends 1155 BE.
@@ -37,7 +37,7 @@ const YEAR_ZERO_IN_GREGORIAN: i32 = 1843;
 /// Values per line in the generated file.
 const PER_LINE: usize = 10;
 
-/// The table: one entry per year from `FIRST_YEAR`.
+/// The table: one entry per year from `FIRST_TABLE_YEAR`.
 #[derive(Debug, PartialEq)]
 pub struct Table {
     /// The day in March on which Naw-Rúz ends, to `LAST_YEAR + 1`.
@@ -81,7 +81,7 @@ pub fn compute() -> Result<Table> {
         naw_ruz_day_in_march: Vec::new(),
         birth_of_bab_day_of_year: Vec::new(),
     };
-    for year in FIRST_YEAR..=LAST_YEAR + 1 {
+    for year in FIRST_TABLE_YEAR..=LAST_YEAR + 1 {
         let naw_ruz = naw_ruz(year)?;
         if naw_ruz.month() != 3 {
             return Err(format!("Naw-Rúz {year} on {naw_ruz}"));
@@ -103,11 +103,14 @@ pub fn render(table: &Table) -> String {
          /// The first year in the table, the first set by the Universal House of\n\
          /// Justice letter of 10 July 2014. Earlier years keep fixed dates.\n",
     );
-    let _ = writeln!(out, "pub(crate) const FIRST_YEAR: u16 = {FIRST_YEAR};\n");
+    let _ = writeln!(
+        out,
+        "pub(crate) const FIRST_TABLE_YEAR: u16 = {FIRST_TABLE_YEAR};\n"
+    );
     let naw_ruz = &table.naw_ruz_day_in_march;
     let _ = writeln!(
         out,
-        "/// The day in March on which Naw-Rúz ends, for each year from `FIRST_YEAR`\n\
+        "/// The day in March on which Naw-Rúz ends, for each year from `FIRST_TABLE_YEAR`\n\
          /// to {} BE (whose Naw-Rúz ends {LAST_YEAR} BE).",
         LAST_YEAR + 1
     );
@@ -116,7 +119,7 @@ pub fn render(table: &Table) -> String {
     let _ = writeln!(
         out,
         "/// The day of the year of the Birth of the Báb (Naw-Rúz is day 1), for\n\
-         /// each year from `FIRST_YEAR` to {LAST_YEAR} BE."
+         /// each year from `FIRST_TABLE_YEAR` to {LAST_YEAR} BE."
     );
     let birth = &table.birth_of_bab_day_of_year;
     render_array(&mut out, "BIRTH_OF_BAB_DAY_OF_YEAR", "u16", birth);
@@ -131,7 +134,7 @@ fn render_array(out: &mut String, name: &str, kind: &str, values: &[impl ToStrin
         values.len()
     );
     for (line, chunk) in values.chunks(PER_LINE).enumerate() {
-        let year = usize::from(FIRST_YEAR) + line * PER_LINE;
+        let year = usize::from(FIRST_TABLE_YEAR) + line * PER_LINE;
         let values: Vec<String> = chunk.iter().map(ToString::to_string).collect();
         let _ = writeln!(out, "    /* {year} */ {},", values.join(", "));
     }
@@ -144,7 +147,7 @@ mod tests {
 
     use chrono::{NaiveDate, TimeZone, Utc};
 
-    use super::{FIRST_YEAR, compute, new_moon_after, render, tehran_badi_date};
+    use super::{FIRST_TABLE_YEAR, compute, new_moon_after, render, tehran_badi_date};
 
     /// The table as committed in the library.
     mod committed {
@@ -167,10 +170,10 @@ mod tests {
     // the tool computes.
     #[test]
     fn table_matches_astronomy() {
-        assert_eq!(committed::FIRST_YEAR, FIRST_YEAR);
+        assert_eq!(committed::FIRST_TABLE_YEAR, FIRST_TABLE_YEAR);
         let computed = compute().unwrap();
         let mut mismatches = Vec::new();
-        let years = (FIRST_YEAR..).zip(&computed.naw_ruz_day_in_march);
+        let years = (FIRST_TABLE_YEAR..).zip(&computed.naw_ruz_day_in_march);
         for ((year, computed), committed) in years.zip(committed::NAW_RUZ_DAY_IN_MARCH) {
             if *computed != committed {
                 mismatches.push(format!(
@@ -178,7 +181,7 @@ mod tests {
                 ));
             }
         }
-        let years = (FIRST_YEAR..).zip(&computed.birth_of_bab_day_of_year);
+        let years = (FIRST_TABLE_YEAR..).zip(&computed.birth_of_bab_day_of_year);
         for ((year, computed), committed) in years.zip(committed::BIRTH_OF_BAB_DAY_OF_YEAR) {
             if *computed != committed {
                 mismatches.push(format!(
@@ -204,7 +207,7 @@ mod tests {
         let naw_ruz = committed::NAW_RUZ_DAY_IN_MARCH;
         let mut mismatches = Vec::new();
         for (index, byte) in noda.iter().enumerate() {
-            let year = usize::from(FIRST_YEAR) + index;
+            let year = usize::from(FIRST_TABLE_YEAR) + index;
             let noda_naw_ruz = 19 + byte % 10;
             let noda_ayyamiha = 4 + byte / 10;
             // Ayyám-i-Há fills the days to the next Naw-Rúz; a year has 361

@@ -31,7 +31,7 @@ pub struct Ruling {
     /// The rule in short, for the table of countries.
     pub rule: String,
     /// What the crate does there, for the table of countries.
-    pub in_crate: String,
+    pub the_crate: String,
     /// The region built from it, by its name in `[[regions]]`.
     pub region: Option<String>,
     /// Where the region is, to begin its docs.
@@ -39,7 +39,7 @@ pub struct Ruling {
     /// More on the region, after its times in its docs.
     pub note: Option<String>,
     /// The times the region keeps, by the rule.
-    pub times: Option<Times>,
+    pub times: Option<SunTimes>,
     pub sources: Vec<Citation>,
 }
 
@@ -48,14 +48,14 @@ pub struct Ruling {
 #[serde(deny_unknown_fields)]
 pub struct Fallback {
     pub latitude: f64,
-    pub times: Times,
+    pub times: SunTimes,
 }
 
 /// The times a place keeps: its sunset, when the day begins; its sunrise;
 /// and its noon.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct Times {
+pub struct SunTimes {
     pub sunset: Rule,
     pub sunrise: Rule,
     pub noon: Rule,
@@ -184,7 +184,7 @@ pub struct Region {
     pub source: String,
     #[serde(flatten)]
     pub select: Select,
-    pub metric: String,
+    pub projection: String,
     pub near: Option<Vec<String>>,
     pub sea: Option<f64>,
     pub sea_tolerance: Option<f64>,
@@ -233,8 +233,8 @@ pub struct Places {
     pub within: f64,
     pub band: [f64; 2],
     pub too_close: f64,
-    pub beyond: String,
-    pub otherwise: String,
+    pub beyond_fallback_latitude: String,
+    pub within_fallback_latitude: String,
 }
 
 impl Config {
@@ -259,7 +259,7 @@ impl Config {
     }
 
     /// The times the region `name` keeps, from its ruling.
-    pub fn times(&self, name: &str) -> Result<&Times> {
+    pub fn times(&self, name: &str) -> Result<&SunTimes> {
         self.rulings
             .iter()
             .find(|ruling| ruling.region.as_deref() == Some(name))
@@ -290,7 +290,7 @@ impl Config {
         source(&self.neighbours.source)?;
         for (i, r) in self.regions.iter().enumerate() {
             source(&r.source)?;
-            crs(&r.metric)?;
+            crs(&r.projection)?;
             if r.near.is_some() && r.sea_tolerance.is_some() {
                 bail!(
                     "region {}: simplified one way, by near or by sea_tolerance",

@@ -180,9 +180,9 @@ fn rule<'a>(
         }
     }
     if place.latitude > clock_latitude {
-        &places.beyond
+        &places.beyond_fallback_latitude
     } else {
-        &places.otherwise
+        &places.within_fallback_latitude
     }
 }
 

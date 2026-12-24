@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     BadiDateError, BadiDateTime, BadiMonth, ClockRegion, Coordinates, NaiveBadiDate,
-    badi_year::naw_ruz, sun::Crossing, zone_locations::zone_coordinates,
+    badi_year::naw_ruz, sun::SunEvent, zone_locations::zone_coordinates,
 };
 
 /// Noon on the clock: each evening's sunset is searched for from the mean
@@ -123,7 +123,7 @@ impl Location {
     /// and begins the next ("When a day begins" in `docs/design.md`). The
     /// real one ([`Self::real_sunset`]) or the clock time kept there instead,
     /// in a [`ClockRegion`](crate::ClockRegion) or the fallback beyond it
-    /// ("Every country's rule" there; the rule in full: `Crossing::at` in
+    /// ("Every country's rule" there; the rule in full: `SunEvent::at` in
     /// `src/clock_regions.rs`). For a date's two sunsets:
     /// [`NaiveBadiDate::start`] and [`NaiveBadiDate::end`].
     ///
@@ -146,21 +146,23 @@ impl Location {
         if Some(day) < naw_ruz(1)?.pred_opt() {
             return Err(BadiDateError::DateNotSupported);
         }
-        Crossing::Sunset.at(*self, self.this_or_previous_day_shown(day)?)
+        SunEvent::Sunset.at(*self, self.this_or_previous_day_not_skipped(day)?)
     }
 
     /// The sunrise at this location in the morning of the Gregorian `day`,
     /// as the Bahá’ís there keep it: the real one ([`Self::real_sunrise`])
-    /// or the clock time kept there instead, as in [`Self::sunset`].
+    /// or the clock time kept there instead, as in [`Self::sunset`]. A day
+    /// the clock skipped has the next day's.
     pub fn sunrise(&self, day: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        Crossing::Sunrise.at(*self, day)
+        SunEvent::Sunrise.at(*self, self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The solar noon at this location on the Gregorian `day`, as the
     /// Bahá’ís there keep it: the real one ([`Self::real_solar_noon`]) or
-    /// the clock time kept there instead, as in [`Self::sunset`].
+    /// the clock time kept there instead, as in [`Self::sunset`]. A day the
+    /// clock skipped has the next day's.
     pub fn solar_noon(&self, day: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        Crossing::Noon.at(*self, day)
+        SunEvent::Noon.at(*self, self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -171,7 +173,7 @@ impl Location {
     /// the clock to the next, and a day the clock skipped has the evening
     /// before's.
     pub fn real_sunset(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let (start, end) = self.evening(self.this_or_previous_day_shown(date)?)?;
+        let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         self.coordinates.sunset_between(start, end)
     }
 
@@ -181,10 +183,10 @@ impl Location {
     /// `None` on a day the Sun does not rise. The morning runs from the
     /// solar noon of the day before to the solar noon of `date`, so a
     /// sunrise just before midnight on the clock belongs to the day after;
-    /// a day the clock skipped has the morning of the next day it shows.
+    /// a day the clock skipped has the morning of the next day it did not skip.
     pub fn real_sunrise(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        let date = self.this_or_next_day_shown(date)?;
-        let start = self.mean_solar_noon(self.previous_day_shown(date)?)?;
+        let date = self.this_or_next_day_not_skipped(date)?;
+        let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
         let end = self.mean_solar_noon(date)?;
         self.coordinates.sunrise_between(start, end)
     }
@@ -202,7 +204,7 @@ impl Location {
     /// noon fails; [`BadiDateError::DateNotSupported`] at the ends of
     /// chrono's range.
     pub fn real_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        let mean = self.mean_solar_noon(self.this_or_next_day_shown(date)?)?;
+        let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(date)?)?;
         let margin = TimeDelta::minutes(30);
         let start = mean
             .checked_sub_signed(margin)
@@ -215,95 +217,110 @@ impl Location {
         // search runs inside `solar-positioning`.
         self.coordinates
             .noon_between(start, end)?
-            .ok_or_else(|| self.no_crossing(Crossing::Noon, date))
+            .ok_or_else(|| self.no_sun_event(SunEvent::Noon, date))
     }
 
-    /// The error for no `crossing` at this location on the Gregorian `day`.
-    pub(crate) fn no_crossing(&self, crossing: Crossing, day: NaiveDate) -> BadiDateError {
+    /// The error for no `event` at this location on the Gregorian `day`.
+    pub(crate) fn no_sun_event(&self, event: SunEvent, day: NaiveDate) -> BadiDateError {
         let (coordinates, time_zone) = (self.coordinates, self.time_zone);
-        BadiDateError::CalculationFailed(match crossing {
-            Crossing::Sunrise => {
+        BadiDateError::CalculationFailed(match event {
+            SunEvent::Sunrise => {
                 format!("no sunrise at {coordinates} in the morning of {day} ({time_zone})")
             }
-            Crossing::Sunset => {
+            SunEvent::Sunset => {
                 format!("no sunset at {coordinates} in the evening of {day} ({time_zone})")
             }
-            Crossing::Noon => format!("no solar noon at {coordinates} on {day} ({time_zone})"),
+            SunEvent::Noon => format!("no solar noon at {coordinates} on {day} ({time_zone})"),
         })
     }
 
     /// The evening of `date`: from its mean solar noon to the mean solar noon
-    /// of the next day the clock shows, across a skipped day.
+    /// of the next day the clock did not skip.
     fn evening(&self, date: NaiveDate) -> Result<(DateTime<Tz>, DateTime<Tz>), BadiDateError> {
         Ok((
             self.mean_solar_noon(date)?,
-            self.mean_solar_noon(self.next_day_shown(date)?)?,
+            self.mean_solar_noon(self.next_day_not_skipped(date)?)?,
         ))
     }
 
     /// The mean solar noon at this location nearest to noon on its clock on
     /// `date` ([`Coordinates::mean_solar_noon`]).
     fn mean_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        self.coordinates.mean_solar_noon(self.on_clock(date, NOON))
+        self.coordinates.mean_solar_noon(self.on_clock(date, NOON)?)
     }
 
-    /// `date` if this location's clock shows it, or else the next day it
-    /// shows.
-    fn this_or_next_day_shown(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
-        if self.clock_shows(date) {
-            Ok(date)
+    /// `date` if this location's clock did not skip it, or else the next day
+    /// it did not skip.
+    fn this_or_next_day_not_skipped(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+        if self.clock_skipped(date) {
+            self.next_day_not_skipped(date)
         } else {
-            self.next_day_shown(date)
+            Ok(date)
         }
     }
 
-    /// `date` if this location's clock shows it, or else the last day
-    /// before it that it shows.
-    fn this_or_previous_day_shown(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
-        if self.clock_shows(date) {
-            Ok(date)
+    /// `date` if this location's clock did not skip it, or else the last day
+    /// before it that it did not skip.
+    fn this_or_previous_day_not_skipped(
+        &self,
+        date: NaiveDate,
+    ) -> Result<NaiveDate, BadiDateError> {
+        if self.clock_skipped(date) {
+            self.previous_day_not_skipped(date)
         } else {
-            self.previous_day_shown(date)
+            Ok(date)
         }
     }
 
     /// The moment `time` on `date` on this location's clock. If a
     /// daylight-saving change skips that time, the first valid time after
-    /// it. Never fails: as a last resort, reads `date` and `time` as UTC.
-    pub(crate) fn on_clock(&self, date: NaiveDate, time: NaiveTime) -> DateTime<Tz> {
+    /// it. `date` must be a day the clock did not skip
+    /// ([`Self::clock_skipped`]). [`BadiDateError::DateNotSupported`] past
+    /// the end of chrono's range.
+    pub(crate) fn on_clock(
+        &self,
+        date: NaiveDate,
+        time: NaiveTime,
+    ) -> Result<DateTime<Tz>, BadiDateError> {
         let naive = date.and_time(time);
+        // Every caller passes a day the clock did not skip, and no clock gap
+        // is longer than 24 hours, so a valid time is found within the 96
+        // quarter-hours tried, unless it is past chrono's last moment.
         (0..=96_i64)
             .find_map(|quarter_hours| {
                 let shifted =
                     naive.checked_add_signed(TimeDelta::try_minutes(15 * quarter_hours)?)?;
                 self.time_zone.from_local_datetime(&shifted).earliest()
             })
-            .unwrap_or_else(|| self.time_zone.from_utc_datetime(&naive))
+            .ok_or(BadiDateError::DateNotSupported)
     }
 
-    /// Whether this location's clock shows `date` at all. A zone that moved
+    /// Whether this location's clock skipped `date`. A zone that moved
     /// across the date line skipped a whole day: Samoa's clocks went from
     /// Thursday 29 December 2011 to Saturday 31 December.
-    pub(crate) fn clock_shows(&self, date: NaiveDate) -> bool {
-        !matches!(
+    pub(crate) fn clock_skipped(&self, date: NaiveDate) -> bool {
+        matches!(
             self.time_zone.from_local_datetime(&date.and_time(NOON)),
             MappedLocalTime::None
         )
     }
 
-    /// The first day after `date` that this location's clock shows.
-    pub(crate) fn next_day_shown(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+    /// The first day after `date` that this location's clock did not skip.
+    pub(crate) fn next_day_not_skipped(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
         let mut next = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
-        while !self.clock_shows(next) {
+        while self.clock_skipped(next) {
             next = next.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
         }
         Ok(next)
     }
 
-    /// The last day before `date` that this location's clock shows.
-    pub(crate) fn previous_day_shown(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+    /// The last day before `date` that this location's clock did not skip.
+    pub(crate) fn previous_day_not_skipped(
+        &self,
+        date: NaiveDate,
+    ) -> Result<NaiveDate, BadiDateError> {
         let mut previous = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
-        while !self.clock_shows(previous) {
+        while self.clock_skipped(previous) {
             previous = previous.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
         }
         Ok(previous)
@@ -626,5 +643,31 @@ mod tests {
         assert!(saturday.is_some());
         assert_eq!(apia.real_sunrise(day(30)).unwrap(), saturday);
         assert_ne!(apia.real_sunrise(day(29)).unwrap(), saturday);
+    }
+
+    // The same with clock times: no region's clock skipped a day, so the
+    // South Pole, which keeps the fallback's 06:00 sunrise and 12:00 noon,
+    // on Samoa's clock. The skipped day has Saturday's sunrise and noon at
+    // those clock times, as the real ones do; the sunset is Thursday's.
+    #[test]
+    fn clock_times_on_a_day_the_clock_skipped() {
+        use chrono_tz::Pacific::Apia;
+        let pole = location(-90.0, 0.0, Apia);
+        let day = |d| NaiveDate::from_ymd_opt(2011, 12, d).unwrap();
+        let at = |d, h| Apia.with_ymd_and_hms(2011, 12, d, h, 0, 0).unwrap();
+        assert_eq!(pole.sunrise(day(30)).unwrap(), at(31, 6));
+        assert_eq!(pole.solar_noon(day(30)).unwrap(), at(31, 12));
+        assert_eq!(pole.sunset(day(30)).unwrap(), at(29, 18));
+    }
+
+    // On chrono's last day, 18:00 at UTC−6 is past chrono's last moment:
+    // the fallback's sunset there is not supported, not a panic.
+    #[test]
+    fn clock_time_past_the_end_of_chrono() {
+        let pole = location(-90.0, 0.0, chrono_tz::Etc::GMTPlus6);
+        assert!(matches!(
+            pole.sunset(NaiveDate::MAX),
+            Err(BadiDateError::DateNotSupported)
+        ));
     }
 }

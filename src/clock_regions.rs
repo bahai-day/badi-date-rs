@@ -4,14 +4,14 @@
 //! them all into `generated.rs`, the enum [`ClockRegion`] with its docs,
 //! the regions' shapes from national boundary data and the times from
 //! `docs/clock-regions.toml`; nothing about a region is set here. Which
-//! times a place keeps, and how they become a moment: [`Crossing::at`].
+//! times a place keeps, and how they become a moment: [`SunEvent::at`].
 
 use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta};
 use chrono_tz::{OffsetComponents, Tz};
 use strum::VariantArray;
 
 use crate::{
-    BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, NaiveBadiDate, sun::Crossing,
+    BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, NaiveBadiDate, sun::SunEvent,
 };
 
 mod generated;
@@ -35,25 +35,31 @@ pub(crate) enum Rule {
     },
 }
 
-/// The times a place keeps, one for each [`Crossing`]: its sunset, when
+/// The clock time `hours:minutes`, as the generated file writes each time.
+pub(crate) const fn clock(hours: u32, minutes: u32) -> NaiveTime {
+    NaiveTime::from_hms_opt(hours, minutes, 0)
+        .expect("the tool writes clock times from 00:00 to 23:59")
+}
+
+/// The times a place keeps, one for each [`SunEvent`]: its sunset, when
 /// the day begins; its sunrise; and its noon.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Times {
+pub(crate) struct SunTimes {
     sunset: Rule,
     sunrise: Rule,
     noon: Rule,
 }
 
 /// The real sun for every time.
-const SUN: Times = Times {
+const SUN: SunTimes = SunTimes {
     sunset: Rule::Sun,
     sunrise: Rule::Sun,
     noon: Rule::Sun,
 };
 
-impl Times {
-    /// The times kept at `coordinates`, in the order [`Crossing::at`] gives.
-    pub(crate) fn at(coordinates: Coordinates) -> Times {
+impl SunTimes {
+    /// The times kept at `coordinates`, in the order [`SunEvent::at`] gives.
+    pub(crate) fn at(coordinates: Coordinates) -> SunTimes {
         if let Some(region) = Region::at(coordinates) {
             return region.times;
         }
@@ -63,21 +69,21 @@ impl Times {
         SUN
     }
 
-    /// The rule for `crossing`.
-    pub(crate) fn rule(&self, crossing: Crossing) -> Rule {
-        match crossing {
-            Crossing::Sunset => self.sunset,
-            Crossing::Sunrise => self.sunrise,
-            Crossing::Noon => self.noon,
+    /// The rule for `event`.
+    pub(crate) fn rule(&self, event: SunEvent) -> Rule {
+        match event {
+            SunEvent::Sunset => self.sunset,
+            SunEvent::Sunrise => self.sunrise,
+            SunEvent::Noon => self.noon,
         }
     }
 }
 
-impl Crossing {
-    /// This crossing at `location` on the Gregorian `day`, as the Bahá’ís
+impl SunEvent {
+    /// This event at `location` on the Gregorian `day`, as the Bahá’ís
     /// there keep it: the sunrise in its morning, its solar noon, or the
     /// sunset in its evening, which ends the Badí‘ date that ends on `day`.
-    /// The time kept there ([`Times::at`]) is its region's; outside every
+    /// The time kept there ([`SunTimes::at`]) is its region's; outside every
     /// region beyond the fallback's latitude north or south, the
     /// fallback's; elsewhere the real Sun. A clock time is that time on `day`'s clock, unless it is
     /// kept "with the real sun in the Fast": then the real Sun on each day
@@ -95,15 +101,15 @@ impl Crossing {
             day.and_then(|day| NaiveBadiDate::try_from(day).ok())
                 .is_some_and(|date| date.month() == BadiMonth::Ala)
         };
-        let in_fast = || in_ala(Some(day)) || self == Crossing::Sunset && in_ala(day.succ_opt());
+        let in_fast = || in_ala(Some(day)) || self == SunEvent::Sunset && in_ala(day.succ_opt());
         if let Rule::Clock {
             time,
             standard_time,
             sun_in_fast,
-        } = Times::at(location.coordinates()).rule(self)
+        } = SunTimes::at(location.coordinates()).rule(self)
             && !(sun_in_fast && in_fast())
         {
-            let moment = location.on_clock(day, time);
+            let moment = location.on_clock(day, time)?;
             return if standard_time {
                 in_standard_time(moment)
             } else {
@@ -115,11 +121,11 @@ impl Crossing {
         // latitude, or a region's rule). An error, not a panic, as the
         // regions and fallback that make it so can change.
         let sun = match self {
-            Crossing::Sunrise => location.real_sunrise(day)?,
-            Crossing::Sunset => location.real_sunset(day)?,
-            Crossing::Noon => return location.real_solar_noon(day),
+            SunEvent::Sunrise => location.real_sunrise(day)?,
+            SunEvent::Sunset => location.real_sunset(day)?,
+            SunEvent::Noon => return location.real_solar_noon(day),
         };
-        sun.ok_or_else(|| location.no_crossing(self, day))
+        sun.ok_or_else(|| location.no_sun_event(self, day))
     }
 }
 
@@ -191,7 +197,7 @@ struct Polygon {
 /// polygons.
 struct Region {
     region: ClockRegion,
-    times: Times,
+    times: SunTimes,
     bounds: [i32; 4],
     polygons: &'static [Polygon],
 }

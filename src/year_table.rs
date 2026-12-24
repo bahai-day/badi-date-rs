@@ -4,9 +4,9 @@
 
 /// The first year in the table, the first set by the Universal House of
 /// Justice letter of 10 July 2014. Earlier years keep fixed dates.
-pub(crate) const FIRST_YEAR: u16 = 172;
+pub(crate) const FIRST_TABLE_YEAR: u16 = 172;
 
-/// The day in March on which Naw-Rúz ends, for each year from `FIRST_YEAR`
+/// The day in March on which Naw-Rúz ends, for each year from `FIRST_TABLE_YEAR`
 /// to 1156 BE (whose Naw-Rúz ends 1155 BE).
 #[rustfmt::skip]
 pub(crate) const NAW_RUZ_DAY_IN_MARCH: [u8; 985] = [
@@ -112,7 +112,7 @@ pub(crate) const NAW_RUZ_DAY_IN_MARCH: [u8; 985] = [
 ];
 
 /// The day of the year of the Birth of the Báb (Naw-Rúz is day 1), for
-/// each year from `FIRST_YEAR` to 1155 BE.
+/// each year from `FIRST_TABLE_YEAR` to 1155 BE.
 #[rustfmt::skip]
 pub(crate) const BIRTH_OF_BAB_DAY_OF_YEAR: [u16; 984] = [
     /* 172 */ 238, 227, 216, 234, 223, 213, 232, 220, 210, 228,

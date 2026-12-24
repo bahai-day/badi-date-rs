@@ -5,7 +5,7 @@ use std::path::Path;
 
 use clock_regions::config::{
     Bounds, Clock, Config, Fallback, Minutes, Places, Region, Rule, Ruling, Select, Source,
-    SunWord, Times, Tolerance,
+    SunTimes, SunWord, Tolerance,
 };
 use clock_regions::places::{self, Official};
 use clock_regions::project::Crs;
@@ -49,7 +49,7 @@ fn generates_and_reads_back() {
     let folder = project(
         "generate",
         &[],
-        "[[regions]]\nname = \"Ruri Tania\"\nsource = \"countries\"\nmetric = \"utm\"\n",
+        "[[regions]]\nname = \"Ruri Tania\"\nsource = \"countries\"\nprojection = \"utm\"\n",
     );
     let path = folder.join("clock-regions.toml");
     let toml = std::fs::read_to_string(&path).unwrap().replacen(
@@ -66,7 +66,7 @@ fn generates_and_reads_back() {
     for line in [
         "    RuriTania,",
         "pub(crate) const FALLBACK_LATITUDE: f64 = 60.0;",
-        "    sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 30, 0).expect(\"the tool writes clock times from 00:00 to 23:59\"), standard_time: true, sun_in_fast: true },",
+        "    sunset: Rule::Clock { time: clock(18, 30), standard_time: true, sun_in_fast: true },",
         "    sunrise: Rule::Sun,",
         "        region: ClockRegion::RuriTania,",
         "        bounds: [-14100000, 6950000, -14050000, 7012346],",
@@ -92,6 +92,27 @@ fn generates_and_reads_back() {
         vec![shape::rect([0.2, 0.2, 0.4, 0.4]).exterior().clone()],
     )]);
     assert!(generate::generate(&config, &[("Ruri Tania", &holed)]).is_err());
+}
+
+// The enum's variants are in alphabetical order; the regions' data stays
+// in the file's order, Zeta before Alpha.
+#[test]
+fn variants_alphabetical_data_in_file_order() {
+    let folder = project(
+        "order",
+        &[],
+        "[[regions]]\nname = \"Zeta\"\nsource = \"countries\"\nprojection = \"utm\"\n\
+         [[regions]]\nname = \"Alpha\"\nsource = \"countries\"\nprojection = \"utm\"\n",
+    );
+    let config = Config::read(&folder.join("clock-regions.toml")).unwrap();
+    let square = MultiPolygon(vec![shape::rect([0.0, 0.0, 1.0, 1.0])]);
+    let text = generate::generate(&config, &[("Zeta", &square), ("Alpha", &square)]).unwrap();
+    let position = |line: &str| text.lines().position(|l| l == line).unwrap();
+    assert!(position("    Alpha,") < position("    Zeta,"));
+    assert!(
+        position("        region: ClockRegion::Zeta,")
+            < position("        region: ClockRegion::Alpha,")
+    );
 }
 
 // A Geonorge order is for all of Norway, in the source's format and
@@ -153,7 +174,7 @@ fn stores_downloads() {
 // Clock times are read as hours and minutes, and only those of a day.
 #[test]
 fn reads_clock_times() {
-    let read = |text: &str| toml::from_str::<Times>(text);
+    let read = |text: &str| toml::from_str::<SunTimes>(text);
     let times = read(
         "sunset = { clock = \"18:00\", standard_time = true, sun_in_fast = true }\n\
          sunrise = { clock = \"06:30\" }\n\
@@ -390,7 +411,7 @@ fn project(name: &str, sources: &[(&str, Bounds)], regions: &str) -> std::path::
          [crs]\nutm = \"+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs\"\n\
          [neighbours]\nsource = \"countries\"\nfield = \"ADM0_A3\"\n\
          [places]\ncountries = []\nmin_latitude = 50\nwithin = 1\nband = [59.9, 60.1]\n\
-         too_close = 1\nbeyond = \"Clock\"\notherwise = \"Sunset\"\n\
+         too_close = 1\nbeyond_fallback_latitude = \"Clock\"\nwithin_fallback_latitude = \"Sunset\"\n\
          [sources.countries]\nurl = \"none\"\nfile = \"countries.geojson\"\ncrs = \"EPSG:4326\"\n",
     );
     let countries = folder.join("data/countries");
@@ -420,7 +441,7 @@ fn project(name: &str, sources: &[(&str, Bounds)], regions: &str) -> std::path::
     for line in regions.lines().filter(|l| l.starts_with("name = ")) {
         let region = &line["name = ".len()..];
         toml.push_str(&format!(
-            "[[rulings]]\ncountry = {region}\nrule = \"\"\nin_crate = \"\"\nregion = {region}\n\
+            "[[rulings]]\ncountry = {region}\nrule = \"\"\nthe_crate = \"\"\nregion = {region}\n\
              area = \"\"\ntimes = {{ sunset = \"sun\", sunrise = \"sun\", noon = \"sun\" }}\nsources = []\n"
         ));
     }
@@ -466,9 +487,9 @@ fn every_region_takes_out_without() {
             ("cut", [2.9, -0.1, 3.05, 0.2]),
             ("inner", [3.0, 0.02, 3.09, 0.08]),
         ],
-        "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\nnear = []\n\
+        "[[regions]]\nname = \"A\"\nsource = \"land\"\nprojection = \"utm\"\nnear = []\n\
          without = [{ source = \"cut\" }]\n\
-         [[regions]]\nname = \"B\"\nsource = \"inner\"\nmetric = \"utm\"\n\
+         [[regions]]\nname = \"B\"\nsource = \"inner\"\nprojection = \"utm\"\n\
          without = [{ region = \"A\", clip = [3.07, -1, 4, 1] }]\n",
     );
     let built = build_project(&folder);
@@ -492,7 +513,7 @@ fn sea_then_near() {
     let folder = project(
         "sea-near",
         &[("land", [3.0, 0.0, 3.1, 0.1])],
-        "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\nsea = 1_000\nnear = []\n",
+        "[[regions]]\nname = \"A\"\nsource = \"land\"\nprojection = \"utm\"\nsea = 1_000\nnear = []\n",
     );
     let built = build_project(&folder);
     let utm = Crs::new("+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs").unwrap();
@@ -522,7 +543,7 @@ fn checks_what_the_steps_need() {
         let folder = project("check", &[("land", [3.0, 0.0, 3.1, 0.1])], regions);
         Config::read(&folder.join("clock-regions.toml")).is_ok()
     };
-    let region = "[[regions]]\nname = \"A\"\nsource = \"land\"\nmetric = \"utm\"\n";
+    let region = "[[regions]]\nname = \"A\"\nsource = \"land\"\nprojection = \"utm\"\n";
     assert!(reads(region), "no step but reading");
     assert!(reads(&format!("{region}sea = 1\nsea_tolerance = 1\n")));
     assert!(reads(&format!("{region}sea = 1\nnear = []\n")));
@@ -538,7 +559,7 @@ fn checks_what_the_steps_need() {
     );
     assert!(
         !reads(&format!(
-            "{region}without = [{{ region = \"B\" }}]\n[[regions]]\nname = \"B\"\nsource = \"land\"\nmetric = \"utm\"\n"
+            "{region}without = [{{ region = \"B\" }}]\n[[regions]]\nname = \"B\"\nsource = \"land\"\nprojection = \"utm\"\n"
         )),
         "a region built after"
     );
@@ -653,14 +674,14 @@ fn places_and_their_rules() {
 [[regions]]
 name = "Finland"
 source = "fi"
-metric = "EPSG:3067"
+projection = "EPSG:3067"
 near = ["SWE"]
 places = { by = "outline", countries = ["FI"], rule = "Finland" }
 
 [[regions]]
 name = "Canada"
 source = "ca"
-metric = "EPSG:3978"
+projection = "EPSG:3978"
 sea = 1
 sea_tolerance = 1
 places = { by = "country", countries = ["CA"], from_latitude = 60, rule = "Canada" }
@@ -671,13 +692,13 @@ min_latitude = 50
 within = 5_000
 band = [59.9, 60.1]
 too_close = 30
-beyond = "Clock"
-otherwise = "Sunset"
+beyond_fallback_latitude = "Clock"
+within_fallback_latitude = "Sunset"
 
 [[rulings]]
 country = "Finland"
 rule = "18:00"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Finland"
 area = "Finland"
 times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:00" }, noon = { clock = "12:00" } }
@@ -686,7 +707,7 @@ sources = []
 [[rulings]]
 country = "Canada"
 rule = "18:00"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Canada"
 area = "Canada"
 times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:30" }, noon = { clock = "12:00" } }
@@ -755,7 +776,7 @@ const TWO_RULINGS: &str = r#"
 [[rulings]]
 country = "Ruritania"
 rule = "18:00: the National Spiritual Assembly, 2020"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Ruritania"
 area = "Ruritania"
 note = "Its land only."
@@ -771,7 +792,7 @@ sources = [
 [[rulings]]
 country = "Borduria"
 rule = "none found"
-in_crate = "the fallback"
+the_crate = "the fallback"
 sources = [
     { kind = "rule", text = "The Bordurian community's calendar: sunset", url = "https://example.org/calendar" },
 ]
@@ -796,7 +817,7 @@ fn writes_a_region_s_docs() {
          downloaded 3 May 2026. © Ruritanian Survey.\n"
     );
     assert_eq!(
-        docs::times(&Times {
+        docs::times(&SunTimes {
             sunset: SUN,
             sunrise: SUN,
             noon: SUN,
@@ -813,7 +834,7 @@ fn writes_a_region_s_docs() {
 fn writes_the_table_of_countries() {
     let fallback = Fallback {
         latitude: 60.0,
-        times: Times {
+        times: SunTimes {
             sunset: clock(1080, false, false),
             sunrise: clock(360, false, false),
             noon: clock(720, false, false),

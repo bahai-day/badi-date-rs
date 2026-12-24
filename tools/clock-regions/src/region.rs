@@ -40,12 +40,12 @@ pub fn build(
     let source = &config.sources[&region.source];
     let path = fetch(source, &data.join(&region.source))?;
     let from = crs(config, &source.crs)?;
-    let metric = crs(config, &region.metric)?;
+    let projection = crs(config, &region.projection)?;
     let wgs84 = wgs84();
     // Valid already: repaired as read, or joined by the overlay, whose
     // output is valid.
     let land = shape::join(read(&path, &region.select, &source.crs)?);
-    let land = from.polygons(&metric, &land)?;
+    let land = from.polygons(&projection, &land)?;
     let outline = match region.sea {
         Some(sea) => shape::with_sea(&land, sea),
         None => land,
@@ -53,7 +53,7 @@ pub fn build(
     // The packed file holds no holes (`pack`); name each one found.
     for hole in outline.iter().flat_map(|p| p.interiors()) {
         let ring = geo::Polygon::new(hole.clone(), vec![]);
-        let at = metric.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
+        let at = projection.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
         eprintln!(
             "{}: a hole of {:.3} km² at {:.4}° N, {:.4}° E",
             region.name,
@@ -64,8 +64,8 @@ pub fn build(
     }
     let (mut out, official) = match (&region.near, region.sea_tolerance) {
         (Some(near), _) => {
-            let degrees = wgs84_bounds(&metric, &wgs84, &outline)?;
-            let foreign = Outline::new(&neighbours(config, data, near, degrees, &metric)?);
+            let degrees = wgs84_bounds(&projection, &wgs84, &outline)?;
+            let foreign = Outline::new(&neighbours(config, data, near, degrees, &projection)?);
             let simple = shape::simplify(&outline, &foreign, &config.tolerance)?;
             let (border, anywhere) =
                 shape::check(&outline, &simple, &foreign, config.tolerance.near);
@@ -79,9 +79,9 @@ pub fn build(
         (None, None) => (outline, None),
     };
     for w in &region.without {
-        out = out.difference(&without(config, data, built, w, &metric)?);
+        out = out.difference(&without(config, data, built, w, &projection)?);
     }
-    let mut degrees = shape::on_one_side(&metric.polygons(&wgs84, &out)?)?;
+    let mut degrees = shape::on_one_side(&projection.polygons(&wgs84, &out)?)?;
     if let Some(b) = region.clip {
         degrees = shape::clip(&degrees, b);
     }
@@ -94,14 +94,14 @@ pub fn build(
     Ok(Built { degrees, official })
 }
 
-/// The land a `without` takes out, in `metric`: a source's features, or
+/// The land a `without` takes out, in `projection`: a source's features, or
 /// another region's outline as built, the part in its `clip`.
 fn without(
     config: &Config,
     data: &Path,
     built: &[(&str, &Built)],
     w: &Without,
-    metric: &Crs,
+    projection: &Crs,
 ) -> Result<MultiPolygon> {
     match (&w.source, &w.region) {
         (Some(name), _) => {
@@ -109,7 +109,7 @@ fn without(
             let path = fetch(s, &data.join(name))?;
             let wanted = |v: Option<&str>| w.select.is.as_deref() == v;
             let found = features(&path, &w.select, &s.crs, &wanted)?;
-            crs(config, &s.crs)?.polygons(metric, &shape::join(found))
+            crs(config, &s.crs)?.polygons(projection, &shape::join(found))
         }
         (None, Some(name)) => {
             let (_, other) = built
@@ -120,7 +120,7 @@ fn without(
                 Some(b) => shape::clip(&other.degrees, b),
                 None => other.degrees.clone(),
             };
-            wgs84().polygons(metric, &other)
+            wgs84().polygons(projection, &other)
         }
         (None, None) => anyhow::bail!("a `without` with nothing"),
     }
@@ -128,14 +128,14 @@ fn without(
 
 /// The outline's bounds in degrees, from its outer rings; all longitudes
 /// where it crosses the 180th meridian.
-fn wgs84_bounds(metric: &Crs, wgs84: &Crs, land: &MultiPolygon) -> Result<[f64; 4]> {
+fn wgs84_bounds(projection: &Crs, wgs84: &Crs, land: &MultiPolygon) -> Result<[f64; 4]> {
     let outer = MultiPolygon(
         land.iter()
             .map(|p| geo::Polygon::new(p.exterior().clone(), vec![]))
             .collect(),
     );
     let [w, s, e, n] =
-        shape::bounds(&metric.polygons(wgs84, &outer)?).context("an empty outline")?;
+        shape::bounds(&projection.polygons(wgs84, &outer)?).context("an empty outline")?;
     Ok(if e - w > 180.0 {
         [-180.0, s, 180.0, n]
     } else {
@@ -144,13 +144,13 @@ fn wgs84_bounds(metric: &Crs, wgs84: &Crs, land: &MultiPolygon) -> Result<[f64; 
 }
 
 /// The neighbours' land (Natural Earth's countries `codes`), within 2° of
-/// `degrees` (enough for the 3 km that matters), in `metric`.
+/// `degrees` (enough for the 3 km that matters), in `projection`.
 fn neighbours(
     config: &Config,
     data: &Path,
     codes: &[String],
     degrees: [f64; 4],
-    metric: &Crs,
+    projection: &Crs,
 ) -> Result<MultiPolygon> {
     let n = &config.neighbours;
     let source = &config.sources[&n.source];
@@ -176,5 +176,5 @@ fn neighbours(
             (n + 2.0).min(90.0),
         ],
     );
-    crs(config, &source.crs)?.polygons(metric, &land)
+    crs(config, &source.crs)?.polygons(projection, &land)
 }

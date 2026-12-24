@@ -8,7 +8,7 @@ use strum::VariantArray;
 
 use crate::{
     BadiDateError, NaiveBadiDate,
-    badi_year::{FIRST_YEAR, birth_of_bab},
+    badi_year::{FIRST_TABLE_YEAR, birth_of_bab},
     names::in_language,
 };
 
@@ -120,7 +120,7 @@ impl BahaiHolyDay {
         matches!(
             self,
             BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah
-        ) && year < FIRST_YEAR
+        ) && year < FIRST_TABLE_YEAR
     }
 
     /// The Holy Day's name in a language, by its language tag

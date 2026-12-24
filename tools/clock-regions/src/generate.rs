@@ -1,6 +1,6 @@
 //! The crate's clock regions as Rust, `src/clock_regions/generated.rs`:
 //! the enum `ClockRegion` with its docs (`docs.rs`), the fallback, and
-//! each region's times and polygons. The types it fills (`Times`, `Rule`,
+//! each region's times and polygons. The types it fills (`SunTimes`, `Rule`,
 //! `Region`, `Polygon`) are in `src/clock_regions.rs`. Points and bounds
 //! are in 1/100,000 of a degree (about 1 m). One polygon per line, so
 //! `read` can read the shapes back for `compare`.
@@ -10,7 +10,7 @@ use std::fmt::Write;
 use anyhow::{Context, Result, bail};
 use geo::{Coord, LineString, MultiPolygon, Polygon};
 
-use crate::config::{Config, Rule, Times};
+use crate::config::{Config, Rule, SunTimes};
 use crate::docs;
 
 /// The comment the file begins with.
@@ -20,10 +20,6 @@ const HEADER: &str = "\
 // docs/clock-regions.toml; do not edit. To rebuild: `cargo run` in
 // tools/clock-regions; how and from what: tools/clock-regions/README.md.
 ";
-
-/// What a clock time's `expect` says: it never fails, as it runs when the
-/// crate compiles.
-const VALID_TIME: &str = "the tool writes clock times from 00:00 to 23:59";
 
 /// The start of a polygon's line.
 const POLYGON: &str = "Polygon {";
@@ -45,18 +41,20 @@ fn doc(text: &str, indent: &str) -> String {
 }
 
 /// The file up to the data: the header, the imports, and `ClockRegion`
-/// with its docs, one variant per region in the order of
-/// `clock-regions.toml`, written as rustfmt writes it.
+/// with its docs, one variant per region in alphabetical order, written as
+/// rustfmt writes it.
 pub fn enum_part(config: &Config) -> Result<String> {
     let mut text = format!(
-        "{HEADER}\nuse strum::VariantArray;\n\nuse super::{{Polygon, Region, Rule, Times}};\n\n{}",
+        "{HEADER}\nuse strum::VariantArray;\n\nuse super::{{Polygon, Region, Rule, SunTimes, clock}};\n\n{}",
         doc(&docs::clock_region(config), "")
     );
     text.push_str(
         "#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]\n\
          #[non_exhaustive]\npub enum ClockRegion {\n",
     );
-    for (i, region) in config.regions.iter().enumerate() {
+    let mut regions: Vec<_> = config.regions.iter().collect();
+    regions.sort_by_key(|region| docs::variant(&region.name));
+    for (i, region) in regions.into_iter().enumerate() {
         let ruling = config
             .rulings
             .iter()
@@ -92,7 +90,7 @@ fn rule(rule: &Rule) -> String {
     match rule {
         Rule::Sun(_) => "Rule::Sun".to_string(),
         Rule::Clock(clock) => format!(
-            "Rule::Clock {{ time: chrono::NaiveTime::from_hms_opt({}, {}, 0).expect(\"{VALID_TIME}\"), standard_time: {}, sun_in_fast: {} }}",
+            "Rule::Clock {{ time: clock({}, {}), standard_time: {}, sun_in_fast: {} }}",
             clock.clock.0 / 60,
             clock.clock.0 % 60,
             clock.standard_time,
@@ -102,9 +100,9 @@ fn rule(rule: &Rule) -> String {
 }
 
 /// The times as Rust, a field to a line, indented by `indent`.
-fn times(times: &Times, indent: &str) -> String {
+fn times(times: &SunTimes, indent: &str) -> String {
     format!(
-        "Times {{\n{indent}    sunset: {},\n{indent}    sunrise: {},\n{indent}    noon: {},\n{indent}}}",
+        "SunTimes {{\n{indent}    sunset: {},\n{indent}    sunrise: {},\n{indent}    noon: {},\n{indent}}}",
         rule(&times.sunset),
         rule(&times.sunrise),
         rule(&times.noon)
@@ -124,7 +122,7 @@ pub fn generate(config: &Config, shapes: &[(&str, &MultiPolygon)]) -> Result<Str
          \n\
          /// The times kept beyond `FALLBACK_LATITUDE`, outside every region.\n\
          #[rustfmt::skip]\n\
-         pub(crate) const FALLBACK: Times = {};\n\
+         pub(crate) const FALLBACK: SunTimes = {};\n\
          \n\
          /// The regions, in the order of `docs/clock-regions.toml`: each one's\n\
          /// times, the bounds of all its polygons, and each polygon's bounds and\n\

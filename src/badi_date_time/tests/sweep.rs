@@ -10,7 +10,7 @@ use chrono_tz::Tz;
 use crate::test_support::{cases, day_at, minutes_around};
 
 /// The date `days` (1 or −1) from the one ending on `day`, among the dates
-/// that happen at the location: those ending on a day its clock shows (Samoa
+/// that happen at the location: those ending on a day its clock did not skip (Samoa
 /// skipped 30 December 2011).
 fn neighbour(location: Location, day: &str, days: i64) -> NaiveBadiDate {
     let tz = location.time_zone();
@@ -65,7 +65,7 @@ fn round_trip() {
         let (_, start, end) = day_at(location, day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
             let badi = BadiDateTime::at(moment, location).unwrap();
-            let back = badi.naive().and_location(location).unwrap();
+            let back = badi.naive_local().and_location(location).unwrap();
             let found = match &back {
                 MappedLocalTime::Single(a) => a == &badi,
                 MappedLocalTime::Ambiguous(a, b) => a == &badi || b == &badi,

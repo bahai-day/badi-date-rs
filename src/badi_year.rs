@@ -15,7 +15,7 @@ use crate::{
 
 /// The first year set by the Universal House of Justice letter of 10 July
 /// 2014; earlier years keep fixed Gregorian dates.
-pub(crate) use crate::year_table::FIRST_YEAR;
+pub(crate) use crate::year_table::FIRST_TABLE_YEAR;
 
 type Result<T> = std::result::Result<T, BadiDateError>;
 
@@ -35,11 +35,11 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 /// Ayyám-i-Há comes after 18 months of 19 days, and 'Alá' after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
-/// The entry for `year` in a table that starts at `FIRST_YEAR`.
+/// The entry for `year` in a table that starts at `FIRST_TABLE_YEAR`.
 fn table_entry<T: Copy>(table: &[T], year: u16) -> T {
     let index = year
-        .checked_sub(FIRST_YEAR)
-        .expect("year table entries are requested only from FIRST_YEAR onward");
+        .checked_sub(FIRST_TABLE_YEAR)
+        .expect("year table entries are requested only from FIRST_TABLE_YEAR onward");
     table
         .get(usize::from(index))
         .copied()
@@ -59,7 +59,7 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
 /// year; other years return [`BadiDateError::DateNotSupported`].
 pub(crate) fn naw_ruz(year: u16) -> Result<NaiveDate> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
-    let day = if year < FIRST_YEAR {
+    let day = if year < FIRST_TABLE_YEAR {
         21
     } else {
         u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year))
@@ -87,7 +87,7 @@ pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
 /// in Ṭihrán, of the eighth new moon after Naw-Rúz ends.
 pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
-    if year < FIRST_YEAR {
+    if year < FIRST_TABLE_YEAR {
         return Ok(BIRTH_OF_BAB_BEFORE_172);
     }
     Ok(table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year))
@@ -207,9 +207,9 @@ mod tests {
     #[test]
     fn year_table_covers_the_supported_range() {
         use super::LAST_YEAR_SUPPORTED;
-        use crate::year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_YEAR, NAW_RUZ_DAY_IN_MARCH};
-        assert_eq!(FIRST_YEAR, 172);
-        let years = usize::from(LAST_YEAR_SUPPORTED - FIRST_YEAR + 1);
+        use crate::year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, FIRST_TABLE_YEAR, NAW_RUZ_DAY_IN_MARCH};
+        assert_eq!(FIRST_TABLE_YEAR, 172);
+        let years = usize::from(LAST_YEAR_SUPPORTED - FIRST_TABLE_YEAR + 1);
         assert_eq!(BIRTH_OF_BAB_DAY_OF_YEAR.len(), years);
         assert_eq!(NAW_RUZ_DAY_IN_MARCH.len(), years + 1);
     }

@@ -5,7 +5,7 @@ use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc}
 use chrono_tz::Tz;
 
 use super::{
-    Crossing, DAY_SECONDS, GUESS_MARGIN, UNIX_EPOCH_JULIAN_DAY, delta_t_seconds, from_julian_day,
+    DAY_SECONDS, GUESS_MARGIN, SunEvent, UNIX_EPOCH_JULIAN_DAY, delta_t_seconds, from_julian_day,
     julian_day,
 };
 use crate::{BadiDateError, Coordinates, Location, NaiveBadiDate, test_support::location};
@@ -61,12 +61,12 @@ fn full_search_sunsets(
         let date = first + TimeDelta::days(day);
         let coordinates = location.coordinates();
         let start = coordinates
-            .mean_solar_noon(location.on_clock(date, noon))
+            .mean_solar_noon(location.on_clock(date, noon).unwrap())
             .unwrap();
         let end = coordinates
-            .mean_solar_noon(location.on_clock(date.succ_opt().unwrap(), noon))
+            .mean_solar_noon(location.on_clock(date.succ_opt().unwrap(), noon).unwrap())
             .unwrap();
-        let sunset = Crossing::Sunset
+        let sunset = SunEvent::Sunset
             .find(coordinates, start, end)
             .unwrap()
             .unwrap();

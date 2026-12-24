@@ -41,9 +41,9 @@ impl BadiDateTime {
         let mut evening = moment.date_naive();
         // Check the range before any sunset is computed.
         let near = [
-            location.previous_day_shown(evening)?,
+            location.previous_day_not_skipped(evening)?,
             evening,
-            location.next_day_shown(evening)?,
+            location.next_day_not_skipped(evening)?,
         ];
         if near
             .iter()
@@ -60,7 +60,7 @@ impl BadiDateTime {
             });
         }
         loop {
-            let before = location.previous_day_shown(evening)?;
+            let before = location.previous_day_not_skipped(evening)?;
             let start = location.sunset(before)?;
             if start <= moment {
                 return Ok(Self {
@@ -76,13 +76,13 @@ impl BadiDateTime {
     }
 
     /// The date time at `sunset`, the sunset of `evening` at `location`: the
-    /// start of the date that ends on the next day the clock shows.
+    /// start of the date that ends on the next day the clock did not skip.
     fn at_sunset(
         location: Location,
         evening: NaiveDate,
         sunset: DateTime<Tz>,
     ) -> Result<Self, BadiDateError> {
-        let ends_on = location.next_day_shown(evening)?;
+        let ends_on = location.next_day_not_skipped(evening)?;
         Ok(Self {
             moment: sunset,
             location,
@@ -122,7 +122,7 @@ impl BadiDateTime {
     }
 
     /// The Badí‘ date and clock time at the location, without the location.
-    pub fn naive(&self) -> NaiveBadiDateTime {
+    pub fn naive_local(&self) -> NaiveBadiDateTime {
         NaiveBadiDateTime::new(self.date(), self.time())
     }
 
@@ -384,10 +384,10 @@ impl NaiveBadiDate {
     /// [`BadiDateError::DateNeverHappens`].
     pub fn midnight(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
         let ends_on = NaiveDate::from(*self);
-        if !location.clock_shows(ends_on) {
+        if location.clock_skipped(ends_on) {
             return Err(BadiDateError::DateNeverHappens(*self));
         }
-        BadiDateTime::at(location.on_clock(ends_on, NaiveTime::MIN), location)
+        BadiDateTime::at(location.on_clock(ends_on, NaiveTime::MIN)?, location)
     }
 }
 

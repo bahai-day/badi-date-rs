@@ -111,7 +111,7 @@ field = "ADM0_A3"
 # ("Method" in the tool's README.md); a step whose field is not set is
 # skipped:
 # 1. The features of `source` (in `layer`, where `field` is `is`), joined
-#    into one outline and measured in `metric`.
+#    into one outline and measured in `projection`.
 # 2. `sea`: metres of territorial sea added around land, its lakes filled.
 # 3. Simplified: with `near`, kept to `border` within `near` metres of
 #    these neighbours' land and to `sea` elsewhere (`[tolerance]`); the
@@ -133,7 +133,7 @@ name = "Alaska"
 source = "us"
 field = "STUSPS"
 is = "AK"
-metric = "EPSG:3338"
+projection = "EPSG:3338"
 near = ["CAN", "RUS"]
 places = { by = "outline", countries = ["US"], rule = "Alaska" }
 
@@ -141,7 +141,7 @@ places = { by = "outline", countries = ["US"], rule = "Alaska" }
 name = "Finland"
 source = "fi"
 layer = "Valtakunta"
-metric = "EPSG:3067"
+projection = "EPSG:3067"
 near = ["SWE", "NOR", "RUS", "EST"]
 places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
 
@@ -154,7 +154,7 @@ places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
 name = "Norway"
 source = "no_territory"
 layer = "Territorialområde"
-metric = "EPSG:25832"
+projection = "EPSG:25832"
 clip = [-12, 56, 36, 82]
 near = ["SWE", "DNK", "FIN", "RUS"]
 places = { by = "outline", countries = ["NO", "SJ"], rule = "Norway" }
@@ -171,7 +171,7 @@ source = "ca"
 field = "ctry_en"
 is = "Canada"
 reaches_north_of = 59.5
-metric = "EPSG:3978"
+projection = "EPSG:3978"
 sea = 22_224
 sea_tolerance = 2_000
 without = [
@@ -199,7 +199,7 @@ source = "uk"
 layer = "AdministrativeUnit"
 field = "text"
 is = "Shetland Islands"
-metric = "EPSG:27700"
+projection = "EPSG:27700"
 sea = 22_224
 sea_tolerance = 500
 clip = [-10, 59.9, 5, 62]
@@ -210,7 +210,7 @@ places = { by = "country", countries = ["GB"], rule = "Sunset" }
 # line closes. No land border, so all of it is kept to `sea`.
 name = "Iceland"
 source = "is_territory"
-metric = "EPSG:3057"
+projection = "EPSG:3057"
 near = []
 places = { by = "outline", countries = ["IS"], rule = "Iceland" }
 
@@ -218,8 +218,9 @@ places = { by = "outline", countries = ["IS"], rule = "Iceland" }
 # of `min_latitude`, by country (`US` only in Alaska), within `within`
 # metres of an outline with `by = "outline"`, or within `band` of
 # latitude; not within `too_close` metres of one (closer than the shapes
-# are kept to). A place that is no region's has the rule `beyond` north of
-# the fallback's latitude and `otherwise` elsewhere.
+# are kept to). A place that is no region's has the rule
+# `beyond_fallback_latitude` north of the fallback's latitude and
+# `within_fallback_latitude` elsewhere.
 [places]
 countries = ["FI", "AX", "SE", "NO", "RU", "EE", "US", "CA", "GB", "IS"]
 admin1 = { US = "AK" }
@@ -227,12 +228,12 @@ min_latitude = 50
 within = 5_000
 band = [59.9, 60.1]
 too_close = 30
-beyond = "Clock"
-otherwise = "Sunset"
+beyond_fallback_latitude = "Clock"
+within_fallback_latitude = "Sunset"
 
 # Each country's Bahá’í rule for when the day begins, or that none was
 # found, with its sources, in the order of the crate's table of countries.
-# `rule` and `in_crate` fill the table; `region` names the region built
+# `rule` and `the_crate` fill the table; `region` names the region built
 # from it, `times` are the times it keeps by the rule (as in `[fallback]`),
 # and `area`, its times and any `note` begin that region's docs. Each source: `kind`
 # (rule, boundary or data), `text` (with any quote), `url`, `retrieved`
@@ -242,7 +243,7 @@ otherwise = "Sunset"
 [[rulings]]
 country = "Finland"
 rule = "18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Finland"
 area = "Finland"
 # During ‘Alá the real sun for every time, as badiDate gives it
@@ -260,7 +261,7 @@ sources = [
 [[rulings]]
 country = "Iceland"
 rule = "18:00: the national community; sunrise 06:00 and noon 13:00: badiDate"
-in_crate = "the rule, and badiDate's sunrise and noon"
+the_crate = "the rule, and badiDate's sunrise and noon"
 region = "Iceland"
 area = "Iceland"
 times.sunset = { clock = "18:00" }
@@ -276,7 +277,7 @@ sources = [
 [[rulings]]
 country = "Norway, Svalbard included"
 rule = "18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Norway"
 area = "Norway, Svalbard and Jan Mayen included"
 # The morning from 06:00, the noon prayer from 12:00 standard time (13:00
@@ -295,7 +296,7 @@ sources = [
 [[rulings]]
 country = "Canada at and north of 60°"
 rule = "18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south"
-in_crate = "the rule"
+the_crate = "the rule"
 region = "Canada"
 area = "Canada at and north of 60°"
 note = "Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian."
@@ -315,7 +316,7 @@ sources = [
 [[rulings]]
 country = "Sweden"
 rule = "sunset, the national leaflet, 2007; nothing for Norrland"
-in_crate = "the fallback: Norrland, wholly beyond 60° (south to 60.19° N, Gävleborg), at 18:00"
+the_crate = "the fallback: Norrland, wholly beyond 60° (south to 60.19° N, Gävleborg), at 18:00"
 sources = [
     { kind = "rule", text = "The Swedish community's calendar leaflet, 2007: \"Bahá'í-dagen börjar och slutar vid solnedgången\" (the Bahá’í day begins and ends at sunset), with no northern exception", url = "https://web.archive.org/web/20070719135319/http://www.bahai.se/om/bahaikalendern.pdf" },
     { kind = "rule", text = "No ruling for Norrland found; the community's site today has no calendar page", url = "https://www.bahai.se" },
@@ -325,7 +326,7 @@ sources = [
 [[rulings]]
 country = "Alaska"
 rule = "06:00 and 18:00 Alaska Standard Time: badiDate, 2015, \"in accordance with local observance\"; no Bahá’í document found"
-in_crate = "badiDate's times"
+the_crate = "badiDate's times"
 region = "Alaska"
 area = "Alaska"
 times.sunset = { clock = "18:00", standard_time = true }
@@ -343,7 +344,7 @@ sources = [
 [[rulings]]
 country = "United Kingdom, Shetland included"
 rule = "sunset, with no exception for the north: the National Spiritual Assembly"
-in_crate = "the rule: sunset (region beyond 60°)"
+the_crate = "the rule: sunset (region beyond 60°)"
 region = "United Kingdom"
 area = "Shetland, in the United Kingdom, north of 59.9° N"
 note = "Also beyond 60°."

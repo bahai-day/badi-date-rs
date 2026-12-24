@@ -3,7 +3,7 @@
 //! `ClockRegion`, and one for `ClockRegion` itself, ending in the table of
 //! every country (`generate.rs` writes them into the crate).
 
-use crate::config::{Citation, Clock, Config, Fallback, Kind, Rule, Ruling, Times};
+use crate::config::{Citation, Clock, Config, Fallback, Kind, Rule, Ruling, SunTimes};
 
 /// The docs of `ClockRegion` before the table of countries.
 const CLOCK_REGION: &str = "\
@@ -58,7 +58,7 @@ fn clock(clock: &Clock) -> String {
 
 /// The times in words: when the day begins, sunrise and noon, then those
 /// that are the real sun during ‘Alá.
-pub fn times(times: &Times) -> String {
+pub fn times(times: &SunTimes) -> String {
     let sunset = match &times.sunset {
         Rule::Sun(_) => "the day begins at sunset".to_string(),
         Rule::Clock(c) => format!("the day begins at {}", clock(c)),
@@ -120,12 +120,16 @@ pub fn region(ruling: &Ruling) -> String {
 pub fn countries(rulings: &[Ruling], fallback: &Fallback) -> String {
     let mut text = String::from("| Country | Rule found | The crate |\n|---|---|---|\n");
     for ruling in rulings {
-        let in_crate = match &ruling.region {
-            Some(region) => format!("{} ([`ClockRegion::{}`])", ruling.in_crate, variant(region)),
-            None => ruling.in_crate.clone(),
+        let the_crate = match &ruling.region {
+            Some(region) => format!(
+                "{} ([`ClockRegion::{}`])",
+                ruling.the_crate,
+                variant(region)
+            ),
+            None => ruling.the_crate.clone(),
         };
         text.push_str(&format!(
-            "| {} | {} | {in_crate} |\n",
+            "| {} | {} | {the_crate} |\n",
             ruling.country, ruling.rule
         ));
     }

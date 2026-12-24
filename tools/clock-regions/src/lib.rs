@@ -56,7 +56,7 @@ pub fn run(config: &Path, data: &Path, output: &Path, places_path: &Path) -> Res
             Ok(Official {
                 region: r,
                 outline: Outline::new(official),
-                crs: region::crs(&config, &r.metric)?,
+                crs: region::crs(&config, &r.projection)?,
             })
         })
         .collect::<Result<Vec<_>>>()?;

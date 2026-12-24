@@ -5,7 +5,7 @@
 
 use strum::VariantArray;
 
-use super::{Polygon, Region, Rule, Times};
+use super::{Polygon, Region, Rule, SunTimes, clock};
 
 /// A region whose National Spiritual Assembly sets times differently from
 /// the crate's fallback (the fallback is in "Every country's rule" below),
@@ -60,21 +60,6 @@ pub enum ClockRegion {
     /// - Rule: Nothing on times, <https://akbnc.org>.
     Alaska,
 
-    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving), noon 12:00 standard time (13:00 during daylight saving); the real sunset, sunrise and noon during ‘Alá.
-    ///
-    /// - Rule: The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00, in summer time at 19:00); the morning "talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá "aamulla auringonnoususta" (in the morning from sunrise), <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
-    /// - Data: National Land Survey of Finland (Maanmittauslaitos), municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000, to the territorial-sea line, <https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip>, downloaded 19 December 2026. Contains data from the National Land Survey of Finland, Kuntajako 1:10 000, 2026 edition, CC BY 4.0.
-    Finland,
-
-    /// Norway, Svalbard and Jan Mayen included: the day begins at 18:00, sunrise 06:00, noon 12:00 standard time (13:00 during daylight saving).
-    ///
-    /// - Rule: The National Spiritual Assembly of Norway to all Bahá’ís in Norway, 26 March 2021, after asking the Universal House of Justice about "sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og bahá’í-døgnet" (summer time and the clock times used in Norway for prayer, the Fast and the Bahá’í day): "«middagstid» eller «noon» på engelsk, skal nå være kl. 13:00 ved sommertid, slik at det gjenspeiler «standardtid»" (noon shall now be 13:00 during summer time, so that it reflects standard time); morning 06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00; "Starten på bahá’í-døgnet forblir uforandret" (the start of the Bahá’í day remains unchanged), <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
-    /// - Rule: The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins at sunset or at 18:00 the evening before); the Fast "fra soloppgang til solnedgang, eller fra kl. 06:00 til kl. 18:00", <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>.
-    /// - Rule: From July 2007 to July 2020 the North Calotte (Finnmark, Troms and northern Nordland) was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*, November 2020), <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>.
-    /// - Boundary: Kartverket, Norges maritime grenser, product specification: `Territorialområde`, "statens suverenitetsområde, gjelder alt landområde og havområde innenfor territorialgrensa" (the state's sovereign territory, all land and sea within the territorial limit); the dataset covers mainland Norway, Jan Mayen, Svalbard and Bouvetøya, <http://skjema.geonorge.no/SOSI/produktspesifikasjon/NorgesMaritimeGrenser/20211115/maritimegrenser.xsd>, downloaded 23 December 2026.
-    /// - Data: Kartverket, Norges maritime grenser, Geonorge dataset `e106adf4-c9d8-4fce-a9b5-7886a4126d23`, layer `Territorialområde`, ordered through Geonorge's download API; Bouvetøya left out, <https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23>, downloaded 23 December 2026. © Kartverket.
-    Norway,
-
     /// Canada at and north of 60°: the day begins at 18:00, sunrise 06:30, noon 12:00. Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian.
     ///
     /// - Rule: The National Spiritual Assembly of Canada, after the Spiritual Assembly of Whitehorse asked: "the National Spiritual Assembly has decided that the hours for sunrise and sunset will be 0630h and 1800h respectively. As there are only a few days each year that do not have great inequalities in the hours of daylight and darkness, these hours will apply year-round at and north of 60 degrees latitude", *Bahá’í Canada* 12:9, January 2000; again in 12:10, February 2000, <https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9>.
@@ -85,14 +70,11 @@ pub enum ClockRegion {
     /// - Data: Natural Resources Canada, CanVec 1:1M, Administrative; Canada's land, with its territorial sea added, <https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Admin/canvec_1M_CA_Admin_shp.zip>, downloaded 19 December 2026. Contains information licensed under the Open Government Licence – Canada.
     Canada,
 
-    /// Shetland, in the United Kingdom, north of 59.9° N: the day begins at sunset, the real sunrise, the real noon. Also beyond 60°.
+    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving), noon 12:00 standard time (13:00 during daylight saving); the real sunset, sunrise and noon during ‘Alá.
     ///
-    /// - Rule: The National Spiritual Assembly of the Bahá’ís of the United Kingdom gives the Holy Days and the Fast by sunset, with no exception for the north: "Commemorated at about two hours after sunset on 23 May"; the Fast "between sunrise and sunset", <https://www.bahai.org.uk/calendar>.
-    /// - Boundary: Shetland Islands is a council area of Scotland (Local Government etc. (Scotland) Act 1994, Schedule 1), whose "boundaries … shall be mered by Ordnance Survey" (Part II), <https://www.legislation.gov.uk/ukpga/1994/39/schedule/1>.
-    /// - Boundary: The territorial sea: "the breadth of the territorial sea adjacent to the United Kingdom shall for all purposes be 12 nautical miles" (Territorial Sea Act 1987, section 1), <https://www.legislation.gov.uk/ukpga/1987/49/section/1>.
-    /// - Data: Ordnance Survey, Boundary-Line, INSPIRE administrative units; Shetland's land, with its territorial sea added, <https://api.os.uk/downloads/v1/products/BoundaryLine>, downloaded 22 December 2026. © Crown copyright and database rights, Ordnance Survey.
-    /// - Data: Boundary-Line's outer line is "the extent of the realm (EOR) … digitised on the alignment of the mean low water (springs)", <https://docs.os.uk/os-downloads/products/areas-and-zones-portfolio/boundary-line/boundary-line-product-information/the-coastline-and-associated-items>.
-    UnitedKingdom,
+    /// - Rule: The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00, in summer time at 19:00); the morning "talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá "aamulla auringonnoususta" (in the morning from sunrise), <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
+    /// - Data: National Land Survey of Finland (Maanmittauslaitos), municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000, to the territorial-sea line, <https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip>, downloaded 19 December 2026. Contains data from the National Land Survey of Finland, Kuntajako 1:10 000, 2026 edition, CC BY 4.0.
+    Finland,
 
     /// Iceland: the day begins at 18:00, sunrise 06:00, noon 13:00.
     ///
@@ -101,6 +83,24 @@ pub enum ClockRegion {
     /// - Boundary: Lög um landhelgi, aðlægt belti, efnahagslögsögu og landgrunn, nr. 41/1979: the territorial sea, 12 nautical miles from the baselines, <https://www.althingi.is/lagas/nuna/1979041.html>.
     /// - Data: Landhelgisgæslan (Icelandic Coast Guard), layer `LHG:landhelgi_12_milur_lina`, "Landhelgi Íslands skal afmörkuð af línu sem alls staðar er 12 sjómílur frá grunnlínu" (Iceland's territorial sea is bounded by a line 12 nautical miles from the baseline everywhere); the area it closes, <https://gis.is/geoserver/LHG/wfs?request=getcapabilities>, downloaded 23 December 2026. © Landhelgisgæslan.
     Iceland,
+
+    /// Norway, Svalbard and Jan Mayen included: the day begins at 18:00, sunrise 06:00, noon 12:00 standard time (13:00 during daylight saving).
+    ///
+    /// - Rule: The National Spiritual Assembly of Norway to all Bahá’ís in Norway, 26 March 2021, after asking the Universal House of Justice about "sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og bahá’í-døgnet" (summer time and the clock times used in Norway for prayer, the Fast and the Bahá’í day): "«middagstid» eller «noon» på engelsk, skal nå være kl. 13:00 ved sommertid, slik at det gjenspeiler «standardtid»" (noon shall now be 13:00 during summer time, so that it reflects standard time); morning 06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00; "Starten på bahá’í-døgnet forblir uforandret" (the start of the Bahá’í day remains unchanged), <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
+    /// - Rule: The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins at sunset or at 18:00 the evening before); the Fast "fra soloppgang til solnedgang, eller fra kl. 06:00 til kl. 18:00", <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>.
+    /// - Rule: From July 2007 to July 2020 the North Calotte (Finnmark, Troms and northern Nordland) was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*, November 2020), <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>.
+    /// - Boundary: Kartverket, Norges maritime grenser, product specification: `Territorialområde`, "statens suverenitetsområde, gjelder alt landområde og havområde innenfor territorialgrensa" (the state's sovereign territory, all land and sea within the territorial limit); the dataset covers mainland Norway, Jan Mayen, Svalbard and Bouvetøya, <http://skjema.geonorge.no/SOSI/produktspesifikasjon/NorgesMaritimeGrenser/20211115/maritimegrenser.xsd>, downloaded 23 December 2026.
+    /// - Data: Kartverket, Norges maritime grenser, Geonorge dataset `e106adf4-c9d8-4fce-a9b5-7886a4126d23`, layer `Territorialområde`, ordered through Geonorge's download API; Bouvetøya left out, <https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23>, downloaded 23 December 2026. © Kartverket.
+    Norway,
+
+    /// Shetland, in the United Kingdom, north of 59.9° N: the day begins at sunset, the real sunrise, the real noon. Also beyond 60°.
+    ///
+    /// - Rule: The National Spiritual Assembly of the Bahá’ís of the United Kingdom gives the Holy Days and the Fast by sunset, with no exception for the north: "Commemorated at about two hours after sunset on 23 May"; the Fast "between sunrise and sunset", <https://www.bahai.org.uk/calendar>.
+    /// - Boundary: Shetland Islands is a council area of Scotland (Local Government etc. (Scotland) Act 1994, Schedule 1), whose "boundaries … shall be mered by Ordnance Survey" (Part II), <https://www.legislation.gov.uk/ukpga/1994/39/schedule/1>.
+    /// - Boundary: The territorial sea: "the breadth of the territorial sea adjacent to the United Kingdom shall for all purposes be 12 nautical miles" (Territorial Sea Act 1987, section 1), <https://www.legislation.gov.uk/ukpga/1987/49/section/1>.
+    /// - Data: Ordnance Survey, Boundary-Line, INSPIRE administrative units; Shetland's land, with its territorial sea added, <https://api.os.uk/downloads/v1/products/BoundaryLine>, downloaded 22 December 2026. © Crown copyright and database rights, Ordnance Survey.
+    /// - Data: Boundary-Line's outer line is "the extent of the realm (EOR) … digitised on the alignment of the mean low water (springs)", <https://docs.os.uk/os-downloads/products/areas-and-zones-portfolio/boundary-line/boundary-line-product-information/the-coastline-and-associated-items>.
+    UnitedKingdom,
 }
 
 /// Outside every region beyond this latitude north or south, the
@@ -109,10 +109,10 @@ pub(crate) const FALLBACK_LATITUDE: f64 = 60.0;
 
 /// The times kept beyond `FALLBACK_LATITUDE`, outside every region.
 #[rustfmt::skip]
-pub(crate) const FALLBACK: Times = Times {
-    sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-    sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-    noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(12, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
+pub(crate) const FALLBACK: SunTimes = SunTimes {
+    sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
+    sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
+    noon: Rule::Clock { time: clock(12, 0), standard_time: false, sun_in_fast: false },
 };
 
 /// The regions, in the order of `docs/clock-regions.toml`: each one's
@@ -123,10 +123,10 @@ pub(crate) const FALLBACK: Times = Times {
 pub(crate) static REGIONS: &[Region] = &[
     Region {
         region: ClockRegion::Alaska,
-        times: Times {
-            sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: false },
-            sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: false },
-            noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(12, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: false },
+        times: SunTimes {
+            sunset: Rule::Clock { time: clock(18, 0), standard_time: true, sun_in_fast: false },
+            sunrise: Rule::Clock { time: clock(6, 0), standard_time: true, sun_in_fast: false },
+            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: false },
         },
         bounds: [-17923023, 5117509, 17985968, 7143979],
         polygons: &[
@@ -184,10 +184,10 @@ pub(crate) static REGIONS: &[Region] = &[
     },
     Region {
         region: ClockRegion::Finland,
-        times: Times {
-            sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: true },
-            sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: true },
-            noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(12, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: true },
+        times: SunTimes {
+            sunset: Rule::Clock { time: clock(18, 0), standard_time: true, sun_in_fast: true },
+            sunrise: Rule::Clock { time: clock(6, 0), standard_time: true, sun_in_fast: true },
+            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: true },
         },
         bounds: [1908320, 5945666, 3158670, 7009210],
         polygons: &[
@@ -196,10 +196,10 @@ pub(crate) static REGIONS: &[Region] = &[
     },
     Region {
         region: ClockRegion::Norway,
-        times: Times {
-            sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(12, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: true, sun_in_fast: false },
+        times: SunTimes {
+            sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
+            sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
+            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: false },
         },
         bounds: [-968347, 5775897, 3468891, 8102742],
         polygons: &[
@@ -214,10 +214,10 @@ pub(crate) static REGIONS: &[Region] = &[
     },
     Region {
         region: ClockRegion::Canada,
-        times: Times {
-            sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 30, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(12, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
+        times: SunTimes {
+            sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
+            sunrise: Rule::Clock { time: clock(6, 30), standard_time: false, sun_in_fast: false },
+            noon: Rule::Clock { time: clock(12, 0), standard_time: false, sun_in_fast: false },
         },
         bounds: [-14100000, 5999999, -5971076, 8332518],
         polygons: &[
@@ -231,7 +231,7 @@ pub(crate) static REGIONS: &[Region] = &[
     },
     Region {
         region: ClockRegion::UnitedKingdom,
-        times: Times {
+        times: SunTimes {
             sunset: Rule::Sun,
             sunrise: Rule::Sun,
             noon: Rule::Sun,
@@ -243,10 +243,10 @@ pub(crate) static REGIONS: &[Region] = &[
     },
     Region {
         region: ClockRegion::Iceland,
-        times: Times {
-            sunset: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(18, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            sunrise: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(6, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: chrono::NaiveTime::from_hms_opt(13, 0, 0).expect("the tool writes clock times from 00:00 to 23:59"), standard_time: false, sun_in_fast: false },
+        times: SunTimes {
+            sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
+            sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
+            noon: Rule::Clock { time: clock(13, 0), standard_time: false, sun_in_fast: false },
         },
         bounds: [-2501520, 6309830, -1281460, 6734900],
         polygons: &[

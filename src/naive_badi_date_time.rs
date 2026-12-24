@@ -47,7 +47,7 @@ impl NaiveBadiDateTime {
     ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
         let (start, end) = self.date.sunsets(location)?;
         let tz = location.time_zone();
-        // The clock time on each day the clock shows from the start to the
+        // The clock time on each day the clock did not skip, from the start to the
         // end: usually two days, three when the sun sets after midnight
         // (Fairbanks in June), and across a day the clock skipped.
         let moments: Vec<DateTime<Tz>> = start
@@ -268,7 +268,7 @@ mod tests {
     fn from_a_moment_and_back() {
         let moment = denver(2026, 4, 27, 21, 0);
         let badi = BadiDateTime::at(moment, littleton()).unwrap();
-        let naive = badi.naive();
+        let naive = badi.naive_local();
         assert_eq!(naive.date(), month(183, 3, 1));
         assert_eq!(naive.time(), time(21, 0));
         assert_eq!(

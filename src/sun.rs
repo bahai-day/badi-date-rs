@@ -80,17 +80,17 @@ impl From<Coordinates> for SolarLocation {
     }
 }
 
-/// Which crossing: of the horizon, the Sun's centre 50′ below a sea-level
-/// horizon, rising or setting; or of the meridian, the solar noon. The
-/// crate's one name for each of the three events, real or kept.
+/// Which of the Sun's events: its crossing of the horizon, the Sun's centre
+/// 50′ below a sea-level horizon, rising or setting; or of the meridian, the
+/// solar noon. The crate's one name for each of the three, real or kept.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Crossing {
+pub(crate) enum SunEvent {
     Sunrise,
     Sunset,
     Noon,
 }
 
-impl Crossing {
+impl SunEvent {
     /// The Sun's first crossing at `coordinates` after `start`, up to and
     /// including `end`, by `solar-positioning`'s search. On `start`'s clock.
     fn find(
@@ -110,13 +110,13 @@ impl Crossing {
         // The search can still fail inside `solar-positioning` (a non-finite
         // position, its evaluation limit), which this crate cannot rule out.
         let found = match self {
-            Crossing::Sunrise => {
+            SunEvent::Sunrise => {
                 events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
             }
-            Crossing::Sunset => {
+            SunEvent::Sunset => {
                 events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
             }
-            Crossing::Noon => {
+            SunEvent::Noon => {
                 events.next_transit_from_julian(start_day, end_day, location.longitude, delta_t)
             }
         }?;
@@ -133,7 +133,7 @@ impl Coordinates {
         start: DateTime<Tz>,
         end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        Crossing::Sunrise.find(self, start, end)
+        SunEvent::Sunrise.find(self, start, end)
     }
 
     /// The Sun's first upper crossing of the meridian here after `start`,
@@ -143,7 +143,7 @@ impl Coordinates {
         start: DateTime<Tz>,
         end: DateTime<Tz>,
     ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
-        Crossing::Noon.find(self, start, end)
+        SunEvent::Noon.find(self, start, end)
     }
 
     /// The Sun's first set here after `start`, up to and including `end`.
@@ -167,7 +167,7 @@ impl Coordinates {
                 return Ok(Some(sunset));
             }
         }
-        Crossing::Sunset.find(self, start, end)
+        SunEvent::Sunset.find(self, start, end)
     }
 
     /// The mean solar noon here nearest to the moment `clock_noon`: when the
