@@ -19,6 +19,14 @@ use crate::{
 /// solar noon nearest it to the next.
 const NOON: Time = Time::constant(12, 0, 0, 0);
 
+/// [`BadiDateError::DateNotSupported`] for a `day` before 1 Bahá 1 BE.
+fn check_first_day(day: Date) -> Result<(), BadiDateError> {
+    if day < naw_ruz(1)? {
+        return Err(BadiDateError::DateNotSupported);
+    }
+    Ok(())
+}
+
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Location and time zone" in `docs/design.md`).
 ///
@@ -196,15 +204,22 @@ impl Location {
     /// as the Bahá’ís there keep it: the real one ([`Self::real_sunrise`])
     /// or the clock time kept there instead, as in [`Self::sunset`]. A day
     /// the clock skipped has the next day's.
+    ///
+    /// Days before 21 March 1844, which is 1 Bahá 1 BE, are
+    /// [`BadiDateError::DateNotSupported`] ("Supported range" in
+    /// `docs/design.md`).
     pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+        check_first_day(day)?;
         SunEvent::Sunrise.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The solar noon at this location on the Gregorian `day`, as the
     /// Bahá’ís there keep it: the real one ([`Self::real_solar_noon`]) or
     /// the clock time kept there instead, as in [`Self::sunset`]. A day the
-    /// clock skipped has the next day's.
+    /// clock skipped has the next day's. Its first day is the same as
+    /// [`Self::sunrise`]'s.
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+        check_first_day(day)?;
         SunEvent::Noon.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
     }
 

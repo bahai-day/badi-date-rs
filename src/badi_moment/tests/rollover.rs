@@ -282,6 +282,32 @@ fn no_evening_before_the_first_year() {
     }
 }
 
+// The first sunrise and solar noon are those of 1 Bahá 1 BE, 21 March 1844,
+// inside that date; every one before them is not supported, in every kind
+// of place.
+#[test]
+fn no_sunrise_or_solar_noon_before_the_first_year() {
+    let first_day = Date::from_ymd_opt(1844, 3, 21).unwrap();
+    let first = date(1, BadiMonth::Baha, 1);
+    for (name, place) in places() {
+        let start = first.start(place.clone()).unwrap().zoned().timestamp();
+        let end = first.end(place.clone()).unwrap().zoned().timestamp();
+        for moment in [place.sunrise(first_day), place.solar_noon(first_day)] {
+            let moment = moment.unwrap().timestamp();
+            assert!(start < moment && moment < end, "{name} {moment}");
+        }
+        for (y, m, d) in [(1844, 3, 20), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
+            let day = Date::from_ymd_opt(y, m, d).unwrap();
+            for result in [place.sunrise(day), place.solar_noon(day)] {
+                assert!(
+                    matches!(result, Err(BadiDateError::DateNotSupported)),
+                    "{name} {day}: {result:?}"
+                );
+            }
+        }
+    }
+}
+
 // Midnight and sunrise fall inside a Badí‘ date: a nanosecond either side
 // is the same date and weekday.
 #[test]

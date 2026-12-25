@@ -103,7 +103,8 @@ In order; each item needs the ones before it.
 - **Done.** `BadiDateTime::after_sunset`: the time elapsed since the sunset
   that began its date ("Conversions" in `docs/design.md`).
 - **Done.** Nothing before 1 BE: `Location::sunset` (then `get_sunset`) for an evening before
-  20 March 1844 is `DateNotSupported` ("Supported range" in
+  20 March 1844, and `Location::sunrise` and `Location::solar_noon` for a day
+  before 21 March 1844, are `DateNotSupported` ("Supported range" in
   `docs/design.md`; `tests/rollover.rs`).
 - **Done.** Each evening's sunset is searched from one mean solar noon to
   the next instead of clock noon, so a clock far from the Sun's time
