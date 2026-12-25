@@ -176,19 +176,18 @@ impl Location {
             .and_location(self)
     }
 
-    /// The current moment at this location
-    /// ([`BadiMoment::now`](crate::BadiMoment::now)).
+    /// Returns the current moment at this location: a shorthand for
+    /// [`BadiMoment::now`](crate::BadiMoment::now).
     ///
     /// # Panics
     ///
-    /// Panics if the sunset calculation fails at this location, which
-    /// requires a bug in the sun-position library.
+    /// Panics when [`BadiMoment::now`](crate::BadiMoment::now) does.
     pub fn now(&self) -> BadiMoment {
         BadiMoment::now(self)
     }
 
     /// Returns the sunset in the evening of Gregorian `day` as observed at
-    /// this location, which ends the Badí’ date ending on `day` and begins the
+    /// this location, which ends the Badí‘ date ending on `day` and begins the
     /// next one.
     ///
     /// Uses the astronomical sunset ([`Self::real_sunset`]), or a fixed clock

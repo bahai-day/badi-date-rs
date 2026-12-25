@@ -275,7 +275,9 @@ at that moment. The real ones everywhere are `real_sunrise()` and
 `real_sunset()`, measured as sunset is, `None` where the sun does not
 rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
 from `solar-positioning`, which happens every day ("Real sunrise and sunset
-everywhere" in `DECISIONS.md`).
+everywhere" in `DECISIONS.md`). They are times on the location's clock,
+without a Badí‘ date: the sunset that ends the last supported date begins a
+date the crate does not have ("Supported range").
 
 60° is a fallback where no national rule is known, chosen from the data;
 no Bahá’í institution has confirmed it:
@@ -628,8 +630,8 @@ At several locations and seasons, every minute across sunset:
   published no dates for these years, and the forecast of the Earth's
   slowing grows less certain the further ahead it goes.
 - The last supported year is 1155 BE, which ends at Naw-Rúz 1156 (March 2999).
-  The astronomy stops at the start of the year 3000: `solar-positioning`'s ΔT
-  estimate ends there,[^delta-t] and so does ELP/MPP02 in
+  The astronomy stops at the start of the year 3000: the estimate of ΔT, the
+  correction for the Earth's changing rotation, ends there in `solar-positioning`,[^delta-t] and so does ELP/MPP02 in
   `celestial-ephemeris`. 1156 BE ends in March 3000, so its Ayyám-i-Há
   cannot be known.
 - Outside 1–1155 BE every operation returns `DateNotSupported`, never a
@@ -643,7 +645,15 @@ returns an `Option`. Invalid public input returns an error, not an undocumented
 panic. Any panic a caller can cause has a `# Panics` doc section. Inside the
 crate, `expect` or `unreachable!` may assert a condition the code guarantees
 must hold; reaching one is a bug in the crate, not an error for the caller to
-handle. Deserializing checks a value the same way as creating it.
+handle.
+
+As in Jiff, `new` returns a `Result`, `constant` panics on an invalid value and
+is for values known to be good, and `now` returns the moment itself. The
+sunrise, sunset and solar noon methods of a `BadiMoment` return no `Result`
+either: its location and date are already checked, so they panic only if the
+astronomical calculation itself fails.
+
+Deserializing checks a value the same way as creating it.
 `BadiDateError` is marked as able to grow (`#[non_exhaustive]`), so a
 `match` on it needs a `_` arm. The errors of formatting and reading text
 (`Format…`, `Text…`) come only with the `unstable-format` feature.

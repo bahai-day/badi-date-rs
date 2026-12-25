@@ -98,7 +98,7 @@ impl BadiDate {
         })
     }
 
-    /// Creates a Badí’ date, like [`Self::new`], panicking on invalid input.
+    /// Creates a Badí‘ date, like [`Self::new`], panicking on invalid input.
     ///
     /// # Panics
     ///
@@ -110,7 +110,7 @@ impl BadiDate {
         }
     }
 
-    /// Creates a Badí’ date from a year (1–1155 BE) and 1-based day of the
+    /// Creates a Badí‘ date from a year (1–1155 BE) and 1-based day of the
     /// year, where Naw-Rúz (1 Bahá) is day `1`.
     ///
     /// # Errors

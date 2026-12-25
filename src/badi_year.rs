@@ -37,7 +37,7 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 /// Day of the year of 12 November, counted from 21 March.
 const BIRTH_OF_BAHAULLAH_BEFORE_172: u16 = 237;
 
-/// Ayyám-i-Há comes after 18 months of 19 days, and 'Alá' after it.
+/// Ayyám-i-Há comes after 18 months of 19 days, and ‘Alá’ after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
 /// The entry for `year` in a table that starts at `FIRST_TABLE_YEAR`.

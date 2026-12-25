@@ -12,11 +12,14 @@
 - BREAKING: `BadiMoment::day_length` is `day_duration`; the `chrono_compat` functions are `to_jiff_time`, `to_chrono_time`, `to_jiff_duration` and `to_jiff_time_zone`.
 - BREAKING: a `solar-positioning` failure is `CalculationFailed` with its message; `from_repr` on months, weekdays and year names is private (use `try_from`).
 - BREAKING: `Location::at` takes a Jiff `Time`, so a clock time that does not exist, such as 24:00, cannot be passed; `BahaiEvent::in_gregorian_month` takes Jiff's `i16` year and `i8` month.
+- BREAKING: `BadiMoment::now`, `sunrise` and `solar_noon` return a `BadiMoment`, not a `Result`.
+- BREAKING: `BadiMoment::real_sunrise` and `real_sunset` return `Option<ZonedDateTime>`, `None` on a day the Sun does not rise or set, and `real_solar_noon` returns a `ZonedDateTime`: the time on the location's clock, without a Badí‘ date.
 - FIX: `BahaiHolyDay::day_of_year` and `BadiMonth::number_of_days` return `DateNotSupported` outside the supported years; so do `Location::sunset`, `sunrise` and `solar_noon` after the last supported day, also where clock times are kept.
 - FIX: a location saved with the time zone `Etc/Unknown` is an error when read.
 - FIX: `BadiMoment::sunrise` and `solar_noon` are on the Badí‘ date in progress at that moment, also on a clock far from the Sun's time.
 - FIX: a format with a hyphen after a name, such as `%d-%B-%Y`, reads back what it writes.
 - ADD: standard Jiff conversions and optional Chrono conversions, `at_chrono`, and the `chrono_compat` helpers for time, duration and zones.
+- ADD: `BadiDate::constant` and `Coordinates::constant`, which panic on invalid values, for values known to be good; `Location::now`.
 - ADD: explicit `LeapSecondNotSupported` for Chrono leap seconds, including second-60 parsing.
 - ADD: bundled-only IANA timezone behavior through Jiff; JSON shapes remain unchanged.
 - DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.

@@ -4,8 +4,8 @@ Upgrading from 0.2? See [docs/migration-0.3.md](docs/migration-0.3.md).
 
 <!-- cargo-rdme start -->
 
-A Rust date-time library for the Badí‘ (Bahá’í) calendar, built to be
-**correct first** and **fast second**.
+A Rust date-time library that implements the Badí‘ (Bahá’í) calendar, built
+to be **correct first** and **fast second**.
 
 It converts between the Badí‘ and Gregorian calendars, calculates local
 sunset, sunrise, and solar noon times, identifies Bahá’í Holy Days, Feasts,
@@ -14,9 +14,8 @@ years 1–1155 BE (1844–2999 CE).
 
 ## The Badí‘ calendar at a glance
 
-The Badí‘ calendar is a **solar** calendar used by the Bahá’í Faith. You do
-not need any prior knowledge of the calendar to use this crate; its
-technical rules are summarized below:
+The Badí‘ (Bahá’í) calendar is a **solar** calendar used by the Bahá’í Faith.
+Its technical rules are summarized below:
 
 | Rule | How it works |
 |---|---|
@@ -40,8 +39,7 @@ Only the clock times when a day starts and ends depend on location.
 
 This crate uses [Jiff](https://docs.rs/jiff) for Gregorian dates, wall-clock
 times, timestamps, and IANA time zones. [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) and [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
-are `Copy`; [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) and [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) are cheap to clone (`Clone`, not
-`Copy`).
+are `Copy`; [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) and [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) are cheap to `Clone`.
 
 | Type | Holds | Use it for | Jiff counterpart |
 |---|---|---|---|
@@ -74,6 +72,11 @@ assert_eq!(badi.date().to_string(), "182-19-19");
 // Add 30 minutes of elapsed time.
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
 assert_eq!(later.local().time(), Time::new(18, 30, 0, 0)?);
+
+// The current moment, two equivalent ways:
+let now = littleton.now();
+let also = BadiMoment::now(&littleton);
+assert_eq!(now.date(), also.date());
 ```
 
 Create a [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) and step forward by one day:
@@ -229,6 +232,13 @@ than host system files, so results are identical across platforms.
 Upgrading from 0.2? See the [0.3 migration guide](https://docs.rs/badi-date/latest/badi_date/migration_0_3/).
 
 ## Known limitations
+
+The last supported year is 1155 BE, which ends in March 2999. The Earth's
+rotation varies slightly, so finding the Sun's position needs a small
+correction in seconds, called ΔT. The `solar-positioning` crate estimates
+ΔT only up to the start of the year 3000, and 1156 BE ends in March 3000
+("Supported range" in
+[docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)).
 
 Fixed clock times in the far north and south follow national rules where
 known (see [`ClockRegion`](https://docs.rs/badi-date/latest/badi_date/enum.ClockRegion.html)). Several countries near 60° north or south have

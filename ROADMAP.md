@@ -82,6 +82,9 @@ In order; each item needs the ones before it.
    benchmarks from Chrono/Chrono-Tz to Jiff, with bundled-only timezone data,
    `LocalMoments`, `SignedDuration`, the final domain names and the opt-in
    `chrono-compat` feature and migration guide.
+20. **Done.** `constant` and `now` as in Jiff, and the sunrise, sunset and solar
+    noon methods of a `BadiMoment` without a `Result` ("Errors" in
+    `docs/design.md`; `src/badi_moment/tests.rs`).
 
 ## Later
 

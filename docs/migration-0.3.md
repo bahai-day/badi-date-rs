@@ -56,6 +56,22 @@ are cheap to clone, not `Copy`. Methods that need a location take `&Location`.
 equality and a deterministic representation for other zones. `BadiMoment`
 still compares, orders and hashes only by its absolute timestamp.
 
+These `BadiMoment` methods return their value directly, so remove the `?` or
+`unwrap()` after them:
+
+| Method | Returns |
+|--------|---------|
+| `now`, `sunrise`, `solar_noon` | `BadiMoment` |
+| `real_solar_noon` | `ZonedDateTime` |
+| `real_sunrise`, `real_sunset` | `Option<ZonedDateTime>`: `None` on a day the Sun does not rise or set |
+
+For the Badí‘ date at a real sunrise, sunset or solar noon, pass the time to
+`BadiMoment::at`. `Location::now()` is a shorthand for `BadiMoment::now`.
+
+For values you know are good, `BadiDate::constant` and
+`Coordinates::constant` return the value itself and panic if it is invalid.
+`new` still returns a `Result`.
+
 ## Optional Chrono compatibility
 
 Enable the feature explicitly:

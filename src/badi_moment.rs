@@ -119,17 +119,16 @@ impl BadiMoment {
         }
     }
 
-    /// Returns the current system time at `location`.
-    ///
-    /// Equivalent to `BadiMoment::at(Timestamp::now(), location)`.
+    /// Returns the current moment at `location`: [`Self::at`] with
+    /// [`Timestamp::now`].
     ///
     /// # Panics
     ///
-    /// Panics if the sunset calculation fails at this location, which
-    /// requires a bug in the sun-position library.
+    /// Panics if the system clock is set outside 1–1155 BE, or if the sunset
+    /// calculation fails, which requires a bug in the sun-position library.
     pub fn now(location: &Location) -> Self {
         Self::at(Timestamp::now(), location)
-            .expect("the current time is always a supported Badí' date")
+            .expect("the current time is always a supported Badí‘ date")
     }
 
     /// A moment already known to fall within `date` at `location`, from the
@@ -233,7 +232,7 @@ impl BadiMoment {
         self.at_same_location(
             self.location
                 .sunrise(Date::from(self.date))
-                .expect("sunrise is always defined for a valid Badí' date and location"),
+                .expect("sunrise is always defined for a valid Badí‘ date and location"),
         )
         .expect("sunrise is always within the supported range")
     }
@@ -269,7 +268,7 @@ impl BadiMoment {
         self.at_same_location(
             self.location
                 .solar_noon(Date::from(self.date))
-                .expect("solar noon is always defined for a valid Badí' date and location"),
+                .expect("solar noon is always defined for a valid Badí‘ date and location"),
         )
         .expect("solar noon is always within the supported range")
     }

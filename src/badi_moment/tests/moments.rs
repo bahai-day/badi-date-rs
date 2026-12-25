@@ -433,7 +433,7 @@ fn sunrise_and_noon_are_on_the_date_in_progress() {
     }
 }
 
-// The current moment at a location, on its clock, within its Badí’ date.
+// The current moment at a location, on its clock, within its Badí‘ date.
 // Both `BadiMoment::now` and `Location::now` are the same.
 #[test]
 fn now_at_a_place() {
