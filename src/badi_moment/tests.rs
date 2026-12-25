@@ -203,8 +203,9 @@ fn real_solar_noon() {
     );
     assert_eq!(noon.date(), moment.date());
     let real = moment.real_solar_noon();
-    assert_eq!(real.zoned().timestamp(), noon.zoned().timestamp());
-    assert_eq!(real.date(), moment.date());
+    assert_eq!(real.timestamp(), noon.zoned().timestamp());
+    let there = BadiMoment::at(real, &Location::TEHRAN).unwrap();
+    assert_eq!(there.date(), moment.date());
 
     let littleton = littleton().real_solar_noon(day(2026, 4, 27)).unwrap();
     near(
@@ -224,7 +225,7 @@ fn real_solar_noon() {
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), &tromso).unwrap();
     near(
-        moment.real_solar_noon().zoned().timestamp(),
+        moment.real_solar_noon().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 11, 42),
     );
     assert_eq!(
@@ -265,12 +266,40 @@ fn real_sunrise_and_sunset_beyond_60() {
         moment.sunrise().zoned().time(),
         Time::from_hms_opt(6, 0, 0).unwrap()
     );
-    let sunrise = moment.real_sunrise().unwrap();
+    let sunrise = BadiMoment::at(moment.real_sunrise().unwrap(), &tromso).unwrap();
     near(&sunrise, 4, 44);
     assert_eq!(sunrise.date(), moment.date());
-    let sunset = moment.real_sunset().unwrap();
+    let sunset = BadiMoment::at(moment.real_sunset().unwrap(), &tromso).unwrap();
     near(&sunset, 17, 2);
     assert_ne!(sunset.date(), moment.date());
+}
+
+// The last supported date, 19 ‘Alá’ 1155 BE, ends at a sunset that begins
+// 1156 BE, which has no date in the crate. The Sun still sets then: in Ṭihrán
+// at the end of the date. On a clock 13 hours behind Tromsø's, the solar noon
+// also comes after the date's end at 18:00. It is within 17 minutes (the most
+// the Sun runs ahead or behind) of the mean noon at 18.9553° E, 10:44 UTC.
+#[test]
+fn real_sun_times_on_the_last_supported_date() {
+    let last = BadiDate::new(1155, BadiMonth::Ala, 19).unwrap();
+
+    let tehran = last.start(&Location::TEHRAN).unwrap();
+    let sunset: Timestamp = tehran.real_sunset().unwrap().into();
+    let end = tehran.zoned().timestamp() + tehran.day_duration();
+    assert_eq!(sunset, end);
+
+    let behind = jiff::tz::TimeZone::fixed(jiff::tz::offset(-12));
+    let tromso = last.start(&location(69.6492, 18.9553, behind)).unwrap();
+    let noon: Timestamp = tromso.real_solar_noon().into();
+    let mean_noon = jiff::tz::TimeZone::UTC
+        .at_ymd_hms(2999, 3, 20, 10, 44, 0)
+        .unwrap();
+    assert!(
+        (noon - mean_noon).abs() <= SignedDuration::from_mins(17),
+        "{noon}"
+    );
+    let sunset: Timestamp = tromso.real_sunset().unwrap().into();
+    assert!(noon < sunset, "{sunset}");
 }
 
 // Longyearbyen, 78° N: no real sunrise or sunset in the midnight sun of

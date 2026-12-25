@@ -239,24 +239,20 @@ impl BadiMoment {
     }
 
     /// Returns the astronomical sunrise on the Gregorian day this Badí‘ date
-    /// ends on, ignoring any fixed clock-time rule.
+    /// ends on, ignoring any fixed clock-time rule, on the location's clock.
+    /// For the Badí‘ date in progress then, pass it to [`Self::at`].
     ///
-    /// Returns `Ok(None)` if the Sun does not rise on that day (polar day or
+    /// Returns `None` if the Sun does not rise on that day (polar day or
     /// polar night).
     ///
     /// # Panics
     ///
     /// Panics if the sunrise calculation fails, which requires a bug in the
     /// sun-position library.
-    pub fn real_sunrise(&self) -> Option<BadiMoment> {
-        let ends_on = Date::from(self.date());
+    pub fn real_sunrise(&self) -> Option<ZonedDateTime> {
         self.location
-            .real_sunrise(ends_on)
+            .real_sunrise(Date::from(self.date))
             .expect("real sunrise search cannot fail for a valid location and date")
-            .map(|moment| {
-                self.at_same_location(moment)
-                    .expect("real sunrise is always within the supported range")
-            })
     }
 
     /// Returns the local solar noon for this Badí‘ date as observed at this
@@ -279,40 +275,37 @@ impl BadiMoment {
     }
 
     /// Returns the astronomical solar noon on the Gregorian day this Badí‘
-    /// date ends on, ignoring any fixed clock-time rule.
+    /// date ends on, ignoring any fixed clock-time rule, on the location's
+    /// clock. For the Badí‘ date in progress then, pass it to [`Self::at`].
+    ///
+    /// Solar noon occurs every day, even during polar day or polar night.
     ///
     /// # Panics
     ///
     /// Panics if the solar noon calculation fails, which requires a bug in
     /// the sun-position library.
-    pub fn real_solar_noon(&self) -> BadiMoment {
-        self.at_same_location(
-            self.location
-                .real_solar_noon(Date::from(self.date))
-                .expect("real solar noon is always defined for a valid location and date"),
-        )
-        .expect("real solar noon is always within the supported range")
+    pub fn real_solar_noon(&self) -> ZonedDateTime {
+        self.location
+            .real_solar_noon(Date::from(self.date))
+            .expect("real solar noon is always defined for a valid location and date")
     }
 
     /// Returns the astronomical sunset in the evening of the Gregorian day
-    /// this Badí‘ date ends on, ignoring any fixed clock-time rule.
+    /// this Badí‘ date ends on, ignoring any fixed clock-time rule, on the
+    /// location's clock. For the Badí‘ date in progress then, pass it to
+    /// [`Self::at`].
     ///
-    /// Returns `Ok(None)` if the Sun does not set on that day (polar day or
+    /// Returns `None` if the Sun does not set on that day (polar day or
     /// polar night).
     ///
     /// # Panics
     ///
     /// Panics if the sunset calculation fails, which requires a bug in the
     /// sun-position library.
-    pub fn real_sunset(&self) -> Option<BadiMoment> {
-        let ends_on = Date::from(self.date());
+    pub fn real_sunset(&self) -> Option<ZonedDateTime> {
         self.location
-            .real_sunset(ends_on)
+            .real_sunset(Date::from(self.date))
             .expect("real sunset search cannot fail for a valid location and date")
-            .map(|moment| {
-                self.at_same_location(moment)
-                    .expect("real sunset is always within the supported range")
-            })
     }
 
     /// Returns midnight (`00:00:00`) at the start of the Gregorian day this
