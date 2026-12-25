@@ -6,7 +6,7 @@
 //! Read from the year table (`src/year_table.rs`), generated from the
 //! astronomy by `tools/year-table/`.
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{
     BadiDateError,
@@ -57,24 +57,27 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
 /// The Gregorian day on which Naw-Rúz of `year` ends; it begins at sunset
 /// the evening before. Up to 1156 BE, whose Naw-Rúz ends the last supported
 /// year; other years return [`BadiDateError::DateNotSupported`].
-pub(crate) fn naw_ruz(year: u16) -> Result<NaiveDate> {
+pub(crate) fn naw_ruz(year: u16) -> Result<Date> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
     let day = if year < FIRST_TABLE_YEAR {
         21
     } else {
-        u32::from(table_entry(&NAW_RUZ_DAY_IN_MARCH, year))
+        table_entry(&NAW_RUZ_DAY_IN_MARCH, year)
     };
-    Ok(
-        NaiveDate::from_ymd_opt(YEAR_ZERO_IN_GREGORIAN + i32::from(year), 3, day)
-            .expect("the year table must contain valid dates in March"),
+    Ok(Date::new(
+        (YEAR_ZERO_IN_GREGORIAN + i32::from(year)) as i16,
+        3,
+        day as i8,
     )
+    .expect("the year table must contain valid dates in March"))
 }
 
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
 /// Naw-Rúz, as the Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/sources/README.md`).
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
-    let days = (naw_ruz(year + 1)? - naw_ruz(year)?).num_days() - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
+    let days =
+        i64::from((naw_ruz(year + 1)? - naw_ruz(year)?).get_days()) - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
     match days {
         4 | 5 => Ok(days as u16),
         _ => unreachable!(
@@ -96,7 +99,7 @@ pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
 /// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, up to
 /// `LAST_YEAR_SUPPORTED + 1`.
 pub(crate) fn days_before_year(year: u16) -> Result<i64> {
-    Ok((naw_ruz(year)? - naw_ruz(1)?).num_days())
+    Ok(i64::from((naw_ruz(year)? - naw_ruz(1)?).get_days()))
 }
 
 /// The year and day of the year (Naw-Rúz is day 1) of the day `days` after
@@ -120,13 +123,14 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
+    use crate::test_support::DateTestExt as _;
+    use jiff::civil::Date;
 
     use super::{ayyamiha_days, birth_of_bab, naw_ruz};
     use crate::BadiDateError;
 
-    fn day(year: i32, month: u32, day: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(year, month, day).unwrap()
+    fn day(year: i32, month: u32, day: u32) -> Date {
+        Date::from_ymd_opt(year, month, day).unwrap()
     }
 
     // "The rule" in docs/design.md: the 2026 equinox comes 1 s after
@@ -183,9 +187,8 @@ mod tests {
     // and 12 November 2034 (191 BE; a new moon during Naw-Rúz is not counted).
     #[test]
     fn birth_of_bab_from_the_eighth_new_moon() {
-        let day_of_year = |naw_ruz: NaiveDate, date: NaiveDate| {
-            u16::try_from((date - naw_ruz).num_days() + 1).unwrap()
-        };
+        let day_of_year =
+            |naw_ruz: Date, date: Date| u16::try_from((date - naw_ruz).get_days() + 1).unwrap();
         assert_eq!(
             birth_of_bab(174).unwrap(),
             day_of_year(day(2017, 3, 20), day(2017, 10, 21))

@@ -3,6 +3,40 @@
 Tom's decisions for badi-date and the reasons for them. How each one works:
 `docs/design.md`. The work still to do: `ROADMAP.md`.
 
+## Jiff by default, Chrono by opt-in
+
+Version 0.3.0 uses Jiff 1.1.1 or a compatible later 1.x release, internally
+and in the default public API. Jiff has a stability commitment and covers the
+required years through 2999. It does not replace the Badí‘ domain types:
+`BadiDate`, `BadiDateTime` and `BadiMoment`. The local-resolution result is
+`LocalMoments::{None, One, Two { earlier, later }}`; two moments can fall on
+two Gregorian days. Elapsed arithmetic uses `SignedDuration` with
+`checked_add` and `checked_sub`, never unchecked operators on public paths.
+Jiff's documentation: <https://docs.rs/jiff/1.1.1/jiff/>, retrieved
+2026-12-24.
+
+Jiff always uses its bundled IANA database, with its host zoneinfo features
+disabled. This makes calculations reproducible across hosts; timezone updates
+come through Jiff releases. `Location::TEHRAN` uses
+`jiff::tz::get!("Asia/Tehran")`.
+
+Chrono and Chrono-Tz move behind `chrono-compat`, which provides conversions
+only, not source compatibility with 0.2.7. Chrono leap seconds return
+`LeapSecondNotSupported`, never clamping or normalization. Chrono-Tz can have
+older rules than Jiff: converting a zone by name uses Jiff's rules; converting
+the instant back preserves it but can show Chrono-Tz's older offset. Chrono is
+also marked unmaintained by the informational
+[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+advisory, retrieved 2026-12-24.
+
+`BadiDate` and `BadiDateTime` stay `Copy`; `Location` and `BadiMoment` are
+cheap to clone. `Location` implements `Hash` manually: IANA zones hash by the
+same name used for equality; other zones hash their deterministic debug
+representation. `BadiMoment` still compares, orders and hashes only by
+timestamp. Serialization keeps the existing offset-only `moment` form rather
+than Jiff's annotated zoned form. The complete migration guide is
+[`docs/migration-0.3.md`](docs/migration-0.3.md).
+
 ## Clock times beyond 60°, Shetland excepted
 
 Where no national rule is known, the day begins at 18:00 and sunrise is

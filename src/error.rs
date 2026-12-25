@@ -1,7 +1,6 @@
-use chrono_tz::Tz;
 use wherror::Error;
 
-use crate::{BadiMonth, NaiveBadiDate, badi_year::LAST_YEAR_SUPPORTED};
+use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 
 /// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
 ///
@@ -24,6 +23,8 @@ use crate::{BadiMonth, NaiveBadiDate, badi_year::LAST_YEAR_SUPPORTED};
 ///         BadiDateError::LatitudeInvalid => "latitude",
 ///         BadiDateError::LongitudeInvalid => "longitude",
 ///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
+///         BadiDateError::TimeZoneConversion(_) => "time zone conversion",
+///         BadiDateError::LeapSecondNotSupported => "leap second",
 ///         BadiDateError::CalculationFailed(_) => "calculation",
 ///     }
 /// }
@@ -93,12 +94,12 @@ pub enum BadiDateError {
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,
 
-    /// A `BadiDateTime` move lands on a date that never happens at its
+    /// A `BadiMoment` move lands on a date that never happens at its
     /// location: the location's clock skipped the day the date would end on,
     /// as Samoa's skipped Friday 30 December 2011 ("When a day begins" in
     /// `docs/design.md`)
     #[error("{0} never happens at this location: its clock skipped the day it ends on")]
-    DateNeverHappens(NaiveBadiDate),
+    DateNeverHappens(BadiDate),
 
     // The location
     /// The latitude is not from -90 to 90
@@ -111,7 +112,15 @@ pub enum BadiDateError {
 
     /// The time zone has no location, such as UTC or a fixed offset
     #[error("time zone {0} has no location")]
-    TimeZoneHasNoLocation(Tz),
+    TimeZoneHasNoLocation(String),
+
+    /// A time zone cannot be represented by the requested timezone library
+    #[error("time zone {0} cannot be converted")]
+    TimeZoneConversion(String),
+
+    /// Chrono's 23:59:60 cannot be represented without loss by Jiff
+    #[error("leap seconds are not supported; choose a lossy conversion before calling this crate")]
+    LeapSecondNotSupported,
 
     // The calculation
     /// An astronomical calculation, such as a sunset, failed
@@ -130,7 +139,7 @@ pub enum BadiDateError {
     #[error("format code {0} is for a time, and a date's format holds no time")]
     FormatTimeCodeInDate(String),
 
-    /// A date's or a naive date-time's format string holds a time zone
+    /// A date's or a wall-clock date-time's format string holds a time zone
     /// code, such as `%Z`
     #[cfg(feature = "unstable-format")]
     #[error("format code {0} is for a time zone, and this format holds no time zone")]
@@ -170,14 +179,14 @@ impl From<solar_positioning::Error> for BadiDateError {
 mod tests {
     //! Errors can be compared and copied, and each has one plain message.
 
-    use crate::{BadiDateError, BadiMonth, Coordinates, NaiveBadiDate};
+    use crate::{BadiDate, BadiDateError, BadiMonth, Coordinates};
 
     #[test]
     fn errors_compare_with_eq() {
-        let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
+        let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
         assert_eq!(error.clone(), error);
         assert_eq!(
-            NaiveBadiDate::new(1156, BadiMonth::Baha, 1).unwrap_err(),
+            BadiDate::new(1156, BadiMonth::Baha, 1).unwrap_err(),
             BadiDateError::DateNotSupported,
         );
         assert_eq!(
@@ -196,7 +205,7 @@ mod tests {
 
     #[test]
     fn day_invalid_names_the_month() {
-        let error = NaiveBadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
+        let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
         assert_eq!(
             error,
             BadiDateError::DayInvalid {
@@ -209,7 +218,7 @@ mod tests {
             error.to_string(),
             "day 20 is not in the month of Bahá, which has days 1–19",
         );
-        let error = NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 6).unwrap_err();
+        let error = BadiDate::new(181, BadiMonth::AyyamIHa, 6).unwrap_err();
         assert_eq!(
             error.to_string(),
             "day 6 is not in Ayyám-i-Há, which has days 1–4",

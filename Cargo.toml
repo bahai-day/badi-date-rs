@@ -10,9 +10,15 @@ keywords = ["bahai", "badi", "calendar", "date"]
 categories = ["date-and-time", "internationalization", "localization"]
 
 [dependencies]
-chrono = { version = "0.4", features = ["serde"] }
-chrono-tz = { version = "0.10", features = ["serde"] }
+chrono = { version = "0.4", optional = true, features = ["serde"] }
+chrono-tz = { version = "0.10", optional = true, features = ["serde"] }
 icu_locale_core = "2"
+jiff = { version = "1.1.1", default-features = false, features = [
+    "std",
+    "serde",
+    "static",
+    "tzdb-bundle-always",
+] }
 icu_normalizer = { version = "2", optional = true }
 icu_properties = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
@@ -27,12 +33,14 @@ name = "sunset"
 harness = false
 
 [features]
+# Interoperability with Chrono and Chrono-Tz; Jiff is the default API.
+chrono-compat = ["dep:chrono", "dep:chrono-tz"]
 # Formatting dates as text ("Formatting" in docs/design.md); opt-in while
 # the codes can still change.
 unstable-format = ["dep:icu_normalizer", "dep:icu_properties"]
 
 [package.metadata.docs.rs]
-features = ["unstable-format"]
+features = ["chrono-compat", "unstable-format"]
 
 [profile.dev.package.solar-positioning]
 opt-level = 3

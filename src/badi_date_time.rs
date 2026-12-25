@@ -1,495 +1,357 @@
-use std::{cmp::Ordering, hash::Hash};
+use jiff::{ZonedDateTime, civil::Time};
+use serde::{Deserialize, Serialize};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
-use chrono_tz::Tz;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location};
 
-use crate::{BadiDateError, BadiDateLike, Location, NaiveBadiDate, NaiveBadiDateTime};
-
-#[cfg(test)]
-mod tests;
-
-/// One moment, at a location: like chrono's `DateTime<Tz>`, with the Badí‘
-/// date in progress there ("Types" in `docs/design.md`).
+/// A Badí‘ date and a clock time, with no location: like Jiff's
+/// `civil::DateTime` ("Types" in `docs/design.md`).
 ///
-/// Equal and ordered by the moment: the same moment at two locations is equal.
-#[derive(Clone, Copy, Debug)]
+/// Equal when the date and the clock time match. Not ordered: whether 7 pm
+/// comes before or after noon on the same date depends on where the sun
+/// sets.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct BadiDateTime {
-    moment: DateTime<Tz>,
-    location: Location,
-    date: NaiveBadiDate,
-    /// The sunset that begins `date` at `location`.
-    start: DateTime<Tz>,
-    /// The sunset that ends `date` at `location`.
-    end: DateTime<Tz>,
+    date: BadiDate,
+    time: Time,
 }
 
 impl BadiDateTime {
-    /// The moment at `location`, on its clock, with the Badí‘ date in
-    /// progress there. Outside the supported range,
-    /// [`BadiDateError::DateNotSupported`].
-    pub fn at<T: TimeZone>(moment: DateTime<T>, location: Location) -> Result<Self, BadiDateError> {
-        let moment = moment.with_timezone(&location.time_zone());
-        // The evening whose sunset began the date in progress: the clock's
-        // day, or one or two days before where the sunset is near midnight
-        // or far from evening on the clock (`Location::sunset`). An
-        // evening's sunset follows the solar noon nearest noon on the clock
-        // that day, so it is never before the day's midnight: the moment is
-        // never past the end of the date that begins at its own day's
-        // sunset, and the sunset that began its date is at most two evenings
-        // back.
-        let mut evening = moment.date_naive();
-        // Check the range before any sunset is computed.
-        let near = [
-            location.previous_day_not_skipped(evening)?,
-            evening,
-            location.next_day_not_skipped(evening)?,
-        ];
-        if near
-            .iter()
-            .all(|day| NaiveBadiDate::try_from(*day).is_err())
-        {
-            return Err(BadiDateError::DateNotSupported);
-        }
-        let mut end = location.sunset(evening)?;
-        if end <= moment {
-            // A moment at sunset belongs to the day that begins then.
-            return Ok(Self {
-                moment,
-                ..Self::at_sunset(location, evening, end)?
-            });
-        }
-        loop {
-            let before = location.previous_day_not_skipped(evening)?;
-            let start = location.sunset(before)?;
-            if start <= moment {
-                return Ok(Self {
-                    moment,
-                    location,
-                    date: NaiveBadiDate::try_from(evening)?,
-                    start,
-                    end,
-                });
-            }
-            (evening, end) = (before, start);
-        }
+    /// The clock time `time` on `date`.
+    pub fn new(date: BadiDate, time: Time) -> Self {
+        Self { date, time }
     }
 
-    /// The date time at `sunset`, the sunset of `evening` at `location`: the
-    /// start of the date that ends on the next day the clock did not skip.
-    fn at_sunset(
-        location: Location,
-        evening: NaiveDate,
-        sunset: DateTime<Tz>,
-    ) -> Result<Self, BadiDateError> {
-        let ends_on = location.next_day_not_skipped(evening)?;
-        Ok(Self {
-            moment: sunset,
-            location,
-            date: NaiveBadiDate::try_from(ends_on)?,
-            start: sunset,
-            end: location.sunset(ends_on)?,
-        })
-    }
-
-    /// The current moment at `location` ([`Self::at`] with
-    /// [`Utc::now`]).
-    pub fn now(location: Location) -> Result<Self, BadiDateError> {
-        Self::at(Utc::now(), location)
-    }
-
-    /// A moment already known to fall within `date` at `location`, from the
-    /// sunset `start` to the sunset `end`.
-    pub(crate) fn within(
-        moment: DateTime<Tz>,
-        location: Location,
-        date: NaiveBadiDate,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
-    ) -> Self {
-        Self {
-            moment,
-            location,
-            date,
-            start,
-            end,
-        }
-    }
-
-    /// The Badí‘ date in progress at the location.
-    pub fn date(&self) -> NaiveBadiDate {
+    /// The Badí‘ date.
+    pub fn date(&self) -> BadiDate {
         self.date
     }
 
-    /// The Badí‘ date and clock time at the location, without the location.
-    pub fn naive_local(&self) -> NaiveBadiDateTime {
-        NaiveBadiDateTime::new(self.date(), self.time())
+    /// The clock time.
+    pub fn time(&self) -> Time {
+        self.time
     }
 
-    /// The clock time at the location.
-    pub fn time(&self) -> NaiveTime {
-        self.moment.time()
-    }
-
-    /// The moment, on the location's clock. For another clock, use chrono's
-    /// `with_timezone`.
-    pub fn datetime(&self) -> DateTime<Tz> {
-        self.moment
-    }
-
-    /// The location.
-    pub fn location(&self) -> Location {
-        self.location
-    }
-
-    /// Whether the location is approximate.
-    pub fn is_approximate(&self) -> bool {
-        self.location.is_approximate()
-    }
-
-    /// The sunset that begins its date at its location
-    /// ([`NaiveBadiDate::start`]).
-    pub fn start(&self) -> BadiDateTime {
-        Self {
-            moment: self.start,
-            ..*self
-        }
-    }
-
-    /// The time elapsed since the sunset that began its date
-    /// ([`Self::start`]), as the Báb dates His Declaration "when two hours
-    /// and eleven minutes had passed on the eve" (Persian Bayán 2:7; sources
-    /// in "Conversions" in `docs/design.md`). Elapsed time, so a
-    /// daylight-saving change in between does not alter it.
-    pub fn after_sunset(&self) -> TimeDelta {
-        self.moment - self.start
-    }
-
-    /// How long its date lasts at its location: the time elapsed from the
-    /// sunset that begins it ([`Self::start`]) to the one that ends it
-    /// ([`Self::end`]). Close to 24 hours where the sun sets; where the day
-    /// begins at a clock time, 23 or 25 hours across a daylight-saving
-    /// change.
-    pub fn day_length(&self) -> TimeDelta {
-        self.end - self.start
-    }
-
-    /// The sunset that ends its date at its location ([`NaiveBadiDate::end`]).
-    pub fn end(&self) -> Result<BadiDateTime, BadiDateError> {
-        Self::at_sunset(self.location, NaiveDate::from(self.date()), self.end)
-    }
-
-    /// The sunrise during its date at its location, as the Bahá’ís there keep
-    /// it ([`Location::sunrise`] on the Gregorian day its date ends on); the
-    /// real one is
-    /// [`Self::real_sunrise`]. For the next date's, call it on [`Self::end`].
+    /// The moments at `location` when its clock shows this time on this
+    /// date ("A clock time on a Badí‘ date, at a location" in
+    /// `docs/design.md`): one, two (earliest first) or none.
     ///
     /// # Errors
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
-    /// fails.
-    pub fn sunrise(&self) -> Result<BadiDateTime, BadiDateError> {
-        Ok(Self {
-            moment: self.location.sunrise(NaiveDate::from(self.date))?,
-            ..*self
-        })
-    }
-
-    /// The real sunrise at its location in the morning of the Gregorian day
-    /// its date ends on ([`Location::real_sunrise`]), whatever clock time the
-    /// Bahá’ís there keep ([`Self::sunrise`]); `None` on a day the Sun does
-    /// not rise. At that moment, on the Badí‘ date in progress then.
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
-    /// fails.
-    pub fn real_sunrise(&self) -> Result<Option<BadiDateTime>, BadiDateError> {
-        let ends_on = NaiveDate::from(self.date());
-        self.location
-            .real_sunrise(ends_on)?
-            .map(|moment| Self::at(moment, self.location))
-            .transpose()
-    }
-
-    /// The solar noon during its date at its location, as the Bahá’ís there
-    /// keep it ([`Location::solar_noon`] on the Gregorian day its date ends
-    /// on); the real one is
-    /// [`Self::real_solar_noon`]. For the next date's, call it on
-    /// [`Self::end`].
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the solar
-    /// noon fails.
-    pub fn solar_noon(&self) -> Result<BadiDateTime, BadiDateError> {
-        Ok(Self {
-            moment: self.location.solar_noon(NaiveDate::from(self.date))?,
-            ..*self
-        })
-    }
-
-    /// The real solar noon at its location on the Gregorian day its date
-    /// ends on ([`Location::real_solar_noon`]), whatever clock time the
-    /// Bahá’ís there keep ([`Self::solar_noon`]). At that moment, on the
-    /// Badí‘ date in progress then.
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the solar
-    /// noon fails.
-    pub fn real_solar_noon(&self) -> Result<BadiDateTime, BadiDateError> {
-        let ends_on = NaiveDate::from(self.date());
-        Self::at(self.location.real_solar_noon(ends_on)?, self.location)
-    }
-
-    /// The real sunset at its location in the evening of the Gregorian day
-    /// its date ends on ([`Location::real_sunset`]), whatever clock time the
-    /// Bahá’ís there keep ([`Self::end`]); `None` on a day the Sun does not
-    /// set. At that moment, on the Badí‘ date in progress then: the next
-    /// date where the date ends at a clock time before the sunset.
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunset
-    /// fails.
-    pub fn real_sunset(&self) -> Result<Option<BadiDateTime>, BadiDateError> {
-        let ends_on = NaiveDate::from(self.date());
-        self.location
-            .real_sunset(ends_on)?
-            .map(|moment| Self::at(moment, self.location))
-            .transpose()
-    }
-
-    /// The midnight that begins the Gregorian day its date ends on, on its
-    /// location's clock ([`NaiveBadiDate::midnight`]).
-    ///
-    /// # Errors
-    ///
-    /// As [`NaiveBadiDate::midnight`]: [`BadiDateError::DateNotSupported`]
-    /// where the date in progress at that midnight is outside the supported
-    /// years, as at 1 Bahá 1 BE on a clock far ahead of the sun.
-    pub fn midnight(&self) -> Result<BadiDateTime, BadiDateError> {
-        self.date.midnight(self.location)
-    }
-
-    /// The moment `delta` later, at the same location.
-    pub fn checked_add_signed(&self, delta: TimeDelta) -> Result<Self, BadiDateError> {
-        let moment = self
-            .moment
-            .checked_add_signed(delta)
-            .ok_or(BadiDateError::DateNotSupported)?;
-        Self::at(moment, self.location)
-    }
-
-    /// The moment `delta` earlier, at the same location.
-    pub fn checked_sub_signed(&self, delta: TimeDelta) -> Result<Self, BadiDateError> {
-        let moment = self
-            .moment
-            .checked_sub_signed(delta)
-            .ok_or(BadiDateError::DateNotSupported)?;
-        Self::at(moment, self.location)
-    }
-}
-
-impl NaiveBadiDate {
-    /// The sunset at `location` that begins this date, on the location's clock.
-    ///
-    /// A date that would end on a day the location's clock skipped (Samoa,
-    /// 30 December 2011) never happens there: it begins and ends at the
-    /// same sunset, and the date in progress from then is the next one.
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::CalculationFailed`] if the search for its sunsets
-    /// fails.
-    pub fn start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let begins_on = self.evening_before()?;
-        BadiDateTime::at_sunset(location, begins_on, location.sunset(begins_on)?)
-    }
-
-    /// The sunset at `location` that ends this date and begins the next one
-    /// that happens there, on the location's clock.
-    /// [`BadiDateError::DateNotSupported`] for the last supported date,
-    /// since the next one is not.
-    pub fn end(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let ends_on = NaiveDate::from(*self);
-        BadiDateTime::at_sunset(location, ends_on, location.sunset(ends_on)?)
-    }
-
-    /// The sunrise during this date at `location`, on the location's clock,
-    /// as the Bahá’ís there keep it: the real sunrise, or a clock time such
-    /// as 06:00 where the day begins at a clock time ("Clock times in the far
-    /// north and south" in `docs/design.md`). The real one everywhere:
-    /// [`Location::real_sunrise`].
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::DateNeverHappens`] if this date never happens at
-    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
-    /// its sunsets or its sunrise fails.
-    pub fn sunrise(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        self.at_start(location)?.sunrise()
-    }
-
-    /// The solar noon during this date at `location`, on the location's
-    /// clock, as the Bahá’ís there keep it: the real solar noon, or a clock
-    /// time such as 12:00 where the day begins at a clock time ("Clock times
-    /// in the far north and south" in `docs/design.md`). The real one
-    /// everywhere: [`Location::real_solar_noon`].
-    ///
-    /// # Errors
-    ///
-    /// [`BadiDateError::DateNeverHappens`] if this date never happens at
-    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
-    /// its sunsets or its solar noon fails.
-    pub fn solar_noon(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        self.at_start(location)?.solar_noon()
-    }
-
-    /// This date at `location`, at the moment it begins there.
-    /// [`BadiDateError::DateNeverHappens`] if it never happens there.
-    fn at_start(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let (start, end) = self.sunsets(location)?;
-        if start == end {
-            return Err(BadiDateError::DateNeverHappens(*self));
-        }
-        Ok(BadiDateTime::within(start, location, *self, start, end))
-    }
-
-    /// The sunsets at `location` that begin and end this date
-    /// ([`Location::sunset`]); the same moment if it never happens there.
-    pub(crate) fn sunsets(
+    /// [`BadiDateError::CalculationFailed`] if the search for the date's
+    /// sunsets fails.
+    pub fn and_location(
         &self,
         location: Location,
-    ) -> Result<(DateTime<Tz>, DateTime<Tz>), BadiDateError> {
-        Ok((
-            location.sunset(self.evening_before()?)?,
-            location.sunset(NaiveDate::from(*self))?,
-        ))
-    }
-
-    /// The Gregorian day before the one this date ends on: the evening its
-    /// starting sunset falls in.
-    fn evening_before(&self) -> Result<NaiveDate, BadiDateError> {
-        NaiveDate::from(*self)
-            .pred_opt()
-            .ok_or(BadiDateError::DateNotSupported)
-    }
-
-    /// The midnight that begins the Gregorian day this date ends on, on the
-    /// clock at `location`. If a daylight-saving change skips midnight, the
-    /// first moment of that day. A date that never happens at the location
-    /// (its clock skipped the day it ends on) has no midnight there:
-    /// [`BadiDateError::DateNeverHappens`].
-    pub fn midnight(&self, location: Location) -> Result<BadiDateTime, BadiDateError> {
-        let ends_on = NaiveDate::from(*self);
-        if location.clock_skipped(ends_on) {
-            return Err(BadiDateError::DateNeverHappens(*self));
+    ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
+        let (start, end) = self.date.sunsets(location.clone())?;
+        // The clock time on each day the clock did not skip, from the start to the
+        // end: usually two days, three when the sun sets after midnight
+        // (Fairbanks in June), and across a day the clock skipped.
+        let mut moments = Vec::new();
+        let mut day = start.date();
+        loop {
+            let on_day = location.resolve(day, self.time)?;
+            match on_day {
+                LocalMoments::None => {}
+                LocalMoments::One(moment) => moments.push(moment),
+                LocalMoments::Two { earlier, later } => {
+                    moments.push(earlier);
+                    moments.push(later);
+                }
+            }
+            if day == end.date() {
+                break;
+            }
+            day = day
+                .tomorrow()
+                .map_err(|_| BadiDateError::DateNotSupported)?;
         }
-        BadiDateTime::at(location.on_clock(ends_on, NaiveTime::MIN)?, location)
+        moments.retain(|moment| {
+            start.timestamp() <= moment.timestamp() && moment.timestamp() < end.timestamp()
+        });
+        let at = |moment: ZonedDateTime| {
+            BadiMoment::within(
+                moment,
+                location.clone(),
+                self.date,
+                start.clone(),
+                end.clone(),
+            )
+        };
+        // Three or more would need the clock to show the same time three
+        // times within one Badí‘ day; no time zone does. The first and last are kept.
+        Ok(match moments.as_slice() {
+            [] => LocalMoments::None,
+            [only] => LocalMoments::One(at(only.clone())),
+            [first, .., last] => LocalMoments::Two {
+                earlier: at(first.clone()),
+                later: at(last.clone()),
+            },
+        })
     }
 }
 
-/// Moves keep the `Location` and the share of the day ("Arithmetic" in
-/// `docs/design.md`): the moment lands as far through the new date, from
-/// its starting sunset to its ending one, as it was through its own,
-/// rounded down to the nanosecond. So it always lands on the new date,
-/// whatever the clock shows. A date that never happens at the location
-/// (its clock skipped the day it ends on) is
-/// [`BadiDateError::DateNeverHappens`].
+/// Moves keep the clock time.
 impl BadiDateLike for BadiDateTime {
-    fn date(&self) -> NaiveBadiDate {
+    fn date(&self) -> BadiDate {
         BadiDateTime::date(self)
     }
 
-    fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
-        let (start, end) = date.sunsets(self.location)?;
-        let length = nanoseconds(end - start);
-        if length == 0 {
-            // The date never happens at the location (`NaiveBadiDate::start`).
-            return Err(BadiDateError::DateNeverHappens(date));
+    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
+        Ok(Self::new(date, self.time))
+    }
+}
+
+impl BadiDate {
+    /// The clock time `time` on this date.
+    pub fn and_time(&self, time: Time) -> BadiDateTime {
+        BadiDateTime::new(*self, time)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _};
+    use jiff::{
+        Timestamp,
+        civil::{Date, Time},
+    };
+    // Rules: "A clock time on a Badí‘ date, at a location", "Equality and order"
+    // and "Arithmetic" in docs/design.md.
+
+    use crate::{
+        BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates, Location,
+    };
+
+    fn littleton() -> Location {
+        Location::new(
+            Coordinates::new(39.613319, -105.016647).unwrap(),
+            jiff::tz::get!("America/Denver"),
+        )
+    }
+
+    fn month(year: u16, month: u8, day: u16) -> BadiDate {
+        BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
+    }
+
+    /// The Badí‘ date that ends on a Gregorian day.
+    fn ending(day: &str) -> BadiDate {
+        BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap()
+    }
+
+    fn time(h: u32, m: u32) -> Time {
+        Time::from_hms_opt(h, m, 0).unwrap()
+    }
+
+    fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
+        jiff::tz::get!("America/Denver")
+            .at_ymd_hms(y, mo, d, h, mi, 0)
+            .unwrap()
+    }
+
+    /// The moments `date` at `t` maps to in Littleton.
+    fn moments(date: BadiDate, t: Time) -> crate::LocalMoments<Timestamp> {
+        match date.and_time(t).and_location(littleton()).unwrap() {
+            crate::LocalMoments::One(a) => crate::LocalMoments::One(a.zoned().timestamp()),
+            crate::LocalMoments::Two { earlier, later } => crate::LocalMoments::Two {
+                earlier: earlier.zoned().timestamp(),
+                later: later.zoned().timestamp(),
+            },
+            crate::LocalMoments::None => crate::LocalMoments::None,
         }
-        let into = nanoseconds(self.moment - self.start);
-        let own_length = nanoseconds(self.end - self.start).max(1);
-        // `into` < `own_length`, so the moment lands before `end`.
-        let offset = i64::try_from(into * length / own_length)
-            .expect("a position within one Badí‘ day must fit in i64 nanoseconds");
-        Ok(Self::within(
-            start + TimeDelta::nanoseconds(offset),
-            self.location,
-            date,
-            start,
-            end,
-        ))
     }
-}
 
-/// `delta` in nanoseconds, widened so two can be multiplied.
-fn nanoseconds(delta: TimeDelta) -> i128 {
-    delta
-        .num_nanoseconds()
-        .map(i128::from)
-        .expect("a Badí‘ day or a position within it must fit in i64 nanoseconds")
-}
-
-impl From<BadiDateTime> for DateTime<Tz> {
-    fn from(moment: BadiDateTime) -> Self {
-        moment.moment
+    // The table in "A clock time on a Badí‘ date, at a location". 1 Jamál 183
+    // begins Mon 27 Apr 2026 19:50:12 and ends Tue 28 Apr 19:51:12.
+    #[test]
+    fn littleton_one_two_or_none() {
+        assert_eq!(
+            moments(month(183, 3, 1), time(19, 0)),
+            crate::LocalMoments::One(denver(2026, 4, 28, 19, 0))
+        );
+        assert_eq!(
+            moments(month(183, 3, 1), time(19, 51)),
+            crate::LocalMoments::Two {
+                earlier: denver(2026, 4, 27, 19, 51),
+                later: denver(2026, 4, 28, 19, 51),
+            }
+        );
+        // 1 Mas͟híyyat 183 begins Sat 26 Sep 18:50:20 and ends Sun 27 Sep
+        // 18:48:42.
+        assert_eq!(
+            moments(month(183, 11, 1), time(18, 50)),
+            crate::LocalMoments::None
+        );
     }
-}
 
-/// By the moment only, as in the [`BadiDateTime`] docs, so not derived;
-/// `Eq`, `PartialOrd`, `Ord` and `Hash` below follow it.
-impl PartialEq for BadiDateTime {
-    fn eq(&self, other: &Self) -> bool {
-        self.moment == other.moment
+    // `Location::at` gives the same one, two or none as a date, then a clock
+    // time, then a location.
+    #[test]
+    fn at_one_two_or_none() {
+        let at = |m, d, h, mi| {
+            littleton()
+                .at(183, BadiMonth::try_from(m).unwrap(), d, h, mi, 0)
+                .unwrap()
+        };
+        assert_eq!(
+            at(3, 1, 19, 0),
+            month(183, 3, 1)
+                .and_time(time(19, 0))
+                .and_location(littleton())
+                .unwrap()
+        );
+        assert_eq!(
+            at(3, 1, 19, 51),
+            month(183, 3, 1)
+                .and_time(time(19, 51))
+                .and_location(littleton())
+                .unwrap()
+        );
+        assert!(matches!(at(3, 1, 19, 51), crate::LocalMoments::Two { .. }));
+        assert_eq!(at(11, 1, 18, 50), crate::LocalMoments::None);
     }
-}
 
-impl Eq for BadiDateTime {}
-
-impl PartialOrd for BadiDateTime {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+    // A day not in the month is an error; a clock time that does not exist is
+    // none.
+    #[test]
+    fn at_invalid() {
+        assert!(littleton().at(183, BadiMonth::Jamal, 20, 19, 0, 0).is_err());
+        assert_eq!(
+            littleton().at(183, BadiMonth::Jamal, 1, 24, 0, 0).unwrap(),
+            crate::LocalMoments::None
+        );
     }
-}
 
-impl Ord for BadiDateTime {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.moment.cmp(&other.moment)
+    // Noon is always on the Gregorian day the date ends on; so is midnight, and
+    // the evening is the day before.
+    #[test]
+    fn noon_midnight_and_evening() {
+        assert_eq!(
+            moments(month(183, 3, 1), time(12, 0)),
+            crate::LocalMoments::One(denver(2026, 4, 28, 12, 0))
+        );
+        assert_eq!(
+            moments(month(183, 3, 1), time(0, 0)),
+            crate::LocalMoments::One(denver(2026, 4, 28, 0, 0))
+        );
+        assert_eq!(
+            moments(month(183, 3, 1), time(21, 0)),
+            crate::LocalMoments::One(denver(2026, 4, 27, 21, 0))
+        );
     }
-}
 
-impl Hash for BadiDateTime {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.moment.hash(state);
+    // Daylight-saving changes in America/Denver, 2026: 02:30 on 8 March never happens;
+    // 01:30 on 1 November happens twice.
+    #[test]
+    fn daylight_saving() {
+        assert_eq!(
+            moments(ending("2026-03-08"), time(2, 30)),
+            crate::LocalMoments::None
+        );
+        let early = jiff::tz::TimeZone::UTC
+            .at_ymd_hms(2026, 11, 1, 7, 30, 0)
+            .unwrap();
+        let late = jiff::tz::TimeZone::UTC
+            .at_ymd_hms(2026, 11, 1, 8, 30, 0)
+            .unwrap();
+        assert_eq!(
+            moments(ending("2026-11-01"), time(1, 30)),
+            crate::LocalMoments::Two {
+                earlier: early.with_timezone(&jiff::tz::get!("America/Denver")),
+                later: late.with_timezone(&jiff::tz::get!("America/Denver")),
+            }
+        );
     }
-}
 
-#[derive(Deserialize, Serialize)]
-struct Fields<M> {
-    moment: M,
-    location: Location,
-}
-
-/// The moment (RFC 3339, with its offset) and the location.
-impl Serialize for BadiDateTime {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        Fields {
-            moment: self.moment.fixed_offset(),
-            location: self.location,
-        }
-        .serialize(serializer)
+    // In Norway the day begins at 18:00 on the clock.
+    #[test]
+    fn far_north() {
+        let tromso = Location::new(
+            Coordinates::new(69.6492, 18.9553).unwrap(),
+            jiff::tz::get!("Europe/Oslo"),
+        );
+        let date = ending("2026-06-21");
+        let at = |t| {
+            date.and_time(t)
+                .and_location(tromso.clone())
+                .unwrap()
+                .one()
+                .unwrap()
+                .zoned()
+                .timestamp()
+        };
+        assert_eq!(
+            at(time(19, 0)),
+            jiff::tz::get!("Europe/Oslo")
+                .at_ymd_hms(2026, 6, 20, 19, 0, 0)
+                .unwrap()
+        );
+        assert_eq!(
+            at(time(17, 0)),
+            jiff::tz::get!("Europe/Oslo")
+                .at_ymd_hms(2026, 6, 21, 17, 0, 0)
+                .unwrap()
+        );
+        assert_eq!(
+            at(time(18, 0)),
+            jiff::tz::get!("Europe/Oslo")
+                .at_ymd_hms(2026, 6, 20, 18, 0, 0)
+                .unwrap()
+        );
     }
-}
 
-/// Deserializes through [`BadiDateTime::at`], so the Badí‘ date
-/// is worked out again and checked.
-impl<'de> Deserialize<'de> for BadiDateTime {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let Fields { moment, location } =
-            Fields::<DateTime<FixedOffset>>::deserialize(deserializer)?;
-        Self::at(moment, location).map_err(serde::de::Error::custom)
+    // "Conversions": a moment drops its location to give a date and clock time,
+    // and comes back.
+    #[test]
+    fn from_a_moment_and_back() {
+        let moment = denver(2026, 4, 27, 21, 0);
+        let badi = BadiMoment::at(moment, littleton()).unwrap();
+        let naive = badi.local();
+        assert_eq!(naive.date(), month(183, 3, 1));
+        assert_eq!(naive.time(), time(21, 0));
+        assert_eq!(
+            naive.and_location(littleton()).unwrap(),
+            crate::LocalMoments::One(badi)
+        );
+    }
+
+    // "Arithmetic": whole days, keeping the clock time.
+    #[test]
+    fn add_days_keeps_the_clock_time() {
+        let start = month(183, 3, 1).and_time(time(19, 0));
+        assert_eq!(
+            start.add_days(1).unwrap(),
+            month(183, 3, 2).and_time(time(19, 0))
+        );
+        assert_eq!(
+            start.add_days(-39).unwrap(),
+            month(182, 19, 19).and_time(time(19, 0))
+        );
+        assert!(
+            month(1155, 19, 19)
+                .and_time(time(19, 0))
+                .add_days(1)
+                .is_err()
+        );
+    }
+
+    // "Equality and order": equal when the date and the clock time match.
+    #[test]
+    fn equality() {
+        let a = BadiDateTime::new(month(183, 3, 1), time(19, 0));
+        assert_eq!(a, month(183, 3, 1).and_time(time(19, 0)));
+        assert_ne!(a, month(183, 3, 1).and_time(time(19, 1)));
+        assert_ne!(a, month(183, 3, 2).and_time(time(19, 0)));
+    }
+
+    // "Errors": deserializing checks a value the same way as creating it.
+    #[test]
+    fn serde_checks_the_date() {
+        let a = month(183, 3, 1).and_time(time(19, 0));
+        let json = serde_json::to_string(&a).unwrap();
+        assert_eq!(serde_json::from_str::<BadiDateTime>(&json).unwrap(), a);
+        let bad = json.replace("\"day\":1", "\"day\":20");
+        assert_ne!(bad, json);
+        assert!(serde_json::from_str::<BadiDateTime>(&bad).is_err());
     }
 }

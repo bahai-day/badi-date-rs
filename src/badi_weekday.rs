@@ -3,7 +3,7 @@
 //! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
 //! Baháʼí week starts on Saturday, and ends on Friday."
 
-use chrono::Weekday;
+use jiff::civil::Weekday;
 use serde::{Deserialize, Serialize};
 use strum::{FromRepr, VariantArray};
 
@@ -108,7 +108,7 @@ impl TryFrom<u8> for BadiWeekday {
 /// The Badí‘ weekday of a Gregorian day: Saturday is Jalál.
 impl From<Weekday> for BadiWeekday {
     fn from(weekday: Weekday) -> Self {
-        let number = weekday.days_since(Weekday::Sat) as u8 + 1;
+        let number = weekday.since(Weekday::Saturday) as u8 + 1;
         Self::from_repr(number).expect("a Gregorian weekday must map to a Badí‘ weekday")
     }
 }
@@ -116,7 +116,23 @@ impl From<Weekday> for BadiWeekday {
 /// The Gregorian day of a Badí‘ weekday: Jalál is Saturday.
 impl From<BadiWeekday> for Weekday {
     fn from(weekday: BadiWeekday) -> Self {
-        (1..weekday.number()).fold(Weekday::Sat, |day, _| day.succ())
+        Weekday::from_sunday_zero_offset(((weekday.number() + 5) % 7) as i8)
+            .expect("a Badí‘ weekday must map to a Gregorian weekday")
+    }
+}
+
+#[cfg(feature = "chrono-compat")]
+impl From<chrono::Weekday> for BadiWeekday {
+    fn from(weekday: chrono::Weekday) -> Self {
+        let number = weekday.days_since(chrono::Weekday::Sat) as u8 + 1;
+        Self::from_repr(number).expect("a Chrono weekday must map to a Badí‘ weekday")
+    }
+}
+
+#[cfg(feature = "chrono-compat")]
+impl From<BadiWeekday> for chrono::Weekday {
+    fn from(weekday: BadiWeekday) -> Self {
+        (1..weekday.number()).fold(chrono::Weekday::Sat, |day, _| day.succ())
     }
 }
 
@@ -145,27 +161,26 @@ impl Sealed for BadiWeekday {
 
 #[cfg(test)]
 mod tests {
-    //! The weekday ("Weekday and Váḥid" in `docs/design.md`). Names, order and
-    //! Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
-    //! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
-    //! Baháʼí week starts on Saturday, and ends on Friday", Jalál Saturday …
-    //! Istiqlál Friday. A Badí‘ date's weekday is that of the Gregorian day it
-    //! ends on.
+    use crate::test_support::{DateTestExt as _, TimeTestExt as _};
+    use jiff::civil::{Date, Time, Weekday};
+    // The weekday ("Weekday and Váḥid" in `docs/design.md`). Names, order and
+    // Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
+    // <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
+    // Baháʼí week starts on Saturday, and ends on Friday", Jalál Saturday …
+    // Istiqlál Friday. A Badí‘ date's weekday is that of the Gregorian day it
+    // ends on.
 
-    use crate::{
-        BadiDateError, BadiDateLike, BadiMonth, BadiWeekday, NaiveBadiDate, NaiveBadiDateTime,
-    };
-    use chrono::{Datelike, NaiveDate, NaiveTime, Weekday};
+    use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday};
 
     // Wikipedia's table: each Badí‘ weekday and its Gregorian day.
     const TABLE: [(BadiWeekday, Weekday); 7] = [
-        (BadiWeekday::Jalal, Weekday::Sat),
-        (BadiWeekday::Jamal, Weekday::Sun),
-        (BadiWeekday::Kamal, Weekday::Mon),
-        (BadiWeekday::Fidal, Weekday::Tue),
-        (BadiWeekday::Idal, Weekday::Wed),
-        (BadiWeekday::Istijlal, Weekday::Thu),
-        (BadiWeekday::Istiqlal, Weekday::Fri),
+        (BadiWeekday::Jalal, Weekday::Saturday),
+        (BadiWeekday::Jamal, Weekday::Sunday),
+        (BadiWeekday::Kamal, Weekday::Monday),
+        (BadiWeekday::Fidal, Weekday::Tuesday),
+        (BadiWeekday::Idal, Weekday::Wednesday),
+        (BadiWeekday::Istijlal, Weekday::Thursday),
+        (BadiWeekday::Istiqlal, Weekday::Friday),
     ];
 
     fn from_table(weekday: Weekday) -> BadiWeekday {
@@ -176,8 +191,8 @@ mod tests {
             .unwrap()
     }
 
-    fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
-        NaiveBadiDate::new(year, month, day).unwrap()
+    fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
+        BadiDate::new(year, month, day).unwrap()
     }
 
     #[test]
@@ -207,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn to_and_from_chrono() {
+    fn to_and_from_jiff_and_chrono() {
         for (badi, gregorian) in TABLE {
             assert_eq!(Weekday::from(badi), gregorian);
             assert_eq!(BadiWeekday::from(gregorian), badi);
@@ -242,23 +257,23 @@ mod tests {
     // that day's weekday, by Wikipedia's table.
     #[test]
     fn every_day_matches_its_gregorian_day() {
-        let mut day = NaiveDate::from_ymd_opt(2014, 1, 1).unwrap();
-        let last = NaiveDate::from_ymd_opt(2065, 3, 19).unwrap();
+        let mut day = Date::from_ymd_opt(2014, 1, 1).unwrap();
+        let last = Date::from_ymd_opt(2065, 3, 19).unwrap();
         assert_eq!(
-            NaiveBadiDate::try_from(last).unwrap(),
+            BadiDate::try_from(last).unwrap(),
             date(221, BadiMonth::Ala, 19)
         );
         while day <= last {
-            let badi = NaiveBadiDate::try_from(day).unwrap();
+            let badi = BadiDate::try_from(day).unwrap();
             assert_eq!(badi.weekday(), from_table(day.weekday()), "{day}");
-            day = day.succ_opt().unwrap();
+            day = day.tomorrow().unwrap();
         }
     }
 
     #[test]
     fn a_date_time_has_its_dates_weekday() {
-        let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
-        let date_time = NaiveBadiDateTime::new(date(183, BadiMonth::Baha, 1), noon);
+        let noon = Time::from_hms_opt(12, 0, 0).unwrap();
+        let date_time = BadiDateTime::new(date(183, BadiMonth::Baha, 1), noon);
         assert_eq!(date_time.weekday(), BadiWeekday::Jalal);
     }
 

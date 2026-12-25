@@ -8,11 +8,11 @@
 //! with `format_localized`.
 //!
 //! ```
-//! use badi_date::format::{DateFormat, NaiveDateTimeFormat};
-//! use badi_date::{BadiMonth, NaiveBadiDate, langid};
-//! use chrono::NaiveTime;
+//! use badi_date::format::{DateFormat, DateTimeFormat};
+//! use badi_date::{BadiMonth, BadiDate, langid};
+//! use jiff::civil::Time;
 //!
-//! let date = NaiveBadiDate::new(183, BadiMonth::Qawl, 5).unwrap();
+//! let date = BadiDate::new(183, BadiMonth::Qawl, 5).unwrap();
 //! assert_eq!(date.format(&DateFormat::DAY_MONTH_YEAR).to_string(), "5 Qawl 183");
 //!
 //! let format = DateFormat::parse("%A, %-d %B (%=B) %Y").unwrap();
@@ -25,8 +25,8 @@
 //!     "استقلال, 5 قول (قول) 183"
 //! );
 //!
-//! let evening = date.and_time(NaiveTime::from_hms_opt(19, 30, 0).unwrap());
-//! let format = NaiveDateTimeFormat::parse("%-d %B %Y, %H:%M").unwrap();
+//! let evening = date.and_time(Time::new(19, 30, 0, 0).unwrap());
+//! let format = DateTimeFormat::parse("%-d %B %Y, %H:%M").unwrap();
 //! assert_eq!(evening.format(&format).to_string(), "5 Qawl 183, 19:30");
 //! ```
 //!
@@ -39,15 +39,21 @@ use std::{
     str::FromStr,
 };
 
-use chrono::{
-    NaiveTime,
-    format::{Fixed, Item, Numeric},
-};
 use icu_locale_core::{LanguageIdentifier, langid};
+use jiff::civil::Time;
 
-pub use chrono::format::Pad;
+/// Padding for a number in a format.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum Pad {
+    /// No padding.
+    None,
+    /// Leading zeroes to the number's width.
+    Zero,
+    /// Leading spaces to the number's width.
+    Space,
+}
 
-use crate::{BadiDateError, BadiDateLike, BadiDateTime, NaiveBadiDate, NaiveBadiDateTime, Named};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, Named};
 use parse::FormatKind;
 
 mod parse;
@@ -166,22 +172,22 @@ pub enum ZoneItem {
     OffsetTripleColon,
 }
 
-/// One piece of a [`NaiveBadiDateTime`]'s format: a date piece (or text)
+/// One piece of a [`BadiDateTime`]'s format: a date piece (or text)
 /// or a time piece.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
-pub enum NaiveDateTimeItem {
+pub enum DateTimeItem {
     /// A date piece, or text
     Date(DateItem),
     /// A time piece
     Time(TimeItem),
 }
 
-/// One piece of a [`BadiDateTime`]'s format: a date piece (or text), a time
+/// One piece of a [`BadiMoment`]'s format: a date piece (or text), a time
 /// piece or a time zone piece.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
-pub enum DateTimeItem {
+pub enum MomentItem {
     /// A date piece, or text
     Date(DateItem),
     /// A time piece
@@ -190,7 +196,7 @@ pub enum DateTimeItem {
     Zone(ZoneItem),
 }
 
-/// A [`NaiveBadiDate`]'s format: a list of date pieces. Build one from a
+/// A [`BadiDate`]'s format: a list of date pieces. Build one from a
 /// format string with [`DateFormat::parse`], from pieces with
 /// [`DateFormat::new`], or use a ready-made one.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -198,19 +204,19 @@ pub struct DateFormat {
     items: Cow<'static, [DateItem]>,
 }
 
-/// A [`NaiveBadiDateTime`]'s format: a list of date and time pieces. A
-/// date's format becomes one with `NaiveDateTimeFormat::from`.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub struct NaiveDateTimeFormat {
-    items: Cow<'static, [NaiveDateTimeItem]>,
-}
-
-/// A [`BadiDateTime`]'s format: a list of date, time and time zone pieces.
-/// A date's or a naive date-time's format becomes one with
-/// `DateTimeFormat::from`.
+/// A [`BadiDateTime`]'s format: a list of date and time pieces. A
+/// date's format becomes one with `DateTimeFormat::from`.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DateTimeFormat {
     items: Cow<'static, [DateTimeItem]>,
+}
+
+/// A [`BadiMoment`]'s format: a list of date, time and time zone pieces.
+/// A date's or a wall-clock date-time's format becomes one with
+/// `MomentFormat::from`.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct MomentFormat {
+    items: Cow<'static, [MomentItem]>,
 }
 
 /// Builds the text pieces of the ready-made formats, at compile time.
@@ -271,7 +277,7 @@ impl DateFormat {
         let items = parse::parse(format, FormatKind::Date)?
             .into_iter()
             .filter_map(|item| match item {
-                DateTimeItem::Date(item) => Some(item),
+                MomentItem::Date(item) => Some(item),
                 _ => None,
             })
             .collect();
@@ -295,25 +301,25 @@ impl FromStr for DateFormat {
 const HOUR: TimeItem = TimeItem::Number(TimeNumber::Hour, Pad::Zero);
 const MINUTE: TimeItem = TimeItem::Number(TimeNumber::Minute, Pad::Zero);
 
-impl NaiveDateTimeFormat {
+impl DateTimeFormat {
     /// Day, month name, year, hour and minute: "5 Qawl 183 14:05"
     /// (`%-d %B %Y %H:%M`)
-    pub const DAY_MONTH_YEAR_TIME: NaiveDateTimeFormat = NaiveDateTimeFormat {
+    pub const DAY_MONTH_YEAR_TIME: DateTimeFormat = DateTimeFormat {
         items: Cow::Borrowed(&[
-            NaiveDateTimeItem::Date(DAY),
-            NaiveDateTimeItem::Date(text(" ")),
-            NaiveDateTimeItem::Date(MONTH_NAME),
-            NaiveDateTimeItem::Date(text(" ")),
-            NaiveDateTimeItem::Date(YEAR),
-            NaiveDateTimeItem::Date(text(" ")),
-            NaiveDateTimeItem::Time(HOUR),
-            NaiveDateTimeItem::Date(text(":")),
-            NaiveDateTimeItem::Time(MINUTE),
+            DateTimeItem::Date(DAY),
+            DateTimeItem::Date(text(" ")),
+            DateTimeItem::Date(MONTH_NAME),
+            DateTimeItem::Date(text(" ")),
+            DateTimeItem::Date(YEAR),
+            DateTimeItem::Date(text(" ")),
+            DateTimeItem::Time(HOUR),
+            DateTimeItem::Date(text(":")),
+            DateTimeItem::Time(MINUTE),
         ]),
     };
 
     /// A format from pieces written by hand.
-    pub fn new(items: Vec<NaiveDateTimeItem>) -> Self {
+    pub fn new(items: Vec<DateTimeItem>) -> Self {
         Self {
             items: Cow::Owned(items),
         }
@@ -325,76 +331,15 @@ impl NaiveDateTimeFormat {
     /// for a time zone code.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
         // Only date and time pieces come back: `parse` refused zone pieces.
-        let items = parse::parse(format, FormatKind::NaiveDateTime)?
+        let items = parse::parse(format, FormatKind::DateTime)?
             .into_iter()
             .filter_map(|item| match item {
-                DateTimeItem::Date(item) => Some(NaiveDateTimeItem::Date(item)),
-                DateTimeItem::Time(item) => Some(NaiveDateTimeItem::Time(item)),
-                DateTimeItem::Zone(_) => None,
+                MomentItem::Date(item) => Some(DateTimeItem::Date(item)),
+                MomentItem::Time(item) => Some(DateTimeItem::Time(item)),
+                MomentItem::Zone(_) => None,
             })
             .collect();
         Ok(Self::new(items))
-    }
-
-    /// The pieces.
-    pub fn items(&self) -> &[NaiveDateTimeItem] {
-        &self.items
-    }
-}
-
-impl FromStr for NaiveDateTimeFormat {
-    type Err = BadiDateError;
-
-    fn from_str(format: &str) -> Result<Self, Self::Err> {
-        Self::parse(format)
-    }
-}
-
-/// A date's format as a naive date-time's: the same date pieces.
-impl From<DateFormat> for NaiveDateTimeFormat {
-    fn from(format: DateFormat) -> Self {
-        Self::new(
-            format
-                .items
-                .into_owned()
-                .into_iter()
-                .map(NaiveDateTimeItem::Date)
-                .collect(),
-        )
-    }
-}
-
-impl DateTimeFormat {
-    /// Day, month name, year, hour, minute and time zone:
-    /// "5 Qawl 183 09:05 MST" (`%-d %B %Y %H:%M %Z`)
-    pub const DAY_MONTH_YEAR_TIME_ZONE: DateTimeFormat = DateTimeFormat {
-        items: Cow::Borrowed(&[
-            DateTimeItem::Date(DAY),
-            DateTimeItem::Date(text(" ")),
-            DateTimeItem::Date(MONTH_NAME),
-            DateTimeItem::Date(text(" ")),
-            DateTimeItem::Date(YEAR),
-            DateTimeItem::Date(text(" ")),
-            DateTimeItem::Time(HOUR),
-            DateTimeItem::Date(text(":")),
-            DateTimeItem::Time(MINUTE),
-            DateTimeItem::Date(text(" ")),
-            DateTimeItem::Zone(ZoneItem::Name),
-        ]),
-    };
-
-    /// A format from pieces written by hand.
-    pub fn new(items: Vec<DateTimeItem>) -> Self {
-        Self {
-            items: Cow::Owned(items),
-        }
-    }
-
-    /// A format from a format string, such as `"%-d %B %Y %H:%M %Z"`
-    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
-    /// formatting doesn't have.
-    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        Ok(Self::new(parse::parse(format, FormatKind::DateTime)?))
     }
 
     /// The pieces.
@@ -411,7 +356,7 @@ impl FromStr for DateTimeFormat {
     }
 }
 
-/// A date's format as a [`BadiDateTime`]'s: the same date pieces.
+/// A date's format as a wall-clock date-time's: the same date pieces.
 impl From<DateFormat> for DateTimeFormat {
     fn from(format: DateFormat) -> Self {
         Self::new(
@@ -425,18 +370,79 @@ impl From<DateFormat> for DateTimeFormat {
     }
 }
 
-/// A naive date-time's format as a [`BadiDateTime`]'s: the same date and
+impl MomentFormat {
+    /// Day, month name, year, hour, minute and time zone:
+    /// "5 Qawl 183 09:05 MST" (`%-d %B %Y %H:%M %Z`)
+    pub const DAY_MONTH_YEAR_TIME_ZONE: MomentFormat = MomentFormat {
+        items: Cow::Borrowed(&[
+            MomentItem::Date(DAY),
+            MomentItem::Date(text(" ")),
+            MomentItem::Date(MONTH_NAME),
+            MomentItem::Date(text(" ")),
+            MomentItem::Date(YEAR),
+            MomentItem::Date(text(" ")),
+            MomentItem::Time(HOUR),
+            MomentItem::Date(text(":")),
+            MomentItem::Time(MINUTE),
+            MomentItem::Date(text(" ")),
+            MomentItem::Zone(ZoneItem::Name),
+        ]),
+    };
+
+    /// A format from pieces written by hand.
+    pub fn new(items: Vec<MomentItem>) -> Self {
+        Self {
+            items: Cow::Owned(items),
+        }
+    }
+
+    /// A format from a format string, such as `"%-d %B %Y %H:%M %Z"`
+    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
+    /// formatting doesn't have.
+    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
+        Ok(Self::new(parse::parse(format, FormatKind::ZonedDateTime)?))
+    }
+
+    /// The pieces.
+    pub fn items(&self) -> &[MomentItem] {
+        &self.items
+    }
+}
+
+impl FromStr for MomentFormat {
+    type Err = BadiDateError;
+
+    fn from_str(format: &str) -> Result<Self, Self::Err> {
+        Self::parse(format)
+    }
+}
+
+/// A date's format as a [`BadiMoment`]'s: the same date pieces.
+impl From<DateFormat> for MomentFormat {
+    fn from(format: DateFormat) -> Self {
+        Self::new(
+            format
+                .items
+                .into_owned()
+                .into_iter()
+                .map(MomentItem::Date)
+                .collect(),
+        )
+    }
+}
+
+/// A wall-clock date-time's format as a [`BadiMoment`]'s: the same date and
 /// time pieces.
-impl From<NaiveDateTimeFormat> for DateTimeFormat {
-    fn from(format: NaiveDateTimeFormat) -> Self {
+impl From<DateTimeFormat> for MomentFormat {
+    fn from(format: DateTimeFormat) -> Self {
         Self::new(
             format
                 .items
                 .into_owned()
                 .into_iter()
                 .map(|item| match item {
-                    NaiveDateTimeItem::Date(item) => DateTimeItem::Date(item),
-                    NaiveDateTimeItem::Time(item) => DateTimeItem::Time(item),
+                    DateTimeItem::Date(item) => MomentItem::Date(item),
+                    DateTimeItem::Time(item) => MomentItem::Time(item),
                 })
                 .collect(),
         )
@@ -444,7 +450,7 @@ impl From<NaiveDateTimeFormat> for DateTimeFormat {
 }
 
 impl DateNumber {
-    fn value(self, date: NaiveBadiDate) -> u16 {
+    fn value(self, date: BadiDate) -> u16 {
         match self {
             DateNumber::Year => date.year(),
             DateNumber::Month => date.month().number().into(),
@@ -479,12 +485,7 @@ impl NameForm {
 }
 
 impl DateName {
-    fn text(
-        self,
-        date: NaiveBadiDate,
-        form: NameForm,
-        language: &LanguageIdentifier,
-    ) -> &'static str {
+    fn text(self, date: BadiDate, form: NameForm, language: &LanguageIdentifier) -> &'static str {
         match self {
             DateName::Month => form.of(date.month(), language),
             DateName::Weekday => form.of(date.weekday(), language),
@@ -496,7 +497,7 @@ impl DateName {
 impl DateItem {
     fn write(
         &self,
-        date: NaiveBadiDate,
+        date: BadiDate,
         language: &LanguageIdentifier,
         out: &mut String,
     ) -> fmt::Result {
@@ -517,54 +518,71 @@ impl DateItem {
 }
 
 impl TimeItem {
-    /// The same piece in chrono, which prints it.
-    fn chrono_item(self) -> Item<'static> {
+    fn write(self, time: Time, out: &mut String) -> fmt::Result {
         match self {
-            TimeItem::Number(number, pad) => Item::Numeric(
-                match number {
-                    TimeNumber::Hour => Numeric::Hour,
-                    TimeNumber::Hour12 => Numeric::Hour12,
-                    TimeNumber::Minute => Numeric::Minute,
-                    TimeNumber::Second => Numeric::Second,
-                    TimeNumber::Nanosecond => Numeric::Nanosecond,
-                },
-                pad,
-            ),
-            TimeItem::LowerAmPm => Item::Fixed(Fixed::LowerAmPm),
-            TimeItem::UpperAmPm => Item::Fixed(Fixed::UpperAmPm),
-            TimeItem::Fraction => Item::Fixed(Fixed::Nanosecond),
-            TimeItem::Fraction3 => Item::Fixed(Fixed::Nanosecond3),
-            TimeItem::Fraction6 => Item::Fixed(Fixed::Nanosecond6),
-            TimeItem::Fraction9 => Item::Fixed(Fixed::Nanosecond9),
+            TimeItem::Number(number, pad) => {
+                let (value, width) = match number {
+                    TimeNumber::Hour => (time.hour() as u32, 2),
+                    TimeNumber::Hour12 => (((time.hour() as u32 + 11) % 12) + 1, 2),
+                    TimeNumber::Minute => (time.minute() as u32, 2),
+                    TimeNumber::Second => (time.second() as u32, 2),
+                    TimeNumber::Nanosecond => (time.subsec_nanosecond() as u32, 9),
+                };
+                match pad {
+                    Pad::None => write!(out, "{value}"),
+                    Pad::Zero => write!(out, "{value:0width$}"),
+                    Pad::Space => write!(out, "{value:width$}"),
+                }
+            }
+            TimeItem::LowerAmPm => out.write_str(if time.hour() < 12 { "am" } else { "pm" }),
+            TimeItem::UpperAmPm => out.write_str(if time.hour() < 12 { "AM" } else { "PM" }),
+            TimeItem::Fraction => {
+                let nanos = time.subsec_nanosecond() as u32;
+                if nanos == 0 {
+                    Ok(())
+                } else if nanos.is_multiple_of(1_000_000) {
+                    write!(out, ".{:03}", nanos / 1_000_000)
+                } else if nanos.is_multiple_of(1_000) {
+                    write!(out, ".{:06}", nanos / 1_000)
+                } else {
+                    write!(out, ".{nanos:09}")
+                }
+            }
+            TimeItem::Fraction3 => write!(out, ".{:03}", time.millisecond()),
+            TimeItem::Fraction6 => write!(out, ".{:06}", time.subsec_nanosecond() / 1_000),
+            TimeItem::Fraction9 => write!(out, ".{:09}", time.subsec_nanosecond()),
         }
-    }
-
-    /// chrono prints these pieces of any clock time, and writing to a `String`
-    /// cannot fail, so this always returns `Ok`.
-    fn write(self, time: NaiveTime, out: &mut String) -> fmt::Result {
-        let item = self.chrono_item();
-        write!(out, "{}", time.format_with_items(std::iter::once(item)))
     }
 }
 
 impl ZoneItem {
-    /// The same piece in chrono, which prints it.
-    fn chrono_item(self) -> Item<'static> {
-        Item::Fixed(match self {
-            ZoneItem::Name => Fixed::TimezoneName,
-            ZoneItem::Offset => Fixed::TimezoneOffset,
-            ZoneItem::OffsetColon => Fixed::TimezoneOffsetColon,
-            ZoneItem::OffsetDoubleColon => Fixed::TimezoneOffsetDoubleColon,
-            ZoneItem::OffsetTripleColon => Fixed::TimezoneOffsetTripleColon,
-        })
-    }
-
-    /// chrono prints these pieces of any moment with a time zone, and writing
-    /// to a `String` cannot fail, so this always returns `Ok`.
-    fn write(self, date_time: BadiDateTime, out: &mut String) -> fmt::Result {
-        let item = self.chrono_item();
-        let moment = date_time.datetime();
-        write!(out, "{}", moment.format_with_items(std::iter::once(item)))
+    fn write(self, date_time: &BadiMoment, out: &mut String) -> fmt::Result {
+        let moment = date_time.zoned();
+        let info = moment.time_zone().to_offset_info(moment.timestamp());
+        if self == ZoneItem::Name {
+            return out.write_str(info.abbreviation());
+        }
+        let seconds = info.offset().seconds();
+        let sign = if seconds < 0 { '-' } else { '+' };
+        let seconds = seconds.unsigned_abs();
+        let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+        match self {
+            ZoneItem::Name => unreachable!("zone names returned above"),
+            ZoneItem::Offset => write!(out, "{sign}{hours:02}{minutes:02}"),
+            ZoneItem::OffsetColon => write!(out, "{sign}{hours:02}:{minutes:02}"),
+            ZoneItem::OffsetDoubleColon => {
+                write!(out, "{sign}{hours:02}:{minutes:02}:{seconds:02}")
+            }
+            ZoneItem::OffsetTripleColon if minutes == 0 && seconds == 0 => {
+                write!(out, "{sign}{hours:02}")
+            }
+            ZoneItem::OffsetTripleColon if seconds == 0 => {
+                write!(out, "{sign}{hours:02}:{minutes:02}")
+            }
+            ZoneItem::OffsetTripleColon => {
+                write!(out, "{sign}{hours:02}:{minutes:02}:{seconds:02}")
+            }
+        }
     }
 }
 
@@ -575,12 +593,12 @@ pub(crate) mod private {
 
     use icu_locale_core::LanguageIdentifier;
 
-    /// Sealed: only [`NaiveBadiDate`][`crate::NaiveBadiDate`],
-    /// [`NaiveBadiDateTime`][`crate::NaiveBadiDateTime`] and
-    /// [`BadiDateTime`][`crate::BadiDateTime`] implement it.
-    pub trait Formattable: Copy {
-        /// The type's format: `DateFormat`, `NaiveDateTimeFormat` or
-        /// `DateTimeFormat`.
+    /// Sealed: only [`BadiDate`][`crate::BadiDate`],
+    /// [`BadiDateTime`][`crate::BadiDateTime`] and
+    /// [`BadiMoment`][`crate::BadiMoment`] implement it.
+    pub trait Formattable {
+        /// The type's format: `DateFormat`, `DateTimeFormat` or
+        /// `MomentFormat`.
         type Format;
 
         /// One piece of that format.
@@ -602,7 +620,7 @@ pub(crate) mod private {
 
 use private::Formattable;
 
-impl Formattable for NaiveBadiDate {
+impl Formattable for BadiDate {
     type Format = DateFormat;
     type Item = DateItem;
 
@@ -617,27 +635,6 @@ impl Formattable for NaiveBadiDate {
         out: &mut String,
     ) -> fmt::Result {
         item.write(*self, language, out)
-    }
-}
-
-impl Formattable for NaiveBadiDateTime {
-    type Format = NaiveDateTimeFormat;
-    type Item = NaiveDateTimeItem;
-
-    fn items(format: &NaiveDateTimeFormat) -> &[NaiveDateTimeItem] {
-        format.items()
-    }
-
-    fn write_item(
-        &self,
-        item: &NaiveDateTimeItem,
-        language: &LanguageIdentifier,
-        out: &mut String,
-    ) -> fmt::Result {
-        match item {
-            NaiveDateTimeItem::Date(item) => item.write(self.date(), language, out),
-            NaiveDateTimeItem::Time(item) => item.write(self.time(), out),
-        }
     }
 }
 
@@ -658,12 +655,33 @@ impl Formattable for BadiDateTime {
         match item {
             DateTimeItem::Date(item) => item.write(self.date(), language, out),
             DateTimeItem::Time(item) => item.write(self.time(), out),
-            DateTimeItem::Zone(item) => item.write(*self, out),
         }
     }
 }
 
-/// A [`NaiveBadiDate`], [`NaiveBadiDateTime`] or [`BadiDateTime`] formatted
+impl Formattable for BadiMoment {
+    type Format = MomentFormat;
+    type Item = MomentItem;
+
+    fn items(format: &MomentFormat) -> &[MomentItem] {
+        format.items()
+    }
+
+    fn write_item(
+        &self,
+        item: &MomentItem,
+        language: &LanguageIdentifier,
+        out: &mut String,
+    ) -> fmt::Result {
+        match item {
+            MomentItem::Date(item) => item.write(self.date(), language, out),
+            MomentItem::Time(item) => item.write(self.time(), out),
+            MomentItem::Zone(item) => item.write(self, out),
+        }
+    }
+}
+
+/// A [`BadiDate`], [`BadiDateTime`] or [`BadiMoment`] formatted
 /// in a language; print it with `format!` or `to_string()`. From the
 /// types' `format` and `format_localized`. Holds its format by value (a
 /// ready-made one) or by reference (a parsed one), as chrono's
@@ -696,7 +714,7 @@ impl<T: Formattable, F: Borrow<T::Format>> fmt::Display for Formatted<T, F> {
     }
 }
 
-impl NaiveBadiDate {
+impl BadiDate {
     /// The date as text in English. Pass a ready-made format by value
     /// (`DateFormat::DAY_MONTH_YEAR`) or a parsed one by reference.
     pub fn format<F: Borrow<DateFormat>>(&self, format: F) -> Formatted<Self, F> {
@@ -714,16 +732,16 @@ impl NaiveBadiDate {
     }
 }
 
-impl NaiveBadiDateTime {
+impl BadiDateTime {
     /// The date and clock time as text in English. Pass a ready-made format
     /// by value or a parsed one by reference.
-    pub fn format<F: Borrow<NaiveDateTimeFormat>>(&self, format: F) -> Formatted<Self, F> {
+    pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> Formatted<Self, F> {
         self.format_localized(format, &langid!("en"))
     }
 
     /// The date and clock time as text in a language, by its language tag
     /// (`langid!("ar")`).
-    pub fn format_localized<F: Borrow<NaiveDateTimeFormat>>(
+    pub fn format_localized<F: Borrow<DateTimeFormat>>(
         &self,
         format: F,
         language: &LanguageIdentifier,
@@ -732,21 +750,21 @@ impl NaiveBadiDateTime {
     }
 }
 
-impl BadiDateTime {
+impl BadiMoment {
     /// The date, the clock time at its location and its time zone as text
     /// in English. Pass a ready-made format by value or a parsed one by
     /// reference.
-    pub fn format<F: Borrow<DateTimeFormat>>(&self, format: F) -> Formatted<Self, F> {
+    pub fn format<F: Borrow<MomentFormat>>(&self, format: F) -> Formatted<Self, F> {
         self.format_localized(format, &langid!("en"))
     }
 
     /// The date, the clock time at its location and its time zone as text
     /// in a language, by its language tag (`langid!("ar")`).
-    pub fn format_localized<F: Borrow<DateTimeFormat>>(
+    pub fn format_localized<F: Borrow<MomentFormat>>(
         &self,
         format: F,
         language: &LanguageIdentifier,
     ) -> Formatted<Self, F> {
-        Formatted::new(*self, format, language)
+        Formatted::new(self.clone(), format, language)
     }
 }

@@ -101,7 +101,7 @@ mod tests {
     //! Váḥid (row 1–19, Alif to Váhid), and says "Nineteen cycles constitute a
     //! period called Kull-i-Shay".
 
-    use crate::{BadiCycle, BadiDateError, BadiDateLike, BadiMonth, NaiveBadiDate, YearName};
+    use crate::{BadiCycle, BadiDate, BadiDateError, BadiDateLike, BadiMonth, YearName};
 
     fn parts(cycle: BadiCycle) -> (u8, u8, YearName) {
         (cycle.kull_i_shay(), cycle.vahid(), cycle.year_in_vahid())
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn on_a_date() {
-        let date = NaiveBadiDate::new(183, BadiMonth::Qawl, 5).unwrap();
+        let date = BadiDate::new(183, BadiMonth::Qawl, 5).unwrap();
         assert_eq!(date.kull_i_shay(), 1);
         assert_eq!(date.vahid(), 10);
         assert_eq!(date.year_in_vahid(), YearName::Javab);
@@ -244,7 +244,7 @@ mod tests {
             date.cycle(),
             BadiCycle::new(1, 10, YearName::Javab).unwrap()
         );
-        let last = NaiveBadiDate::new(1155, BadiMonth::Baha, 1).unwrap();
+        let last = BadiDate::new(1155, BadiMonth::Baha, 1).unwrap();
         assert_eq!(parts(last.cycle()), (4, 4, YearName::Vidad));
     }
 }

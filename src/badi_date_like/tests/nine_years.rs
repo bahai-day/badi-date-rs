@@ -1,18 +1,18 @@
-//! Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and
-//! Naw-Rúz of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035),
-//! forward and back.
-//!
-//! The expected days come from the official sources, not from the crate
-//! (`docs/sources/README.md`): Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há from
-//! the World Centre table; the other Holy Days from their fixed Badí‘ dates
-//! in the letter of 10 July 2014, counted from the official Naw-Rúz in
-//! months of 19 days. Results are compared as the Gregorian day each date
-//! ends on.
+use jiff::civil::Date;
+// Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and
+// Naw-Rúz of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035),
+// forward and back.
+//
+// The expected days come from the official sources, not from the crate
+// (`docs/sources/README.md`): Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há from
+// the World Centre table; the other Holy Days from their fixed Badí‘ dates
+// in the letter of 10 July 2014, counted from the official Naw-Rúz in
+// months of 19 days. Results are compared as the Gregorian day each date
+// ends on.
 
 use std::collections::BTreeSet;
 
-use crate::{BadiDateLike, BahaiEvent, BahaiHolyDay, NaiveBadiDate};
-use chrono::{Days, NaiveDate};
+use crate::{BadiDate, BadiDateLike, BahaiEvent, BahaiHolyDay};
 
 use crate::test_support::{OfficialYear, official_years};
 
@@ -26,25 +26,25 @@ fn official(year: u16) -> OfficialYear {
         .unwrap()
 }
 
-fn badi(day: NaiveDate) -> NaiveBadiDate {
-    NaiveBadiDate::try_from(day).unwrap()
+fn badi(day: Date) -> BadiDate {
+    BadiDate::try_from(day).unwrap()
 }
 
-fn gregorian(date: &NaiveBadiDate) -> NaiveDate {
-    NaiveDate::from(*date)
+fn gregorian(date: &BadiDate) -> Date {
+    Date::from(*date)
 }
 
-fn day_before(day: NaiveDate) -> NaiveDate {
-    day - Days::new(1)
+fn day_before(day: Date) -> Date {
+    day - crate::test_support::days(1)
 }
 
-fn day_after(day: NaiveDate) -> NaiveDate {
-    day + Days::new(1)
+fn day_after(day: Date) -> Date {
+    day + crate::test_support::days(1)
 }
 
 /// `day` of `month` (1–18) in the year that begins on the official `naw_ruz`.
-fn in_month(naw_ruz: NaiveDate, month: u64, day: u64) -> NaiveDate {
-    naw_ruz + Days::new((month - 1) * 19 + day - 1)
+fn in_month(naw_ruz: Date, month: u64, day: u64) -> Date {
+    naw_ruz + crate::test_support::days((month - 1) * 19 + day - 1)
 }
 
 /// The Holy Days on fixed Badí‘ dates: month and day. The 9th and 12th days
@@ -61,7 +61,7 @@ const FIXED: [(BahaiHolyDay, u64, u64); 8] = [
 ];
 
 /// Every Holy Day of 183–191 BE, in order.
-fn holy_days() -> Vec<(NaiveDate, BahaiHolyDay)> {
+fn holy_days() -> Vec<(Date, BahaiHolyDay)> {
     let mut days = Vec::new();
     for year in FIRST..=LAST {
         let official = official(year);
@@ -78,7 +78,7 @@ fn holy_days() -> Vec<(NaiveDate, BahaiHolyDay)> {
 
 /// Every Feast of 183–191 BE, in order: the first of months 1–18, and of
 /// ‘Alá’, the day after Ayyám-i-Há.
-fn feasts() -> Vec<NaiveDate> {
+fn feasts() -> Vec<Date> {
     let mut days = Vec::new();
     for year in FIRST..=LAST {
         let official = official(year);
@@ -91,12 +91,12 @@ fn feasts() -> Vec<NaiveDate> {
 }
 
 /// The day before Naw-Rúz 183, where stepping forward starts.
-fn before_first() -> NaiveBadiDate {
+fn before_first() -> BadiDate {
     badi(day_before(official(FIRST).naw_ruz))
 }
 
 /// Naw-Rúz 192, where stepping back starts.
-fn after_last() -> NaiveBadiDate {
+fn after_last() -> BadiDate {
     badi(official(LAST + 1).naw_ruz)
 }
 
@@ -130,7 +130,7 @@ fn step_back_through_holy_days() {
 #[test]
 fn from_an_ordinary_day_to_a_holy_day() {
     let expected = holy_days();
-    let holy: BTreeSet<NaiveDate> = expected.iter().map(|(day, _)| *day).collect();
+    let holy: BTreeSet<Date> = expected.iter().map(|(day, _)| *day).collect();
     for (day, holy_day) in &expected {
         assert_eq!(badi(*day).holy_day(), Some(*holy_day), "{day}");
         let before = day_before(*day);
@@ -210,7 +210,7 @@ fn ridvan() {
         let first = in_month(official(year).naw_ruz, 2, 13);
         let first_date = badi(first);
         for day in 1..=12_u16 {
-            let gregorian_day = first + Days::new(u64::from(day) - 1);
+            let gregorian_day = first + crate::test_support::days(u64::from(day) - 1);
             let date = badi(gregorian_day);
             let context = format!("{year}, day {day} of Riḍván, {gregorian_day}");
             let (month, day_of_month) = if day <= 7 {
@@ -255,7 +255,7 @@ fn ayyamiha_and_the_fast() {
             .naw_ruz;
         let start = official.ayyamiha_start;
         let end = official.ayyamiha_end;
-        lengths.insert((end - start).num_days() + 1);
+        lengths.insert((end - start).get_days() + 1);
 
         let mulk_19 = badi(day_before(start));
         assert_eq!(mulk_19.events(), BTreeSet::new(), "{year}");
@@ -292,7 +292,7 @@ fn ayyamiha_and_the_fast() {
             BTreeSet::from([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
         );
         assert_eq!(
-            (end - gregorian(&last_of_fast)).num_days(),
+            (end - gregorian(&last_of_fast)).get_days(),
             -19,
             "{year}: the Fast has 19 days"
         );

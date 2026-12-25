@@ -8,7 +8,7 @@ use std::{f64::consts::TAU, fmt::Display};
 use celestial_core::{constants::MOON_EMB_MASS_RATIO, matrix::Vector3};
 use celestial_ephemeris::{moon::ElpMpp02Moon, planets::Vsop2013Emb};
 use celestial_time::{julian::JulianDate, scales::tdb::TDB};
-use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
 use sofars::{
     astro::{ab, ld},
     consts::{DAYSEC, DC},
@@ -31,18 +31,20 @@ const UNIX_EPOCH_JULIAN_DAY: f64 = 2_440_587.5;
 const J2000: f64 = 2_451_545.0;
 
 /// The moment as a Julian day, in UT (UTC standing in for UT1).
-pub(crate) fn julian_day<T: TimeZone>(moment: &DateTime<T>) -> f64 {
-    let seconds = moment.timestamp() as f64 + f64::from(moment.timestamp_subsec_nanos()) / 1e9;
+pub(crate) fn julian_day<T: Into<Timestamp> + Clone>(moment: &T) -> f64 {
+    let timestamp = moment.clone().into();
+    let seconds = timestamp.as_second() as f64
+        + f64::from(timestamp.subsec_nanosecond()) / 1e9;
     UNIX_EPOCH_JULIAN_DAY + seconds / DAYSEC
 }
 
 /// The moment at a Julian day in UT.
-pub(crate) fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>> {
+pub(crate) fn from_julian_day(julian_day: f64) -> Result<Timestamp> {
     let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * DAYSEC;
     let whole = seconds.floor();
-    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as u32;
-    DateTime::from_timestamp(whole as i64, nanos)
-        .ok_or_else(|| failed(format!("Julian day {julian_day} is out of range")))
+    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as i32;
+    Timestamp::new(whole as i64, nanos)
+        .map_err(|_| failed(format!("Julian day {julian_day} is out of range")))
 }
 
 /// ΔT (TT − UT) in days at a Julian day in UT, from `solar-positioning`.
@@ -54,10 +56,12 @@ pub(crate) fn delta_t_days(julian_day: f64) -> Result<f64> {
 
 /// The March equinox of a Gregorian year: the moment the Sun's apparent
 /// longitude is 0.
-pub(crate) fn march_equinox(gregorian_year: i32) -> Result<DateTime<Utc>> {
-    let march_17 = NaiveDate::from_ymd_opt(gregorian_year, 3, 17)
-        .ok_or_else(|| failed(format!("no 17 March in {gregorian_year}")))?;
-    let start = julian_day(&march_17.and_time(chrono::NaiveTime::MIN).and_utc());
+pub(crate) fn march_equinox(gregorian_year: i32) -> Result<Timestamp> {
+    let march_17 = Date::new(gregorian_year as i16, 3, 17)
+        .map_err(|_| failed(format!("no 17 March in {gregorian_year}")))?;
+    let start = julian_day(&TimeZone::UTC
+        .to_timestamp(march_17.at(0, 0, 0, 0))
+        .map_err(|_| failed(format!("no midnight UTC on {march_17}")))?);
     let delta_t = delta_t_days(start)?;
     let eph = Eph::new();
     let tt = start + delta_t;
@@ -79,7 +83,7 @@ const NEW_MOON_BRACKET: f64 = 3.0;
 /// search that starts at a new moon, rounded a hair early, from finding it
 /// again. The elongation now and the mean month predict the moment; one
 /// root search finds it.
-pub(crate) fn new_moon_after(start: DateTime<Utc>, count: u32) -> Result<DateTime<Utc>> {
+pub(crate) fn new_moon_after(start: Timestamp, count: u32) -> Result<Timestamp> {
     let ut = julian_day(&start) + 1.0 / DAYSEC;
     let delta_t = delta_t_days(ut)?;
     let eph = Eph::new();
@@ -256,13 +260,20 @@ fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Res
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+    use jiff::{SignedDuration, Timestamp, civil::Date, tz::TimeZone};
 
     use super::{delta_t_days, julian_day, march_equinox, new_moon_after};
 
-    fn within_second(got: DateTime<Utc>, second: DateTime<Utc>) {
+    fn utc(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Timestamp {
+        let civil = Date::new(year as i16, month as i8, day as i8)
+            .unwrap()
+            .at(hour as i8, minute as i8, second as i8, 0);
+        TimeZone::UTC.to_timestamp(civil).unwrap()
+    }
+
+    fn within_second(got: Timestamp, second: Timestamp) {
         assert!(
-            second <= got && got < second + TimeDelta::seconds(1),
+            second <= got && got < second + SignedDuration::from_secs(1),
             "{got}, expected {second}"
         );
     }
@@ -271,13 +282,13 @@ mod tests {
     // 20 March.
     #[test]
     fn march_equinox_2026() {
-        let second = Utc.with_ymd_and_hms(2026, 3, 20, 14, 45, 57).unwrap();
+        let second = utc(2026, 3, 20, 14, 45, 57);
         within_second(march_equinox(2026).unwrap(), second);
     }
 
     /// Seconds from JPL DE440's moment (a Julian day in TT, from
     /// `tools/verify/`) to ours, converted to TT with the crate's ΔT.
-    fn seconds_from_de440(ours: DateTime<Utc>, de440_tt: f64) -> f64 {
+    fn seconds_from_de440(ours: Timestamp, de440_tt: f64) -> f64 {
         let ut = julian_day(&ours);
         (ut + delta_t_days(ut).unwrap() - de440_tt) * 86_400.0
     }
@@ -293,9 +304,9 @@ mod tests {
     // (rounded to the minute). "How it was checked": within 0.06 s of DE440.
     #[test]
     fn new_moon_20_march_2034() {
-        let start = Utc.with_ymd_and_hms(2034, 3, 19, 0, 0, 0).unwrap();
+        let start = utc(2034, 3, 19, 0, 0, 0);
         let moon = new_moon_after(start, 1).unwrap();
-        assert_eq!(moon.format("%Y-%m-%d %H").to_string(), "2034-03-20 10");
+        assert_eq!(moon.to_zoned_datetime(TimeZone::UTC).strftime("%Y-%m-%d %H").to_string(), "2034-03-20 10");
         let off = seconds_from_de440(moon, 2_464_041.927_608_359);
         assert!(off.abs() < 0.1, "{off} s");
     }
@@ -306,7 +317,7 @@ mod tests {
     // DE440 (`tools/verify/`).
     #[test]
     fn eighth_new_moon_after_naw_ruz_191() {
-        let start = Utc.with_ymd_and_hms(2034, 3, 20, 15, 0, 0).unwrap();
+        let start = utc(2034, 3, 20, 15, 0, 0);
         let moon = new_moon_after(start, 8).unwrap();
         let off = seconds_from_de440(moon, 2_464_277.553_764_109);
         assert!(off.abs() < 0.1, "{off} s");
@@ -316,9 +327,9 @@ mod tests {
     // when the start is just after one.
     #[test]
     fn next_new_moon_is_after_start() {
-        let start = Utc.with_ymd_and_hms(2034, 3, 20, 11, 0, 0).unwrap();
+        let start = utc(2034, 3, 20, 11, 0, 0);
         let moon = new_moon_after(start, 1).unwrap();
-        let days = (moon - start).num_days();
+        let days = (moon - start).as_secs() / 86_400;
         assert!((28..=30).contains(&days), "{moon}");
     }
 
@@ -327,10 +338,10 @@ mod tests {
     #[test]
     fn next_new_moon_from_a_new_moon_is_the_next_one() {
         for year in 2015..2066 {
-            let start = Utc.with_ymd_and_hms(year, 4, 1, 0, 0, 0).unwrap();
+            let start = utc(year, 4, 1, 0, 0, 0);
             let moon = new_moon_after(start, 1).unwrap();
             let next = new_moon_after(moon, 1).unwrap();
-            let days = (next - moon).num_days();
+            let days = (next - moon).as_secs() / 86_400;
             assert!((29..=30).contains(&days), "{moon} then {next}");
         }
     }

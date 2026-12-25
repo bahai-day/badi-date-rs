@@ -62,7 +62,7 @@ impl fmt::Display for Coordinates {
 impl Coordinates {
     /// Ṭihrán, the point of reference for Naw-Rúz and the Twin Holy Birthdays
     /// (Universal House of Justice, letter of 10 July 2014). Its time zone is
-    /// `chrono_tz::Asia::Tehran`.
+    /// `jiff::tz::get!("Asia/Tehran")`.
     pub const TEHRAN: Coordinates = Coordinates {
         latitude: 35.6892,
         longitude: 51.3890,
@@ -99,16 +99,20 @@ impl Coordinates {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::{
+        DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _,
+    };
+    use jiff::{
+        SignedDuration, Timestamp,
+        civil::{Date, Time},
+    };
     // Rules: "Location and time zone" in docs/design.md. Range checks for finite
     // values are in `the_limits_are_inside`.
 
     use std::collections::HashSet;
 
-    use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
-    use chrono_tz::{America, Tz};
-
     use crate::{
-        BadiDateError, BadiDateTime, Coordinates, Location, NaiveBadiDate, test_support::location,
+        BadiDate, BadiDateError, BadiMoment, Coordinates, Location, test_support::location,
     };
 
     #[test]
@@ -163,19 +167,24 @@ mod tests {
     // in docs/design.md). Sun times from the US Naval Observatory, rounded to
     // the minute: https://aa.usno.navy.mil/api/rstt/oneday
 
-    fn evening() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 3, 20).unwrap()
+    fn evening() -> Date {
+        Date::from_ymd_opt(2026, 3, 20).unwrap()
     }
 
-    fn at(hour: u32) -> NaiveTime {
-        NaiveTime::from_hms_opt(hour, 0, 0).unwrap()
+    fn at(hour: u32) -> Time {
+        Time::from_hms_opt(hour, 0, 0).unwrap()
     }
 
     /// `moment` is within a minute of the USNO time `h:m` UT on `day`.
-    fn near_usno(moment: DateTime<Tz>, day: u32, h: u32, m: u32) {
-        let usno = Utc.with_ymd_and_hms(2026, 3, day, h, m, 0).unwrap();
-        let gap = (moment.with_timezone(&Utc) - usno).abs();
-        assert!(gap <= TimeDelta::seconds(60), "{moment} vs USNO {usno}");
+    fn near_usno(moment: Timestamp, day: u32, h: u32, m: u32) {
+        let usno = jiff::tz::TimeZone::UTC
+            .at_ymd_hms(2026, 3, day, h, m, 0)
+            .unwrap();
+        let gap = (moment.with_timezone(&jiff::tz::TimeZone::UTC) - usno).abs();
+        assert!(
+            gap <= SignedDuration::from_secs(60),
+            "{moment} vs USNO {usno}"
+        );
     }
 
     // ±90° and ±180° are inside the range; the next number out is not.
@@ -213,15 +222,18 @@ mod tests {
     fn the_poles() {
         for latitude in [90.0, -90.0] {
             for longitude in [-180.0, -150.0, -100.0, 0.0, 20.0, 180.0] {
-                for tz in [Tz::UTC, America::Anchorage] {
+                for tz in [jiff::tz::TimeZone::UTC, jiff::tz::get!("America/Anchorage")] {
                     let pole = location(latitude, longitude, tz);
                     for day in [(2026, 3, 20), (2026, 6, 21), (2026, 12, 21)] {
-                        let day = NaiveDate::from_ymd_opt(day.0, day.1, day.2).unwrap();
+                        let day = Date::from_ymd_opt(day.0, day.1, day.2).unwrap();
                         let start = pole.sunset(day).unwrap();
-                        assert_eq!(start.naive_local(), day.and_time(at(18)), "{pole:?} {day}");
-                        let sunrise = NaiveBadiDate::try_from(day).unwrap().sunrise(pole).unwrap();
+                        assert_eq!(start.datetime(), day.and_time(at(18)), "{pole:?} {day}");
+                        let sunrise = BadiDate::try_from(day)
+                            .unwrap()
+                            .sunrise(pole.clone())
+                            .unwrap();
                         assert_eq!(
-                            sunrise.datetime().naive_local(),
+                            sunrise.zoned().datetime(),
                             day.and_time(at(6)),
                             "{pole:?} {day}"
                         );
@@ -235,14 +247,24 @@ mod tests {
     // from each side, at the equinox: the USNO times.
     #[test]
     fn null_island_and_the_date_line() {
-        let null_island = location(0.0, 0.0, Tz::UTC);
-        near_usno(null_island.sunset(evening()).unwrap(), 20, 18, 11);
-        let date = NaiveBadiDate::try_from(evening()).unwrap();
-        near_usno(date.sunrise(null_island).unwrap().datetime(), 20, 6, 4);
+        let null_island = location(0.0, 0.0, jiff::tz::TimeZone::UTC);
+        near_usno(
+            null_island.sunset(evening()).unwrap().timestamp(),
+            20,
+            18,
+            11,
+        );
+        let date = BadiDate::try_from(evening()).unwrap();
+        near_usno(
+            date.sunrise(null_island).unwrap().zoned().timestamp(),
+            20,
+            6,
+            4,
+        );
         // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
         for longitude in [180.0, -180.0] {
-            let line = location(0.0, longitude, Tz::Etc__GMTMinus12);
-            near_usno(line.sunset(evening()).unwrap(), 20, 6, 11);
+            let line = location(0.0, longitude, jiff::tz::get!("Etc/GMT-12"));
+            near_usno(line.sunset(evening()).unwrap().timestamp(), 20, 6, 11);
         }
     }
 
@@ -259,13 +281,21 @@ mod tests {
             Coordinates::new(0.000_4, -0.000_4).unwrap(),
             Coordinates::new(-0.000_4, 0.000_4).unwrap(),
         ];
-        let sunset = Location::new(zero, Tz::UTC).sunset(evening()).unwrap();
+        let sunset = Location::new(zero, jiff::tz::TimeZone::UTC)
+            .sunset(evening())
+            .unwrap()
+            .timestamp();
         for other in others {
             assert_eq!(other, zero);
             let set: HashSet<Coordinates> = [zero, other].into_iter().collect();
             assert_eq!(set.len(), 1, "{other:?}");
-            let gap = (Location::new(other, Tz::UTC).sunset(evening()).unwrap() - sunset).abs();
-            assert!(gap < TimeDelta::milliseconds(100), "{other:?}: {gap}");
+            let gap = (Location::new(other, jiff::tz::TimeZone::UTC)
+                .sunset(evening())
+                .unwrap()
+                .timestamp()
+                - sunset)
+                .abs();
+            assert!(gap < SignedDuration::from_millis(100), "{other:?}: {gap}");
         }
         // A thousandth of a degree (about 111 m) apart is another place.
         assert_ne!(Coordinates::new(0.001, 0.0).unwrap(), zero);
@@ -277,37 +307,38 @@ mod tests {
     #[test]
     fn the_60th_parallels_to_the_last_number() {
         for (latitude, beyond) in [(60.0, 60.0_f64.next_up()), (-60.0, (-60.0_f64).next_down())] {
-            let on = location(latitude, -45.0, Tz::UTC);
-            let off = location(beyond, -45.0, Tz::UTC);
+            let on = location(latitude, -45.0, jiff::tz::TimeZone::UTC);
+            let off = location(beyond, -45.0, jiff::tz::TimeZone::UTC);
             let start = on.sunset(evening()).unwrap();
             assert!(
                 start.second() != 0 || start.nanosecond() != 0,
                 "{latitude}: {start}"
             );
             assert_eq!(
-                off.sunset(evening()).unwrap().naive_local(),
+                off.sunset(evening()).unwrap().datetime(),
                 evening().and_time(at(18)),
                 "{beyond}"
             );
         }
     }
 
-    // The same moment at two places is equal (`BadiDateTime` docs), so it
+    // The same moment at two places is equal (`BadiMoment` docs), so it
     // hashes alike too.
     #[test]
     fn the_same_moment_at_two_places_hashes_alike() {
         // After sunset in Ṭihrán (Naw-Rúz 183), before it on Null Island.
-        let moment = Utc.with_ymd_and_hms(2026, 3, 20, 16, 0, 0).unwrap();
-        let tehran = BadiDateTime::at(moment, Location::TEHRAN).unwrap();
-        let null_island = BadiDateTime::at(moment, location(0.0, 0.0, Tz::UTC)).unwrap();
+        let moment = jiff::tz::TimeZone::UTC
+            .at_ymd_hms(2026, 3, 20, 16, 0, 0)
+            .unwrap();
+        let tehran = BadiMoment::at(moment, Location::TEHRAN).unwrap();
+        let null_island =
+            BadiMoment::at(moment, location(0.0, 0.0, jiff::tz::TimeZone::UTC)).unwrap();
         assert_eq!(tehran, null_island);
         assert_ne!(tehran.date(), null_island.date());
-        let set: HashSet<BadiDateTime> = [tehran, null_island].into_iter().collect();
+        let set: HashSet<BadiMoment> = [tehran.clone(), null_island].into_iter().collect();
         assert_eq!(set.len(), 1);
-        let later = tehran
-            .checked_add_signed(TimeDelta::nanoseconds(1))
-            .unwrap();
-        let set: HashSet<BadiDateTime> = [tehran, later].into_iter().collect();
+        let later = tehran.checked_add(SignedDuration::from_nanos(1)).unwrap();
+        let set: HashSet<BadiMoment> = [tehran, later].into_iter().collect();
         assert_eq!(set.len(), 2);
     }
 }

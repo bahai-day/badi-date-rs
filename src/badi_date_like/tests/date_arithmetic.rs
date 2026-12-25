@@ -1,10 +1,10 @@
-//! Adding days and months: exact cases around Ayyám-i-Há in 4-day and 5-day
-//! years, before 172 BE and in the World Centre years, long jumps checked
-//! against the World Centre table, and every day of several years checked
-//! against a simple reference.
+use jiff::civil::Date;
+// Adding days and months: exact cases around Ayyám-i-Há in 4-day and 5-day
+// years, before 172 BE and in the World Centre years, long jumps checked
+// against the World Centre table, and every day of several years checked
+// against a simple reference.
 
-use crate::{BadiDateLike, BadiMonth, DayChangeAction, NaiveBadiDate};
-use chrono::NaiveDate;
+use crate::{BadiDate, BadiDateLike, BadiMonth, DayChangeAction};
 
 use crate::test_support::official_years;
 
@@ -13,20 +13,20 @@ use crate::test_support::official_years;
 /// (25 February–1 March 2026; 26 February–1 March 2027).
 const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
 
-fn date(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
+fn date(year: u16, month: u8, day: u16) -> BadiDate {
+    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
-fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap()
+fn ayyamiha(year: u16, day: u16) -> BadiDate {
+    BadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap()
 }
 
-fn gregorian(text: &str) -> NaiveDate {
+fn gregorian(text: &str) -> Date {
     text.parse().unwrap()
 }
 
 /// `start + days == end`, and back again: `end - days == start`.
-fn check_days(start: NaiveBadiDate, days: i32, end: NaiveBadiDate) {
+fn check_days(start: BadiDate, days: i32, end: BadiDate) {
     assert_eq!(start.add_days(days).unwrap(), end, "{start:?} + {days}");
     assert_eq!(end.add_days(-days).unwrap(), start, "{end:?} - {days}");
 }
@@ -89,7 +89,7 @@ fn add_700_days() {
 // Before 172 BE Naw-Rúz is 21 March, so whole years are Gregorian years.
 #[test]
 fn add_days_across_the_years_before_172() {
-    let days = |from: &str, to: &str| (gregorian(to) - gregorian(from)).num_days() as i32;
+    let days = |from: &str, to: &str| (gregorian(to) - gregorian(from)).get_days();
     check_days(
         date(1, 1, 1),
         days("1844-03-21", "2014-03-21"),
@@ -109,7 +109,7 @@ fn add_days_across_the_years_before_172() {
 fn add_days_matches_the_world_centre_table() {
     let official = official_years();
     let start = official[0].naw_ruz;
-    let days = |day: NaiveDate| (day - start).num_days() as i32;
+    let days = |day: Date| (day - start).get_days();
     for year in &official {
         let a = BadiMonth::AyyamIHa.number_of_days(year.year).unwrap();
         check_days(date(172, 1, 1), days(year.naw_ruz), date(year.year, 1, 1));
@@ -151,7 +151,7 @@ fn add_days_to_the_last_supported_day() {
 
 /// Moves the day of the year a whole year at a time, by each year's real
 /// length (361 + Ayyám-i-Há).
-fn reference_add_days(start: &NaiveBadiDate, days: i32) -> NaiveBadiDate {
+fn reference_add_days(start: &BadiDate, days: i32) -> BadiDate {
     let length = |year: u16| 361 + i64::from(BadiMonth::AyyamIHa.number_of_days(year).unwrap());
     let mut year = start.year();
     let mut day = i64::from(start.day_of_year()) + i64::from(days);
@@ -163,7 +163,7 @@ fn reference_add_days(start: &NaiveBadiDate, days: i32) -> NaiveBadiDate {
         day -= length(year);
         year += 1;
     }
-    start.with_yo(year, day as u16).unwrap()
+    start.with_day_of_year(year, day as u16).unwrap()
 }
 
 #[test]
@@ -175,7 +175,9 @@ fn add_days_matches_the_reference_on_every_day() {
     for year in [168, 171, 172, 174, 176, 182, 183, 500] {
         let length = 361 + BadiMonth::AyyamIHa.number_of_days(year).unwrap();
         for day_of_year in 1..=length {
-            let start = date(year, 1, 1).with_yo(year, day_of_year).unwrap();
+            let start = date(year, 1, 1)
+                .with_day_of_year(year, day_of_year)
+                .unwrap();
             for days in jumps {
                 assert_eq!(
                     start.add_days(days).unwrap(),
@@ -190,7 +192,7 @@ fn add_days_matches_the_reference_on_every_day() {
 // Months. With `Keep`, the day is lowered only in the month landed in
 // ("Arithmetic" in docs/design.md).
 
-fn check_months(start: NaiveBadiDate, months: i32, action: DayChangeAction, end: NaiveBadiDate) {
+fn check_months(start: BadiDate, months: i32, action: DayChangeAction, end: BadiDate) {
     assert_eq!(
         start.add_months(months, action).unwrap(),
         end,
@@ -252,17 +254,13 @@ fn add_months_across_years() {
 
 /// Steps one month at a time, passing over Ayyám-i-Há, then sets the day in
 /// the month landed in.
-fn reference_add_months(
-    start: &NaiveBadiDate,
-    months: i32,
-    action: DayChangeAction,
-) -> NaiveBadiDate {
+fn reference_add_months(start: &BadiDate, months: i32, action: DayChangeAction) -> BadiDate {
     let (mut year, mut month, mut day) = (start.year(), start.month(), start.day());
     for _ in 0..months.unsigned_abs() {
         let step = if months > 0 {
-            month.succ()
+            month.next()
         } else {
-            month.pred()
+            month.previous()
         };
         month = match step {
             Some(BadiMonth::AyyamIHa) => {
@@ -289,7 +287,7 @@ fn reference_add_months(
         FirstInMonth => 1,
         LastInMonth => length,
     };
-    NaiveBadiDate::new(year, month, day).unwrap()
+    BadiDate::new(year, month, day).unwrap()
 }
 
 #[test]
@@ -298,7 +296,7 @@ fn add_months_matches_the_reference() {
         -41, -40, -21, -20, -19, -2, -1, 1, 2, 19, 20, 21, 40, 41, 400,
     ];
     for (y, a) in YEARS {
-        let mut starts: Vec<NaiveBadiDate> = (1..=19)
+        let mut starts: Vec<BadiDate> = (1..=19)
             .flat_map(|m| [date(y, m, 1), date(y, m, 5), date(y, m, 19)])
             .collect();
         starts.extend((1..=a).map(|d| ayyamiha(y, d)));
@@ -342,7 +340,7 @@ fn add_years_keeps_month_and_day() {
 }
 
 /// `start + years == end`, and back again.
-fn check_years(start: NaiveBadiDate, years: i32, end: NaiveBadiDate) {
+fn check_years(start: BadiDate, years: i32, end: BadiDate) {
     assert_eq!(start.add_years(years).unwrap(), end, "{start:?} + {years}");
     assert_eq!(end.add_years(-years).unwrap(), start, "{end:?} - {years}");
 }

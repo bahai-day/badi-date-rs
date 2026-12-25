@@ -1,23 +1,18 @@
 //! Reading dates from text with a format ("Reading dates from text" in
 //! `docs/design.md`).
 
-use std::iter;
-
-use chrono::{
-    NaiveTime,
-    format::{ParseErrorKind, Parsed},
-};
 use icu_locale_core::{LanguageIdentifier, langid};
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use icu_properties::{CodePointMapData, CodePointMapDataBorrowed, props::GeneralCategory};
+use jiff::civil::Time;
 
 use super::{
-    DateFormat, DateItem, DateName, DateNumber, NaiveDateTimeFormat, NaiveDateTimeItem, NameForm,
-    TimeItem,
+    DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, DateTimeItem, NameForm, TimeItem,
+    TimeNumber,
 };
 use crate::{
-    BadiCycle, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday, NaiveBadiDate,
-    NaiveBadiDateTime, Named, YearName,
+    BadiCycle, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Named,
+    YearName,
 };
 
 /// The parts of a date read so far.
@@ -54,7 +49,7 @@ fn agrees<T: PartialEq>(read: Option<T>, date: T) -> Result<(), BadiDateError> {
 
 impl Fields {
     /// The date the parts give, if they give one and agree.
-    fn date(&self) -> Result<NaiveBadiDate, BadiDateError> {
+    fn date(&self) -> Result<BadiDate, BadiDateError> {
         let cycle_year = match (self.kull_i_shay, self.vahid, self.year_in_vahid) {
             (Some(kull_i_shay), Some(vahid), Some(year_in_vahid)) => {
                 Some(BadiCycle::new(kull_i_shay, vahid, year_in_vahid)?.year())
@@ -69,8 +64,8 @@ impl Fields {
             (None, None) => return Err(BadiDateError::TextIncomplete),
         };
         let date = match (self.month, self.day, self.day_of_year) {
-            (Some(month), Some(day), _) => NaiveBadiDate::new(year, month, day)?,
-            (_, _, Some(day_of_year)) => NaiveBadiDate::from_yo(year, day_of_year)?,
+            (Some(month), Some(day), _) => BadiDate::new(year, month, day)?,
+            (_, _, Some(day_of_year)) => BadiDate::from_day_of_year(year, day_of_year)?,
             _ => return Err(BadiDateError::TextIncomplete),
         };
         agrees(self.month, date.month())?;
@@ -278,6 +273,18 @@ fn read_text(text: &str, fixed: &str) -> Option<usize> {
     Some(at)
 }
 
+/// A number of 1 digit up to `width`, after any leading spaces, as `u32`.
+fn read_wide_number(text: &str, width: usize) -> Option<(u32, usize)> {
+    let spaces = text.len() - text.trim_start().len();
+    let digits = text[spaces..]
+        .bytes()
+        .take(width)
+        .take_while(u8::is_ascii_digit)
+        .count();
+    let value = text[spaces..spaces + digits].parse().ok()?;
+    Some((value, spaces + digits))
+}
+
 /// Converts a parsed number to `u8`, saturating larger input at 255 so later
 /// validation rejects it without overflowing.
 fn to_u8_saturating(value: u16) -> u8 {
@@ -346,32 +353,126 @@ impl DateItem {
     }
 }
 
-/// chrono's error for a clock time, as this crate's: `at` is where the
-/// piece began.
-fn from_chrono(kind: ParseErrorKind, at: usize) -> BadiDateError {
-    match kind {
-        ParseErrorKind::NotEnough => BadiDateError::TextIncomplete,
-        ParseErrorKind::Impossible => BadiDateError::TextConflicting,
-        _ => BadiDateError::TextNotMatching(at),
+#[derive(Default)]
+struct TimeFields {
+    hour: Option<u16>,
+    hour12: Option<u16>,
+    minute: Option<u16>,
+    second: Option<u16>,
+    nanosecond: Option<u32>,
+    pm: Option<bool>,
+}
+
+impl TimeFields {
+    fn time(&self) -> Result<Time, BadiDateError> {
+        let hour12 = match (self.hour12, self.pm) {
+            (Some(hour), pm) => {
+                if !(1..=12).contains(&hour) {
+                    return Err(BadiDateError::TextConflicting);
+                }
+                Some(match (hour, pm.unwrap_or(false)) {
+                    (12, false) => 0,
+                    (12, true) => 12,
+                    (hour, false) => hour,
+                    (hour, true) => hour + 12,
+                })
+            }
+            (None, _) => None,
+        };
+        let hour = match (self.hour, hour12) {
+            (Some(hour), Some(from12)) if hour != from12 => {
+                return Err(BadiDateError::TextConflicting);
+            }
+            (Some(hour), _) => hour,
+            (None, Some(hour)) => hour,
+            (None, None) => return Err(BadiDateError::TextIncomplete),
+        };
+        if self.second == Some(60) {
+            return Err(BadiDateError::LeapSecondNotSupported);
+        }
+        Time::new(
+            hour as i8,
+            self.minute.unwrap_or(0) as i8,
+            self.second.unwrap_or(0) as i8,
+            self.nanosecond.unwrap_or(0) as i32,
+        )
+        .map_err(|_| BadiDateError::TextConflicting)
     }
+}
+
+fn read_fraction(text: &str, digits: Option<usize>) -> Option<(u32, usize)> {
+    let rest = text.strip_prefix('.')?;
+    let count = rest.bytes().take_while(u8::is_ascii_digit).count();
+    if count == 0 || count > 9 || digits.is_some_and(|expected| expected != count) {
+        return None;
+    }
+    let mut nanos = rest[..count].parse::<u32>().ok()?;
+    nanos *= 10_u32.pow(9 - count as u32);
+    Some((nanos, count + 1))
 }
 
 impl TimeItem {
-    /// Reads this piece from the start of `text` with chrono. Returns the
-    /// bytes taken.
-    fn read(self, text: &str, at: usize, parsed: &mut Parsed) -> Result<usize, BadiDateError> {
-        let rest =
-            chrono::format::parse_and_remainder(parsed, text, iter::once(self.chrono_item()))
-                .map_err(|error| from_chrono(error.kind(), at))?;
-        Ok(text.len() - rest.len())
+    /// Reads this piece from the start of `text`. Returns the bytes taken.
+    fn read(self, text: &str, at: usize, fields: &mut TimeFields) -> Result<usize, BadiDateError> {
+        match self {
+            TimeItem::Number(number, _) => {
+                let width = match number {
+                    TimeNumber::Nanosecond => 9,
+                    _ => 2,
+                };
+                let Some((value, length)) = read_wide_number(text, width) else {
+                    return Err(BadiDateError::TextNotMatching(at));
+                };
+                let small = value as u16;
+                match number {
+                    TimeNumber::Hour => set(&mut fields.hour, small)?,
+                    TimeNumber::Hour12 => set(&mut fields.hour12, small)?,
+                    TimeNumber::Minute => set(&mut fields.minute, small)?,
+                    TimeNumber::Second => {
+                        if value == 60 {
+                            return Err(BadiDateError::LeapSecondNotSupported);
+                        }
+                        set(&mut fields.second, small)?;
+                    }
+                    TimeNumber::Nanosecond => set(&mut fields.nanosecond, value)?,
+                }
+                Ok(length)
+            }
+            TimeItem::LowerAmPm | TimeItem::UpperAmPm => {
+                let lower = text.get(..2).map(str::to_ascii_lowercase);
+                let pm = match lower.as_deref() {
+                    Some("am") => false,
+                    Some("pm") => true,
+                    _ => return Err(BadiDateError::TextNotMatching(at)),
+                };
+                set(&mut fields.pm, pm)?;
+                Ok(2)
+            }
+            TimeItem::Fraction
+            | TimeItem::Fraction3
+            | TimeItem::Fraction6
+            | TimeItem::Fraction9 => {
+                let digits = match self {
+                    TimeItem::Fraction => None,
+                    TimeItem::Fraction3 => Some(3),
+                    TimeItem::Fraction6 => Some(6),
+                    TimeItem::Fraction9 => Some(9),
+                    _ => unreachable!("only fraction items reach this arm"),
+                };
+                let (nanos, length) =
+                    read_fraction(text, digits).ok_or(BadiDateError::TextNotMatching(at))?;
+                set(&mut fields.nanosecond, nanos)?;
+                Ok(length)
+            }
+        }
     }
 }
 
-impl NaiveBadiDate {
+impl BadiDate {
     /// Reads a date from text with a format, names in English:
     /// `"5 Qawl 183"` with [`DateFormat::DAY_MONTH_YEAR`]. The errors are in
     /// "Reading dates from text" in the design, and those of
-    /// [`NaiveBadiDate::new`] for a date not in the calendar.
+    /// [`BadiDate::new`] for a date not in the calendar.
     pub fn parse_from_str(text: &str, format: &DateFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
@@ -398,12 +499,12 @@ impl NaiveBadiDate {
     }
 }
 
-impl NaiveBadiDateTime {
+impl BadiDateTime {
     /// Reads a date and clock time from text with a format, names in
     /// English: `"5 Qawl 183 14:05"` with
-    /// [`NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME`]. The clock time is read
+    /// [`DateTimeFormat::DAY_MONTH_YEAR_TIME`]. The clock time is read
     /// by chrono.
-    pub fn parse_from_str(text: &str, format: &NaiveDateTimeFormat) -> Result<Self, BadiDateError> {
+    pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
 
@@ -411,18 +512,18 @@ impl NaiveBadiDateTime {
     /// language, by its language tag (`langid!("ar")`).
     pub fn parse_from_str_localized(
         text: &str,
-        format: &NaiveDateTimeFormat,
+        format: &DateTimeFormat,
         language: &LanguageIdentifier,
     ) -> Result<Self, BadiDateError> {
         let mut fields = Fields::default();
-        let mut parsed = Parsed::new();
+        let mut time_fields = TimeFields::default();
         let mut at = 0;
         for item in format.items() {
             let length = match item {
-                NaiveDateTimeItem::Date(item) => item
+                DateTimeItem::Date(item) => item
                     .read(&text[at..], language, &mut fields)?
                     .ok_or(BadiDateError::TextNotMatching(at))?,
-                NaiveDateTimeItem::Time(item) => item.read(&text[at..], at, &mut parsed)?,
+                DateTimeItem::Time(item) => item.read(&text[at..], at, &mut time_fields)?,
             };
             at += length;
         }
@@ -430,52 +531,48 @@ impl NaiveBadiDateTime {
             return Err(BadiDateError::TextTooLong(at));
         }
         let date = fields.date()?;
-        let time: NaiveTime = parsed
-            .to_naive_time()
-            .map_err(|error| from_chrono(error.kind(), at))?;
+        let time = time_fields.time()?;
         Ok(date.and_time(time))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    //! Reading dates from text ("Reading dates from text" in `docs/design.md`).
-    //!
-    //! 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
-    //! the Day of the Covenant (4 Qawl) in 183 B.E. as 26 November 2026. It is
-    //! day 252 of the year (13 months of 19 days, then 5), and 183 BE is year 12
-    //! (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1 (A. Bolhuis, "The First
-    //! Kull-i-S͟hay’ of the Bahá’í Era",
-    //! <https://bahai-library.com/bolhuis_kull_shay>).
+    use crate::test_support::TimeTestExt as _;
+    use jiff::civil::Time;
+    // Reading dates from text ("Reading dates from text" in `docs/design.md`).
+    //
+    // 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
+    // the Day of the Covenant (4 Qawl) in 183 B.E. as 26 November 2026. It is
+    // day 252 of the year (13 months of 19 days, then 5), and 183 BE is year 12
+    // (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1 (A. Bolhuis, "The First
+    // Kull-i-S͟hay’ of the Bahá’í Era",
+    // <https://bahai-library.com/bolhuis_kull_shay>).
 
-    use crate::format::{DateFormat, NaiveDateTimeFormat};
-    use crate::{BadiDateError, BadiDateLike, BadiMonth, NaiveBadiDate, langid};
-    use chrono::NaiveTime;
+    use crate::format::{DateFormat, DateTimeFormat};
+    use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, langid};
 
-    fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
-        NaiveBadiDate::new(year, month, day).unwrap()
+    fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
+        BadiDate::new(year, month, day).unwrap()
     }
 
-    fn qawl_5() -> NaiveBadiDate {
+    fn qawl_5() -> BadiDate {
         date(183, BadiMonth::Qawl, 5)
     }
 
     /// Reads `text` with the format string `format`, in English.
-    fn read(text: &str, format: &str) -> Result<NaiveBadiDate, BadiDateError> {
-        NaiveBadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
+    fn read(text: &str, format: &str) -> Result<BadiDate, BadiDateError> {
+        BadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
     }
 
     #[test]
     fn ready_made_format() {
         assert_eq!(
-            NaiveBadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR),
+            BadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR),
             Ok(qawl_5())
         );
         assert_eq!(
-            NaiveBadiDate::parse_from_str(
-                "Istiqlál, 5 Qawl 183",
-                &DateFormat::WEEKDAY_DAY_MONTH_YEAR
-            ),
+            BadiDate::parse_from_str("Istiqlál, 5 Qawl 183", &DateFormat::WEEKDAY_DAY_MONTH_YEAR),
             Ok(qawl_5())
         );
     }
@@ -614,7 +711,7 @@ mod tests {
     #[test]
     fn arabic_spelled_variously() {
         let arabic = |text: &str| {
-            NaiveBadiDate::parse_from_str_localized(
+            BadiDate::parse_from_str_localized(
                 text,
                 &DateFormat::parse("%-d %B %Y").unwrap(),
                 &langid!("ar"),
@@ -627,7 +724,7 @@ mod tests {
         assert_eq!(arabic("5 ملک 183"), Ok(date(183, BadiMonth::Mulk, 5)));
         assert_eq!(arabic("5 علاء 183"), Ok(date(183, BadiMonth::Ala, 5)));
         let year = |text: &str| {
-            NaiveBadiDate::parse_from_str_localized(
+            BadiDate::parse_from_str_localized(
                 text,
                 &DateFormat::parse("%:Y %:V %:K %m %d").unwrap(),
                 &langid!("ar"),
@@ -661,18 +758,18 @@ mod tests {
     fn names_in_a_language() {
         let format = DateFormat::parse("%-d %B %Y").unwrap();
         assert_eq!(
-            NaiveBadiDate::parse_from_str_localized("5 قول 183", &format, &langid!("ar")),
+            BadiDate::parse_from_str_localized("5 قول 183", &format, &langid!("ar")),
             Ok(qawl_5())
         );
         // A language the crate doesn't have: the name is the transliteration,
         // the meaning English.
         assert_eq!(
-            NaiveBadiDate::parse_from_str_localized("5 Qawl 183", &format, &langid!("ja")),
+            BadiDate::parse_from_str_localized("5 Qawl 183", &format, &langid!("ja")),
             Ok(qawl_5())
         );
         let meaning = DateFormat::parse("%-d %=B %Y").unwrap();
         assert_eq!(
-            NaiveBadiDate::parse_from_str_localized("5 Speech 183", &meaning, &langid!("ja")),
+            BadiDate::parse_from_str_localized("5 Speech 183", &meaning, &langid!("ja")),
             Ok(qawl_5())
         );
     }
@@ -764,12 +861,12 @@ mod tests {
         assert_eq!(read("5 Qawl 183 B.E.", "%-d %B %Y B.E."), Ok(qawl_5()));
     }
 
-    // A date not in the calendar is the same error as from NaiveBadiDate::new.
+    // A date not in the calendar is the same error as from BadiDate::new.
     #[test]
     fn out_of_range() {
         assert_eq!(
             read("20 Qawl 183", "%-d %B %Y"),
-            NaiveBadiDate::new(183, BadiMonth::Qawl, 20)
+            BadiDate::new(183, BadiMonth::Qawl, 20)
         );
         assert_eq!(
             read("5 Qawl 1200", "%-d %B %Y"),
@@ -792,7 +889,7 @@ mod tests {
             {
                 let text = day.format_localized(&format, &language).to_string();
                 assert_eq!(
-                    NaiveBadiDate::parse_from_str_localized(&text, &format, &language),
+                    BadiDate::parse_from_str_localized(&text, &format, &language),
                     Ok(day),
                     "{text}"
                 );
@@ -802,42 +899,42 @@ mod tests {
 
     #[test]
     fn date_times() {
-        let format = NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME;
+        let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str("5 Qawl 183 14:05", &format),
-            Ok(qawl_5().and_time(NaiveTime::from_hms_opt(14, 5, 0).unwrap()))
+            crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format),
+            Ok(qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap()))
         );
-        let format = NaiveDateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
+        let format = DateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format),
-            Ok(qawl_5().and_time(NaiveTime::from_hms_milli_opt(14, 5, 9, 26).unwrap()))
+            crate::BadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format),
+            Ok(qawl_5().and_time(Time::from_hms_milli_opt(14, 5, 9, 26).unwrap()))
         );
         // No clock time in the text.
-        let format = NaiveDateTimeFormat::parse("%-d %B %Y").unwrap();
+        let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str("5 Qawl 183", &format),
+            crate::BadiDateTime::parse_from_str("5 Qawl 183", &format),
             Err(BadiDateError::TextIncomplete)
         );
         // A 24-hour and a 12-hour clock that disagree.
-        let format = NaiveDateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
+        let format = DateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
+            crate::BadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
             Err(BadiDateError::TextConflicting)
         );
         // A clock time that doesn't fit.
-        let format = NaiveDateTimeFormat::DAY_MONTH_YEAR_TIME;
+        let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
+            crate::BadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
             Err(BadiDateError::TextNotMatching(11))
         );
         // Names in a chosen language.
         assert_eq!(
-            crate::NaiveBadiDateTime::parse_from_str_localized(
+            crate::BadiDateTime::parse_from_str_localized(
                 "5 قول 183 14:05",
                 &format,
                 &langid!("ar")
             ),
-            Ok(qawl_5().and_time(NaiveTime::from_hms_opt(14, 5, 0).unwrap()))
+            Ok(qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap()))
         );
     }
 

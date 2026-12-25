@@ -10,8 +10,11 @@ badi-date = { path = "../.." }
 celestial-core = "0.5.0"
 celestial-ephemeris = "0.5.0"
 celestial-time = "0.5.0"
-chrono = "0.4.46"
-chrono-tz = "0.10.4"
+jiff = { version = "1.1.1", default-features = false, features = [
+    "std",
+    "static",
+    "tzdb-bundle-always",
+] }
 sofars = "0.6.3"
 solar-positioning = { version = "0.8.0", default-features = false, features = ["std"] }
 

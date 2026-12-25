@@ -1,0 +1,138 @@
+# Migrating to badi-date 0.3
+
+Version 0.3.0 uses [Jiff](https://docs.rs/jiff/) internally and in its
+default public API. Chrono and Chrono-Tz are optional behind `chrono-compat`.
+This guide describes the unreleased 0.3.0 API, not the released 0.2.7 API.
+
+## Default Jiff API
+
+Add Jiff alongside badi-date:
+
+```toml
+[dependencies]
+badi-date = "0.3"
+jiff = "1.1.1"
+```
+
+Use `civil::Date` and `civil::Time` for civil values, `Timestamp` or
+`ZonedDateTime` for moments, `tz::TimeZone` for a location's clock, and
+`SignedDuration` for elapsed time.
+
+```rust
+use badi_date::{BadiDateLike, BadiMoment, Coordinates, Location};
+use jiff::{SignedDuration, civil::{Date, Time}, tz};
+
+let zone = tz::get!("America/Denver");
+let littleton = Location::new(
+    Coordinates::new(39.613319, -105.016647)?,
+    zone.clone(),
+);
+let civil = Date::new(2026, 3, 20)?.at(18, 0, 0, 0);
+let moment = zone.to_zoned_datetime(civil)?;
+let badi = BadiMoment::at(moment, littleton.clone())?;
+assert_eq!(badi.date().to_string(), "182-19-19");
+
+let later = badi.checked_add(SignedDuration::from_mins(30))?;
+let local = later.local();
+assert_eq!(local.time(), Time::new(18, 30, 0, 0)?);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`BadiMoment::at` accepts a `Timestamp`, an owned `ZonedDateTime`, or a
+borrowed `&ZonedDateTime`. The `Location` always supplies the coordinates
+and output clock; the input value's original zone is not used as the Badí‘
+location.
+
+`BadiDate` and `BadiDateTime` remain `Copy`. `Location` and `BadiMoment`
+are cheap to clone, not `Copy`. Clone them when passing them by value.
+`Location` implements `Hash` manually, using the same IANA names as its
+equality and a deterministic representation for other zones. `BadiMoment`
+still compares, orders and hashes only by its absolute timestamp.
+
+## Optional Chrono compatibility
+
+Enable the feature explicitly:
+
+```toml
+[dependencies]
+badi-date = { version = "0.3", features = ["chrono-compat"] }
+jiff = "1.1.1"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = { version = "0.10", features = ["serde"] }
+```
+
+```rust
+# #[cfg(feature = "chrono-compat")]
+# {
+use badi_date::{BadiMoment, Coordinates, Location, chrono_compat};
+use chrono::{DateTime, TimeZone, Utc};
+use chrono_tz::{America::Denver, Tz};
+
+let littleton = Location::new(
+    Coordinates::new(39.613319, -105.016647)?,
+    chrono_compat::time_zone(Denver)?,
+);
+let moment = Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap();
+let badi = BadiMoment::at_chrono(moment, littleton)?;
+let back = DateTime::<Tz>::try_from(badi)?;
+assert_eq!(back, moment.with_timezone(&Denver));
+
+let jiff_time = chrono_compat::time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap())?;
+let chrono_duration = chrono::TimeDelta::minutes(30);
+let jiff_duration = chrono_compat::duration(chrono_duration)?;
+# }
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Chrono-Tz can contain older timezone rules than Jiff's bundled database.
+Converting a zone by name uses Jiff's rules. Converting the resulting instant
+back preserves that instant, but Chrono-Tz may render an older offset. The
+compatibility layer does not repair Chrono-Tz's rules.
+
+Chrono's `23:59:60` representation is rejected with
+`BadiDateError::LeapSecondNotSupported`. Jiff uses the Unix/POSIX model and
+cannot represent it faithfully. The crate never clamps it to 59, rolls it
+forward, or silently normalizes it. Ordinary non-leap values, including their
+nanoseconds, are unchanged. If you need a lossy conversion, choose that policy
+before calling the crate. "Conversions" in `docs/design.md` explains the
+POSIX-versus-SI duration distinction and the requirements for scientific use.
+
+## Renames
+
+| Before | 0.3.0 |
+|--------|-------|
+| `NaiveBadiDate` | `BadiDate` |
+| `NaiveBadiDateTime` | `BadiDateTime` |
+| located `BadiDateTime` | `BadiMoment` |
+| `NaiveBadiDateDaysIterator` | `BadiDateDaysIterator` |
+| `NaiveDateTimeFormat` | `DateTimeFormat` |
+| located `DateTimeFormat` | `MomentFormat` |
+| `NaiveDateTimeItem` | `DateTimeItem` |
+| located `DateTimeItem` | `MomentItem` |
+| `BadiMonth::succ` | `BadiMonth::next` |
+| `BadiMonth::pred` | `BadiMonth::previous` |
+| `NaiveBadiDate::from_yo` | `BadiDate::from_day_of_year` |
+| `BadiDateLike::with_yo` | `with_day_of_year` |
+| `BadiDateLike::with_ymd` | `with_year_month_day` |
+| located `checked_add_signed` | `BadiMoment::checked_add` |
+| located `checked_sub_signed` | `BadiMoment::checked_sub` |
+| located `naive_local` | `BadiMoment::local` |
+| located `datetime` | `BadiMoment::zoned` |
+| `Location::with_ymd_and_hms` | `Location::at` |
+| `chrono::MappedLocalTime` | `LocalMoments` |
+
+`LocalMoments` has `None`, `One`, and `Two { earlier, later }`. Use `one()`,
+`earliest()`, `latest()`, and `map()`. `Two` can be on two different
+Gregorian days, not just a DST fold. `BadiMoment::zoned()` returns a reference
+to the moment's `ZonedDateTime`.
+
+The format types use our own `Pad` enum rather than Chrono's.
+
+## Timezone and serialization behavior
+
+Jiff always uses its bundled IANA database, never host zoneinfo files, so
+results are reproducible across hosts. Update Jiff to receive timezone-rule
+updates. Existing JSON shapes, including offset-form `moment` values and
+IANA zone names in locations, are unchanged.
+
+`Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.

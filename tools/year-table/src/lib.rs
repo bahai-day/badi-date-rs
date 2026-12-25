@@ -6,19 +6,18 @@ mod astronomy;
 use std::fmt::Write;
 
 use badi_date::Location;
-use chrono::{DateTime, Datelike, NaiveDate, Utc};
-use chrono_tz::Asia::Tehran;
+use jiff::{Timestamp, civil::Date, tz};
 
 use astronomy::{march_equinox, new_moon_after};
 
 pub type Result<T> = std::result::Result<T, String>;
 
 /// The sunset in Ṭihrán on its local `date`, from the library.
-fn tehran_sunset(date: NaiveDate) -> Result<DateTime<Utc>> {
-    let sunset = Location::TEHRAN.sunset(date);
-    Ok(sunset
+fn tehran_sunset(date: Date) -> Result<Timestamp> {
+    Ok(Location::TEHRAN
+        .sunset(date)
         .map_err(|error| error.to_string())?
-        .with_timezone(&Utc))
+        .timestamp())
 }
 
 /// The first year set by the Universal House of Justice letter of 10 July
@@ -49,29 +48,29 @@ pub struct Table {
 
 /// The Gregorian day on which Naw-Rúz of `year` ends: the Badí‘ day, in
 /// Ṭihrán, in which the March equinox occurs.
-pub fn naw_ruz(year: u16) -> Result<NaiveDate> {
+pub fn naw_ruz(year: u16) -> Result<Date> {
     tehran_badi_date(march_equinox(YEAR_ZERO_IN_GREGORIAN + i32::from(year))?)
 }
 
 /// The day of the year of the Birth of the Báb: the day after the Badí‘ day,
 /// in Ṭihrán, of the eighth new moon after Naw-Rúz ends.
-pub fn birth_of_bab(naw_ruz: NaiveDate) -> Result<u16> {
+pub fn birth_of_bab(naw_ruz: Date) -> Result<u16> {
     let new_moon = new_moon_after(tehran_sunset(naw_ruz)?, 8)?;
     let birth = tehran_badi_date(new_moon)?
-        .succ_opt()
-        .ok_or(format!("no day after the new moon {new_moon}"))?;
-    u16::try_from((birth - naw_ruz).num_days() + 1)
+        .tomorrow()
+        .map_err(|_| format!("no day after the new moon {new_moon}"))?;
+    u16::try_from(i64::from((birth - naw_ruz).get_days()) + 1)
         .map_err(|_| format!("Birth of the Báb on {birth}, Naw-Rúz on {naw_ruz}"))
 }
 
 /// The Gregorian day on which the Badí‘ day in Ṭihrán that holds `moment`
 /// ends. A moment at sunset belongs to the day that begins then.
-fn tehran_badi_date(moment: DateTime<Utc>) -> Result<NaiveDate> {
-    let date = moment.with_timezone(&Tehran).date_naive();
+fn tehran_badi_date(moment: Timestamp) -> Result<Date> {
+    let date = moment.to_zoned_datetime(tz::get!("Asia/Tehran")).date();
     if moment < tehran_sunset(date)? {
         Ok(date)
     } else {
-        date.succ_opt().ok_or(format!("no day after {date}"))
+        date.tomorrow().map_err(|_| format!("no day after {date}"))
     }
 }
 
@@ -145,7 +144,14 @@ fn render_array(out: &mut String, name: &str, kind: &str, values: &[impl ToStrin
 mod tests {
     use base64::{Engine, engine::general_purpose::STANDARD};
 
-    use chrono::{NaiveDate, TimeZone, Utc};
+    use jiff::{Timestamp, civil::Date, tz::TimeZone};
+
+    fn utc(year: i32, month: u32, day: u32) -> Timestamp {
+        let civil = Date::new(year as i16, month as i8, day as i8)
+            .unwrap()
+            .at(0, 0, 0, 0);
+        TimeZone::UTC.to_timestamp(civil).unwrap()
+    }
 
     use super::{FIRST_TABLE_YEAR, compute, new_moon_after, render, tehran_badi_date};
 
@@ -160,9 +166,9 @@ mod tests {
     // sunset on 20 March), though the Islamic month begins on 21 March.
     #[test]
     fn new_moon_is_the_dark_phase_not_the_crescent() {
-        let start = Utc.with_ymd_and_hms(2015, 3, 19, 0, 0, 0).unwrap();
+        let start = utc(2015, 3, 19);
         let moon = new_moon_after(start, 1).unwrap();
-        let ends = NaiveDate::from_ymd_opt(2015, 3, 20).unwrap();
+        let ends = Date::new(2015, 3, 20).unwrap();
         assert_eq!(tehran_badi_date(moon).unwrap(), ends, "{moon}");
     }
 
@@ -213,7 +219,7 @@ mod tests {
             // Ayyám-i-Há fills the days to the next Naw-Rúz; a year has 361
             // days besides, and March 20 of one year and March 20 of the
             // next are 365 or 366 days apart.
-            let leap = chrono::NaiveDate::from_ymd_opt(1844 + year as i32, 2, 29).is_some();
+            let leap = Date::new((1844 + year) as i16, 2, 29).is_ok();
             let ours_ayyamiha = 4 + u8::from(leap) + naw_ruz[index + 1] - naw_ruz[index];
             if noda_naw_ruz != naw_ruz[index] || noda_ayyamiha != ours_ayyamiha {
                 mismatches.push(format!(

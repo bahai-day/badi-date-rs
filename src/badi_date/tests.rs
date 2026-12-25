@@ -1,11 +1,11 @@
+use crate::test_support::DateTestExt as _;
+use jiff::{SignedDuration, civil::Date};
 // Rules: "Types" and "Equality and order" in docs/design.md.
 
-use chrono::{Days, NaiveDate};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, test_support::official_years};
 
-use crate::{BadiDateError, BadiDateLike, BadiMonth, NaiveBadiDate, test_support::official_years};
-
-fn date(year: u16, month: BadiMonth, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, month, day).unwrap()
+fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
+    BadiDate::new(year, month, day).unwrap()
 }
 
 // "Supported range" in docs/design.md: no last supported year, so years go
@@ -29,9 +29,9 @@ fn confirmed_up_to_221() {
 // "Supported range": 1155 BE is the last year; nothing after it.
 #[test]
 fn last_supported_year_is_1155() {
-    assert!(NaiveBadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
+    assert!(BadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
     assert!(matches!(
-        NaiveBadiDate::new(1156, BadiMonth::Baha, 1),
+        BadiDate::new(1156, BadiMonth::Baha, 1),
         Err(crate::BadiDateError::DateNotSupported)
     ));
 }
@@ -95,28 +95,43 @@ fn with_fields_at_their_edges() {
         date(183, BadiMonth::Ala, 19)
     );
 
-    assert_eq!(d.with_yo(182, 1).unwrap(), date(182, BadiMonth::Baha, 1));
-    assert_eq!(d.with_yo(182, 342).unwrap(), date(182, BadiMonth::Mulk, 19));
-    assert_eq!(d.with_yo(182, 343).unwrap(), date(182, ayyamiha, 1));
-    assert_eq!(d.with_yo(182, 366).unwrap(), date(182, BadiMonth::Ala, 19));
-    assert_eq!(d.with_yo(183, 365).unwrap(), date(183, BadiMonth::Ala, 19));
-    assert!(d.with_yo(183, 366).is_err());
-    assert!(d.with_yo(182, 367).is_err());
-    assert!(d.with_yo(182, 0).is_err());
-    assert!(d.with_yo(182, u16::MAX).is_err());
+    assert_eq!(
+        d.with_day_of_year(182, 1).unwrap(),
+        date(182, BadiMonth::Baha, 1)
+    );
+    assert_eq!(
+        d.with_day_of_year(182, 342).unwrap(),
+        date(182, BadiMonth::Mulk, 19)
+    );
+    assert_eq!(
+        d.with_day_of_year(182, 343).unwrap(),
+        date(182, ayyamiha, 1)
+    );
+    assert_eq!(
+        d.with_day_of_year(182, 366).unwrap(),
+        date(182, BadiMonth::Ala, 19)
+    );
+    assert_eq!(
+        d.with_day_of_year(183, 365).unwrap(),
+        date(183, BadiMonth::Ala, 19)
+    );
+    assert!(d.with_day_of_year(183, 366).is_err());
+    assert!(d.with_day_of_year(182, 367).is_err());
+    assert!(d.with_day_of_year(182, 0).is_err());
+    assert!(d.with_day_of_year(182, u16::MAX).is_err());
 }
 
-// `NaiveBadiDate` to and from a Gregorian `NaiveDate` ("Conversions" in
+// `BadiDate` to and from a Gregorian `Date` ("Conversions" in
 // docs/design.md): a Badí‘ date maps to the Gregorian day it ends on.
 
-fn gregorian(text: &str) -> NaiveDate {
+fn gregorian(text: &str) -> Date {
     text.parse().unwrap()
 }
 
 /// `badi` ends on `day`, both ways.
-fn check(badi: NaiveBadiDate, day: NaiveDate) {
-    assert_eq!(NaiveDate::from(badi), day, "{badi:?}");
-    assert_eq!(NaiveBadiDate::try_from(day).unwrap(), badi, "{day}");
+fn check(badi: BadiDate, day: Date) {
+    assert_eq!(Date::from(badi), day, "{badi:?}");
+    assert_eq!(BadiDate::try_from(day).unwrap(), badi, "{day}");
 }
 
 // "The rule": Naw-Rúz 183 is 21 March 2026. Before 172 BE, 21 March.
@@ -167,11 +182,11 @@ fn naw_ruz_of_a_year() {
     ));
 }
 
-fn ayyamiha(year: u16, day: u16) -> NaiveBadiDate {
+fn ayyamiha(year: u16, day: u16) -> BadiDate {
     date(year, BadiMonth::AyyamIHa, day)
 }
 
-fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
+fn month(year: u16, month: u8, day: u16) -> BadiDate {
     date(year, BadiMonth::try_from(month).unwrap(), day)
 }
 
@@ -248,20 +263,20 @@ fn first_and_last_supported_days() {
     check(month(1, 1, 1), gregorian("1844-03-21"));
     check(month(1155, 1, 1), gregorian("2998-03-20"));
     check(month(1155, 19, 19), gregorian("2999-03-19"));
-    assert!(NaiveBadiDate::try_from(gregorian("2999-03-20")).is_err());
+    assert!(BadiDate::try_from(gregorian("2999-03-20")).is_err());
 }
 
 // Converting, then adding days, is the same as adding days, then converting.
 #[test]
 fn conversion_agrees_with_adding_days() {
     for start in [month(171, 18, 10), ayyamiha(174, 5), month(500, 1, 1)] {
-        let day = NaiveDate::from(start);
+        let day = Date::from(start);
         for days in [-800, -366, -365, -5, -1, 1, 4, 5, 365, 366, 800] {
             let expected = day
-                .checked_add_signed(chrono::TimeDelta::days(days))
+                .checked_add(SignedDuration::from_hours(24 * days))
                 .unwrap();
             assert_eq!(
-                NaiveDate::from(start.add_days(days as i32).unwrap()),
+                Date::from(start.add_days(days as i32).unwrap()),
                 expected,
                 "{start:?} + {days}"
             );
@@ -283,11 +298,11 @@ fn every_valid_date_converts() {
     for year in 1..=1155 {
         for &month in &months {
             for day in 1..=19 {
-                let Ok(badi) = NaiveBadiDate::new(year, month, day) else {
+                let Ok(badi) = BadiDate::new(year, month, day) else {
                     continue;
                 };
-                assert_eq!(NaiveDate::from(badi), expected, "{year} {month:?} {day}");
-                expected = expected + Days::new(1);
+                assert_eq!(Date::from(badi), expected, "{year} {month:?} {day}");
+                expected += crate::test_support::days(1);
                 count += 1;
             }
         }
@@ -295,7 +310,7 @@ fn every_valid_date_converts() {
     assert_eq!(expected, gregorian("2999-03-20"));
     assert_eq!(
         count,
-        (gregorian("2999-03-20") - gregorian("1844-03-21")).num_days()
+        (gregorian("2999-03-20") - gregorian("1844-03-21")).get_days()
     );
 }
 
@@ -309,7 +324,7 @@ fn every_day_both_ways() {
         check(badi, day);
         let Ok(next) = badi.add_days(1) else { break };
         badi = next;
-        day = day + Days::new(1);
+        day += crate::test_support::days(1);
     }
     assert_eq!(badi, date(1155, BadiMonth::Ala, 19));
 }
@@ -317,16 +332,16 @@ fn every_day_both_ways() {
 // "Supported range": outside 1–1155 BE, `DateNotSupported`.
 #[test]
 fn outside_the_range_is_err() {
-    let last = NaiveDate::from(date(1155, BadiMonth::Ala, 19));
+    let last = Date::from(date(1155, BadiMonth::Ala, 19));
     for day in [
         gregorian("1844-03-20"),
-        last + Days::new(1),
-        NaiveDate::MIN,
-        NaiveDate::MAX,
+        last + crate::test_support::days(1),
+        Date::MIN,
+        Date::MAX,
     ] {
         assert!(
             matches!(
-                NaiveBadiDate::try_from(day),
+                BadiDate::try_from(day),
                 Err(BadiDateError::DateNotSupported)
             ),
             "{day}"
@@ -334,7 +349,7 @@ fn outside_the_range_is_err() {
     }
 }
 
-// Walking through days, like chrono's `NaiveDate::iter_days`: each step is
+// Walking through days, like chrono's `Date::iter_days`: each step is
 // the next Gregorian day, checked against chrono's own walk.
 
 // Across a month end, Ayyám-i-Há, the start of ‘Alá’, Naw-Rúz and a leap
@@ -347,8 +362,8 @@ fn follows_the_gregorian_days() {
         date(182, BadiMonth::Ala, 15),
         date(1, BadiMonth::Baha, 1),
     ] {
-        let gregorian = NaiveDate::from(start).iter_days().take(40);
-        let badi = start.iter_days().take(40).map(NaiveDate::from);
+        let gregorian = Date::from(start).iter_days().take(40);
+        let badi = start.iter_days().take(40).map(Date::from);
         assert!(badi.eq(gregorian), "{start:?}");
     }
 }
@@ -356,7 +371,7 @@ fn follows_the_gregorian_days() {
 // Known dates: the last days of Mulk 183, then Ayyám-i-Há.
 #[test]
 fn known_dates() {
-    let days: Vec<NaiveBadiDate> = date(183, BadiMonth::Mulk, 18).iter_days().take(3).collect();
+    let days: Vec<BadiDate> = date(183, BadiMonth::Mulk, 18).iter_days().take(3).collect();
     assert_eq!(
         days,
         [
@@ -371,7 +386,7 @@ fn known_dates() {
 // start of the supported range.
 #[test]
 fn backward_to_the_first_day() {
-    let days: Vec<NaiveBadiDate> = date(1, BadiMonth::Baha, 2).iter_days().rev().collect();
+    let days: Vec<BadiDate> = date(1, BadiMonth::Baha, 2).iter_days().rev().collect();
     assert_eq!(
         days,
         [date(1, BadiMonth::Baha, 2), date(1, BadiMonth::Baha, 1)]
@@ -384,7 +399,7 @@ fn backward_to_the_first_day() {
 fn forward_to_the_last_day() {
     let walk = date(1155, BadiMonth::Ala, 1).iter_days();
     assert_eq!(walk.len(), 19);
-    let days: Vec<NaiveBadiDate> = walk.collect();
+    let days: Vec<BadiDate> = walk.collect();
     assert_eq!(days.len(), 19);
     assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }
@@ -395,19 +410,19 @@ fn forward_to_the_last_day() {
 #[test]
 fn plain_text_form() {
     assert_eq!(
-        "183-14-05".parse::<NaiveBadiDate>(),
+        "183-14-05".parse::<BadiDate>(),
         Ok(date(183, BadiMonth::Qawl, 5))
     );
     assert_eq!(
-        "183-00-01".parse::<NaiveBadiDate>(),
+        "183-00-01".parse::<BadiDate>(),
         Ok(date(183, BadiMonth::AyyamIHa, 1))
     );
     assert_eq!(
-        "019-01-01".parse::<NaiveBadiDate>(),
+        "019-01-01".parse::<BadiDate>(),
         Ok(date(19, BadiMonth::Baha, 1))
     );
     assert_eq!(
-        "183-14-5".parse::<NaiveBadiDate>(),
+        "183-14-5".parse::<BadiDate>(),
         Ok(date(183, BadiMonth::Qawl, 5))
     );
 }
@@ -428,17 +443,17 @@ fn plain_text_form_errors() {
         "01830-14-05",
     ] {
         assert_eq!(
-            text.parse::<NaiveBadiDate>(),
+            text.parse::<BadiDate>(),
             Err(BadiDateError::DateTextInvalid(text.to_string())),
             "{text:?}"
         );
     }
     assert_eq!(
-        "183-25-05".parse::<NaiveBadiDate>(),
+        "183-25-05".parse::<BadiDate>(),
         Err(BadiDateError::MonthInvalid(25))
     );
     assert_eq!(
-        "183-14-20".parse::<NaiveBadiDate>(),
+        "183-14-20".parse::<BadiDate>(),
         Err(BadiDateError::DayInvalid {
             month: BadiMonth::Qawl,
             day: 20,
@@ -446,14 +461,11 @@ fn plain_text_form_errors() {
         })
     );
     assert_eq!(
-        "1200-01-01".parse::<NaiveBadiDate>(),
+        "1200-01-01".parse::<BadiDate>(),
         Err(BadiDateError::DateNotSupported)
     );
     assert_eq!(
-        "183/14/05"
-            .parse::<NaiveBadiDate>()
-            .unwrap_err()
-            .to_string(),
+        "183/14/05".parse::<BadiDate>().unwrap_err().to_string(),
         r#""183/14/05" is not a date in the form YYY-MM-DD"#
     );
 }

@@ -1,15 +1,18 @@
 //! Speed of the sunset search and the calls built on it: `cargo bench`.
-//! Compare with an earlier run: `cargo bench -- --save-baseline before`,
-//! then after a change `cargo bench -- --baseline before`.
+//! Compare with an earlier run: `cargo bench --bench sunset -- --save-baseline before`,
+//! then after a change `cargo bench --bench sunset -- --baseline before`.
 
 use std::hint::black_box;
 
-use badi_date::{BadiDateLike, BadiDateTime, Coordinates, Location, NaiveBadiDate};
-use chrono::{NaiveDate, TimeDelta, TimeZone, Utc};
-use chrono_tz::{America, Australia, Tz};
+use badi_date::{BadiDate, BadiDateLike, BadiMoment, Coordinates, Location};
 use criterion::{Criterion, criterion_group, criterion_main};
+use jiff::{
+    SignedDuration, Timestamp,
+    civil::Date,
+    tz::{self, TimeZone},
+};
 
-fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
+fn place(latitude: f64, longitude: f64, tz: TimeZone) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
@@ -17,16 +20,18 @@ fn place(latitude: f64, longitude: f64, tz: Tz) -> Location {
 fn places() -> [Location; 4] {
     [
         Location::TEHRAN,
-        place(39.613319, -105.016647, America::Denver),
-        place(-33.8688, 151.2093, Australia::Sydney),
-        place(-0.1807, -78.4678, America::Guayaquil),
+        place(39.613319, -105.016647, tz::get!("America/Denver")),
+        place(-33.8688, 151.2093, tz::get!("Australia/Sydney")),
+        place(-0.1807, -78.4678, tz::get!("America/Guayaquil")),
     ]
 }
 
 /// Every evening of 2026.
-fn evenings() -> Vec<NaiveDate> {
-    let first = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
-    (0..365).map(|day| first + TimeDelta::days(day)).collect()
+fn evenings() -> Vec<Date> {
+    let first = Date::new(2026, 1, 1).unwrap();
+    (0..365)
+        .map(|day| first + SignedDuration::from_hours(24 * day))
+        .collect()
 }
 
 fn sunset(c: &mut Criterion) {
@@ -36,7 +41,7 @@ fn sunset(c: &mut Criterion) {
     c.bench_function("Location::sunset", |b| {
         b.iter(|| {
             i += 1;
-            let place = places[i % places.len()];
+            let place = &places[i % places.len()];
             black_box(place.sunset(evenings[i % evenings.len()]).unwrap())
         })
     });
@@ -46,19 +51,19 @@ fn sunset(c: &mut Criterion) {
 /// Iqaluit, Tromsø (beyond 60°, no region) and Stockholm (sunset).
 fn far_north(c: &mut Criterion) {
     let places = [
-        place(60.1699, 24.9384, chrono_tz::Europe::Helsinki),
-        place(59.9139, 10.7522, chrono_tz::Europe::Oslo),
-        place(61.2181, -149.9003, America::Anchorage),
-        place(63.7467, -68.517, America::Iqaluit),
-        place(69.6492, 18.9553, chrono_tz::Europe::Oslo),
-        place(59.3293, 18.0686, chrono_tz::Europe::Stockholm),
+        place(60.1699, 24.9384, tz::get!("Europe/Helsinki")),
+        place(59.9139, 10.7522, tz::get!("Europe/Oslo")),
+        place(61.2181, -149.9003, tz::get!("America/Anchorage")),
+        place(63.7467, -68.517, tz::get!("America/Iqaluit")),
+        place(69.6492, 18.9553, tz::get!("Europe/Oslo")),
+        place(59.3293, 18.0686, tz::get!("Europe/Stockholm")),
     ];
     let evenings = evenings();
     let mut i = 0;
     c.bench_function("Location::sunset far north", |b| {
         b.iter(|| {
             i += 1;
-            let place = places[i % places.len()];
+            let place = &places[i % places.len()];
             black_box(place.sunset(evenings[i % evenings.len()]).unwrap())
         })
     });
@@ -66,38 +71,39 @@ fn far_north(c: &mut Criterion) {
 
 fn date_time_at(c: &mut Criterion) {
     let places = places();
-    let first = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+    let first = Date::new(2026, 1, 1).unwrap().at(0, 0, 0, 0);
+    let first = TimeZone::UTC.to_timestamp(first).unwrap();
     let mut i = 0;
-    c.bench_function("BadiDateTime::at", |b| {
+    c.bench_function("BadiMoment::at", |b| {
         b.iter(|| {
             i += 1;
-            let moment = first + TimeDelta::minutes(1_013 * (i % 520) as i64);
-            black_box(BadiDateTime::at(moment, places[i % places.len()]).unwrap())
+            let moment = first + SignedDuration::from_mins(1_013 * (i % 520) as i64);
+            black_box(BadiMoment::at(moment, places[i % places.len()].clone()).unwrap())
         })
     });
 }
 
 fn sunrise_and_moves(c: &mut Criterion) {
     let places = places();
-    let dates: Vec<NaiveBadiDate> = evenings()
+    let dates: Vec<BadiDate> = evenings()
         .into_iter()
-        .map(|day| NaiveBadiDate::try_from(day).unwrap())
+        .map(|day| BadiDate::try_from(day).unwrap())
         .collect();
     let mut i = 0;
-    c.bench_function("NaiveBadiDate::sunrise", |b| {
+    c.bench_function("BadiDate::sunrise", |b| {
         b.iter(|| {
             i += 1;
             black_box(
                 dates[i % dates.len()]
-                    .sunrise(places[i % places.len()])
+                    .sunrise(places[i % places.len()].clone())
                     .unwrap(),
             )
         })
     });
-    let moment = Utc.with_ymd_and_hms(2026, 3, 20, 20, 0, 0).unwrap();
-    let from = BadiDateTime::at(moment, places[1]).unwrap();
+    let moment: Timestamp = "2026-03-20T20:00:00Z".parse().unwrap();
+    let from = BadiMoment::at(moment, places[1].clone()).unwrap();
     let mut days = 0;
-    c.bench_function("BadiDateTime::add_days", |b| {
+    c.bench_function("BadiMoment::add_days", |b| {
         b.iter(|| {
             days = (days + 1) % 400;
             black_box(from.add_days(days).unwrap())

@@ -14,48 +14,62 @@
 //! What this means for a program:
 //!
 //! - A calendar page, or anything that steps through dates without a
-//!   location, uses `NaiveBadiDate`. It never meets this: the date exists
+//!   location, uses `BadiDate`. It never meets this: the date exists
 //!   in the calendar, only not at that place.
-//! - A `BadiDateTime` (a moment at a location) moved onto that date, by
+//! - A `BadiMoment` (a moment at a location) moved onto that date, by
 //!   `next_day`, `add_days`, `next_feast` or any other move, returns
 //!   `BadiDateError::DateNeverHappens`. A program stepping day by day at
 //!   such a place handles it, for example by stepping one day further.
 //! - A clock time placed on that date at that place returns `None`, as
 //!   chrono does for a clock time that never happens.
 
-use badi_date::{BadiDateError, BadiDateLike, BadiDateTime, Coordinates, Location, NaiveBadiDate};
-use chrono::{NaiveDate, NaiveTime, TimeZone};
-use chrono_tz::{Asia, Pacific, Tz};
+use badi_date::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, Coordinates, Location};
+use jiff::{
+    civil::{Date, Time},
+    tz::TimeZone,
+};
 
 fn main() {
-    let places: [(&str, f64, f64, Tz, &str); 4] = [
-        ("Manila", 14.5995, 120.9842, Asia::Manila, "1844-12-31"),
+    let places: [(&str, f64, f64, TimeZone, &str); 4] = [
+        (
+            "Manila",
+            14.5995,
+            120.9842,
+            jiff::tz::get!("Asia/Manila"),
+            "1844-12-31",
+        ),
         (
             "Kwajalein",
             8.7167,
             167.7333,
-            Pacific::Kwajalein,
+            jiff::tz::get!("Pacific/Kwajalein"),
             "1993-08-21",
         ),
         (
             "Kiritimati",
             1.8721,
             -157.4278,
-            Pacific::Kiritimati,
+            jiff::tz::get!("Pacific/Kiritimati"),
             "1994-12-31",
         ),
-        ("Apia", -13.8333, -171.7667, Pacific::Apia, "2011-12-30"),
+        (
+            "Apia",
+            -13.8333,
+            -171.7667,
+            jiff::tz::get!("Pacific/Apia"),
+            "2011-12-30",
+        ),
     ];
     for (name, latitude, longitude, tz, skipped) in places {
-        let location = Location::new(Coordinates::new(latitude, longitude).unwrap(), tz);
-        let skipped: NaiveDate = skipped.parse().unwrap();
-        let never = NaiveBadiDate::try_from(skipped).unwrap();
+        let location = Location::new(Coordinates::new(latitude, longitude).unwrap(), tz.clone());
+        let skipped: Date = skipped.parse().unwrap();
+        let never = BadiDate::try_from(skipped).unwrap();
         println!("{name}: the clock skipped {skipped}, so {never} never happens there");
 
         // The date begins and ends at the same sunset: it has no moments.
-        let start = never.start(location).unwrap();
-        assert_eq!(start, never.end(location).unwrap());
-        println!("  {never} begins and ends at {}", start.datetime());
+        let start = never.start(location.clone()).unwrap();
+        assert_eq!(start, never.end(location.clone()).unwrap());
+        println!("  {never} begins and ends at {}", start.zoned());
 
         // Stepping through dates without a location never meets this.
         let before = never.previous_day().unwrap();
@@ -64,9 +78,9 @@ fn main() {
 
         // A moment at the location, moved onto that date, is an error.
         let noon_before = tz
-            .from_local_datetime(&NaiveDate::from(before).and_hms_opt(12, 0, 0).unwrap())
+            .to_zoned_datetime(Date::from(before).at(12, 0, 0, 0))
             .unwrap();
-        let moment = BadiDateTime::at(noon_before, location).unwrap();
+        let moment = BadiMoment::at(noon_before, location.clone()).unwrap();
         assert_eq!(moment.date(), before);
         let moved = moment.next_day();
         assert_eq!(moved, Err(BadiDateError::DateNeverHappens(never)));
@@ -77,13 +91,13 @@ fn main() {
         println!(
             "  at {name}: {before} → two days: {} at {}",
             after.date(),
-            after.datetime()
+            after.zoned()
         );
 
         // A clock time on that date, at that place, never happens.
-        let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
-        let placed = never.and_time(noon).and_location(location).unwrap();
-        assert!(matches!(placed, chrono::MappedLocalTime::None));
+        let noon = Time::new(12, 0, 0, 0).unwrap();
+        let placed = never.and_time(noon).and_location(location.clone()).unwrap();
+        assert!(matches!(placed, badi_date::LocalMoments::None));
         println!("  {noon} on {never} at {name}: none");
     }
 }

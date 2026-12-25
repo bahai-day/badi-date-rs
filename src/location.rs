@@ -1,15 +1,20 @@
-use chrono::{DateTime, MappedLocalTime, NaiveDate, NaiveTime, TimeDelta, TimeZone};
-use chrono_tz::Tz;
-use serde::{Deserialize, Serialize};
+use std::hash::{Hash, Hasher};
+
+use jiff::{
+    SignedDuration, ZonedDateTime,
+    civil::{Date, Time},
+    tz::{self, AmbiguousOffset, TimeZone},
+};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiDateError, BadiDateTime, BadiMonth, ClockRegion, Coordinates, NaiveBadiDate,
+    BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
     badi_year::naw_ruz, sun::SunEvent, zone_locations::zone_coordinates,
 };
 
 /// Noon on the clock: each evening's sunset is searched for from the mean
 /// solar noon nearest it to the next.
-const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).expect("12:00:00 is a valid clock time");
+const NOON: Time = Time::constant(12, 0, 0, 0);
 
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
 /// approximate ("Location and time zone" in `docs/design.md`).
@@ -17,11 +22,41 @@ const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).expect("12:00:00 is a 
 /// The coordinates decide when each Badí‘ day begins there. The time zone is
 /// the location's clock: it reads clock times given there, and sets the 18:00
 /// start where there is no sunset.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq)]
 pub struct Location {
     coordinates: Coordinates,
-    time_zone: Tz,
+    time_zone: TimeZone,
     approximate: bool,
+}
+
+impl PartialEq for Location {
+    fn eq(&self, other: &Self) -> bool {
+        self.coordinates == other.coordinates
+            && self.approximate == other.approximate
+            && match (self.time_zone.iana_name(), other.time_zone.iana_name()) {
+                (Some(ours), Some(theirs)) => ours == theirs,
+                _ => self.time_zone == other.time_zone,
+            }
+    }
+}
+
+impl Hash for Location {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.coordinates.hash(state);
+        self.approximate.hash(state);
+        match self.time_zone.iana_name() {
+            Some(name) => {
+                0_u8.hash(state);
+                name.hash(state);
+            }
+            None => {
+                1_u8.hash(state);
+                // Equal unnamed zones have the same representation here.
+                // Unequal zones may collide, as Hash permits.
+                format!("{:?}", self.time_zone).hash(state);
+            }
+        }
+    }
 }
 
 impl Location {
@@ -29,12 +64,12 @@ impl Location {
     /// Birthdays, with its time zone.
     pub const TEHRAN: Location = Location {
         coordinates: Coordinates::TEHRAN,
-        time_zone: Tz::Asia__Tehran,
+        time_zone: tz::get!("Asia/Tehran"),
         approximate: false,
     };
 
     /// A known location.
-    pub fn new(coordinates: Coordinates, time_zone: Tz) -> Self {
+    pub fn new(coordinates: Coordinates, time_zone: TimeZone) -> Self {
         Self {
             coordinates,
             time_zone,
@@ -43,7 +78,7 @@ impl Location {
     }
 
     /// An approximate location, such as a phone's approximate location.
-    pub fn new_approximate(coordinates: Coordinates, time_zone: Tz) -> Self {
+    pub fn new_approximate(coordinates: Coordinates, time_zone: TimeZone) -> Self {
         Self {
             approximate: true,
             ..Self::new(coordinates, time_zone)
@@ -58,11 +93,9 @@ impl Location {
     ///
     /// [`BadiDateError::TimeZoneHasNoLocation`] for zones with no location,
     /// such as UTC and the fixed offsets `Etc/GMT-14` to `Etc/GMT+12`.
-    pub fn approximate_from_time_zone(time_zone: Tz) -> Result<Self, BadiDateError> {
-        Ok(Self::new_approximate(
-            zone_coordinates(time_zone)?,
-            time_zone,
-        ))
+    pub fn approximate_from_time_zone(time_zone: TimeZone) -> Result<Self, BadiDateError> {
+        let coordinates = zone_coordinates(&time_zone)?;
+        Ok(Self::new_approximate(coordinates, time_zone))
     }
 
     /// The same location, marked as approximate.
@@ -84,8 +117,8 @@ impl Location {
     }
 
     /// The location's time zone: its clock.
-    pub fn time_zone(&self) -> Tz {
-        self.time_zone
+    pub fn time_zone(&self) -> &TimeZone {
+        &self.time_zone
     }
 
     /// The clock region the location lies in, whose National Spiritual
@@ -95,14 +128,13 @@ impl Location {
     }
 
     /// The moments at this location when its clock shows `hour:min:sec` on
-    /// the Badí‘ date `year`, `month`, `day`, as chrono's
-    /// `TimeZone::with_ymd_and_hms`: one, two (earliest first) or none
-    /// ([`NaiveBadiDateTime::and_location`](crate::NaiveBadiDateTime::and_location)). A clock time that does not
-    /// exist, such as 24:00, is none, as in chrono. A date not in the
-    /// calendar is an error, as in [`NaiveBadiDate::new`], and so is a
+    /// the Badí‘ date `year`, `month`, `day`: one, two (earliest first) or
+    /// none ([`BadiDateTime::and_location`](crate::BadiDateTime::and_location)).
+    /// A clock time that does not exist, such as 24:00, is none. A date not
+    /// in the calendar is an error, as in [`BadiDate::new`], and so is a
     /// failed sunset search, as in
-    /// [`NaiveBadiDateTime::and_location`](crate::NaiveBadiDateTime::and_location).
-    pub fn with_ymd_and_hms(
+    /// [`BadiDateTime::and_location`](crate::BadiDateTime::and_location).
+    pub fn at(
         &self,
         year: u16,
         month: BadiMonth,
@@ -110,11 +142,16 @@ impl Location {
         hour: u32,
         min: u32,
         sec: u32,
-    ) -> Result<MappedLocalTime<BadiDateTime>, BadiDateError> {
-        let date = NaiveBadiDate::new(year, month, day)?;
-        match NaiveTime::from_hms_opt(hour, min, sec) {
-            Some(time) => date.and_time(time).and_location(*self),
-            None => Ok(MappedLocalTime::None),
+    ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
+        let date = BadiDate::new(year, month, day)?;
+        let (Ok(hour), Ok(min), Ok(sec)) =
+            (i8::try_from(hour), i8::try_from(min), i8::try_from(sec))
+        else {
+            return Ok(LocalMoments::None);
+        };
+        match Time::new(hour, min, sec, 0) {
+            Ok(time) => date.and_time(time).and_location(self.clone()),
+            Err(_) => Ok(LocalMoments::None),
         }
     }
 
@@ -125,7 +162,7 @@ impl Location {
     /// in a [`ClockRegion`](crate::ClockRegion) or the fallback beyond it
     /// ("Every country's rule" there; the rule in full: `SunEvent::at` in
     /// `src/clock_regions.rs`). For a date's two sunsets:
-    /// [`NaiveBadiDate::start`] and [`NaiveBadiDate::end`].
+    /// [`BadiDate::start`] and [`BadiDate::end`].
     ///
     /// The evening runs from the solar noon nearest noon on the clock to the
     /// next, as SunCalc counts a day's sunset from its solar noon. So a
@@ -141,28 +178,31 @@ impl Location {
     /// Evenings before 20 March 1844, whose sunset begins 1 Bahá 1 BE, are
     /// [`BadiDateError::DateNotSupported`] ("Supported range" in
     /// `docs/design.md`).
-    pub fn sunset(&self, day: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // The first evening is the one that begins 1 Bahá 1 BE.
-        if Some(day) < naw_ruz(1)?.pred_opt() {
+        let first = naw_ruz(1)?
+            .yesterday()
+            .map_err(|_| BadiDateError::DateNotSupported)?;
+        if day < first {
             return Err(BadiDateError::DateNotSupported);
         }
-        SunEvent::Sunset.at(*self, self.this_or_previous_day_not_skipped(day)?)
+        SunEvent::Sunset.at(self.clone(), self.this_or_previous_day_not_skipped(day)?)
     }
 
     /// The sunrise at this location in the morning of the Gregorian `day`,
     /// as the Bahá’ís there keep it: the real one ([`Self::real_sunrise`])
     /// or the clock time kept there instead, as in [`Self::sunset`]. A day
     /// the clock skipped has the next day's.
-    pub fn sunrise(&self, day: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        SunEvent::Sunrise.at(*self, self.this_or_next_day_not_skipped(day)?)
+    pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+        SunEvent::Sunrise.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The solar noon at this location on the Gregorian `day`, as the
     /// Bahá’ís there keep it: the real one ([`Self::real_solar_noon`]) or
     /// the clock time kept there instead, as in [`Self::sunset`]. A day the
     /// clock skipped has the next day's.
-    pub fn solar_noon(&self, day: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
-        SunEvent::Noon.at(*self, self.this_or_next_day_not_skipped(day)?)
+    pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+        SunEvent::Noon.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -172,7 +212,7 @@ impl Location {
     /// counted as in [`Self::sunset`]: from the solar noon nearest noon on
     /// the clock to the next, and a day the clock skipped has the evening
     /// before's.
-    pub fn real_sunset(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         self.coordinates.sunset_between(start, end)
     }
@@ -184,7 +224,7 @@ impl Location {
     /// solar noon of the day before to the solar noon of `date`, so a
     /// sunrise just before midnight on the clock belongs to the day after;
     /// a day the clock skipped has the morning of the next day it did not skip.
-    pub fn real_sunrise(&self, date: NaiveDate) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+    pub fn real_sunrise(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let date = self.this_or_next_day_not_skipped(date)?;
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
         let end = self.mean_solar_noon(date)?;
@@ -202,16 +242,16 @@ impl Location {
     ///
     /// [`BadiDateError::CalculationFailed`] if the search for the solar
     /// noon fails; [`BadiDateError::DateNotSupported`] at the ends of
-    /// chrono's range.
-    pub fn real_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    /// the supported range.
+    pub fn real_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(date)?)?;
-        let margin = TimeDelta::minutes(30);
+        let margin = SignedDuration::from_mins(30);
         let start = mean
-            .checked_sub_signed(margin)
-            .ok_or(BadiDateError::DateNotSupported)?;
+            .checked_sub(margin)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         let end = mean
-            .checked_add_signed(margin)
-            .ok_or(BadiDateError::DateNotSupported)?;
+            .checked_add(margin)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         // Not expected: the Sun crosses the meridian once a day, within 17
         // minutes of the mean solar noon. An error, not a panic, as the
         // search runs inside `solar-positioning`.
@@ -221,8 +261,9 @@ impl Location {
     }
 
     /// The error for no `event` at this location on the Gregorian `day`.
-    pub(crate) fn no_sun_event(&self, event: SunEvent, day: NaiveDate) -> BadiDateError {
-        let (coordinates, time_zone) = (self.coordinates, self.time_zone);
+    pub(crate) fn no_sun_event(&self, event: SunEvent, day: Date) -> BadiDateError {
+        let coordinates = self.coordinates;
+        let time_zone = self.time_zone.iana_name().unwrap_or("fixed offset");
         BadiDateError::CalculationFailed(match event {
             SunEvent::Sunrise => {
                 format!("no sunrise at {coordinates} in the morning of {day} ({time_zone})")
@@ -236,7 +277,7 @@ impl Location {
 
     /// The evening of `date`: from its mean solar noon to the mean solar noon
     /// of the next day the clock did not skip.
-    fn evening(&self, date: NaiveDate) -> Result<(DateTime<Tz>, DateTime<Tz>), BadiDateError> {
+    fn evening(&self, date: Date) -> Result<(ZonedDateTime, ZonedDateTime), BadiDateError> {
         Ok((
             self.mean_solar_noon(date)?,
             self.mean_solar_noon(self.next_day_not_skipped(date)?)?,
@@ -245,13 +286,13 @@ impl Location {
 
     /// The mean solar noon at this location nearest to noon on its clock on
     /// `date` ([`Coordinates::mean_solar_noon`]).
-    fn mean_solar_noon(&self, date: NaiveDate) -> Result<DateTime<Tz>, BadiDateError> {
+    fn mean_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
         self.coordinates.mean_solar_noon(self.on_clock(date, NOON)?)
     }
 
     /// `date` if this location's clock did not skip it, or else the next day
     /// it did not skip.
-    fn this_or_next_day_not_skipped(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
+    fn this_or_next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
         if self.clock_skipped(date) {
             self.next_day_not_skipped(date)
         } else {
@@ -261,10 +302,7 @@ impl Location {
 
     /// `date` if this location's clock did not skip it, or else the last day
     /// before it that it did not skip.
-    fn this_or_previous_day_not_skipped(
-        &self,
-        date: NaiveDate,
-    ) -> Result<NaiveDate, BadiDateError> {
+    fn this_or_previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
         if self.clock_skipped(date) {
             self.previous_day_not_skipped(date)
         } else {
@@ -272,70 +310,181 @@ impl Location {
         }
     }
 
+    /// Resolves one civil date-time without applying a gap correction.
+    pub(crate) fn resolve(
+        &self,
+        date: Date,
+        time: Time,
+    ) -> Result<LocalMoments<ZonedDateTime>, BadiDateError> {
+        let civil = date.at(
+            time.hour(),
+            time.minute(),
+            time.second(),
+            time.subsec_nanosecond(),
+        );
+        let ambiguous = self.time_zone.to_ambiguous_timestamp(civil);
+        let at = |offset: tz::Offset| {
+            offset
+                .to_timestamp(civil)
+                .map(|timestamp| timestamp.to_zoned_datetime(self.time_zone.clone()))
+                .map_err(|_| BadiDateError::DateNotSupported)
+        };
+        Ok(match ambiguous.offset() {
+            AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
+            AmbiguousOffset::Gap { .. } => LocalMoments::None,
+            AmbiguousOffset::Fold { before, after } => {
+                let first = at(before)?;
+                let second = at(after)?;
+                if first.timestamp() <= second.timestamp() {
+                    LocalMoments::Two {
+                        earlier: first,
+                        later: second,
+                    }
+                } else {
+                    LocalMoments::Two {
+                        earlier: second,
+                        later: first,
+                    }
+                }
+            }
+        })
+    }
+
     /// The moment `time` on `date` on this location's clock. If a
     /// daylight-saving change skips that time, the first valid time after
     /// it. `date` must be a day the clock did not skip
     /// ([`Self::clock_skipped`]). [`BadiDateError::DateNotSupported`] past
-    /// the end of chrono's range.
-    pub(crate) fn on_clock(
-        &self,
-        date: NaiveDate,
-        time: NaiveTime,
-    ) -> Result<DateTime<Tz>, BadiDateError> {
-        let naive = date.and_time(time);
-        // Every caller passes a day the clock did not skip, and no clock gap
-        // is longer than 24 hours, so a valid time is found within the 96
-        // quarter-hours tried, unless it is past chrono's last moment.
-        (0..=96_i64)
-            .find_map(|quarter_hours| {
-                let shifted =
-                    naive.checked_add_signed(TimeDelta::try_minutes(15 * quarter_hours)?)?;
-                self.time_zone.from_local_datetime(&shifted).earliest()
-            })
-            .ok_or(BadiDateError::DateNotSupported)
+    /// the end of Jiff's range.
+    pub(crate) fn on_clock(&self, date: Date, time: Time) -> Result<ZonedDateTime, BadiDateError> {
+        let civil = date.at(
+            time.hour(),
+            time.minute(),
+            time.second(),
+            time.subsec_nanosecond(),
+        );
+        // This post-gap search belongs only to clock-based sunrise, noon and
+        // midnight. Ordinary local resolution returns `LocalMoments::None`.
+        for quarter_hours in 0..=96_i64 {
+            let shifted = civil
+                .checked_add(SignedDuration::from_mins(15 * quarter_hours))
+                .map_err(|_| BadiDateError::DateNotSupported)?;
+            if let Some(moment) = self.resolve(shifted.date(), shifted.time())?.earliest() {
+                return Ok(moment);
+            }
+        }
+        Err(BadiDateError::DateNotSupported)
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
     /// across the date line skipped a whole day: Samoa's clocks went from
     /// Thursday 29 December 2011 to Saturday 31 December.
-    pub(crate) fn clock_skipped(&self, date: NaiveDate) -> bool {
-        matches!(
-            self.time_zone.from_local_datetime(&date.and_time(NOON)),
-            MappedLocalTime::None
-        )
+    pub(crate) fn clock_skipped(&self, date: Date) -> bool {
+        matches!(self.resolve(date, NOON), Ok(LocalMoments::None))
     }
 
     /// The first day after `date` that this location's clock did not skip.
-    pub(crate) fn next_day_not_skipped(&self, date: NaiveDate) -> Result<NaiveDate, BadiDateError> {
-        let mut next = date.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+    pub(crate) fn next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+        let mut next = date
+            .tomorrow()
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         while self.clock_skipped(next) {
-            next = next.succ_opt().ok_or(BadiDateError::DateNotSupported)?;
+            next = next
+                .tomorrow()
+                .map_err(|_| BadiDateError::DateNotSupported)?;
         }
         Ok(next)
     }
 
     /// The last day before `date` that this location's clock did not skip.
-    pub(crate) fn previous_day_not_skipped(
-        &self,
-        date: NaiveDate,
-    ) -> Result<NaiveDate, BadiDateError> {
-        let mut previous = date.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+    pub(crate) fn previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+        let mut previous = date
+            .yesterday()
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         while self.clock_skipped(previous) {
-            previous = previous.pred_opt().ok_or(BadiDateError::DateNotSupported)?;
+            previous = previous
+                .yesterday()
+                .map_err(|_| BadiDateError::DateNotSupported)?;
         }
         Ok(previous)
     }
 }
 
+fn fixed_time_zone(text: &str) -> Option<TimeZone> {
+    let (sign, rest) = match text.as_bytes().first()? {
+        b'+' => (1, &text[1..]),
+        b'-' => (-1, &text[1..]),
+        _ => return None,
+    };
+    let parts: Vec<&str> = rest.split(':').collect();
+    if parts.len() < 2 || parts.len() > 3 || parts.iter().any(|part| part.len() != 2) {
+        return None;
+    }
+    let number = |index: usize| parts.get(index)?.parse::<i32>().ok();
+    let seconds = sign * (number(0)? * 3600 + number(1)? * 60 + number(2).unwrap_or(0));
+    tz::Offset::from_seconds(seconds).ok().map(TimeZone::fixed)
+}
+
+#[derive(Deserialize, Serialize)]
+struct Fields {
+    coordinates: Coordinates,
+    time_zone: String,
+    approximate: bool,
+}
+
+impl Serialize for Location {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let time_zone = if let Some(name) = self.time_zone.iana_name() {
+            name.to_string()
+        } else {
+            self.time_zone
+                .to_fixed_offset()
+                .map(|offset| offset.to_string())
+                .map_err(serde::ser::Error::custom)?
+        };
+        Fields {
+            coordinates: self.coordinates,
+            time_zone,
+            approximate: self.approximate,
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Location {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let Fields {
+            coordinates,
+            time_zone,
+            approximate,
+        } = Fields::deserialize(deserializer)?;
+        let zone =
+            TimeZone::get(&time_zone).or_else(|error| fixed_time_zone(&time_zone).ok_or(error));
+        let time_zone = zone.map_err(serde::de::Error::custom)?;
+        Ok(Self {
+            coordinates,
+            time_zone,
+            approximate,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use std::{
+        collections::{HashSet, hash_map::DefaultHasher},
+        hash::{Hash, Hasher},
+    };
+
+    use crate::test_support::{DateTestExt as _, TimeZoneTestExt as _};
+    use jiff::{
+        SignedDuration, Timestamp,
+        civil::Date,
+        tz::{self, TimeZone},
+    };
     // Rules: "Location and time zone" in docs/design.md.
 
-    use chrono::{DateTime, NaiveDate, TimeDelta, TimeZone, Utc};
-    use chrono_tz::{America::Denver, Asia::Tehran, Tz};
-
     use crate::{
-        BadiDateError, ClockRegion, Coordinates, Location, NaiveBadiDate, test_support::location,
+        BadiDate, BadiDateError, ClockRegion, Coordinates, Location, test_support::location,
     };
 
     fn littleton() -> Coordinates {
@@ -344,29 +493,65 @@ mod tests {
 
     #[test]
     fn known_place() {
-        let location = Location::new(littleton(), Denver);
+        let location = Location::new(littleton(), jiff::tz::get!("America/Denver"));
         assert_eq!(location.coordinates(), littleton());
-        assert_eq!(location.time_zone(), Denver);
+        assert_eq!(location.time_zone(), &jiff::tz::get!("America/Denver"));
         assert!(!location.is_approximate());
     }
 
     #[test]
+    fn equal_locations_hash_alike_across_zone_representations() {
+        fn hash(location: &Location) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            location.hash(&mut hasher);
+            hasher.finish()
+        }
+
+        let zone_pairs = [
+            (
+                tz::get!("America/Denver"),
+                TimeZone::get("America/Denver").unwrap(),
+            ),
+            (
+                TimeZone::fixed(tz::offset(-7)),
+                TimeZone::fixed(tz::offset(-7)),
+            ),
+            (
+                TimeZone::posix("MST7MDT,M3.2.0,M11.1.0").unwrap(),
+                TimeZone::posix("MST7MDT,M3.2.0,M11.1.0").unwrap(),
+            ),
+            (TimeZone::unknown(), TimeZone::unknown()),
+        ];
+        for (ours, theirs) in zone_pairs {
+            let ours = Location::new(littleton(), ours);
+            let theirs = Location::new(littleton(), theirs);
+            assert_eq!(ours, theirs);
+            assert_eq!(hash(&ours), hash(&theirs), "{ours:?}");
+            let set: HashSet<Location> = [ours, theirs].into_iter().collect();
+            assert_eq!(set.len(), 1);
+        }
+    }
+
+    #[test]
     fn approximate_place() {
-        assert!(Location::new_approximate(littleton(), Denver).is_approximate());
-        let marked = Location::new(littleton(), Denver).approximate();
+        assert!(
+            Location::new_approximate(littleton(), jiff::tz::get!("America/Denver"))
+                .is_approximate()
+        );
+        let marked = Location::new(littleton(), jiff::tz::get!("America/Denver")).approximate();
         assert!(marked.is_approximate());
         assert_eq!(marked.coordinates(), littleton());
-        assert_eq!(marked.time_zone(), Denver);
+        assert_eq!(marked.time_zone(), &jiff::tz::get!("America/Denver"));
     }
 
     #[test]
     fn tehran() {
         assert_eq!(Location::TEHRAN.coordinates(), Coordinates::TEHRAN);
-        assert_eq!(Location::TEHRAN.time_zone(), Tehran);
+        assert_eq!(Location::TEHRAN.time_zone(), &jiff::tz::get!("Asia/Tehran"));
         assert!(!Location::TEHRAN.is_approximate());
     }
 
-    fn from_zone(time_zone: Tz) -> Location {
+    fn from_zone(time_zone: jiff::tz::TimeZone) -> Location {
         Location::approximate_from_time_zone(time_zone).unwrap()
     }
 
@@ -382,37 +567,63 @@ mod tests {
     // approximate, and its clock is the zone passed in.
     #[test]
     fn from_time_zone() {
-        let denver = from_zone(Denver);
+        let denver = from_zone(jiff::tz::get!("America/Denver"));
         assert!(denver.is_approximate());
-        assert_eq!(denver.time_zone(), Denver);
+        assert_eq!(denver.time_zone(), &jiff::tz::get!("America/Denver"));
         let latitude = 39.0 + 44.0 / 60.0 + 21.0 / 3600.0;
         let longitude = -(104.0 + 59.0 / 60.0 + 3.0 / 3600.0);
-        assert!(near(denver, latitude, longitude, 1e-9), "{denver:?}");
+        assert!(
+            near(denver.clone(), latitude, longitude, 1e-9),
+            "{denver:?}"
+        );
     }
 
     // The coordinates are the real cities: within 0.1° of the locations used
     // elsewhere in the tests and the design.
     #[test]
     fn from_time_zone_real_places() {
-        use chrono_tz::{Australia::Sydney, Europe::Helsinki};
         assert!(near(
-            from_zone(Tehran),
+            from_zone(jiff::tz::get!("Asia/Tehran")),
             Coordinates::TEHRAN.latitude(),
             Coordinates::TEHRAN.longitude(),
             0.1
         ));
-        assert!(near(from_zone(Sydney), -33.8688, 151.2093, 0.1));
-        assert!(near(from_zone(Helsinki), 60.1699, 24.9384, 0.1));
+        assert!(near(
+            from_zone(jiff::tz::get!("Australia/Sydney")),
+            -33.8688,
+            151.2093,
+            0.1
+        ));
+        assert!(near(
+            from_zone(jiff::tz::get!("Europe/Helsinki")),
+            60.1699,
+            24.9384,
+            0.1
+        ));
     }
 
-    // zone.tab lists Oslo, Stockholm and Copenhagen with their own cities;
+    // zone.tab lists Europe/Oslo, Europe/Stockholm and Europe/Copenhagen with their own cities;
     // zone1970.tab would give them Berlin's.
     #[test]
     fn from_time_zone_prefers_zone_tab() {
-        use chrono_tz::Europe::{Copenhagen, Oslo, Stockholm};
-        assert!(near(from_zone(Oslo), 59.9139, 10.7522, 0.1));
-        assert!(near(from_zone(Stockholm), 59.3293, 18.0686, 0.1));
-        assert!(near(from_zone(Copenhagen), 55.6761, 12.5683, 0.1));
+        assert!(near(
+            from_zone(jiff::tz::get!("Europe/Oslo")),
+            59.9139,
+            10.7522,
+            0.1
+        ));
+        assert!(near(
+            from_zone(jiff::tz::get!("Europe/Stockholm")),
+            59.3293,
+            18.0686,
+            0.1
+        ));
+        assert!(near(
+            from_zone(jiff::tz::get!("Europe/Copenhagen")),
+            55.6761,
+            12.5683,
+            0.1
+        ));
     }
 
     // Other names map to their zones (IANA's `backward`): US/Mountain and
@@ -420,17 +631,18 @@ mod tests {
     // name passed in.
     #[test]
     fn from_time_zone_other_names() {
-        let denver = from_zone(Denver).coordinates();
-        let mountain = from_zone(Tz::US__Mountain);
+        let denver = from_zone(jiff::tz::get!("America/Denver")).coordinates();
+        let mountain = from_zone(jiff::tz::get!("US/Mountain"));
         assert_eq!(mountain.coordinates(), denver);
-        assert_eq!(mountain.time_zone(), Tz::US__Mountain);
-        assert_eq!(from_zone(Tz::MST7MDT).coordinates(), denver);
-        let panama = from_zone(chrono_tz::America::Panama).coordinates();
-        assert_eq!(from_zone(Tz::EST).coordinates(), panama);
+        assert_eq!(mountain.time_zone(), &jiff::tz::get!("US/Mountain"));
+        assert_eq!(from_zone(jiff::tz::get!("MST7MDT")).coordinates(), denver);
+        let panama = from_zone(jiff::tz::get!("America/Panama")).coordinates();
+        assert_eq!(from_zone(jiff::tz::get!("EST")).coordinates(), panama);
     }
 
     // Exactly the zones the design lists have no location: UTC, GMT and their
     // other names, and the 26 fixed offsets Etc/GMT-14 to Etc/GMT+12.
+    #[cfg(feature = "chrono-compat")]
     #[test]
     fn from_time_zone_no_place() {
         let names = [
@@ -453,11 +665,13 @@ mod tests {
         expected.sort();
         let mut none: Vec<String> = Vec::new();
         for time_zone in chrono_tz::TZ_VARIANTS {
-            match Location::approximate_from_time_zone(time_zone) {
+            let name = time_zone.name();
+            let converted = crate::chrono_compat::time_zone(time_zone).unwrap();
+            match Location::approximate_from_time_zone(converted) {
                 Ok(_) => {}
-                Err(BadiDateError::TimeZoneHasNoLocation(tz)) => {
-                    assert_eq!(tz, time_zone);
-                    none.push(time_zone.name().to_string());
+                Err(BadiDateError::TimeZoneHasNoLocation(zone)) => {
+                    assert_eq!(zone, name);
+                    none.push(name.to_string());
                 }
                 Err(error) => panic!("{time_zone}: {error}"),
             }
@@ -469,7 +683,7 @@ mod tests {
     // "Errors": deserializing checks a value the same way as creating it.
     #[test]
     fn deserializing_checks_coordinates() {
-        let location = Location::new(littleton(), Denver);
+        let location = Location::new(littleton(), jiff::tz::get!("America/Denver"));
         let json = serde_json::to_string(&location).unwrap();
         assert_eq!(serde_json::from_str::<Location>(&json).unwrap(), location);
         let bad_latitude = json.replace("39.613319", "91.0");
@@ -478,15 +692,15 @@ mod tests {
         assert!(serde_json::from_str::<Coordinates>(bad_longitude).is_err());
     }
 
-    fn ending(y: i32, m: u32, d: u32) -> NaiveBadiDate {
-        NaiveBadiDate::try_from(NaiveDate::from_ymd_opt(y, m, d).unwrap()).unwrap()
+    fn ending(y: i32, m: u32, d: u32) -> BadiDate {
+        BadiDate::try_from(Date::from_ymd_opt(y, m, d).unwrap()).unwrap()
     }
 
     /// `moment` is within a minute of the rounded USNO time `minute`.
-    fn within_a_minute<T: TimeZone>(moment: DateTime<Tz>, minute: DateTime<T>) {
-        let off = (moment - minute.with_timezone(&moment.timezone())).abs();
+    fn within_a_minute(moment: Timestamp, minute: Timestamp) {
+        let off = (moment - minute).abs();
         assert!(
-            off <= TimeDelta::minutes(1),
+            off <= SignedDuration::from_mins(1),
             "{moment}, expected {minute:?}"
         );
     }
@@ -495,63 +709,76 @@ mod tests {
     // the Sun's centre 50′ below a sea-level horizon, where the day begins at
     // sunset. Around the world in June, December and the Fast, in UT, from the
     // US Naval Observatory, rounded to the minute
-    // (https://aa.usno.navy.mil/api/rstt/oneday). Sydney's mornings are the
+    // (https://aa.usno.navy.mil/api/rstt/oneday). Australia/Sydney's mornings are the
     // evening before in UT.
     #[test]
     fn real_sunrises_around_the_world() {
-        use chrono_tz::{Africa, America, Asia, Australia, Europe};
-        let haifa = location(32.8184, 34.9885, Asia::Jerusalem);
-        let littleton = location(39.613319, -105.016647, America::Denver);
-        let sydney = location(-33.8688, 151.2093, Australia::Sydney);
-        let nairobi = location(-1.2921, 36.8219, Africa::Nairobi);
-        let stockholm = location(59.3293, 18.0686, Europe::Stockholm);
-        let edmonton = location(53.5461, -113.4938, America::Edmonton);
-        let utc = |y, m, d, h, mi| Utc.with_ymd_and_hms(y, m, d, h, mi, 0).unwrap();
+        let haifa = location(32.8184, 34.9885, jiff::tz::get!("Asia/Jerusalem"));
+        let littleton = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
+        let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
+        let nairobi = location(-1.2921, 36.8219, jiff::tz::get!("Africa/Nairobi"));
+        let stockholm = location(59.3293, 18.0686, jiff::tz::get!("Europe/Stockholm"));
+        let edmonton = location(53.5461, -113.4938, jiff::tz::get!("America/Edmonton"));
+        let utc = |y, m, d, h, mi| {
+            jiff::tz::TimeZone::UTC
+                .at_ymd_hms(y, m, d, h, mi, 0)
+                .unwrap()
+        };
         let cases = [
             (Location::TEHRAN, (2026, 3, 20), utc(2026, 3, 20, 2, 38)),
-            (haifa, (2026, 6, 21), utc(2026, 6, 21, 2, 32)),
-            (haifa, (2026, 12, 21), utc(2026, 12, 21, 4, 38)),
-            (haifa, (2027, 3, 10), utc(2027, 3, 10, 3, 57)),
-            (littleton, (2026, 6, 21), utc(2026, 6, 21, 11, 33)),
-            (littleton, (2026, 12, 21), utc(2026, 12, 21, 14, 17)),
-            (littleton, (2027, 3, 10), utc(2027, 3, 10, 13, 19)),
-            (sydney, (2026, 6, 22), utc(2026, 6, 21, 21, 0)),
-            (sydney, (2026, 12, 21), utc(2026, 12, 20, 18, 41)),
-            (sydney, (2027, 3, 11), utc(2027, 3, 10, 19, 51)),
-            (nairobi, (2026, 6, 21), utc(2026, 6, 21, 3, 33)),
-            (nairobi, (2026, 12, 21), utc(2026, 12, 21, 3, 25)),
-            (nairobi, (2027, 3, 10), utc(2027, 3, 10, 3, 39)),
-            (stockholm, (2026, 6, 21), utc(2026, 6, 21, 1, 31)),
-            (stockholm, (2026, 12, 21), utc(2026, 12, 21, 7, 43)),
-            (stockholm, (2027, 3, 10), utc(2027, 3, 10, 5, 20)),
-            (edmonton, (2026, 6, 21), utc(2026, 6, 21, 11, 4)),
-            (edmonton, (2026, 12, 21), utc(2026, 12, 21, 15, 48)),
-            (edmonton, (2027, 3, 10), utc(2027, 3, 10, 14, 1)),
+            (haifa.clone(), (2026, 6, 21), utc(2026, 6, 21, 2, 32)),
+            (haifa.clone(), (2026, 12, 21), utc(2026, 12, 21, 4, 38)),
+            (haifa.clone(), (2027, 3, 10), utc(2027, 3, 10, 3, 57)),
+            (littleton.clone(), (2026, 6, 21), utc(2026, 6, 21, 11, 33)),
+            (littleton.clone(), (2026, 12, 21), utc(2026, 12, 21, 14, 17)),
+            (littleton.clone(), (2027, 3, 10), utc(2027, 3, 10, 13, 19)),
+            (sydney.clone(), (2026, 6, 22), utc(2026, 6, 21, 21, 0)),
+            (sydney.clone(), (2026, 12, 21), utc(2026, 12, 20, 18, 41)),
+            (sydney.clone(), (2027, 3, 11), utc(2027, 3, 10, 19, 51)),
+            (nairobi.clone(), (2026, 6, 21), utc(2026, 6, 21, 3, 33)),
+            (nairobi.clone(), (2026, 12, 21), utc(2026, 12, 21, 3, 25)),
+            (nairobi.clone(), (2027, 3, 10), utc(2027, 3, 10, 3, 39)),
+            (stockholm.clone(), (2026, 6, 21), utc(2026, 6, 21, 1, 31)),
+            (stockholm.clone(), (2026, 12, 21), utc(2026, 12, 21, 7, 43)),
+            (stockholm.clone(), (2027, 3, 10), utc(2027, 3, 10, 5, 20)),
+            (edmonton.clone(), (2026, 6, 21), utc(2026, 6, 21, 11, 4)),
+            (edmonton.clone(), (2026, 12, 21), utc(2026, 12, 21, 15, 48)),
+            (edmonton.clone(), (2027, 3, 10), utc(2027, 3, 10, 14, 1)),
         ];
         for (location, (y, m, d), usno) in cases {
-            within_a_minute(ending(y, m, d).sunrise(location).unwrap().datetime(), usno);
+            within_a_minute(
+                ending(y, m, d)
+                    .sunrise(location.clone())
+                    .unwrap()
+                    .zoned()
+                    .timestamp(),
+                usno,
+            );
         }
     }
 
     // The real sunset and sunrise, whatever clock time the Bahá’ís keep there:
-    // Helsinki in June (the day begins at 19:00 on the clock), Oslo in
+    // Europe/Helsinki in June (the day begins at 19:00 on the clock), Europe/Oslo in
     // December, Whitehorse in June, Tromsø at the equinox (the day begins at
     // 18:00; the sun sets at 18:02). US Naval Observatory, rounded to the
     // minute, in UT. Longyearbyen has neither in the polar day or the polar
     // night.
     #[test]
     fn real_sunset_and_sunrise_where_the_day_begins_at_a_clock_time() {
-        use chrono_tz::{America, Arctic, Europe};
-        let helsinki = location(60.1699, 24.9384, Europe::Helsinki);
-        let oslo = location(59.9139, 10.7522, Europe::Oslo);
-        let whitehorse = location(60.7212, -135.0568, America::Whitehorse);
-        let tromso = location(69.6492, 18.9553, Europe::Oslo);
-        let day = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
-        let utc = |y, m, d, h, mi| Utc.with_ymd_and_hms(y, m, d, h, mi, 0).unwrap();
+        let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
+        let oslo = location(59.9139, 10.7522, jiff::tz::get!("Europe/Oslo"));
+        let whitehorse = location(60.7212, -135.0568, jiff::tz::get!("America/Whitehorse"));
+        let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
+        let day = |y, m, d| Date::from_ymd_opt(y, m, d).unwrap();
+        let utc = |y, m, d, h, mi| {
+            jiff::tz::TimeZone::UTC
+                .at_ymd_hms(y, m, d, h, mi, 0)
+                .unwrap()
+        };
         // (location, morning, sunrise, evening, sunset)
         let cases = [
             (
-                helsinki,
+                helsinki.clone(),
                 day(2026, 6, 21),
                 utc(2026, 6, 21, 0, 54),
                 day(2026, 6, 21),
@@ -572,7 +799,7 @@ mod tests {
                 utc(2026, 6, 21, 6, 37),
             ),
             (
-                tromso,
+                tromso.clone(),
                 day(2026, 3, 20),
                 utc(2026, 3, 20, 4, 44),
                 day(2026, 3, 20),
@@ -580,61 +807,82 @@ mod tests {
             ),
         ];
         for (location, morning, sunrise, evening, sunset) in cases {
-            within_a_minute(location.real_sunrise(morning).unwrap().unwrap(), sunrise);
-            within_a_minute(location.real_sunset(evening).unwrap().unwrap(), sunset);
+            within_a_minute(
+                location
+                    .clone()
+                    .real_sunrise(morning)
+                    .unwrap()
+                    .unwrap()
+                    .timestamp(),
+                sunrise,
+            );
+            within_a_minute(
+                location
+                    .clone()
+                    .real_sunset(evening)
+                    .unwrap()
+                    .unwrap()
+                    .timestamp(),
+                sunset,
+            );
         }
         // The day itself still begins at the clock time.
         assert_eq!(
-            helsinki.sunset(day(2026, 6, 21)).unwrap(),
-            Europe::Helsinki
-                .with_ymd_and_hms(2026, 6, 21, 19, 0, 0)
+            helsinki.sunset(day(2026, 6, 21)).unwrap().timestamp(),
+            jiff::tz::get!("Europe/Helsinki")
+                .at_ymd_hms(2026, 6, 21, 19, 0, 0)
                 .unwrap()
         );
         assert_eq!(
-            tromso.sunset(day(2026, 3, 20)).unwrap(),
-            Europe::Oslo
-                .with_ymd_and_hms(2026, 3, 20, 18, 0, 0)
+            tromso.sunset(day(2026, 3, 20)).unwrap().timestamp(),
+            jiff::tz::get!("Europe/Oslo")
+                .at_ymd_hms(2026, 3, 20, 18, 0, 0)
                 .unwrap()
         );
-        let longyearbyen = location(78.2232, 15.6267, Arctic::Longyearbyen);
+        let longyearbyen = location(78.2232, 15.6267, jiff::tz::get!("Arctic/Longyearbyen"));
         for date in [day(2026, 6, 21), day(2026, 12, 21)] {
             assert_eq!(longyearbyen.real_sunset(date).unwrap(), None, "{date}");
             assert_eq!(longyearbyen.real_sunrise(date).unwrap(), None, "{date}");
         }
     }
 
-    // The region whose times are kept: Helsinki in Finland; Lerwick in
+    // The region whose times are kept: Europe/Helsinki in Finland; Lerwick in
     // Shetland, the United Kingdom's region beyond 60°; Tromsø in Norway;
-    // none in Stockholm, which keeps the sun, or at the South Pole, which
+    // none in Europe/Stockholm, which keeps the sun, or at the South Pole, which
     // keeps the fallback's times.
     #[test]
     fn clock_region() {
-        use chrono_tz::{Antarctica, Europe};
         let region = |latitude, longitude, time_zone| {
             location(latitude, longitude, time_zone).clock_region()
         };
         assert_eq!(
-            region(60.1699, 24.9384, Europe::Helsinki),
+            region(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki")),
             Some(ClockRegion::Finland)
         );
         assert_eq!(
-            region(60.155, -1.145, Europe::London),
+            region(60.155, -1.145, jiff::tz::get!("Europe/London")),
             Some(ClockRegion::UnitedKingdom)
         );
-        assert_eq!(region(59.3293, 18.0686, Europe::Stockholm), None);
         assert_eq!(
-            region(69.6492, 18.9553, Europe::Oslo),
+            region(59.3293, 18.0686, jiff::tz::get!("Europe/Stockholm")),
+            None
+        );
+        assert_eq!(
+            region(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")),
             Some(ClockRegion::Norway)
         );
-        assert_eq!(region(-90.0, 0.0, Antarctica::South_Pole), None);
+        assert_eq!(
+            region(-90.0, 0.0, jiff::tz::get!("Antarctica/South_Pole")),
+            None
+        );
     }
 
     // A day the clock skipped (Samoa, Friday 30 December 2011) has the
     // evening before's sunset and the morning after's sunrise.
     #[test]
     fn sunset_and_sunrise_on_a_day_the_clock_skipped() {
-        let apia = location(-13.8333, -171.7667, chrono_tz::Pacific::Apia);
-        let day = |d| NaiveDate::from_ymd_opt(2011, 12, d).unwrap();
+        let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
+        let day = |d| Date::from_ymd_opt(2011, 12, d).unwrap();
         let thursday = apia.real_sunset(day(29)).unwrap();
         assert!(thursday.is_some());
         assert_eq!(apia.real_sunset(day(30)).unwrap(), thursday);
@@ -651,22 +899,25 @@ mod tests {
     // those clock times, as the real ones do; the sunset is Thursday's.
     #[test]
     fn clock_times_on_a_day_the_clock_skipped() {
-        use chrono_tz::Pacific::Apia;
-        let pole = location(-90.0, 0.0, Apia);
-        let day = |d| NaiveDate::from_ymd_opt(2011, 12, d).unwrap();
-        let at = |d, h| Apia.with_ymd_and_hms(2011, 12, d, h, 0, 0).unwrap();
-        assert_eq!(pole.sunrise(day(30)).unwrap(), at(31, 6));
-        assert_eq!(pole.solar_noon(day(30)).unwrap(), at(31, 12));
-        assert_eq!(pole.sunset(day(30)).unwrap(), at(29, 18));
+        let pole = location(-90.0, 0.0, jiff::tz::get!("Pacific/Apia"));
+        let day = |d| Date::from_ymd_opt(2011, 12, d).unwrap();
+        let at = |d, h| {
+            jiff::tz::get!("Pacific/Apia")
+                .at_ymd_hms(2011, 12, d, h, 0, 0)
+                .unwrap()
+        };
+        assert_eq!(pole.sunrise(day(30)).unwrap().timestamp(), at(31, 6));
+        assert_eq!(pole.solar_noon(day(30)).unwrap().timestamp(), at(31, 12));
+        assert_eq!(pole.sunset(day(30)).unwrap().timestamp(), at(29, 18));
     }
 
-    // On chrono's last day, 18:00 at UTC−6 is past chrono's last moment:
+    // On Jiff's last day, 18:00 at UTC−6 is past Jiff's last moment:
     // the fallback's sunset there is not supported, not a panic.
     #[test]
-    fn clock_time_past_the_end_of_chrono() {
-        let pole = location(-90.0, 0.0, chrono_tz::Etc::GMTPlus6);
+    fn clock_time_past_the_end_of_jiff() {
+        let pole = location(-90.0, 0.0, jiff::tz::get!("Etc/GMT+6"));
         assert!(matches!(
-            pole.sunset(NaiveDate::MAX),
+            pole.sunset(Date::MAX),
             Err(BadiDateError::DateNotSupported)
         ));
     }

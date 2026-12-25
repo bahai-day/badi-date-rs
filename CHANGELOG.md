@@ -1,5 +1,17 @@
 # badi-date CHANGELOG
 
+## 0.3.0
+
+- BREAKING: use Jiff 1.1.1 internally and in the default public API; Chrono and Chrono-Tz are optional behind the new `chrono-compat` feature. See [`docs/migration-0.3.md`](docs/migration-0.3.md).
+- BREAKING: rename the domain types to `BadiDate`, `BadiDateTime` and `BadiMoment`, with corresponding iterator and format names.
+- BREAKING: replace `chrono::MappedLocalTime` with `LocalMoments::{None, One, Two { earlier, later }}` and use `SignedDuration` with `checked_add` / `checked_sub`.
+- BREAKING: `Location` and `BadiMoment` are `Clone`, not `Copy`. `Location` implements `Hash` manually to match its timezone-name equality; `BadiMoment` still compares, orders and hashes only by timestamp.
+- BREAKING: rename date/month methods (`next`, `previous`, `from_day_of_year`, `with_day_of_year`, `with_year_month_day`, `Location::at`, `local`, and `zoned`).
+- ADD: standard Jiff conversions and optional Chrono conversions, `at_chrono`, and the `chrono_compat` helpers for time, duration and zones.
+- ADD: explicit `LeapSecondNotSupported` for Chrono leap seconds, including second-60 parsing.
+- ADD: bundled-only IANA timezone behavior through Jiff; JSON shapes remain unchanged.
+- DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.
+
 ## 0.2.7
 
 - FIX: Birth of the Báb / Birth of Bahá’u’lláh in 190 BE (2033) are 10, 11 ‘Ilm (24, 25 Oct 2033), not 10, 11 Qudrat

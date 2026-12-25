@@ -78,6 +78,10 @@ In order; each item needs the ones before it.
     crate documentation.
 17. Full test coverage (`just coverage`).
 18. **Done.** Version 0.3.0 in `Cargo.toml`.
+19. **Done.** Migrate the default API, implementation, tests, tools, examples and
+   benchmarks from Chrono/Chrono-Tz to Jiff, with bundled-only timezone data,
+   `LocalMoments`, `SignedDuration`, the final domain names and the opt-in
+   `chrono-compat` feature and migration guide.
 
 ## Later
 
@@ -225,6 +229,8 @@ In order; each item needs the ones before it.
 
 ## To research
 
+- A possible ICU4X/CLDR calendar implementation, only long after 0.3.0 is
+  published and thoroughly tested. It is not part of the Jiff migration.
 - The four groups of months in the Persian Bayán (Váḥid 5, chapter 3):
   3 months of glorification, 4 of praise, 6 of unification, 6 of
   magnification. Seen so far only in E. G. Browne's abridged translation (in

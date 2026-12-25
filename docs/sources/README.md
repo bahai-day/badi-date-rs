@@ -1,5 +1,31 @@
 # Sources for the official dates
 
+## Date-time implementation and migration
+
+- **Jiff 1.1.1:** <https://docs.rs/jiff/1.1.1/jiff/>, retrieved 2026-12-24.
+  Civil and zoned types, checked arithmetic, ambiguity handling, bundled IANA
+  data and `tz::get!`. Its `default-features = false` configuration in the
+  crate retains `std`, `serde`, `static` and `tzdb-bundle-always`, so host
+  zoneinfo is never preferred. Its POSIX leap-second behavior is documented at
+  <https://docs.rs/jiff/1.1.1/jiff/struct.Timestamp.html#leap-seconds>,
+  retrieved 2026-12-24.
+- **Jiff timezone database:** <https://docs.rs/jiff-tzdb/latest/jiff_tzdb/>,
+  retrieved 2026-12-24. Bundled rules are updated through Jiff releases.
+- **Chrono:** <https://docs.rs/chrono/0.4.46/chrono/>, retrieved 2026-12-24.
+  The older implementation and the format-code table. Chrono and Chrono-Tz
+  remain only behind `chrono-compat`; their leap-second representation is
+  rejected rather than clamped.
+- **Chrono maintenance advisory:** RUSTSEC-2026-0543,
+  <https://rustsec.org/advisories/RUSTSEC-2026-0543.html>, retrieved
+  2026-12-24. Informational unmaintained advisory, not a particular code
+  vulnerability.
+- **Chrono-Tz rules:** <https://docs.rs/chrono-tz/0.10.4/chrono_tz/>,
+  retrieved 2026-12-24. Named conversion uses Jiff's current bundled rules;
+  converting back preserves the instant but may show Chrono-Tz's older offset.
+- **Migration decisions and guide:** `DECISIONS.md` and
+  `docs/migration-0.3.md`, including final type names, `LocalMoments`,
+  `SignedDuration`, cloning, leap-second rejection and serialization.
+
 ## Files in this folder
 
 Letters are named `YYYY-MM-DD-<from>-to-<to>-<subject>.pdf`; other

@@ -6,8 +6,7 @@ done.
 
 ## What the calendar fixes
 
-The rules come from the Universal House of Justice's letter of 10 July
-2014.[^uhj] Its words are quoted in [`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md).
+The rules come from the Universal House of Justice's letter of 10 July 2014.[^uhj] Its words are quoted in [`docs/sources/README.md`](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md).
 
 - A Badí‘ day begins at sunset and ends at the next sunset.
 - Naw-Rúz and the Twin Holy Birthdays are set for the whole world, with Ṭihrán
@@ -110,76 +109,81 @@ its table; that does not mean the World Centre used them.
 
 ## Types
 
-The types mirror chrono's, so anyone who knows chrono knows what each holds.
-"Naive" means no location is attached. No type holds optional coordinates.
+The three domain types use Jiff's civil and zoned types at their boundaries.
+No type holds optional coordinates.
 
-| badi-date           | Holds                                        | Like chrono's   |
-|---------------------|----------------------------------------------|-----------------|
-| `NaiveBadiDate`     | a Badí‘ date                                 | `NaiveDate`     |
-| `NaiveBadiDateTime` | a Badí‘ date and a clock time                | `NaiveDateTime` |
-| `BadiDateTime`      | one moment, at a location (`Location`)       | `DateTime<Tz>`  |
-| `Location`          | a location: `Coordinates` and its time zone  |                 |
-| `Coordinates`       | latitude and longitude (WGS-84)              |                 |
+| badi-date      | Holds                                       | Jiff counterpart |
+|----------------|---------------------------------------------|------------------|
+| `BadiDate`     | a Badí‘ date                                | `civil::Date`    |
+| `BadiDateTime` | a Badí‘ date and a wall-clock time          | `civil::DateTime` |
+| `BadiMoment`   | one absolute moment, at a `Location`        | `ZonedDateTime`  |
+| `Location`     | `Coordinates` and a `tz::TimeZone`          |                  |
+| `Coordinates`  | latitude and longitude (WGS-84)             |                  |
 
 - Years are `u16`, so they can reach 1155 BE ("Supported range").
-- Clock times are chrono's `NaiveTime`. Noon is noon in both calendars.
+- Clock times are Jiff's `civil::Time`. Noon is noon in both calendars.
 - There is no "date with a location" type. A date needs no location, and a moment
-  needs a time. chrono deprecated its `Date<Tz>` for the same reason.
-- One trait, `BadiDateLike`, gives all three date types the same methods,
-  as chrono's `Datelike` does for `NaiveDate`, `NaiveDateTime` and
-  `DateTime`: the parts of the date, Feasts, Holy Days, the Fast and
-  Ayyám-i-Há, and the moves to another date ("Arithmetic"). One import is
-  enough. Each type gives only its date and how to put itself on another
-  date; every other method is written once, on the date.
+  needs a time.
+- One trait, `BadiDateLike`, gives all three date types the same methods:
+  the parts of the date, Feasts, Holy Days, the Fast and Ayyám-i-Há, and the
+  moves to another date ("Arithmetic"). One import is enough. Each type gives
+  only its date and how to put itself on another date; every other method is
+  written once, on the date.
+- `BadiDate` and `BadiDateTime` are `Copy`. `Location` and `BadiMoment` are
+  cheap to clone but not `Copy`, because Jiff's timezone is not `Copy`.
+  `Location` hashes IANA zones by name and other zones by their deterministic
+  debug representation, matching its equality; `BadiMoment` is equal, ordered
+  and hashed only by its absolute timestamp.
 
 Which to use:
 
-- A real moment (now, a time from a database): `BadiDateTime`. It never loses
+- A real moment (now, a time from a database): `BadiMoment`. It never loses
   anything, and its arithmetic is exact.
-- A date (a calendar, a Holy Day): `NaiveBadiDate`.
-- A clock time announced on a date ("noon on 17 Raḥmat"): `NaiveBadiDateTime`.
+- A date (a calendar, a Holy Day): `BadiDate`.
+- A clock time announced on a date ("noon on 17 Raḥmat"): `BadiDateTime`.
 
 ## Location and time zone
 
-A `Location` is a location: its coordinates, its time zone (chrono-tz's `Tz`),
-and whether it is known or approximate. `Coordinates` is just a point.
+A `Location` is a location: its coordinates, its Jiff `tz::TimeZone`, and
+whether it is known or approximate. `Coordinates` is just a point.
 
 - **The coordinates** decide when each Badí‘ day begins there.
 - **The time zone is the location's clock.** It reads clock times given there
   ("7 pm on 1 Jamál") and sets the 18:00 start where there is no sunset.
-- A `BadiDateTime` holds a moment and a `Location`. A moment passed in on any
-  clock is converted to the location's clock. To show it on another clock, use
-  chrono's `with_timezone`.
+- A `BadiMoment` holds a moment and a `Location`. A moment passed in on any
+  clock is converted to the location's clock with Jiff's `with_time_zone`.
 - A location is required: known, or approximate. There is no
   coordinate-free mode and no special value such as 0, 0 (a real location in the
   Gulf of Guinea).
-- A Gregorian calendar day needs no location: it maps to a `NaiveBadiDate`.
+- A Gregorian calendar day needs no location: it maps to a `BadiDate`.
+- Jiff's bundled IANA database is always used, never the host's files, so the
+  same rules apply on every platform. Updates come through Jiff releases.
 
 | Constructor                              | Gives | Errors |
 |------------------------------------------|-------|--------|
 | `Coordinates::new(latitude, longitude)`  | a point | `LatitudeInvalid` outside −90…90, `LongitudeInvalid` outside −180…180 (NaN and infinity included) |
-| `Location::new(coordinates, tz)` | a known location | none |
-| `Location::new_approximate(coordinates, tz)` | an approximate location (such as a phone's approximate location) | none |
-| `Location::approximate_from_time_zone(tz)` | the zone's main city, from IANA's `zone.tab`, or `zone1970.tab` for zones `zone.tab` does not list;[^iana] approximate. `zone1970.tab` merges some zones: Oslo, Stockholm and Copenhagen all get Berlin's coordinates | `TimeZoneHasNoLocation` for zones with no location |
+| `Location::new(coordinates, time_zone)` | a known location | none |
+| `Location::new_approximate(coordinates, time_zone)` | an approximate location (such as a phone's approximate location) | none |
+| `Location::approximate_from_time_zone(time_zone)` | the zone's main city, from IANA's `zone.tab`, or `zone1970.tab` for zones `zone.tab` does not list;[^iana] approximate. `zone1970.tab` merges some zones: Oslo, Stockholm and Copenhagen all get Berlin's coordinates | `TimeZoneHasNoLocation` for zones with no location |
 
 `Location::is_approximate()` is `true` for an approximate location, and `false`
 otherwise. `.approximate()` marks an existing `Location` as approximate.
-`BadiDateTime::is_approximate()` asks its `Location`; it holds no flag of
-its own. (Not `Deref`: Rust's API guidelines keep that for smart
+`BadiMoment::is_approximate()` asks its `Location`; it holds no flag of its
+own. (Not `Deref`: Rust's API guidelines keep that for smart
 pointers.[^rust-deref])
 
 | Who                             | Has                                   | Uses |
 |---------------------------------|---------------------------------------|------|
-| Calendar page, Holy Day list    | nothing                               | `NaiveBadiDate` only |
+| Calendar page, Holy Day list    | nothing                               | `BadiDate` only |
 | App with location on            | coordinates and the device's zone     | `Location::new` |
 | App with location off, web page | the device's or browser's zone        | `Location::approximate_from_time_zone` |
 | Server that knows only UTC      | nothing usable                        | an error; ask the user for a zone or a location |
-| Virtual Feast in another city   | that city                             | that city's `Location`; show the moment on your own clock with chrono's `with_timezone` |
+| Virtual Feast in another city   | that city                             | that city's `Location`; show the moment on your own clock with `with_time_zone` |
 | Ship, polar station             | position and the clock it keeps (such as `Etc/GMT+7`) | `Location::new` |
 
-`Location::TEHRAN` is 35.6892 N, 51.3890 E, with chrono-tz's `Asia::Tehran`.
+`Location::TEHRAN` is 35.6892 N, 51.3890 E, with `jiff::tz::get!("Asia/Tehran")`.
 
-Time zones with no location (tz 2025b, in chrono-tz 0.10.4): `Etc/UTC`,
+Time zones with no location (tz 2025b): `Etc/UTC`,
 `Etc/GMT` and their other names (`UTC`, `UCT`, `Universal`, `Zulu`, `GMT`,
 `GMT0`, `GMT+0`, `GMT-0`, `Greenwich`, and `Etc/` forms), and the 26 fixed
 offsets `Etc/GMT-14` to `Etc/GMT+12`. `Greenwich` is UTC, not London.
@@ -206,7 +210,7 @@ International Date Line at midnight on Thursday 29 December 2011, so its
 clocks went from Thursday to Saturday.[^samoa] The Badí‘ date that would end
 on Friday 30 December, 19 Masá’il 168, never happens there: it begins and
 ends at Thursday's sunset, and 1 S͟haraf 168 runs from Thursday's sunset to
-Saturday's. The time zone database (as chrono-tz builds it) has whole days
+Saturday's. The IANA time zone database has whole days
 skipped six times since 1844: Manila, Guam, Palau, Kosrae and Saipan on
 31 December 1844; Kwajalein on 21 August 1993; Kiritimati, Kanton and
 Enderbury on 31 December 1994; Samoa and Tokelau on 30 December 2011.
@@ -285,25 +289,46 @@ no Bahá’í institution has confirmed it:
 
 ## Conversions
 
-| From                            | To                                  | Needs                     | Result |
-|---------------------------------|-------------------------------------|---------------------------|--------|
-| `NaiveBadiDate`                 | Gregorian `NaiveDate`               | nothing                   | the Gregorian day the Badí‘ date ends on |
-| Gregorian `NaiveDate`           | `NaiveBadiDate`                     | nothing                   | the Badí‘ date that ends on that day |
-| `NaiveBadiDate` + `NaiveTime`   | `NaiveBadiDateTime`                 | nothing                   | always |
-| `NaiveBadiDate`                 | start, end                          | a `Location`              | the `BadiDateTime` of the sunset that begins or ends it, on the location's clock |
-| `NaiveBadiDate`                 | midnight                            | a `Location`              | the `BadiDateTime` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
-| `BadiDateTime`                  | start, end, midnight                | nothing                   | those of its date, at its `Location` |
-| `BadiDateTime`                  | day_length                          | nothing                   | the time elapsed from the sunset that begins its date to the one that ends it, a `TimeDelta`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
-| `BadiDateTime`                  | after_sunset                        | nothing                   | the time elapsed since the sunset that began its date, a `TimeDelta`; "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
-| `NaiveBadiDateTime`             | `BadiDateTime`                      | a `Location`              | `MappedLocalTime`: one, two or no moments (below) |
-| chrono `DateTime<Tz>`           | `BadiDateTime`                      | a `Location`              | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
-| `BadiDateTime`                  | chrono `DateTime<Tz>`               | nothing                   | the same moment, on the location's clock; any other clock with `with_timezone` |
-| `BadiDateTime`                  | `NaiveBadiDate`, `NaiveBadiDateTime`| nothing                   | drops the location |
+| From | To | Needs | Result |
+|------|----|------|--------|
+| `BadiDate` | `civil::Date` | nothing | the Gregorian day the Badí‘ date ends on |
+| `civil::Date` | `BadiDate` | nothing | the Badí‘ date that ends on that day |
+| `BadiDate` + `civil::Time` | `BadiDateTime` | nothing | always |
+| `BadiDate` | start, end | a `Location` | the `BadiMoment` of the sunset that begins or ends it, on the location's clock |
+| `BadiDate` | midnight | a `Location` | the `BadiMoment` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
+| `BadiMoment` | start, end, midnight | nothing | those of its date, at its `Location` |
+| `BadiMoment` | day_length | nothing | a `SignedDuration`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
+| `BadiMoment` | after_sunset | nothing | a `SignedDuration`: the time elapsed since the sunset that began its date, "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
+| `BadiDateTime` | `BadiMoment` | a `Location` | `LocalMoments`: one, two or no moments (below) |
+| `Timestamp` or `ZonedDateTime` | `BadiMoment` | a `Location` | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
+| `BadiMoment` | `ZonedDateTime` | nothing | the same moment, on the location's clock; any other clock with `with_time_zone` |
+| `BadiMoment` | `BadiDate`, `BadiDateTime` | nothing | drops the location |
 
-`NaiveBadiDate` to `NaiveDate` always works, so it is `From`; the other way
+`BadiDate` to `civil::Date` always works, so it is `From`; the other way
 fails outside the supported range, so it is `TryFrom`, with
 `DateNotSupported`. Rust's rule for `From`: "This trait must not fail. […]
 If the conversion can fail or is not perfect, use `TryFrom`."[^rust-from]
+
+Chrono conversions are opt-in behind `chrono-compat`: `BadiDate` and
+`BadiWeekday` convert both ways, `BadiMoment::at_chrono` accepts any Chrono
+moment, and `TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>` returns
+the same instant when the zone exists in Chrono-Tz. The small `chrono_compat`
+module converts times, durations and zones. Chrono leap seconds return
+`LeapSecondNotSupported`; they are never clamped or normalized. Chrono-Tz may
+have older rules than Jiff's bundled database, so a named zone conversion uses
+Jiff's current rules. Converting the instant back does not change it, but
+Chrono-Tz may render its older offset.
+
+Jiff implements Unix/POSIX time, not leap-aware UTC. Ordinary UTC values before
+and after a leap second keep their exact meaning and nanoseconds, and `now()`
+reads the operating system's civil clock, normally synchronized by its time
+service. But Jiff has no distinct
+`23:59:60` value and keeps no leap-second table. A `SignedDuration` between
+POSIX timestamps therefore omits each positive leap second from the physical
+SI elapsed time. Applications needing leap-aware UTC labels or exact SI
+durations across leap seconds need a continuous timescale such as TAI and
+authoritative leap-second data at the UTC boundary. Jiff's own parser constrains
+`:60` to `:59`; the crate rejects it instead so no value is silently changed.[^jiff-leap]
 
 ### A clock time on a Badí‘ date, at a location
 
@@ -326,36 +351,35 @@ the minute, agrees[^usno-api]):
 | 1 Mas͟híyyat 183 | Sat 26 Sep 2026 18:50:20 | Sun 27 Sep 2026 18:48:42 | 18:50 | none: Saturday is still 19 ‘Izzat, Sunday is already 2 Mas͟híyyat |
 
 Daylight-saving changes can also skip or repeat *t* on the civil clock. The
-result is chrono's `MappedLocalTime`, as from chrono's
-`NaiveDateTime::and_local_timezone`:[^chrono]
+result is our `LocalMoments`, which also covers a clock time occurring once on
+each of the two Gregorian days:
 
 | Variant                       | Meaning                       |
 |-------------------------------|-------------------------------|
-| `Single(moment)`              | one moment, the usual case    |
-| `Ambiguous(earliest, latest)` | *t* happens twice             |
+| `One(moment)`                 | one moment, the usual case    |
+| `Two { earlier, later }`      | *t* happens twice, ordered by timestamp |
 | `None`                        | *t* never happens             |
 
-Its helpers each return an `Option`: `.single()` only when there is one
-moment; `.earliest()` and `.latest()` pick one of two, and are `None` only
-when *t* never happens. The crate never picks for the caller.
+Its helpers each return an `Option`: `.one()` only when there is one moment;
+`.earliest()` and `.latest()` pick one of two, and are `None` only when *t*
+never happens. The crate never picks for the caller.
 
-chrono also uses `None` for errors. Here, `None` means only that *t* never
-happens. The Badí‘ date and coordinates are already valid, so no separate
-`Result` is needed.
+`None` means only that *t* never happens. The Badí‘ date and coordinates are
+already valid, so no separate `Result` is needed.
 
 ## Equality and order
 
-- `NaiveBadiDate`: equal when it is the same date. Ordered by year, then month
+- `BadiDate`: equal when it is the same date. Ordered by year, then month
   (Ayyám-i-Há between Mulk and ‘Alá’), then day.
-- `NaiveBadiDateTime`: equal when date and clock time match. Not ordered:
+- `BadiDateTime`: equal when date and clock time match. Not ordered:
   whether 7 pm comes before or after noon on the same date depends on where
   the sun sets.
-- `BadiDateTime`: equal and ordered by the moment, like chrono's `DateTime`.
-  The same moment at two locations is equal.
+- `BadiMoment`: equal and ordered by the absolute timestamp, like Jiff's
+  `Timestamp`. The same moment at two locations is equal.
 
 ## Arithmetic
 
-- `NaiveBadiDate`: add or subtract days; add or subtract months, with a
+- `BadiDate`: add or subtract days; add or subtract months, with a
   `DayChangeAction`, through the nineteen months only, never landing in
   Ayyám-i-Há, as Noda Time and Time4J do;[^noda][^time4j] from Ayyám-i-Há
   one month on is ‘Alá’ and one month back is Mulk, its neighbours, as in
@@ -363,44 +387,42 @@ happens. The Badí‘ date and coordinates are already valid, so no separate
   month has 19 days, so `Keep` keeps the day.
   Add or subtract years: the same month and day; 5 Ayyám-i-Há
   becomes 4 Ayyám-i-Há in a year that has 4, as Noda Time and Time4J
-  do,[^noda][^time4j] and as chrono turns 29 February + 12 months into
-  28 February.
-- `NaiveBadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
+  do.[^noda][^time4j]
+- `BadiDateTime`: the same moves as `BadiDate` (`BadiDateLike`),
   keeping the clock time. Hours and minutes need a `Location`.
-- `BadiDateTime`: add or subtract a `TimeDelta`. This is exact elapsed time
-  with one answer; the Badí‘ date is worked out again at its location.
-- `BadiDateTime`: the same moves as `NaiveBadiDate` (`BadiDateLike`),
+- `BadiMoment`: `checked_add` or `checked_sub` a `SignedDuration`. This is
+  exact elapsed time with one answer; the Badí‘ date is worked out again at its
+  location.
+- `BadiMoment`: the same moves as `BadiDate` (`BadiDateLike`),
   keeping the `Location` and the share of the day: the moment lands as far
   through the new date, from its starting sunset to its ending one, as it
   was through its own, rounded down to the nanosecond. A Badí‘ day runs
   from sunset to sunset, and sunset moves from day to day, so a clock time
-  near sunset falls on the new date twice or never; chrono's
-  `DateTime::with_day` returns `None` in its like case, when "the local
-  time at the resulting date does not exist or is
-  ambiguous".[^chrono-with-day] Keeping the share always lands on the new
-  date, once. Just after sunset stays just after sunset. Moved onto a day
-  with a daylight-saving change, the clock time can shift by part of the
-  change. The one exception is a date that never happens at the location,
-  because its clock skipped the day the date would end on (Samoa, 30
-  December 2011, in "When a day begins"): a move onto it returns
+  near sunset falls on the new date twice or never. Keeping the share always
+  lands on the new date, once. Just after sunset stays just after sunset.
+  Moved onto a day with a daylight-saving change, the clock time can shift
+  by part of the change. The one exception is a date that never happens at
+  the location, because its clock skipped the day the date would end on
+  (Samoa, 30 December 2011, in "When a day begins"): a move onto it returns
   `DateNeverHappens` rather than a moment on another date.
 - The same clock time some days later ("7 pm in three days") is a clock time
-  on a date, so it goes through `NaiveBadiDateTime`: add the days, then add
-  a `Location`, which returns `MappedLocalTime`.
+  on a date, so it goes through `BadiDateTime`: add the days, then add
+  a `Location`, which returns `LocalMoments`.
 
 ## Weekday and Váḥid
 
 Built before "Formatting", whose weekday and Váḥid pieces need them.
 
 - `BadiWeekday` names the seven days, Jalál … Istiqlál, numbered 1–7 from
-  Jalál, as `BadiMonth` names the months, and converts to and from chrono's
-  `Weekday`. Jalál is Saturday: a date's weekday is that of the Gregorian
+  Jalál, as `BadiMonth` names the months, and converts to and from Jiff's
+  `civil::Weekday`, plus Chrono's `Weekday` with `chrono-compat`. Jalál is
+  Saturday: a date's weekday is that of the Gregorian
   day it ends on, as in badiDate and badidatetime.[^badidate-weekday][^badidatetime-weekday]
-- `NaiveBadiDate` stores its weekday, worked out when the date is built
+- `BadiDate` stores its weekday, worked out when the date is built
   from that year's Naw-Rúz and the day of the year. So `weekday()` on
   `BadiDateLike` returns a `BadiWeekday`, not a `Result`. A date is only
   ever built by its constructor and never changed in place, so the stored
-  weekday can't go stale. The date-time types hold a `NaiveBadiDate`, so
+  weekday can't go stale. The date-time types hold a `BadiDate`, so
   they carry it too.
 - A Váḥid is 19 years and a Kull-i-S͟hay’ is 19 Váḥids, 361 years; the
   Váḥid runs 1–19 within its Kull-i-S͟hay’.[^bolhuis] So the Kull-i-S͟hay’
@@ -477,15 +499,15 @@ later breaks no one's code.
 - **The language** is chosen when formatting, not stored in the format, so
   one format works in every language. Where word order differs, a
   ready-made format can have one version per language.
-- **Each type has its own format**, as chrono has `NaiveDate`,
-  `NaiveDateTime` and `DateTime`. A `NaiveBadiDate`'s format holds only
-  date pieces; a `NaiveBadiDateTime`'s holds date and time pieces; a
-  `BadiDateTime`'s holds date, time and time zone pieces, and formats from
-  the `BadiDateTime` itself, its moment on the location's clock. The same
+- **Each type has its own format**, as Jiff has `civil::Date`,
+  `civil::DateTime` and `ZonedDateTime`. A `BadiDate`'s format holds only
+  date pieces; a `BadiDateTime`'s holds date and time pieces; a
+  `BadiMoment`'s holds date, time and time zone pieces, and formats from
+  the `BadiMoment` itself, its moment on the location's clock. The same
   code formats each kind of piece in every format. A piece a type doesn't
   have can't be put into its format: a code for one is a parse error, so
   formatting has nothing to fail.
-- **No location pieces.** A `BadiDateTime`'s coordinates and whether its
+- **No location pieces.** A `BadiMoment`'s coordinates and whether its
   location is known or approximate are read from `location()`, not
   formatted. badiDate and badidatetime have no format codes for them
   either.[^location-codes]
@@ -499,14 +521,14 @@ parsed.
 ## Reading dates from text
 
 Text is read with the same formats, as chrono reads with its format
-strings:[^chrono-parse] `NaiveBadiDate::parse_from_str(text, &format)` with
-a `DateFormat`, and `NaiveBadiDateTime::parse_from_str` with a
-`NaiveDateTimeFormat`; `parse_from_str_localized` reads names in a chosen
+strings:[^chrono-parse] `BadiDate::parse_from_str(text, &format)` with
+a `DateFormat`, and `BadiDateTime::parse_from_str` with a
+`DateTimeFormat`; `parse_from_str_localized` reads names in a chosen
 language, as `format_localized` writes them. `"183-14-05".parse()` reads a
-`NaiveBadiDate`'s plain text form, the one `Display` writes, with or
+`BadiDate`'s plain text form, the one `Display` writes, with or
 without the `unstable-format` feature: three numbers joined by `-`, each
-1 digit up to its width (year 4, month 2, day 2). A `BadiDateTime` is read as a
-`NaiveBadiDateTime`, then placed with `and_location` ("Conversions").
+1 digit up to its width (year 4, month 2, day 2). A `BadiMoment` is read as a
+`BadiDateTime`, then placed with `and_location` ("Conversions").
 
 - **Numbers**, as in chrono and badidatetime:[^badidatetime-parse] leading
   spaces are skipped, then 1 digit up to the number's width is read,
@@ -539,7 +561,8 @@ without the `unstable-format` feature: three numbers joined by `-`, each
   with the date: a weekday, a month name and a month number, or a year and
   its cycle that don't match are an error, as chrono's `Impossible`.
   A missing part, and text left over after the format, are errors too.
-- **Clock times** are read by chrono, from the same time pieces.
+- **Clock times** are read by Jiff or explicit local logic, from the same time
+  pieces.
 
 ## Names a program supplies
 
@@ -567,9 +590,9 @@ At several locations and seasons, every minute across sunset:
 
 1. Moment to date: the Badí‘ date never goes backward, and changes exactly
    once, at sunset.
-2. Round trip: moment → `NaiveBadiDateTime` → back with the same `Location`
+2. Round trip: moment → `BadiDateTime` → back with the same `Location`
    gives
-   `Single(the same moment)`, or `Ambiguous` with the original as one of its
+   `One(the same moment)`, or `Two` with the original as one of its
    two moments.
 3. Through one Badí‘ day in Badí‘ order (evening, midnight, day): every moment
    returned lies inside that day, and the moments only move forward.
@@ -623,10 +646,10 @@ handle. Deserializing checks a value the same way as creating it.
 | `DateTextInvalid`      | text read with `parse()` is not a date in the form YYY-MM-DD, such as "183-14-05" |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
-| `DateNeverHappens`     | a `BadiDateTime` move lands on a date that never happens at its location ("Arithmetic") |
+| `DateNeverHappens`     | a `BadiMoment` move lands on a date that never happens at its location ("Arithmetic") |
 | `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
 | `FormatTimeCodeInDate` | a date's format string holds a time code |
-| `FormatZoneCodeWithoutZone` | a date's or a `NaiveBadiDateTime`'s format string holds a time zone code |
+| `FormatZoneCodeWithoutZone` | a date's or a `BadiDateTime`'s format string holds a time zone code |
 | `TextNotMatching`      | text read with a format doesn't fit it at a position (in bytes) |
 | `TextIncomplete`       | text read with a format doesn't give a whole date or time |
 | `TextConflicting`      | parts of text read with a format disagree, such as a weekday that isn't the date's |
@@ -742,17 +765,17 @@ None.
 [^rust-from]: Rust standard library, trait `From`,
     <https://doc.rust-lang.org/std/convert/trait.From.html>.
 
+[^jiff-leap]: Jiff 1.1.1, `Timestamp`, "Leap seconds": Jiff behaves as if leap
+    seconds do not exist and constrains a parsed second 60 to 59,
+    <https://docs.rs/jiff/1.1.1/jiff/struct.Timestamp.html#leap-seconds>,
+    retrieved 2026-12-24.
+
 [^usno-api]: US Naval Observatory, "Sun and Moon Data for One Day", API,
     <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
     (change `date` for the other days).
 
-[^chrono]: chrono documentation, <https://docs.rs/chrono>.
-
 [^time4j]: Time4J, `base/src/main/java/net/time4j/calendar/bahai/BadiCalendar.java`,
     <https://github.com/MenoData/Time4J>.
-
-[^chrono-with-day]: chrono 0.4.46, `src/datetime/mod.rs`, `Datelike::with_day`
-    for `DateTime`, <https://docs.rs/chrono/0.4.46/chrono/struct.DateTime.html#method.with_day>.
 
 [^badidate-weekday]: Jan Greis, badiDate, `src/badiDate.ts`, `weekday`:
     "between 1 (Jalál ~> Saturday) and 7 (Istiqlál ~> Friday)", taken from
@@ -785,6 +808,8 @@ None.
     content in a given language"; `BadiCalendar.java` prints "1.5.11.2.13"
     in German, the numbers unpadded; commit 35120a1,
     <https://github.com/MenoData/Time4J>.
+
+[^chrono]: chrono documentation, <https://docs.rs/chrono>.
 
 [^location-codes]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
     Tokens": only `BadiDate` formats; `LocalBadiDate` gives `latitude` and

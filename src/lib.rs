@@ -15,27 +15,47 @@
 //!
 //! # The three date types
 //!
-//! They follow chrono's three. "Naive" means no location is attached.
+//! Jiff is the default date-time library. [`BadiDate`] and [`BadiDateTime`]
+//! are `Copy`; [`Location`] and [`BadiMoment`] are cheap to clone, not `Copy`.
 //!
-//! | Type | Holds | Use it for | Like chrono's |
+//! | Type | Holds | Use it for | Jiff counterpart |
 //! |---|---|---|---|
-//! | [`NaiveBadiDate`] | a Badí‘ date | a calendar, a Holy Day | [`NaiveDate`](https://docs.rs/chrono/latest/chrono/struct.NaiveDate.html) |
-//! | [`NaiveBadiDateTime`] | a Badí‘ date and a clock time | a clock time announced on a date ("noon on 17 Raḥmat") | [`NaiveDateTime`](https://docs.rs/chrono/latest/chrono/struct.NaiveDateTime.html) |
-//! | [`BadiDateTime`] | one moment at a location, and the Badí‘ date in progress there | now, a time from a database | [`DateTime`](https://docs.rs/chrono/latest/chrono/struct.DateTime.html) |
+//! | [`BadiDate`] | a Badí‘ date | a calendar, a Holy Day | [`jiff::civil::Date`] |
+//! | [`BadiDateTime`] | a Badí‘ date and a wall-clock time | a clock time announced on a date | [`jiff::civil::DateTime`] |
+//! | [`BadiMoment`] | one absolute moment at a location | now, a time from a database | [`jiff::ZonedDateTime`] |
+//!
+//! # Quick start with Jiff
+//!
+//! ```
+//! use badi_date::{BadiDateLike, BadiMoment, Coordinates, Location};
+//! use jiff::{SignedDuration, civil::{Date, Time}, tz};
+//!
+//! let zone = tz::get!("America/Denver");
+//! let littleton = Location::new(
+//!     Coordinates::new(39.613319, -105.016647)?,
+//!     zone.clone(),
+//! );
+//! let moment = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
+//! let badi = BadiMoment::at(moment, littleton.clone())?;
+//! assert_eq!(badi.date().to_string(), "182-19-19");
+//!
+//! let later = badi.checked_add(SignedDuration::from_mins(30))?;
+//! assert_eq!(later.local().time(), Time::new(18, 30, 0, 0)?);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 //!
 //! # Saved as JSON
 //!
 //! Every type in this crate implements serde's `Serialize` and
-//! `Deserialize`. An enum is saved by the name of its variant, as chrono's
-//! `Month` is. In JSON:
+//! `Deserialize`. The serialized shapes are unchanged:
 //!
 //! | Type | Saved as |
 //! |---|---|
-//! | [`NaiveBadiDate`] | `{"year":183,"month":"AyyamIHa","day":2}` |
-//! | [`NaiveBadiDateTime`] | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
+//! | [`BadiDate`] | `{"year":183,"month":"AyyamIHa","day":2}` |
+//! | [`BadiDateTime`] | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
 //! | [`Coordinates`] | `{"latitude":39.613319,"longitude":-105.016647}` |
 //! | [`Location`] | `{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}` |
-//! | [`BadiDateTime`] | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}` |
+//! | [`BadiMoment`] | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}` |
 //! | [`BadiMonth`] | `"Jalal"` |
 //! | [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
@@ -43,111 +63,86 @@
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 //! | [`DayChangeAction`] | `"Keep"` |
 //!
-//! Example: save a [`BadiDateTime`] and read it back:
+//! Example: save a [`BadiMoment`] and read it back:
 //!
 //! ```
-//! use badi_date::{BadiDateTime, Coordinates, Location};
-//! use chrono::TimeZone;
+//! use badi_date::{BadiMoment, Coordinates, Location};
+//! use jiff::{civil::Date, tz};
 //!
-//! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
-//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
-//! let moment = denver.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-//! let badi = BadiDateTime::at(moment, littleton).unwrap();
+//! let littleton = Location::new(
+//!     Coordinates::new(39.613319, -105.016647)?,
+//!     tz::get!("America/Denver"),
+//! );
+//! let moment = littleton.time_zone().to_zoned_datetime(
+//!     Date::new(2026, 3, 20)?.at(18, 0, 0, 0),
+//! )?;
+//! let badi = BadiMoment::at(moment, littleton)?;
 //!
-//! let json = serde_json::to_string(&badi).unwrap();
+//! let json = serde_json::to_string(&badi)?;
 //! assert_eq!(
 //!     json,
 //!     r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}"#,
 //! );
 //!
-//! let back: BadiDateTime = serde_json::from_str(&json).unwrap();
+//! let back: BadiMoment = serde_json::from_str(&json)?;
 //! assert_eq!(back, badi);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! # Example: create [`NaiveBadiDate`]
+//! # Example: create [`BadiDate`]
 //!
 //! ```
-//! use badi_date::{NaiveBadiDate, BadiMonth, BadiDateLike};
-//! let badi_date = NaiveBadiDate::new(181, BadiMonth::Ala, 19).unwrap();
+//! use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+//! let badi_date = BadiDate::new(181, BadiMonth::Ala, 19)?;
 //! assert_eq!(
-//!     NaiveBadiDate::new(182, BadiMonth::Baha, 1).unwrap(),
-//!     badi_date.add_days(1).unwrap(),
+//!     BadiDate::new(182, BadiMonth::Baha, 1)?,
+//!     badi_date.add_days(1)?,
 //! );
-//! ```
-//!
-//! # Example: moments, sunsets and Holy Days at a location, as a [`BadiDateTime`]
-//!
-//! ```
-//! use badi_date::{
-//!     BadiDateLike, BadiDateTime, BadiMonth, BahaiHolyDay, Coordinates, Location, NaiveBadiDate,
-//! };
-//! use chrono::TimeZone;
-//! use chrono_tz::Tz;
-//!
-//! // Replace with your location: its WGS-84 coordinates and time zone
-//! let denver: Tz = "America/Denver".parse().unwrap();
-//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
-//!
-//! // A specific moment before sunset
-//! let date = denver.with_ymd_and_hms(2024, 3, 19, 18, 0, 0).unwrap();
-//! let badi = BadiDateTime::at(date, littleton).unwrap();
-//! assert_eq!(
-//!     badi.date(),
-//!     NaiveBadiDate::new(180, BadiMonth::Ala, 19).unwrap()
-//! );
-//!
-//! // Now, and the sunsets that begin and end today's Badí‘ date
-//! let now = BadiDateTime::now(littleton).unwrap();
-//! let start = now.date().start(littleton).unwrap();
-//! let end = now.date().end(littleton).unwrap();
-//! assert!(start <= now && now < end);
-//!
-//! // Location off: only the time zone is known, so use its main city
-//! let approximate = Location::approximate_from_time_zone(denver).unwrap();
-//! assert!(approximate.is_approximate());
-//! let badi = BadiDateTime::at(date, approximate).unwrap();
-//! assert_eq!(badi.date(), NaiveBadiDate::new(180, BadiMonth::Ala, 19).unwrap());
-//!
-//! // Declaration of the Báb
-//! let declaration = NaiveBadiDate::new(181, BadiMonth::Azamat, 8).unwrap();
-//! assert_eq!(
-//!     declaration.holy_day(),
-//!     Some(BahaiHolyDay::DeclarationOfTheBab),
-//! );
-//! assert!(declaration.holy_day().unwrap().work_suspended());
-//!
-//! let naw_ruz = NaiveBadiDate::new(182, BadiMonth::Baha, 1).unwrap();
-//! let ascension = naw_ruz.previous_holy_day().unwrap();
-//! assert_eq!(
-//!     ascension,
-//!     NaiveBadiDate::new(181, BadiMonth::Qawl, 6).unwrap()
-//! );
-//! assert_eq!(
-//!     ascension.holy_day(),
-//!     Some(BahaiHolyDay::AscensionOfAbdulBaha),
-//! );
-//! assert!(!ascension.holy_day().unwrap().work_suspended());
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! # Example: a clock time on a Badí‘ date, at a location
 //!
 //! ```
-//! use badi_date::{BadiMonth, Coordinates, Location, NaiveBadiDate};
-//! use chrono::NaiveTime;
-//! let denver: chrono_tz::Tz = "America/Denver".parse().unwrap();
-//! let littleton = Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), denver);
-//! let naw_ruz = NaiveBadiDate::new(181, BadiMonth::Baha, 1).unwrap();
-//! let seven_pm = NaiveTime::from_hms_opt(19, 0, 0).unwrap();
-//! // One moment, two or none: near sunset a clock time can happen twice or not at all.
-//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton).unwrap();
+//! use badi_date::{BadiDate, BadiMonth, Coordinates, LocalMoments, Location};
+//! use jiff::{civil::Time, tz};
 //!
-//! // The same in one call, like chrono's `with_ymd_and_hms`, with a Badí‘ year, month and day
-//! let same = littleton.with_ymd_and_hms(181, BadiMonth::Baha, 1, 19, 0, 0).unwrap();
+//! let littleton = Location::new(
+//!     Coordinates::new(39.613319, -105.016647)?,
+//!     tz::get!("America/Denver"),
+//! );
+//! let naw_ruz = BadiDate::new(181, BadiMonth::Baha, 1)?;
+//! let seven_pm = Time::new(19, 0, 0, 0)?;
+//! // One moment, two or none: near sunset a clock time can happen twice or not at all.
+//! let moment = naw_ruz.and_time(seven_pm).and_location(littleton.clone())?;
+//!
+//! // The same in one call, with a Badí‘ year, month and day.
+//! let same = littleton.at(181, BadiMonth::Baha, 1, 19, 0, 0)?;
 //! assert_eq!(same, moment);
-//! assert!(moment.single().is_some());
+//! assert!(moment.one().is_some());
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
+//! # Features
+//!
+//! - **`chrono-compat`**: opt-in conversions with Chrono and Chrono-Tz.
+//!   `BadiMoment::at_chrono` accepts any Chrono moment;
+//!   ``TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>`` converts it
+//!   back. The [`chrono_compat`] module converts times, durations and zones.
+//!   Chrono leap seconds return [`BadiDateError::LeapSecondNotSupported`].
+//!   Chrono-Tz may have older rules than Jiff's bundled database: a named zone
+//!   conversion uses Jiff's rules, while the instant survives unchanged.
+//! - **`unstable-format`**: formatting and reading text with the format types.
+//!
+//! The default dependency tree contains neither Chrono nor Chrono-Tz. Jiff's
+//! bundled IANA database is always used, never host zoneinfo files.
+//!
+//! See the [0.3 migration guide](migration_0_3) for all renames, `Clone`
+//! versus `Copy`, `LocalMoments`, compatibility examples and the distinction
+//! from released 0.2.7.
+//!
 //! # Known limitations
+
 //!
 //! The clock times in the far north and south (“Clock times in the far north
 //! and south” in [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md))
@@ -171,7 +166,7 @@
 //!
 //! Naw-Rúz falls on the Badí‘ day, from sunset to sunset in Ṭihrán, Iran (the birthplace of Bahá’u’lláh), in which the vernal equinox occurs. Due to the Gregorian calendar not being a true solar calendar, Naw-Rúz shifts between 20 and 21 March each year.
 //!
-//! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s location in time and space reimagined, and the rhythm of life recast.” — <cite>[The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)</cite>
+//! > “The adoption of a new calendar in each dispensation is a symbol of the power of Divine Revelation to reshape human perception of material, social, and spiritual reality. Through it, sacred moments are distinguished, humanity’s location in time and space reimagined, and the rhythm of life recast.” — [The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
 //!
 //! ## Sources
 //!
@@ -186,9 +181,14 @@
 /// `langid!("en")`, or parse one from text.
 pub use icu_locale_core::{LanguageIdentifier, langid};
 
+#[cfg(feature = "chrono-compat")]
+pub mod chrono_compat;
+
 pub use badi_cycle::BadiCycle;
+pub use badi_date::{BadiDate, BadiDateDaysIterator};
 pub use badi_date_like::{BadiDateLike, DayChangeAction};
 pub use badi_date_time::BadiDateTime;
+pub use badi_moment::BadiMoment;
 pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
 pub use bahai_holy_day::BahaiHolyDay;
@@ -196,15 +196,16 @@ pub use clock_regions::ClockRegion;
 pub use coordinates::Coordinates;
 pub use error::BadiDateError;
 pub use events::BahaiEvent;
+pub use local_moments::LocalMoments;
 pub use location::Location;
-pub use naive_badi_date::{NaiveBadiDate, NaiveBadiDateDaysIterator};
-pub use naive_badi_date_time::NaiveBadiDateTime;
 pub use names::Named;
 pub use year_name::YearName;
 
 mod badi_cycle;
+mod badi_date;
 mod badi_date_like;
 mod badi_date_time;
+mod badi_moment;
 mod badi_month;
 mod badi_weekday;
 mod badi_year;
@@ -215,9 +216,8 @@ mod error;
 mod events;
 #[cfg(feature = "unstable-format")]
 pub mod format;
+mod local_moments;
 mod location;
-mod naive_badi_date;
-mod naive_badi_date_time;
 mod names;
 pub mod prelude;
 mod sun;
@@ -231,3 +231,7 @@ mod zone_locations;
 /// The same text as `docs/design.md`.
 #[doc = include_str!("../docs/design.md")]
 pub mod design {}
+
+/// Migrating an application from Chrono to Jiff and the 0.3.0 API.
+#[doc = include_str!("../docs/migration-0.3.md")]
+pub mod migration_0_3 {}

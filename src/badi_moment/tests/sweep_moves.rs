@@ -1,40 +1,39 @@
-//! Moves of a `BadiDateTime` ("Arithmetic" in docs/design.md), at the
-//! locations and seasons of the sunset sweep. A move keeps the share of the
-//! day: it lands on the date moved to, between its sunsets, as far through
-//! it as the moment was through its own date.
-//!
-//! The moments moved are at the edges of a date: its starting sunset, a
-//! nanosecond and a second after it, a second and a nanosecond before its
-//! ending sunset, and every ten minutes between, which crosses each
-//! daylight-saving change.
+use jiff::{SignedDuration, Timestamp};
+// Moves of a `BadiMoment` ("Arithmetic" in docs/design.md), at the
+// locations and seasons of the sunset sweep. A move keeps the share of the
+// day: it lands on the date moved to, between its sunsets, as far through
+// it as the moment was through its own date.
+//
+// The moments moved are at the edges of a date: its starting sunset, a
+// nanosecond and a second after it, a second and a nanosecond before its
+// ending sunset, and every ten minutes between, which crosses each
+// daylight-saving change.
 
-use crate::{BadiDateError, BadiDateLike, BadiDateTime, DayChangeAction, Location, NaiveBadiDate};
-use chrono::{DateTime, TimeDelta};
-use chrono_tz::Tz;
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, DayChangeAction, Location};
 
 use crate::test_support::{assert_moved, cases, day_at};
 
 /// Whether `date` happens at `location`: a date that would end on a day
 /// the clock skipped begins and ends at the same sunset.
-fn happens(date: &NaiveBadiDate, location: Location) -> bool {
-    date.start(location).unwrap() != date.end(location).unwrap()
+fn happens(date: &BadiDate, location: Location) -> bool {
+    date.start(location.clone()).unwrap() != date.end(location.clone()).unwrap()
 }
 
 /// Moments at the edges of `date` at `location`, and every ten minutes.
-fn moments_in(date: &NaiveBadiDate, location: Location) -> Vec<DateTime<Tz>> {
-    let start = date.start(location).unwrap().datetime();
-    let end = date.end(location).unwrap().datetime();
+fn moments_in(date: &BadiDate, location: Location) -> Vec<Timestamp> {
+    let start = date.start(location.clone()).unwrap().zoned().timestamp();
+    let end = date.end(location.clone()).unwrap().zoned().timestamp();
     let mut moments = vec![
         start,
-        start + TimeDelta::nanoseconds(1),
-        start + TimeDelta::seconds(1),
-        end - TimeDelta::seconds(1),
-        end - TimeDelta::nanoseconds(1),
+        start + SignedDuration::from_nanos(1),
+        start + SignedDuration::from_secs(1),
+        end - SignedDuration::from_secs(1),
+        end - SignedDuration::from_nanos(1),
     ];
-    let mut moment = start + TimeDelta::minutes(10);
+    let mut moment = start + SignedDuration::from_mins(10);
     while moment < end {
         moments.push(moment);
-        moment += TimeDelta::minutes(10);
+        moment += SignedDuration::from_mins(10);
     }
     moments
 }
@@ -43,19 +42,19 @@ fn moments_in(date: &NaiveBadiDate, location: Location) -> Vec<DateTime<Tz>> {
 #[test]
 fn a_day_onto_each_date_keeps_the_share() {
     for (name, location, day) in cases() {
-        let (date, _, _) = day_at(location, day);
-        if !happens(&date, location) {
+        let (date, _, _) = day_at(location.clone(), day);
+        if !happens(&date, location.clone()) {
             continue;
         }
         for (neighbour, forward) in [
             (date.previous_day().unwrap(), true),
             (date.next_day().unwrap(), false),
         ] {
-            if !happens(&neighbour, location) {
+            if !happens(&neighbour, location.clone()) {
                 continue;
             }
-            for moment in moments_in(&neighbour, location) {
-                let from = BadiDateTime::at(moment, location).unwrap();
+            for moment in moments_in(&neighbour, location.clone()) {
+                let from = BadiMoment::at(moment, location.clone()).unwrap();
                 assert_eq!(from.date(), neighbour, "{name} {day}: {moment}");
                 let moved = if forward {
                     from.next_day()
@@ -76,44 +75,51 @@ fn a_day_onto_each_date_keeps_the_share() {
 #[test]
 fn sunset_lands_on_sunset_and_halfway_on_halfway() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(location, day);
+        let (date, start, end) = day_at(location.clone(), day);
         let next = date.next_day().unwrap();
-        if !happens(&date, location) || !happens(&next, location) {
+        if !happens(&date, location.clone()) || !happens(&next, location.clone()) {
             continue;
         }
-        let next_start = next.start(location).unwrap().datetime();
-        let next_end = next.end(location).unwrap().datetime();
-        let at_sunset = BadiDateTime::at(start, location)
+        let next_start = next.start(location.clone()).unwrap().zoned().timestamp();
+        let next_end = next.end(location.clone()).unwrap().zoned().timestamp();
+        let at_sunset = BadiMoment::at(start, location.clone())
             .unwrap()
             .next_day()
             .unwrap();
-        assert_eq!(at_sunset.datetime(), next_start, "{name} {day}: sunset");
+        assert_eq!(
+            at_sunset.zoned().timestamp(),
+            next_start,
+            "{name} {day}: sunset"
+        );
         // An even length, so halfway is a whole nanosecond.
-        let length = (end - start).num_nanoseconds().unwrap();
+        let length = (end - start).as_nanos();
         let length = length - length % 2;
-        let halfway = BadiDateTime::at(start + TimeDelta::nanoseconds(length / 2), location)
-            .unwrap()
-            .next_day()
-            .unwrap();
+        let halfway = BadiMoment::at(
+            start + SignedDuration::from_nanos((length / 2) as i64),
+            location.clone(),
+        )
+        .unwrap()
+        .next_day()
+        .unwrap();
         // The day may be a nanosecond longer than `length`, so halfway is
         // within a nanosecond of half the next day.
-        let next_length = (next_end - next_start).num_nanoseconds().unwrap();
-        let expected = next_start + TimeDelta::nanoseconds(next_length / 2);
-        let gap = (halfway.datetime() - expected).abs();
+        let next_length = (next_end - next_start).as_nanos();
+        let expected = next_start + SignedDuration::from_nanos((next_length / 2) as i64);
+        let gap = (halfway.zoned().timestamp() - expected).abs();
         assert!(
-            gap <= TimeDelta::nanoseconds(1),
+            gap <= SignedDuration::from_nanos(1),
             "{name} {day}: halfway landed {}, expected {expected}",
-            halfway.datetime()
+            halfway.zoned().timestamp()
         );
     }
 }
 
 // Long moves, and the moves to Feasts, Holy Days and Naw-Rúz, land on the
-// date the same move gives on `NaiveBadiDate`, with the same share.
+// date the same move gives on `BadiDate`, with the same share.
 #[test]
 fn every_move_keeps_the_share() {
-    type Move = fn(&BadiDateTime) -> Result<BadiDateTime, crate::BadiDateError>;
-    type NaiveMove = fn(&NaiveBadiDate) -> Result<NaiveBadiDate, crate::BadiDateError>;
+    type Move = fn(&BadiMoment) -> Result<BadiMoment, crate::BadiDateError>;
+    type NaiveMove = fn(&BadiDate) -> Result<BadiDate, crate::BadiDateError>;
     let moves: [(&str, Move, NaiveMove); 12] = [
         ("+19 days", |x| x.add_days(19), |x| x.add_days(19)),
         ("-19 days", |x| x.add_days(-19), |x| x.add_days(-19)),
@@ -141,12 +147,12 @@ fn every_move_keeps_the_share() {
         ("day 1", |x| x.with_day(1), |x| x.with_day(1)),
     ];
     for (name, location, day) in cases() {
-        let (date, _, _) = day_at(location, day);
-        if !happens(&date, location) {
+        let (date, _, _) = day_at(location.clone(), day);
+        if !happens(&date, location.clone()) {
             continue;
         }
-        for moment in moments_in(&date, location).into_iter().take(6) {
-            let from = BadiDateTime::at(moment, location).unwrap();
+        for moment in moments_in(&date, location.clone()).into_iter().take(6) {
+            let from = BadiMoment::at(moment, location.clone()).unwrap();
             for (move_name, move_it, move_naive) in moves {
                 let context = format!("{name} {day}: {move_name} from {moment}");
                 // Out of the supported years, both moves fail alike.
@@ -158,7 +164,7 @@ fn every_move_keeps_the_share() {
                     continue;
                 };
                 // A date the location's clock skipped never happens there.
-                if !happens(&target, location) {
+                if !happens(&target, location.clone()) {
                     assert!(
                         matches!(move_it(&from), Err(BadiDateError::DateNeverHappens(ref never)) if *never == target),
                         "{context}"
@@ -176,22 +182,23 @@ fn every_move_keeps_the_share() {
 #[test]
 fn there_and_back() {
     for (name, location, day) in cases() {
-        let (date, _, _) = day_at(location, day);
+        let (date, _, _) = day_at(location.clone(), day);
         let around = [date.previous_day().unwrap(), date.next_day().unwrap()];
-        if !happens(&date, location) || around.iter().any(|d| !happens(d, location)) {
+        if !happens(&date, location.clone()) || around.iter().any(|d| !happens(d, location.clone()))
+        {
             continue;
         }
-        for moment in moments_in(&date, location) {
-            let from = BadiDateTime::at(moment, location).unwrap();
+        for moment in moments_in(&date, location.clone()) {
+            let from = BadiMoment::at(moment, location.clone()).unwrap();
             for back in [
                 from.next_day().unwrap().previous_day().unwrap(),
                 from.previous_day().unwrap().next_day().unwrap(),
             ] {
-                let gap = (back.datetime() - moment).abs();
+                let gap = (back.zoned().timestamp() - moment).abs();
                 assert!(
-                    gap <= TimeDelta::nanoseconds(2),
+                    gap <= SignedDuration::from_nanos(2),
                     "{name} {day}: {moment}, back at {}",
-                    back.datetime()
+                    back.zoned().timestamp()
                 );
             }
         }

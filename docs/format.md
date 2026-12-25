@@ -75,7 +75,7 @@ The padding signs work on the numbers, as on a date's.
 
 ## Time zones
 
-A `BadiDateTime`'s format also takes chrono's time zone codes, which print
+A `BadiMoment`'s format also takes chrono's time zone codes, which print
 as in chrono for its moment on the location's clock.[^chrono] Examples are
 for Littleton, Colorado (`America/Denver`) in November.
 
@@ -99,7 +99,7 @@ Parsing a format string returns an error for:
 - a padding sign on a name, a shortcut, a time zone code or text, as in
   chrono;
 - a time code in a date's format;
-- a time zone code in a date's or a `NaiveBadiDateTime`'s format, which
+- a time zone code in a date's or a `BadiDateTime`'s format, which
   have no time zone.
 
 [^chrono]: chrono 0.4.46, `src/format/strftime.rs`, the table of

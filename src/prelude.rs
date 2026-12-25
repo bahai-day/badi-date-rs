@@ -1,9 +1,9 @@
-//! Imports everything you need to use [`NaiveBadiDate`], [`NaiveBadiDateTime`]
-//! and [`BadiDateTime`]: the types and the traits [`BadiDateLike`] and
+//! Imports everything you need to use [`BadiDate`], [`BadiDateTime`]
+//! and [`BadiMoment`]: the types and the traits [`BadiDateLike`] and
 //! [`Named`].
 
 pub use crate::{
-    BadiCycle, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, BahaiEvent,
-    BahaiHolyDay, Coordinates, DayChangeAction, Location, NaiveBadiDate, NaiveBadiDateDaysIterator,
-    NaiveBadiDateTime, Named, YearName,
+    BadiCycle, BadiDate, BadiDateDaysIterator, BadiDateError, BadiDateLike, BadiDateTime,
+    BadiMoment, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Coordinates, DayChangeAction,
+    LocalMoments, Location, Named, YearName,
 };

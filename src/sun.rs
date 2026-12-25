@@ -3,8 +3,7 @@
 //! `docs/design.md`). [`Location`](crate::Location) decides which evening
 //! or morning is wanted; this module finds the crossing in it.
 
-use chrono::{DateTime, TimeZone, Utc};
-use chrono_tz::Tz;
+use jiff::{Timestamp, ZonedDateTime};
 use solar_positioning::{
     Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
 };
@@ -44,13 +43,14 @@ const MAX_STEPS: usize = 8;
 const GUESS_LATITUDE: f64 = 60.0;
 
 /// The moment as a Julian day, in UT (UTC standing in for UT1).
-fn julian_day<T: TimeZone>(moment: &DateTime<T>) -> f64 {
-    let seconds = moment.timestamp() as f64 + f64::from(moment.timestamp_subsec_nanos()) / 1e9;
+fn julian_day<T: Into<Timestamp> + Clone>(moment: &T) -> f64 {
+    let timestamp = moment.clone().into();
+    let seconds = timestamp.as_second() as f64 + f64::from(timestamp.subsec_nanosecond()) / 1e9;
     UNIX_EPOCH_JULIAN_DAY + seconds / DAY_SECONDS
 }
 
 /// The moment at a Julian day in UT.
-fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>, BadiDateError> {
+fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
     let out_of_range =
         || BadiDateError::CalculationFailed(format!("Julian day {julian_day} is out of range"));
     if !julian_day.is_finite() {
@@ -58,10 +58,10 @@ fn from_julian_day(julian_day: f64) -> Result<DateTime<Utc>, BadiDateError> {
     }
     let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * DAY_SECONDS;
     let whole = seconds.floor();
-    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as u32;
-    // Outside chrono's range only for input outside the astronomy's own range:
+    let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as i32;
+    // Outside Jiff's range only for input outside the astronomy's own range:
     // ΔT is estimated only to the year 3000 (`delta_t_seconds`).
-    DateTime::from_timestamp(whole as i64, nanos).ok_or_else(out_of_range)
+    Timestamp::new(whole as i64, nanos).map_err(|_| out_of_range())
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.
@@ -96,9 +96,9 @@ impl SunEvent {
     fn find(
         self,
         coordinates: Coordinates,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
-    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        start: ZonedDateTime,
+        end: ZonedDateTime,
+    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let start_day = julian_day(&start);
         let end_day = julian_day(&end);
         let delta_t = delta_t_seconds(start_day)?;
@@ -121,7 +121,7 @@ impl SunEvent {
             }
         }?;
         found
-            .map(|day| Ok(from_julian_day(day)?.with_timezone(&start.timezone())))
+            .map(|day| Ok(from_julian_day(day)?.to_zoned_datetime(start.time_zone().clone())))
             .transpose()
     }
 }
@@ -130,9 +130,9 @@ impl Coordinates {
     /// The Sun's first rise here after `start`, up to and including `end`.
     pub(crate) fn sunrise_between(
         self,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
-    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        start: ZonedDateTime,
+        end: ZonedDateTime,
+    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
         SunEvent::Sunrise.find(self, start, end)
     }
 
@@ -140,9 +140,9 @@ impl Coordinates {
     /// up to and including `end`: the solar noon.
     pub(crate) fn noon_between(
         self,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
-    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        start: ZonedDateTime,
+        end: ZonedDateTime,
+    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
         SunEvent::Noon.find(self, start, end)
     }
 
@@ -152,15 +152,15 @@ impl Coordinates {
     /// range, the whole range by the full search.
     pub(crate) fn sunset_between(
         self,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
-    ) -> Result<Option<DateTime<Tz>>, BadiDateError> {
+        start: ZonedDateTime,
+        end: ZonedDateTime,
+    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let from = julian_day(&start);
         if self.latitude().abs() <= GUESS_LATITUDE
             && let Some(guess) = self.estimated_sunset(from - GUESS_MARGIN)
             && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)
         {
-            let sunset = from_julian_day(sunset)?.with_timezone(&start.timezone());
+            let sunset = from_julian_day(sunset)?.to_zoned_datetime(start.time_zone().clone());
             // Outside the range only when the caller's range excludes the
             // evening's sunset; the callers pass a whole evening.
             if start < sunset && sunset <= end {
@@ -177,13 +177,13 @@ impl Coordinates {
     /// noon; the clock only picks which day.
     pub(crate) fn mean_solar_noon(
         self,
-        clock_noon: DateTime<Tz>,
-    ) -> Result<DateTime<Tz>, BadiDateError> {
+        clock_noon: ZonedDateTime,
+    ) -> Result<ZonedDateTime, BadiDateError> {
         // J2000 is noon at Greenwich; the meridian at `longitude` sees it
         // `longitude / 360` of a day earlier.
         let days = (julian_day(&clock_noon) - J2000 + self.longitude() / 360.0).round();
         Ok(from_julian_day(J2000 + days - self.longitude() / 360.0)?
-            .with_timezone(&clock_noon.timezone()))
+            .to_zoned_datetime(clock_noon.time_zone().clone()))
     }
 
     /// How far the Sun's centre is above the sunset horizon (50′ below a

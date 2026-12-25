@@ -6,12 +6,14 @@
 //! `docs/clock-regions.toml`; nothing about a region is set here. Which
 //! times a place keeps, and how they become a moment: [`SunEvent::at`].
 
-use chrono::{DateTime, NaiveDate, NaiveTime, TimeDelta};
-use chrono_tz::{OffsetComponents, Tz};
+use jiff::{
+    SignedDuration, ZonedDateTime,
+    civil::{Date, Time},
+};
 use strum::VariantArray;
 
 use crate::{
-    BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, NaiveBadiDate, sun::SunEvent,
+    BadiDate, BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, sun::SunEvent,
 };
 
 mod generated;
@@ -29,16 +31,15 @@ mod tests;
 pub(crate) enum Rule {
     Sun,
     Clock {
-        time: NaiveTime,
+        time: Time,
         standard_time: bool,
         sun_in_fast: bool,
     },
 }
 
 /// The clock time `hours:minutes`, as the generated file writes each time.
-pub(crate) const fn clock(hours: u32, minutes: u32) -> NaiveTime {
-    NaiveTime::from_hms_opt(hours, minutes, 0)
-        .expect("clock times are built as the crate compiles, so a bad one stops the build")
+pub(crate) const fn clock(hours: u32, minutes: u32) -> Time {
+    Time::constant(hours as i8, minutes as i8, 0, 0)
 }
 
 /// The times a place keeps, one for each [`SunEvent`]: its sunset, when
@@ -91,17 +92,14 @@ impl SunEvent {
     /// the sunsets that begin and end each day of ‘Alá are real. The real
     /// Sun is [`Location::real_sunrise`], [`Location::real_solar_noon`] or
     /// [`Location::real_sunset`].
-    pub(crate) fn at(
-        self,
-        location: Location,
-        day: NaiveDate,
-    ) -> Result<DateTime<Tz>, BadiDateError> {
+    pub(crate) fn at(self, location: Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // A day outside the supported range is in no month.
-        let in_ala = |day: Option<NaiveDate>| {
-            day.and_then(|day| NaiveBadiDate::try_from(day).ok())
+        let in_ala = |day: Option<Date>| {
+            day.and_then(|day| BadiDate::try_from(day).ok())
                 .is_some_and(|date| date.month() == BadiMonth::Ala)
         };
-        let in_fast = || in_ala(Some(day)) || self == SunEvent::Sunset && in_ala(day.succ_opt());
+        let in_fast =
+            || in_ala(Some(day)) || self == SunEvent::Sunset && in_ala(day.tomorrow().ok());
         if let Rule::Clock {
             time,
             standard_time,
@@ -131,13 +129,14 @@ impl SunEvent {
 
 /// The clock time of `moment` read as standard time: an hour later during
 /// daylight saving.
-fn in_standard_time(moment: DateTime<Tz>) -> Result<DateTime<Tz>, BadiDateError> {
-    if moment.offset().dst_offset() == TimeDelta::zero() {
+fn in_standard_time(moment: ZonedDateTime) -> Result<ZonedDateTime, BadiDateError> {
+    let dst = moment.time_zone().to_offset_info(moment.timestamp()).dst();
+    if !dst.is_dst() {
         return Ok(moment);
     }
     moment
-        .checked_add_signed(TimeDelta::hours(1))
-        .ok_or(BadiDateError::DateNotSupported)
+        .checked_add(SignedDuration::from_hours(1))
+        .map_err(|_| BadiDateError::DateNotSupported)
 }
 
 impl ClockRegion {

@@ -1,12 +1,12 @@
-//! [`NaiveBadiDate`]. As in chrono, a method that produces another type
-//! lives in that type's module: `and_time` in `naive_badi_date_time.rs`;
+//! [`BadiDate`]. As in chrono, a method that produces another type
+//! lives in that type's module: `and_time` in `badi_date_time.rs`;
 //! `start`, `end`, `sunrise`, `solar_noon` and `midnight` in
-//! `badi_date_time.rs`; `format` in `format.rs` and `parse_from_str` in
+//! `badi_moment.rs`; `format` in `format.rs` and `parse_from_str` in
 //! `format/read.rs`.
 
 use std::{fmt, str::FromStr};
 
-use chrono::{Datelike, Days, NaiveDate};
+use jiff::{Span, civil::Date};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
@@ -21,10 +21,10 @@ mod tests;
 /// days.
 const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 
-/// A date in the Badí‘ calendar, with no location: like chrono's
-/// `NaiveDate` ("Types" in `docs/design.md`). Sorted in calendar order.
+/// A date in the Badí‘ calendar, with no location: like Jiff's
+/// `civil::Date` ("Types" in `docs/design.md`). Sorted in calendar order.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
-pub struct NaiveBadiDate {
+pub struct BadiDate {
     year: u16,
     month: BadiMonth,
     day: u16,
@@ -35,15 +35,15 @@ pub struct NaiveBadiDate {
 }
 
 /// The Gregorian day on which the Badí‘ day ends.
-fn ends_on(year: u16, day_of_year: u16) -> NaiveDate {
+fn ends_on(year: u16, day_of_year: u16) -> Date {
     naw_ruz(year)
         .expect("a validated Badí‘ date must have Naw-Rúz in the year table")
-        .checked_add_days(Days::new(u64::from(day_of_year.saturating_sub(1))))
-        .expect("a validated Badí‘ date must fit in chrono's date range")
+        .checked_add(Span::new().days(day_of_year.saturating_sub(1)))
+        .expect("a validated Badí‘ date must fit in Jiff's date range")
 }
 
-/// Deserializes through [`NaiveBadiDate::new`], so the date is checked and `day_of_year` is set
-impl<'de> Deserialize<'de> for NaiveBadiDate {
+/// Deserializes through [`BadiDate::new`], so the date is checked and `day_of_year` is set
+impl<'de> Deserialize<'de> for BadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Fields {
@@ -56,7 +56,7 @@ impl<'de> Deserialize<'de> for NaiveBadiDate {
     }
 }
 
-impl NaiveBadiDate {
+impl BadiDate {
     /// The date `day` `month` `year`. [`BadiDateError::DayInvalid`] if the
     /// month has no such day, and [`BadiDateError::DateNotSupported`]
     /// outside the supported years.
@@ -86,10 +86,10 @@ impl NaiveBadiDate {
     }
 
     /// The date from its year and 1-based day of the year (Naw-Rúz is 1),
-    /// like chrono's `NaiveDate::from_yo_opt`.
+    /// equivalent to constructing a Jiff `civil::Date` from its day of the year.
     /// [`BadiDateError::DayOfYearInvalid`] past the end of the year, and
     /// [`BadiDateError::DateNotSupported`] outside the supported years.
-    pub fn from_yo(year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
+    pub fn from_day_of_year(year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         let ayyamiha = ayyamiha_days(year)?;
         let days_in_year = AYYAMIHA_DAY_1 - 1 + ayyamiha + 19;
@@ -113,22 +113,21 @@ impl NaiveBadiDate {
         Self::new(year, month, day)
     }
 
-    /// Walks through the days from this date, like chrono's
-    /// `NaiveDate::iter_days`: forward to the last supported day, or
-    /// backward with `rev()` to the first.
-    pub fn iter_days(&self) -> NaiveBadiDateDaysIterator {
-        NaiveBadiDateDaysIterator { value: Some(*self) }
+    /// Walks through the days from this date: forward to the last supported
+    /// day, or backward with `rev()` to the first.
+    pub fn iter_days(&self) -> BadiDateDaysIterator {
+        BadiDateDaysIterator { value: Some(*self) }
     }
 }
 
-/// The days from a date, one at a time ([`NaiveBadiDate::iter_days`]).
+/// The days from a date, one at a time ([`BadiDate::iter_days`]).
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub struct NaiveBadiDateDaysIterator {
-    value: Option<NaiveBadiDate>,
+pub struct BadiDateDaysIterator {
+    value: Option<BadiDate>,
 }
 
-impl Iterator for NaiveBadiDateDaysIterator {
-    type Item = NaiveBadiDate;
+impl Iterator for BadiDateDaysIterator {
+    type Item = BadiDate;
 
     fn next(&mut self) -> Option<Self::Item> {
         let current = self.value.take()?;
@@ -147,16 +146,16 @@ impl Iterator for NaiveBadiDateDaysIterator {
         let days = self.value.map_or(0, |date| {
             let end = naw_ruz(LAST_YEAR_SUPPORTED + 1)
                 .expect("Naw-Rúz after the last supported year must be in the year table");
-            (end - NaiveDate::from(date)).num_days()
+            i64::from((end - Date::from(date)).get_days())
         });
         let days = usize::try_from(days).expect("the supported day count must fit in usize");
         (days, Some(days))
     }
 }
 
-impl ExactSizeIterator for NaiveBadiDateDaysIterator {}
+impl ExactSizeIterator for BadiDateDaysIterator {}
 
-impl DoubleEndedIterator for NaiveBadiDateDaysIterator {
+impl DoubleEndedIterator for BadiDateDaysIterator {
     fn next_back(&mut self) -> Option<Self::Item> {
         let current = self.value.take()?;
         self.value = match current.previous_day() {
@@ -170,14 +169,14 @@ impl DoubleEndedIterator for NaiveBadiDateDaysIterator {
     }
 }
 
-impl std::iter::FusedIterator for NaiveBadiDateDaysIterator {}
+impl std::iter::FusedIterator for BadiDateDaysIterator {}
 
-impl BadiDateLike for NaiveBadiDate {
-    fn date(&self) -> NaiveBadiDate {
+impl BadiDateLike for BadiDate {
+    fn date(&self) -> BadiDate {
         *self
     }
 
-    fn with_date(&self, date: NaiveBadiDate) -> Result<Self, BadiDateError> {
+    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
         Ok(date)
     }
 
@@ -204,24 +203,47 @@ impl BadiDateLike for NaiveBadiDate {
 
 /// The Gregorian day on which the Badí‘ date ends; it begins at sunset the
 /// evening before ("Conversions" in `docs/design.md`).
-impl From<NaiveBadiDate> for NaiveDate {
-    fn from(date: NaiveBadiDate) -> Self {
+impl From<BadiDate> for Date {
+    fn from(date: BadiDate) -> Self {
         ends_on(date.year, date.day_of_year)
     }
 }
 
 /// The Badí‘ date that ends on the Gregorian day. Outside the supported
 /// range, [`BadiDateError::DateNotSupported`].
-impl TryFrom<NaiveDate> for NaiveBadiDate {
+impl TryFrom<Date> for BadiDate {
     type Error = BadiDateError;
 
-    fn try_from(date: NaiveDate) -> Result<Self, Self::Error> {
-        let (year, day_of_year) = year_and_day_of_year((date - naw_ruz(1)?).num_days())?;
-        Self::from_yo(year, day_of_year)
+    fn try_from(date: Date) -> Result<Self, Self::Error> {
+        let days = i64::from((date - naw_ruz(1)?).get_days());
+        let (year, day_of_year) = year_and_day_of_year(days)?;
+        Self::from_day_of_year(year, day_of_year)
     }
 }
 
-impl fmt::Display for NaiveBadiDate {
+#[cfg(feature = "chrono-compat")]
+impl From<BadiDate> for chrono::NaiveDate {
+    fn from(date: BadiDate) -> Self {
+        let date = Date::from(date);
+        Self::from_ymd_opt(date.year().into(), date.month() as u32, date.day() as u32)
+            .expect("a supported Jiff Gregorian date must be valid in Chrono")
+    }
+}
+
+#[cfg(feature = "chrono-compat")]
+impl TryFrom<chrono::NaiveDate> for BadiDate {
+    type Error = BadiDateError;
+
+    fn try_from(date: chrono::NaiveDate) -> Result<Self, Self::Error> {
+        use chrono::Datelike;
+
+        let date = Date::new(date.year() as i16, date.month() as i8, date.day() as i8)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
+        Self::try_from(date)
+    }
+}
+
+impl fmt::Display for BadiDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -245,8 +267,8 @@ fn digits<T: FromStr>(part: Option<&str>, width: usize) -> Option<T> {
 /// the year, the month (0 for Ayyám-i-Há) and the day, each from 1 digit up
 /// to its width (4, 2, 2). Text in another form is
 /// [`BadiDateError::DateTextInvalid`]; a date the calendar doesn't have is
-/// the error of [`NaiveBadiDate::new`].
-impl FromStr for NaiveBadiDate {
+/// the error of [`BadiDate::new`].
+impl FromStr for BadiDate {
     type Err = BadiDateError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {

@@ -205,15 +205,13 @@ impl BadiMonth {
         }
     }
 
-    /// The next period of the year, like chrono's `Month::succ`; `None`
-    /// after ‘Alá’, the last.
-    pub fn succ(&self) -> Option<Self> {
+    /// The next period of the year; `None` after ‘Alá’, the last.
+    pub fn next(&self) -> Option<Self> {
         Self::ALL.get(self.position() + 1).copied()
     }
 
-    /// The previous period of the year, like chrono's `Month::pred`;
-    /// `None` before Bahá, the first.
-    pub fn pred(&self) -> Option<Self> {
+    /// The previous period of the year; `None` before Bahá, the first.
+    pub fn previous(&self) -> Option<Self> {
         let position = self.position().checked_sub(1)?;
         Self::ALL.get(position).copied()
     }
@@ -243,7 +241,7 @@ mod tests {
     //! <https://www.bahai.org/action/devotional-life/calendar>: "1.1 Bahá" to
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
-    use crate::{BadiDateError, BadiMonth, NaiveBadiDate, Named};
+    use crate::{BadiDate, BadiDateError, BadiMonth, Named};
 
     // The 20 periods of the year in the order bahai.org lists them.
     #[test]
@@ -308,10 +306,10 @@ mod tests {
             serde_json::to_string(&BadiMonth::Jalal).unwrap(),
             "\"Jalal\""
         );
-        let date = NaiveBadiDate::new(183, BadiMonth::AyyamIHa, 2).unwrap();
+        let date = BadiDate::new(183, BadiMonth::AyyamIHa, 2).unwrap();
         let json = serde_json::to_string(&date).unwrap();
         assert_eq!(json, r#"{"year":183,"month":"AyyamIHa","day":2}"#);
-        assert_eq!(serde_json::from_str::<NaiveBadiDate>(&json).unwrap(), date);
+        assert_eq!(serde_json::from_str::<BadiDate>(&json).unwrap(), date);
     }
 
     // Sorting follows the year: Ayyám-i-Há after Mulk and before ‘Alá’.
@@ -341,13 +339,13 @@ mod tests {
     // Stepping through the year, like chrono's `Month::succ` and `pred`,
     // but ending at either end of the year instead of wrapping.
     #[test]
-    fn succ_and_pred() {
-        assert_eq!(BadiMonth::Baha.succ(), Some(BadiMonth::Jalal));
-        assert_eq!(BadiMonth::Mulk.succ(), Some(BadiMonth::AyyamIHa));
-        assert_eq!(BadiMonth::AyyamIHa.succ(), Some(BadiMonth::Ala));
-        assert_eq!(BadiMonth::Ala.succ(), None);
-        assert_eq!(BadiMonth::Ala.pred(), Some(BadiMonth::AyyamIHa));
-        assert_eq!(BadiMonth::AyyamIHa.pred(), Some(BadiMonth::Mulk));
-        assert_eq!(BadiMonth::Baha.pred(), None);
+    fn next_and_previous() {
+        assert_eq!(BadiMonth::Baha.next(), Some(BadiMonth::Jalal));
+        assert_eq!(BadiMonth::Mulk.next(), Some(BadiMonth::AyyamIHa));
+        assert_eq!(BadiMonth::AyyamIHa.next(), Some(BadiMonth::Ala));
+        assert_eq!(BadiMonth::Ala.next(), None);
+        assert_eq!(BadiMonth::Ala.previous(), Some(BadiMonth::AyyamIHa));
+        assert_eq!(BadiMonth::AyyamIHa.previous(), Some(BadiMonth::Mulk));
+        assert_eq!(BadiMonth::Baha.previous(), None);
     }
 }

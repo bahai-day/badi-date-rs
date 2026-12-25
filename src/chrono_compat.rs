@@ -1,0 +1,103 @@
+//! Opt-in interoperability with Chrono and Chrono-Tz.
+//!
+//! Chrono-Tz 0.10 can contain older timezone rules than Jiff's bundled IANA
+//! database. Converting a zone by name makes calculations use Jiff's rules.
+//! Converting the instant back preserves that instant, but Chrono-Tz may render
+//! it with its own older offset. This module does not repair Chrono-Tz's rules.
+//!
+//! Chrono leap seconds are rejected because Jiff's POSIX model cannot
+//! faithfully represent them. "Conversions" in [`crate::design`] explains the
+//! distinction between ordinary UTC civil time and leap-aware SI durations.
+
+use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
+use chrono_tz::Tz;
+use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone};
+
+use crate::{BadiDateError, BadiMoment, Location};
+
+/// Converts a Chrono clock time to Jiff.
+///
+/// Chrono's `23:59:60` representation is rejected rather than clamped or
+/// normalized. Callers wanting a lossy conversion must choose that policy
+/// before calling this helper.
+pub fn time(time: NaiveTime) -> Result<Time, BadiDateError> {
+    reject_leap_second(time)?;
+    Ok(Time::new(
+        time.hour() as i8,
+        time.minute() as i8,
+        time.second() as i8,
+        time.nanosecond() as i32,
+    )
+    .expect("a non-leap Chrono clock time must be valid in Jiff"))
+}
+
+/// Converts a Jiff clock time to Chrono.
+pub fn chrono_time(time: Time) -> NaiveTime {
+    NaiveTime::from_hms_nano_opt(
+        time.hour() as u32,
+        time.minute() as u32,
+        time.second() as u32,
+        time.subsec_nanosecond() as u32,
+    )
+    .expect("a Jiff clock time must be valid in Chrono")
+}
+
+/// Converts a Chrono duration to Jiff's signed, nanosecond-precise duration.
+pub fn duration(duration: TimeDelta) -> Result<SignedDuration, BadiDateError> {
+    Ok(SignedDuration::new(
+        duration.num_seconds(),
+        duration.subsec_nanos(),
+    ))
+}
+
+/// Converts a Chrono-Tz zone to Jiff by its IANA name.
+///
+/// Calculations with the result use Jiff's bundled rules, not Chrono-Tz's
+/// potentially stale rules.
+pub fn time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
+    let name = time_zone.name();
+    JiffTimeZone::get(name).map_err(|_| BadiDateError::TimeZoneConversion(name.to_string()))
+}
+
+pub(crate) fn reject_leap_second(time: NaiveTime) -> Result<(), BadiDateError> {
+    if time.second() == 59 && time.nanosecond() >= 1_000_000_000 {
+        Err(BadiDateError::LeapSecondNotSupported)
+    } else {
+        Ok(())
+    }
+}
+
+impl BadiMoment {
+    /// The Chrono moment at `location`, on Jiff's clock there.
+    ///
+    /// The location, not the input value's timezone, supplies the Badí‘
+    /// coordinates and clock. Chrono leap seconds are rejected.
+    pub fn at_chrono<T: TimeZone>(
+        moment: DateTime<T>,
+        location: Location,
+    ) -> Result<Self, BadiDateError> {
+        reject_leap_second(moment.naive_utc().time())?;
+        let timestamp = Timestamp::new(moment.timestamp(), moment.timestamp_subsec_nanos() as i32)
+            .map_err(|_| BadiDateError::DateNotSupported)?;
+        Self::at(timestamp, location)
+    }
+}
+
+/// Converts to the same instant in Chrono-Tz when the Jiff zone has an IANA
+/// name known to Chrono-Tz.
+impl TryFrom<BadiMoment> for DateTime<Tz> {
+    type Error = BadiDateError;
+
+    fn try_from(moment: BadiMoment) -> Result<Self, Self::Error> {
+        let timestamp = moment.zoned().timestamp();
+        let name = moment.zoned().time_zone().iana_name().ok_or_else(|| {
+            BadiDateError::TimeZoneConversion(format!("{:?}", moment.zoned().time_zone()))
+        })?;
+        let zone: Tz = name
+            .parse()
+            .map_err(|_| BadiDateError::TimeZoneConversion(name.to_string()))?;
+        DateTime::from_timestamp(timestamp.as_second(), timestamp.subsec_nanosecond() as u32)
+            .map(|utc| utc.with_timezone(&zone))
+            .ok_or(BadiDateError::DateNotSupported)
+    }
+}

@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 
 use super::{
-    DateItem, DateName, DateNumber, DateTimeItem, NameForm, Pad, TimeItem, TimeNumber, ZoneItem,
+    DateItem, DateName, DateNumber, MomentItem, NameForm, Pad, TimeItem, TimeNumber, ZoneItem,
 };
 use crate::BadiDateError;
 
@@ -17,9 +17,9 @@ pub(super) enum FormatKind {
     /// Date pieces
     Date,
     /// Date and time pieces
-    NaiveDateTime,
-    /// Date, time and time zone pieces
     DateTime,
+    /// Date, time and time zone pieces
+    ZonedDateTime,
 }
 
 /// The modifiers and letter of one code.
@@ -67,24 +67,24 @@ impl Code {
     }
 }
 
-fn date(item: DateItem) -> DateTimeItem {
-    DateTimeItem::Date(item)
+fn date(item: DateItem) -> MomentItem {
+    MomentItem::Date(item)
 }
 
-fn number(number: DateNumber, pad: Pad) -> DateTimeItem {
+fn number(number: DateNumber, pad: Pad) -> MomentItem {
     date(DateItem::Number(number, pad))
 }
 
-fn text(text: &'static str) -> DateTimeItem {
+fn text(text: &'static str) -> MomentItem {
     date(DateItem::Text(Cow::Borrowed(text)))
 }
 
-fn time(number: TimeNumber) -> DateTimeItem {
-    DateTimeItem::Time(TimeItem::Number(number, Pad::Zero))
+fn time(number: TimeNumber) -> MomentItem {
+    MomentItem::Time(TimeItem::Number(number, Pad::Zero))
 }
 
 /// The pieces a code stands for, or `None` if formatting doesn't have it.
-fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
+fn pieces(code: &Code) -> Option<Vec<MomentItem>> {
     use DateNumber::*;
     let Code {
         pad,
@@ -99,7 +99,7 @@ fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
     let numeric = form.is_none() && dot.is_none();
     let date_number = |kind, default| Some(vec![number(kind, pad.unwrap_or(default))]);
     let time_number = |kind, default| {
-        Some(vec![DateTimeItem::Time(TimeItem::Number(
+        Some(vec![MomentItem::Time(TimeItem::Number(
             kind,
             pad.unwrap_or(default),
         ))])
@@ -142,9 +142,9 @@ fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
         ('M', 0) if numeric => time_number(TimeNumber::Minute, Pad::Zero),
         ('S', 0) if numeric => time_number(TimeNumber::Second, Pad::Zero),
         ('f', 0) if numeric => time_number(TimeNumber::Nanosecond, Pad::Zero),
-        ('P', 0) if plain => one(DateTimeItem::Time(TimeItem::LowerAmPm)),
-        ('p', 0) if plain => one(DateTimeItem::Time(TimeItem::UpperAmPm)),
-        ('f', 0) if pad.is_none() && form.is_none() => one(DateTimeItem::Time(match dot? {
+        ('P', 0) if plain => one(MomentItem::Time(TimeItem::LowerAmPm)),
+        ('p', 0) if plain => one(MomentItem::Time(TimeItem::UpperAmPm)),
+        ('f', 0) if pad.is_none() && form.is_none() => one(MomentItem::Time(match dot? {
             None => TimeItem::Fraction,
             Some('3') => TimeItem::Fraction3,
             Some('6') => TimeItem::Fraction6,
@@ -165,7 +165,7 @@ fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
         ]),
         // Time zone codes, as in chrono.
         ('Z' | 'z', _) if pad.is_none() && form.is_none() && dot.is_none() => {
-            one(DateTimeItem::Zone(match (letter, colons) {
+            one(MomentItem::Zone(match (letter, colons) {
                 ('Z', 0) => ZoneItem::Name,
                 ('z', 0) => ZoneItem::Offset,
                 ('z', 1) => ZoneItem::OffsetColon,
@@ -179,10 +179,10 @@ fn pieces(code: &Code) -> Option<Vec<DateTimeItem>> {
 }
 
 /// Adds a piece, joining text to the text before it.
-fn push(items: &mut Vec<DateTimeItem>, item: DateTimeItem) {
+fn push(items: &mut Vec<MomentItem>, item: MomentItem) {
     if let (
-        Some(DateTimeItem::Date(DateItem::Text(before))),
-        DateTimeItem::Date(DateItem::Text(after)),
+        Some(MomentItem::Date(DateItem::Text(before))),
+        MomentItem::Date(DateItem::Text(after)),
     ) = (items.last_mut(), &item)
     {
         before.to_mut().push_str(after);
@@ -195,10 +195,10 @@ fn push(items: &mut Vec<DateTimeItem>, item: DateTimeItem) {
 /// where no time is held is [`BadiDateError::FormatTimeCodeInDate`]; a time
 /// zone code where none is held,
 /// [`BadiDateError::FormatZoneCodeWithoutZone`].
-pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<DateTimeItem>, BadiDateError> {
+pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<MomentItem>, BadiDateError> {
     let mut items = Vec::new();
     let mut rest = format;
-    let push_text = |items: &mut Vec<DateTimeItem>, text: &str| {
+    let push_text = |items: &mut Vec<MomentItem>, text: &str| {
         if !text.is_empty() {
             push(items, date(DateItem::Text(Cow::Owned(text.to_string()))));
         }
@@ -211,10 +211,10 @@ pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<DateTimeItem>,
         let pieces = pieces(&code).ok_or_else(|| BadiDateError::FormatCodeInvalid(written()))?;
         for piece in pieces {
             match piece {
-                DateTimeItem::Time(_) if kind == FormatKind::Date => {
+                MomentItem::Time(_) if kind == FormatKind::Date => {
                     return Err(BadiDateError::FormatTimeCodeInDate(written()));
                 }
-                DateTimeItem::Zone(_) if kind != FormatKind::DateTime => {
+                MomentItem::Zone(_) if kind != FormatKind::ZonedDateTime => {
                     return Err(BadiDateError::FormatZoneCodeWithoutZone(written()));
                 }
                 piece => push(&mut items, piece),

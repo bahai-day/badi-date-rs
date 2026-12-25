@@ -1,13 +1,13 @@
-use chrono::NaiveDate;
 use icu_locale_core::{
     LanguageIdentifier,
     subtags::{Language, language},
 };
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use strum::VariantArray;
 
 use crate::{
-    BadiDateError, NaiveBadiDate,
+    BadiDate, BadiDateError,
     badi_year::{FIRST_TABLE_YEAR, birth_of_bab},
     names::in_language,
 };
@@ -150,8 +150,8 @@ impl BahaiHolyDay {
     /// begins at sunset the evening before ("Conversions" in
     /// `docs/design.md`). [`BadiDateError::DateNotSupported`] outside the
     /// supported years.
-    pub fn gregorian_date(&self, year: u16) -> Result<NaiveDate, BadiDateError> {
-        Ok(NaiveDate::from(NaiveBadiDate::from_yo(
+    pub fn gregorian_date(&self, year: u16) -> Result<Date, BadiDateError> {
+        Ok(Date::from(BadiDate::from_day_of_year(
             year,
             self.day_of_year(year)?,
         )?))
@@ -177,18 +177,18 @@ impl BahaiHolyDay {
 
 #[cfg(test)]
 mod tests {
+    use jiff::civil::Date;
     // The Gregorian date of a Holy Day in a Badí‘ year: the day it ends on, as
     // printed calendars show it.
 
-    use chrono::{Days, NaiveDate};
     use icu_locale_core::subtags::language;
 
     use crate::{
-        BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, NaiveBadiDate,
+        BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay,
         test_support::official_years,
     };
 
-    fn gregorian(text: &str) -> NaiveDate {
+    fn gregorian(text: &str) -> Date {
         text.parse().unwrap()
     }
 
@@ -296,8 +296,8 @@ mod tests {
     // Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/sources/README.md`.
 
     /// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
-    fn ends_on(date: &NaiveBadiDate) -> NaiveDate {
-        NaiveDate::from(*date)
+    fn ends_on(date: &BadiDate) -> Date {
+        Date::from(*date)
     }
 
     #[test]
@@ -307,12 +307,12 @@ mod tests {
         for official in official_years() {
             let year = official.year;
             years.push(year);
-            let new = |month, day| NaiveBadiDate::new(year, month, day).unwrap();
+            let new = |month, day| BadiDate::new(year, month, day).unwrap();
             let naw_ruz = new(BadiMonth::Baha, 1);
             let holy_day = |hd: BahaiHolyDay| {
                 ends_on(
                     &naw_ruz
-                        .with_yo(year, hd.day_of_year(year).unwrap())
+                        .with_day_of_year(year, hd.day_of_year(year).unwrap())
                         .unwrap(),
                 )
             };
@@ -335,7 +335,7 @@ mod tests {
                 ),
                 (
                     "ayyamiha_end",
-                    ends_on(&new(BadiMonth::Ala, 1)) - Days::new(1),
+                    ends_on(&new(BadiMonth::Ala, 1)) - crate::test_support::days(1),
                     official.ayyamiha_end,
                 ),
             ];
@@ -349,12 +349,12 @@ mod tests {
         assert!(mismatches.is_empty(), "\n{}", mismatches.join("\n"));
     }
 
-    fn day(text: &str) -> NaiveDate {
+    fn day(text: &str) -> Date {
         text.parse().unwrap()
     }
 
-    fn badi(text: &str) -> NaiveBadiDate {
-        NaiveBadiDate::try_from(day(text)).unwrap()
+    fn badi(text: &str) -> BadiDate {
+        BadiDate::try_from(day(text)).unwrap()
     }
 
     // From the fixed dates kept in the West until 171 BE (Naw-Rúz on 21 March,
@@ -364,7 +364,7 @@ mod tests {
     fn from_fixed_dates_to_the_table() {
         assert_eq!(
             badi("2014-03-21"),
-            NaiveBadiDate::new(171, BadiMonth::Baha, 1).unwrap()
+            BadiDate::new(171, BadiMonth::Baha, 1).unwrap()
         );
         assert_eq!(
             badi("2014-10-20").holy_day(),
@@ -382,7 +382,7 @@ mod tests {
         // then the Holy Days of 172 counted from the table's Naw-Rúz.
         let official_172 = official_years().into_iter().next().unwrap();
         assert_eq!(official_172.year, 172);
-        let from_172 = |days: u64| official_172.naw_ruz + Days::new(days);
+        let from_172 = |days: u64| official_172.naw_ruz + crate::test_support::days(days);
         let expected = [
             day("2014-11-26"),
             day("2014-11-28"),
@@ -418,8 +418,8 @@ mod tests {
             official_172.naw_ruz
         );
         assert_eq!(
-            ends_on(&NaiveBadiDate::new(171, BadiMonth::Ala, 1).unwrap()),
-            official_172.naw_ruz - Days::new(19)
+            ends_on(&BadiDate::new(171, BadiMonth::Ala, 1).unwrap()),
+            official_172.naw_ruz - crate::test_support::days(19)
         );
     }
 }

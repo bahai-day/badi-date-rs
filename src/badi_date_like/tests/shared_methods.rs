@@ -1,38 +1,47 @@
+use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
+use jiff::{
+    Timestamp,
+    civil::{Date, Time},
+};
 // Rules: "Types", "A clock time on a Badí‘ date, at a location" and
 // "Arithmetic" in docs/design.md.
 
 use crate::{
-    BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, Coordinates, DayChangeAction, Location,
-    NaiveBadiDate, NaiveBadiDateTime,
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+    DayChangeAction, Location,
 };
-use chrono::{DateTime, NaiveTime, TimeZone};
-use chrono_tz::{America::Denver, Asia::Tehran, Tz};
 
 use crate::test_support::assert_moved;
 
 fn littleton() -> Location {
-    Location::new(Coordinates::new(39.613319, -105.016647).unwrap(), Denver)
+    Location::new(
+        Coordinates::new(39.613319, -105.016647).unwrap(),
+        jiff::tz::get!("America/Denver"),
+    )
 }
 
 fn tehran() -> Location {
-    Location::new(Coordinates::new(35.6892, 51.389).unwrap(), Tehran)
+    Location::new(
+        Coordinates::new(35.6892, 51.389).unwrap(),
+        jiff::tz::get!("Asia/Tehran"),
+    )
 }
 
-fn month(year: u16, month: u8, day: u16) -> NaiveBadiDate {
-    NaiveBadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
+fn month(year: u16, month: u8, day: u16) -> BadiDate {
+    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
 }
 
-fn noon() -> NaiveTime {
-    NaiveTime::from_hms_opt(12, 0, 0).unwrap()
+fn noon() -> Time {
+    Time::from_hms_opt(12, 0, 0).unwrap()
 }
 
 /// Dates to start from: Naw-Rúz, a plain day, Ayyám-i-Há, the last day of
 /// a year, a Holy Day.
-fn dates() -> Vec<NaiveBadiDate> {
+fn dates() -> Vec<BadiDate> {
     vec![
         month(181, 1, 1),
         month(181, 5, 2),
-        NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap(),
+        BadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap(),
         month(180, 19, 19),
         month(183, 10, 10),
         month(181, 6, 17),
@@ -51,10 +60,13 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
         ),
         ("with_day", Box::new(|d: &T| d.with_day(3))),
         (
-            "with_ymd",
-            Box::new(|d: &T| d.with_ymd(182, BadiMonth::AyyamIHa, 1)),
+            "with_year_month_day",
+            Box::new(|d: &T| d.with_year_month_day(182, BadiMonth::AyyamIHa, 1)),
         ),
-        ("with_yo", Box::new(|d: &T| d.with_yo(182, 100))),
+        (
+            "with_day_of_year",
+            Box::new(|d: &T| d.with_day_of_year(182, 100)),
+        ),
         ("next_feast", Box::new(|d: &T| d.next_feast())),
         ("previous_feast", Box::new(|d: &T| d.previous_feast())),
         (
@@ -87,7 +99,7 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
 }
 
 /// The parts and events of `value` match those of `date`.
-fn same_parts<T: BadiDateLike>(value: &T, date: &NaiveBadiDate) {
+fn same_parts<T: BadiDateLike>(value: &T, date: &BadiDate) {
     assert_eq!(value.year(), date.year());
     assert_eq!(value.month(), date.month());
     assert_eq!(value.day(), date.day());
@@ -106,20 +118,19 @@ fn same_parts<T: BadiDateLike>(value: &T, date: &NaiveBadiDate) {
     );
 }
 
-// Each method on a `NaiveBadiDateTime` gives the same date as on its
+// Each method on a `BadiDateTime` gives the same date as on its
 // `.date()`, and keeps the clock time.
 #[test]
-fn naive_badi_date_time_matches_its_date() {
+fn wall_clock_date_time_matches_its_date() {
     for date in dates() {
         let value = date.and_time(noon());
         same_parts(&value, &date);
-        for ((name, on_value), (_, on_date)) in moves::<NaiveBadiDateTime>()
-            .into_iter()
-            .zip(moves::<NaiveBadiDate>())
+        for ((name, on_value), (_, on_date)) in
+            moves::<BadiDateTime>().into_iter().zip(moves::<BadiDate>())
         {
             let moved = on_value(&value);
             assert_eq!(
-                moved.as_ref().ok().map(NaiveBadiDateTime::date),
+                moved.as_ref().ok().map(BadiDateTime::date),
                 on_date(&date).ok(),
                 "{name} on {date}"
             );
@@ -130,25 +141,24 @@ fn naive_badi_date_time_matches_its_date() {
     }
 }
 
-// Each method on a `BadiDateTime` gives the same date as on its `.date()`,
+// Each method on a `BadiMoment` gives the same date as on its `.date()`,
 // and keeps the share of the day and the `Location`.
 #[test]
-fn badi_date_time_matches_its_date() {
+fn badi_moment_matches_its_date() {
     for date in dates() {
         let value = date
             .and_time(noon())
             .and_location(littleton())
             .unwrap()
-            .single()
+            .one()
             .unwrap();
         same_parts(&value, &date);
-        for ((name, on_value), (_, on_date)) in moves::<BadiDateTime>()
-            .into_iter()
-            .zip(moves::<NaiveBadiDate>())
+        for ((name, on_value), (_, on_date)) in
+            moves::<BadiMoment>().into_iter().zip(moves::<BadiDate>())
         {
             let moved = on_value(&value);
             assert_eq!(
-                moved.as_ref().ok().map(BadiDateTime::date),
+                moved.as_ref().ok().map(BadiMoment::date),
                 on_date(&date).ok(),
                 "{name} on {date}"
             );
@@ -159,8 +169,10 @@ fn badi_date_time_matches_its_date() {
     }
 }
 
-fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
-    Denver.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap()
+fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
+    jiff::tz::get!("America/Denver")
+        .at_ymd_hms(y, mo, d, h, mi, 0)
+        .unwrap()
 }
 
 // Just after sunset on 29 April 2026 in Littleton (2 Jamál 183 has begun)
@@ -168,7 +180,7 @@ fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Tz> {
 // 19:51 happens twice that date (sunsets getting later).
 #[test]
 fn a_day_back_just_after_sunset_as_days_lengthen() {
-    let from = BadiDateTime::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
+    let from = BadiMoment::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
     assert_eq!(from.date(), month(183, 3, 2));
     for moved in [from.previous_day(), from.with_day(1), from.add_days(-1)] {
         assert_moved("1 Jamál", &from, moved, &month(183, 3, 1));
@@ -180,7 +192,7 @@ fn a_day_back_just_after_sunset_as_days_lengthen() {
 // 18:50 never happens that date (sunsets getting earlier).
 #[test]
 fn a_day_back_just_after_sunset_as_days_shorten() {
-    let from = BadiDateTime::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
+    let from = BadiMoment::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
     assert_eq!(from.date(), month(183, 11, 2));
     for moved in [from.previous_day(), from.with_day(1), from.previous_feast()] {
         assert_moved("1 Mas͟híyyat", &from, moved, &month(183, 11, 1));
@@ -196,35 +208,35 @@ fn midnight_matches_0_2_7() {
         (month(183, 4, 1), littleton(), "2026-05-17T00:00:00-06:00"),
         (month(183, 11, 1), littleton(), "2026-09-27T00:00:00-06:00"),
         (
-            NaiveBadiDate::new(181, BadiMonth::AyyamIHa, 4).unwrap(),
+            BadiDate::new(181, BadiMonth::AyyamIHa, 4).unwrap(),
             littleton(),
             "2025-02-28T00:00:00-07:00",
         ),
         (month(182, 1, 1), tehran(), "2025-03-20T00:00:00+03:30"),
     ];
     for (date, location, expected) in cases {
-        let midnight = date.midnight(location).unwrap();
+        let midnight = date.midnight(location.clone()).unwrap();
         assert_eq!(
-            midnight.datetime(),
-            DateTime::parse_from_rfc3339(expected).unwrap(),
+            midnight.zoned().timestamp(),
+            expected.parse::<Timestamp>().unwrap(),
             "{date}"
         );
         assert_eq!(midnight.location(), location);
     }
 }
 
-// `start()`, `end()` and `midnight()` on a `BadiDateTime` are those of its
+// `start()`, `end()` and `midnight()` on a `BadiMoment` are those of its
 // date at its location.
 #[test]
-fn start_end_and_midnight_of_a_badi_date_time() {
+fn start_end_and_midnight_of_a_badi_moment() {
     for date in dates() {
         let value = date
             .and_time(noon())
             .and_location(littleton())
             .unwrap()
-            .single()
+            .one()
             .unwrap();
-        let start: BadiDateTime = value.start();
+        let start: BadiMoment = value.start();
         let sunrise = value.sunrise().unwrap();
         let midnight = value.midnight().unwrap();
         assert_eq!(start, date.start(littleton()).unwrap());
@@ -232,9 +244,9 @@ fn start_end_and_midnight_of_a_badi_date_time() {
         assert_eq!(value.end().unwrap(), date.end(littleton()).unwrap());
         assert_eq!(midnight, date.midnight(littleton()).unwrap());
 
-        let mapped: chrono::MappedLocalTime<BadiDateTime> =
+        let mapped: crate::LocalMoments<BadiMoment> =
             date.and_time(noon()).and_location(littleton()).unwrap();
-        assert_eq!(mapped.single().unwrap().start(), start);
+        assert_eq!(mapped.one().unwrap().start(), start);
     }
 }
 
@@ -243,8 +255,7 @@ fn start_end_and_midnight_of_a_badi_date_time() {
 // https://www.bahai.org/action/devotional-life/calendar.
 #[test]
 fn is_work_suspended() {
-    let day =
-        |text: &str| NaiveBadiDate::try_from(text.parse::<chrono::NaiveDate>().unwrap()).unwrap();
+    let day = |text: &str| BadiDate::try_from(text.parse::<Date>().unwrap()).unwrap();
     for suspended in [
         "2026-03-21", // Naw-Rúz
         "2026-04-21", // First Day of Riḍván
@@ -265,6 +276,6 @@ fn is_work_suspended() {
     }
     // The same on the other date types.
     let naw_ruz = day("2026-03-21");
-    assert!(naw_ruz.and_time(NaiveTime::MIN).is_work_suspended());
+    assert!(naw_ruz.and_time(Time::MIN).is_work_suspended());
     assert!(naw_ruz.midnight(littleton()).unwrap().is_work_suspended());
 }
