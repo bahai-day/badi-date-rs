@@ -41,6 +41,11 @@
 //!
 //! let later = badi.checked_add(SignedDuration::from_mins(30))?;
 //! assert_eq!(later.local().time(), Time::new(18, 30, 0, 0)?);
+//!
+//! // The current moment, two equivalent ways:
+//! let now = littleton.now();
+//! let also = BadiMoment::now(&littleton);
+//! assert_eq!(now.date(), also.date());
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
