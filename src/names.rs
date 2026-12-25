@@ -53,27 +53,30 @@ pub(crate) mod private {
     }
 }
 
-/// A month, weekday or year of a Váḥid: its name in each form, by language.
+/// Localized names, transliterations, and meanings for [`BadiMonth`](crate::BadiMonth),
+/// [`BadiWeekday`](crate::BadiWeekday), and [`YearName`](crate::YearName).
 ///
-/// English and Arabic are the languages the crate has. In a language it
-/// doesn't have, the name is the transliteration and the meaning is English.
+/// Built-in languages are English (`langid!("en")`) and Arabic (`langid!("ar")`).
+/// For any other language tag, [`name`](Self::name) falls back to the
+/// transliteration and [`meaning`](Self::meaning) falls back to English.
 pub trait Named: private::Sealed + PartialEq {
-    /// Transliteration of the Arabic name, such as "Jalál".
+    /// Returns Shoghi Effendi's standard transliteration of the Arabic name
+    /// (for example, `"Jalál"`).
     fn transliteration(self) -> &'static str {
         Self::TRANSLITERATION[self.index()]
     }
 
-    /// Name as a language writes it, by its language tag (`langid!("en")`):
-    /// in English the transliteration ("Jalál"), in Arabic the Arabic word;
-    /// in a language the crate doesn't have, the transliteration.
+    /// Returns the name as written in `language` (for example, `"Jalál"` in
+    /// English, `"جلال"` in Arabic). Falls back to [`Self::transliteration`]
+    /// for unsupported languages.
     fn name(self, language: &LanguageIdentifier) -> &'static str {
         in_language(Self::LANGUAGES, language)
             .map_or_else(|| self.transliteration(), |row| row.name[self.index()])
     }
 
-    /// Meaning of the name in a language: in English "Glory" for Jalál, in
-    /// Arabic the Arabic word itself, as in badiDate; in a language the
-    /// crate doesn't have, English.
+    /// Returns the meaning of the name in `language` (for example, `"Glory"`
+    /// for Jalál in English, or the Arabic word itself in Arabic). Falls back
+    /// to English for unsupported languages.
     fn meaning(self, language: &LanguageIdentifier) -> &'static str {
         let (_, english) = &Self::LANGUAGES[0];
         in_language(Self::LANGUAGES, language)

@@ -101,9 +101,15 @@ const LANGUAGES: [(Language, Names); 2] = [
     ),
 ];
 
-/// One of the 19 Bahá’í months or Ayyám-i-Há, written in year order, like
-/// chrono's `Month`. Numbered 1–19 as on bahai.org; Ayyám-i-Há, which has no
-/// number there, is 0. Saved by name, such as `"Jalal"`.
+/// One of the 19 Badí‘ months or [`AyyamIHa`](Self::AyyamIHa) (the
+/// intercalary days between Mulk and ‘Alá’).
+///
+/// Variants are ordered in calendar order (`Baha` first, `AyyamIHa` between
+/// `Mulk` and `Ala`, `Ala` last). Months are numbered `1..=19`, and
+/// `AyyamIHa` is numbered `0`. Serialized by variant name (such as `"Jalal"`).
+///
+/// Use the [`Named`] trait to get each month's transliteration, localized
+/// name, or English meaning.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize, VariantArray)]
 #[repr(u8)]
 pub enum BadiMonth {
@@ -190,10 +196,10 @@ impl TryFrom<u8> for BadiMonth {
 }
 
 impl BadiMonth {
-    /// The 20 periods of the year in year order.
+    /// All 20 periods of the Badí‘ year in calendar order.
     pub const ALL: &'static [BadiMonth] = <Self as VariantArray>::VARIANTS;
 
-    /// The month's number: 1–19, or 0 for Ayyám-i-Há.
+    /// Returns the month number (`1..=19`), or `0` for [`Self::AyyamIHa`].
     pub const fn number(&self) -> u8 {
         *self as u8
     }
@@ -207,20 +213,23 @@ impl BadiMonth {
         }
     }
 
-    /// The next period of the year; `None` after ‘Alá’, the last.
+    /// Returns the next period in the year, or `None` after [`Self::Ala`].
     pub fn next(&self) -> Option<Self> {
         Self::ALL.get(self.position() + 1).copied()
     }
 
-    /// The previous period of the year; `None` before Bahá, the first.
+    /// Returns the previous period in the year, or `None` before [`Self::Baha`].
     pub fn previous(&self) -> Option<Self> {
         let position = self.position().checked_sub(1)?;
         Self::ALL.get(position).copied()
     }
 
-    /// The number of days in the month: 19, or 4 or 5 in Ayyám-i-Há,
-    /// depending on the `year`. [`BadiDateError::DateNotSupported`] outside
-    /// the supported years.
+    /// Returns the number of days in this month for `year`: `19` for regular
+    /// months, or `4` or `5` for [`Self::AyyamIHa`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn number_of_days(&self, year: u16) -> Result<u16, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         match *self {

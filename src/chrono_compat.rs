@@ -1,13 +1,21 @@
-//! Opt-in interoperability with Chrono and Chrono-Tz.
+//! Opt-in interoperability with `chrono` and `chrono-tz` (requires the
+//! `chrono-compat` Cargo feature).
 //!
-//! Chrono-Tz 0.10 can contain older timezone rules than Jiff's bundled IANA
-//! database. Converting a zone by name makes calculations use Jiff's rules.
-//! Converting the instant back preserves that instant, but Chrono-Tz may render
-//! it with its own older offset. This module does not repair Chrono-Tz's rules.
+//! # Time zone rules
 //!
-//! Chrono leap seconds are rejected because Jiff's POSIX model cannot
-//! faithfully represent them. "Conversions" in [`crate::design`] explains the
-//! distinction between ordinary UTC civil time and leap-aware SI durations.
+//! `chrono-tz` 0.10 may bundle older IANA time zone rules than Jiff. When a
+//! zone is converted by name with [`to_jiff_time_zone`], calculations use
+//! Jiff's bundled rules. Converting a [`BadiMoment`] back to
+//! `chrono::DateTime<chrono_tz::Tz>` preserves the exact instant, though
+//! `chrono-tz` may display an older offset for that instant.
+//!
+//! # Leap seconds
+//!
+//! Chrono represents leap seconds as `23:59:60` (nanoseconds ≥ 1,000,000,000),
+//! which Jiff's POSIX time model cannot represent faithfully. This module
+//! rejects leap seconds with [`BadiDateError::LeapSecondNotSupported`] rather
+//! than silently clamping or normalizing them. See "Conversions" in
+//! [`crate::design`] for details.
 
 use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;

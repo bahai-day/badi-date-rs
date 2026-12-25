@@ -2,9 +2,10 @@ use wherror::Error;
 
 use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 
-/// Error returned from trying to construct a [`BadiDateLike`][`crate::BadiDateLike`] with invalid parameters
+/// Error returned by fallible operations in this crate, such as invalid
+/// dates, coordinates, time zones, astronomical calculations, or format strings.
 ///
-/// More errors may be added, so a `match` needs a `_` arm:
+/// This enum is `#[non_exhaustive]`, so a `match` needs a `_` arm:
 ///
 /// ```compile_fail
 /// use badi_date::BadiDateError;

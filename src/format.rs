@@ -1,11 +1,11 @@
-//! Formatting Badí‘ dates and date-times as text, behind the cargo feature
-//! `unstable-format` ("Formatting" in the [design](crate::design)).
+//! Formatting and parsing Badí‘ dates and times as text (requires the
+//! `unstable-format` Cargo feature).
 //!
-//! A format is a list of pieces: text, or one part of the date or time.
-//! Ready-made formats are constants; a format string is parsed once into
-//! pieces, the only step that can fail. Formatting itself never fails. The
-//! language is chosen when formatting: English with `format`, any language
-//! with `format_localized`.
+//! A format is a sequence of items (literal text or date/time/zone fields).
+//! Parse a format string once with `parse` (the only step that can fail), or
+//! use a built-in constant such as [`DateFormat::DAY_MONTH_YEAR`]. Formatting
+//! itself is infallible. Choose English with `.format(...)`, or another
+//! language with `.format_localized(..., &langid!("ar"))`.
 //!
 //! ```
 //! use badi_date::format::{DateFormat, DateTimeFormat};

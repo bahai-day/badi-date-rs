@@ -21,8 +21,17 @@ mod tests;
 /// days.
 const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 
-/// A date in the Badí‘ calendar, with no location: like Jiff's
-/// `civil::Date` ("Types" in `docs/design.md`). Sorted in calendar order.
+/// A calendar date in the Badí‘ calendar, without a time of day or location.
+///
+/// This is the Badí‘ counterpart to [`jiff::civil::Date`]. Values are ordered
+/// chronologically. See also [`BadiDateTime`](crate::BadiDateTime) (date +
+/// wall-clock time) and [`BadiMoment`](crate::BadiMoment) (exact instant at a
+/// [`Location`](crate::Location)).
+///
+/// # Formatting and parsing
+///
+/// `Display` formats a date as `YYY-MM-DD` (zero-padded, with `00` for
+/// Ayyám-i-Há), such as `"183-14-05"`. `FromStr` parses the same format.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
 pub struct BadiDate {
     year: u16,
@@ -57,9 +66,13 @@ impl<'de> Deserialize<'de> for BadiDate {
 }
 
 impl BadiDate {
-    /// The date `day` `month` `year`. [`BadiDateError::DayInvalid`] if the
-    /// month has no such day, and [`BadiDateError::DateNotSupported`]
-    /// outside the supported years.
+    /// Creates a Badí‘ date from a year (1–1155 BE), month, and day.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`BadiDateError::DayInvalid`] if `day` is outside `1..=19` (or
+    ///   `1..=4` / `1..=5` for [`BadiMonth::AyyamIHa`]).
     pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         let days = month.number_of_days(year)?;
@@ -85,10 +98,14 @@ impl BadiDate {
         })
     }
 
-    /// The date from its year and 1-based day of the year (Naw-Rúz is 1),
-    /// equivalent to constructing a Jiff `civil::Date` from its day of the year.
-    /// [`BadiDateError::DayOfYearInvalid`] past the end of the year, and
-    /// [`BadiDateError::DateNotSupported`] outside the supported years.
+    /// Creates a Badí‘ date from a year (1–1155 BE) and 1-based day of the
+    /// year, where Naw-Rúz (1 Bahá) is day `1`.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`BadiDateError::DayOfYearInvalid`] if `day_of_year` is `0` or past
+    ///   the last day of `year` (`365` or `366`).
     pub fn from_day_of_year(year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         let ayyamiha = ayyamiha_days(year)?;
@@ -113,15 +130,22 @@ impl BadiDate {
         Self::new(year, month, day)
     }
 
-    /// Walks through the days from this date: forward to the last supported
-    /// day, or backward with `rev()` to the first.
+    /// Returns an iterator over consecutive days starting from this date.
+    ///
+    /// Iterating forward stops at the last supported date (19 ‘Alá’ 1155 BE).
+    /// Call `.rev()` to iterate backward to 1 Bahá 1 BE.
     pub fn iter_days(&self) -> BadiDateDaysIterator {
         BadiDateDaysIterator { value: Some(*self) }
     }
 }
 
-/// The days from a date, one at a time ([`BadiDate::iter_days`]). It has no
-/// `len()`: the count depends on the direction, which only `rev()` decides.
+/// An iterator over consecutive [`BadiDate`] values, created by
+/// [`BadiDate::iter_days`].
+///
+/// Implements [`DoubleEndedIterator`] and [`FusedIterator`](std::iter::FusedIterator),
+/// so `.rev()` walks backward through the calendar. Does not implement
+/// `ExactSizeIterator` because the number of remaining days depends on
+/// whether it is iterated forward or backward.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct BadiDateDaysIterator {
     value: Option<BadiDate>,

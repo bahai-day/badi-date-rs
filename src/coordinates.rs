@@ -4,17 +4,20 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::BadiDateError;
 
-/// A point on Earth in WGS-84 latitude and longitude, as from GPS: where a
-/// [`Location`][`crate::Location`]'s sunsets are found. Made only by
-/// [`Coordinates::new`], which checks the ranges:
+/// A geographic point on Earth in WGS-84 latitude and longitude (as used by GPS).
+///
+/// Used by [`Location`](crate::Location) to calculate local sunrise, solar
+/// noon, and sunset times. Values must be created with [`Coordinates::new`],
+/// which validates the ranges:
 ///
 /// ```compile_fail
 /// use badi_date::Coordinates;
 /// let invalid = Coordinates { latitude: f64::NAN, longitude: 0.0 };
 /// ```
 ///
-/// Rounded to 0.00001°, about 1 m; equal when both rounded numbers are the
-/// same, so equal coordinates always have the same sunset.
+/// Both values are rounded to `0.00001°` (about 1 meter), which shifts sunset
+/// by only a few milliseconds. Two `Coordinates` are equal when their rounded
+/// values match, so equal coordinates always produce the same sun times.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Coordinates {
     latitude: f64,
@@ -64,22 +67,26 @@ impl Coordinates {
         longitude: 51.3890,
     };
 
-    /// The latitude in degrees, −90 to 90, north positive.
+    /// Returns the latitude in degrees (`-90.0` to `90.0`, north positive).
     pub const fn latitude(&self) -> f64 {
         self.latitude
     }
 
-    /// The longitude in degrees, −180 to 180, east positive.
+    /// Returns the longitude in degrees (`-180.0` to `180.0`, east positive).
     pub const fn longitude(&self) -> f64 {
         self.longitude
     }
 
-    /// The point at `latitude` and `longitude`, in degrees, rounded to
-    /// 0.00001° (about 1 m), which moves sunset by a few milliseconds.
-    /// [`BadiDateError::LatitudeInvalid`] outside −90 to 90, and
-    /// [`BadiDateError::LongitudeInvalid`] outside −180 to 180, NaN
-    /// included. A [`Location`][`crate::Location`] pairs them with the time
-    /// zone whose clock is kept there.
+    /// Creates validated WGS-84 coordinates, rounded to `0.00001°` (about 1 m).
+    ///
+    /// Pair coordinates with a time zone in [`Location::new`](crate::Location::new).
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::LatitudeInvalid`] if `latitude` is outside `-90.0..=90.0`,
+    ///   `NaN`, or infinite.
+    /// - [`BadiDateError::LongitudeInvalid`] if `longitude` is outside `-180.0..=180.0`,
+    ///   `NaN`, or infinite.
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, BadiDateError> {
         if !(-90.0..=90.0).contains(&latitude) {
             return Err(BadiDateError::LatitudeInvalid);

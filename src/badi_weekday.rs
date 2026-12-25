@@ -60,9 +60,12 @@ const LANGUAGES: [(Language, Names); 2] = [
     ),
 ];
 
-/// One of the seven Badí‘ weekdays, written in week order from Jalál
-/// (Saturday) to Istiqlál (Friday), numbered 1–7. A date's weekday is that
-/// of the Gregorian day it ends on. Saved by name, such as `"Jalal"`.
+/// One of the 7 Badí‘ weekdays, in week order from [`Jalal`](Self::Jalal)
+/// (Saturday, `1`) to [`Istiqlal`](Self::Istiqlal) (Friday, `7`).
+///
+/// A Badí‘ date's weekday matches the Gregorian day it ends on. Serialized by
+/// variant name (such as `"Jalal"`). Use the [`Named`] trait for localized
+/// names and meanings.
 #[derive(
     Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
 )]

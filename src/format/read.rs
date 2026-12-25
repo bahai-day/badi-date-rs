@@ -465,16 +465,24 @@ impl TimeItem {
 }
 
 impl BadiDate {
-    /// Reads a date from text with a format, names in English:
-    /// `"5 Qawl 183"` with [`DateFormat::DAY_MONTH_YEAR`]. The errors are in
-    /// "Reading dates from text" in the design, and those of
-    /// [`BadiDate::new`] for a date not in the calendar.
+    /// Parses a Badí‘ date from `text` using `format`, with English names
+    /// (for example, `"5 Qawl 183"` with [`DateFormat::DAY_MONTH_YEAR`]).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::TextNotMatching`], [`BadiDateError::TextIncomplete`],
+    /// [`BadiDateError::TextConflicting`], [`BadiDateError::TextTooLong`], or
+    /// the date validation errors of [`BadiDate::new`].
     pub fn parse_from_str(text: &str, format: &DateFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
 
-    /// Reads a date from text with a format, names in a language, by its
-    /// language tag (`langid!("ar")`), as `format_localized` writes them.
+    /// Parses a Badí‘ date from `text` using `format` and names in `language`
+    /// (for example, `langid!("ar")`).
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::parse_from_str`].
     pub fn parse_from_str_localized(
         text: &str,
         format: &DateFormat,
@@ -489,17 +497,24 @@ impl BadiDate {
 }
 
 impl BadiDateTime {
-    /// Reads a date and clock time from text with a format, names in
-    /// English: `"5 Qawl 183 14:05"` with
-    /// [`DateTimeFormat::DAY_MONTH_YEAR_TIME`]. The clock time is read
-    /// by chrono's rules, except that second 60 is
-    /// [`BadiDateError::LeapSecondNotSupported`].
+    /// Parses a Badí‘ date and wall-clock time from `text` using `format`,
+    /// with English names (for example, `"5 Qawl 183 14:05"` with
+    /// [`DateTimeFormat::DAY_MONTH_YEAR_TIME`]).
+    ///
+    /// # Errors
+    ///
+    /// Same as [`BadiDate::parse_from_str`], plus
+    /// [`BadiDateError::LeapSecondNotSupported`] if the input specifies second `60`.
     pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
 
-    /// Reads a date and clock time from text with a format, names in a
-    /// language, by its language tag (`langid!("ar")`).
+    /// Parses a Badí‘ date and wall-clock time from `text` using `format` and
+    /// names in `language` (for example, `langid!("ar")`).
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::parse_from_str`].
     pub fn parse_from_str_localized(
         text: &str,
         format: &DateTimeFormat,

@@ -1,14 +1,19 @@
-/// The moments at which one wall-clock time occurs at a location.
+/// The result of resolving a wall-clock time on a Badí‘ date at a location.
 ///
-/// `Two` is ordered from earlier to later. The two moments can fall on two
-/// different Gregorian days, not only in a daylight-saving fold.
+/// Near sunset (when sunset moves later or earlier than the day before) or
+/// during a daylight saving time transition, a given wall-clock time on a
+/// Badí‘ date can occur zero, one, or two times.
+///
+/// In [`LocalMoments::Two`], `earlier` is always chronologically before
+/// `later`. Note that the two moments can fall on two different Gregorian
+/// calendar days, not only during a daylight saving time fold.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum LocalMoments<T> {
-    /// The wall-clock time never occurs.
+    /// The wall-clock time does not occur on this date at this location.
     None,
-    /// The wall-clock time occurs once.
+    /// The wall-clock time occurs exactly once.
     One(T),
-    /// The wall-clock time occurs twice, earlier moment first.
+    /// The wall-clock time occurs twice, ordered from earlier to later.
     Two {
         /// The earlier occurrence.
         earlier: T,
@@ -18,7 +23,7 @@ pub enum LocalMoments<T> {
 }
 
 impl<T> LocalMoments<T> {
-    /// The contained moment only when there is exactly one.
+    /// Returns the moment if there is exactly one, or `None` if there are zero or two.
     pub fn one(self) -> Option<T> {
         match self {
             Self::One(moment) => Some(moment),
@@ -26,7 +31,7 @@ impl<T> LocalMoments<T> {
         }
     }
 
-    /// The one moment, or the earlier of two.
+    /// Returns the single moment, the earlier of two moments, or `None`.
     pub fn earliest(self) -> Option<T> {
         match self {
             Self::None => None,
@@ -37,7 +42,7 @@ impl<T> LocalMoments<T> {
         }
     }
 
-    /// The one moment, or the later of two.
+    /// Returns the single moment, the later of two moments, or `None`.
     pub fn latest(self) -> Option<T> {
         match self {
             Self::None => None,
@@ -45,7 +50,7 @@ impl<T> LocalMoments<T> {
         }
     }
 
-    /// Transforms each contained moment, preserving how many there are.
+    /// Maps a function over each contained moment, preserving the variant.
     pub fn map<U>(self, mut convert: impl FnMut(T) -> U) -> LocalMoments<U> {
         match self {
             Self::None => LocalMoments::None,

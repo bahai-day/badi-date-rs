@@ -72,8 +72,11 @@ const LANGUAGES: [(Language, Names); 2] = [
     ),
 ];
 
-/// One of the 19 named years of a Váḥid, written in order, numbered 1–19.
-/// Saved by name, such as `"Javab"`.
+/// One of the 19 named years in a Váḥid, ordered and numbered `1..=19`
+/// from [`Alif`](Self::Alif) to [`Vahid`](Self::Vahid).
+///
+/// Serialized by variant name (such as `"Javab"`). Use the [`Named`] trait for
+/// localized names and meanings.
 #[derive(
     Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
 )]
