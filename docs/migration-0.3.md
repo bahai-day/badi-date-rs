@@ -70,7 +70,8 @@ For the Badí‘ date at a real sunrise, sunset or solar noon, pass the time to
 
 For values you know are good, `BadiDate::constant` and
 `Coordinates::constant` return the value itself and panic if it is invalid.
-`new` still returns a `Result`.
+Both work in a `const`, where an invalid value does not compile. `new` still
+returns a `Result`.
 
 ## Optional Chrono compatibility
 

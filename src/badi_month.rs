@@ -5,7 +5,7 @@ use icu_locale_core::subtags::{Language, language};
 
 use crate::{
     BadiDateError, Named,
-    badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days, check_year},
+    badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days_in, check_year},
     names::{Names, private::Sealed},
 };
 
@@ -232,9 +232,14 @@ impl BadiMonth {
     /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn number_of_days(&self, year: u16) -> Result<u16, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
-        match *self {
-            BadiMonth::AyyamIHa => ayyamiha_days(year),
-            _ => Ok(19),
+        Ok(self.days_in(year))
+    }
+
+    /// [`Self::number_of_days`] for a year already known to be supported.
+    pub(crate) const fn days_in(self, year: u16) -> u16 {
+        match self {
+            BadiMonth::AyyamIHa => ayyamiha_days_in(year),
+            _ => 19,
         }
     }
 

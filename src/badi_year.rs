@@ -41,14 +41,56 @@ const BIRTH_OF_BAHAULLAH_BEFORE_172: u16 = 237;
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
 /// The entry for `year` in a table that starts at `FIRST_TABLE_YEAR`.
-fn table_entry<T: Copy>(table: &[T], year: u16) -> T {
-    let index = year
-        .checked_sub(FIRST_TABLE_YEAR)
-        .expect("year table entries are requested only from FIRST_TABLE_YEAR onward");
-    table
-        .get(usize::from(index))
-        .copied()
-        .expect("year tables must cover every supported year")
+const fn table_entry<T: Copy>(table: &[T], year: u16) -> T {
+    assert!(
+        year >= FIRST_TABLE_YEAR,
+        "year table entries are requested only from FIRST_TABLE_YEAR onward"
+    );
+    let index = (year - FIRST_TABLE_YEAR) as usize;
+    assert!(
+        index < table.len(),
+        "year tables must cover every supported year"
+    );
+    table[index]
+}
+
+/// The day in March on which Naw-Rúz of `year` ends; `year` is 1 to
+/// `LAST_YEAR_SUPPORTED + 1`.
+const fn naw_ruz_day_in_march(year: u16) -> u8 {
+    if year < FIRST_TABLE_YEAR {
+        21
+    } else {
+        table_entry(&NAW_RUZ_DAY_IN_MARCH, year)
+    }
+}
+
+/// The leap days in the Gregorian years 1 to `year`.
+const fn leap_days(year: i64) -> i64 {
+    year / 4 - year / 100 + year / 400
+}
+
+/// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, which is 1 to
+/// `LAST_YEAR_SUPPORTED + 1`: whole years of 365 days, the leap days between
+/// them, and the difference between the two days in March. By arithmetic, as
+/// Jiff's date subtraction is not `const`.
+pub(crate) const fn days_to_naw_ruz(year: u16) -> i64 {
+    let first = YEAR_ZERO_IN_GREGORIAN as i64 + 1;
+    let gregorian = YEAR_ZERO_IN_GREGORIAN as i64 + year as i64;
+    365 * (gregorian - first) + leap_days(gregorian) - leap_days(first)
+        + naw_ruz_day_in_march(year) as i64
+        - naw_ruz_day_in_march(1) as i64
+}
+
+/// The number of days of Ayyám-i-Há in `year`, which is 1 to
+/// `LAST_YEAR_SUPPORTED`: those left before the next Naw-Rúz, as the
+/// Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/sources/README.md`).
+pub(crate) const fn ayyamiha_days_in(year: u16) -> u16 {
+    let days = days_to_naw_ruz(year + 1) - days_to_naw_ruz(year) - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
+    assert!(
+        days == 4 || days == 5,
+        "the year table must give 4 or 5 days of Ayyám-i-Há"
+    );
+    days as u16
 }
 
 pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
@@ -64,15 +106,10 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
 /// year; other years return [`BadiDateError::DateNotSupported`].
 pub(crate) fn naw_ruz(year: u16) -> Result<Date> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
-    let day = if year < FIRST_TABLE_YEAR {
-        21
-    } else {
-        table_entry(&NAW_RUZ_DAY_IN_MARCH, year)
-    };
     Ok(Date::new(
         (YEAR_ZERO_IN_GREGORIAN + i32::from(year)) as i16,
         3,
-        day as i8,
+        naw_ruz_day_in_march(year) as i8,
     )
     .expect("the year table must contain valid dates in March"))
 }
@@ -85,18 +122,11 @@ pub(crate) fn last_day() -> Result<Date> {
         .map_err(BadiDateError::from_jiff_range)
 }
 
-/// The number of days of Ayyám-i-Há in `year`: those left before the next
-/// Naw-Rúz, as the Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/sources/README.md`).
+/// [`ayyamiha_days_in`] for any `year`.
+/// [`BadiDateError::DateNotSupported`] outside the supported years.
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
-    let days =
-        i64::from((naw_ruz(year + 1)? - naw_ruz(year)?).get_days()) - DAYS_IN_YEAR_WITHOUT_AYYAMIHA;
-    match days {
-        4 | 5 => Ok(days as u16),
-        _ => unreachable!(
-            "the year table must give 4 or 5 days of Ayyám-i-Há, not {days} in {year} BE"
-        ),
-    }
+    Ok(ayyamiha_days_in(year))
 }
 
 /// The day of the year of the Birth of the Báb: the day after the Badí‘ day,
@@ -119,10 +149,11 @@ pub(crate) fn birth_of_bahaullah(year: u16) -> Result<u16> {
     Ok(birth_of_bab + 1)
 }
 
-/// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, up to
-/// `LAST_YEAR_SUPPORTED + 1`.
+/// [`days_to_naw_ruz`] for any `year`. [`BadiDateError::DateNotSupported`]
+/// outside 1 to `LAST_YEAR_SUPPORTED + 1`.
 pub(crate) fn days_before_year(year: u16) -> Result<i64> {
-    Ok(i64::from((naw_ruz(year)? - naw_ruz(1)?).get_days()))
+    check_year(year, LAST_YEAR_SUPPORTED + 1)?;
+    Ok(days_to_naw_ruz(year))
 }
 
 /// The year and day of the year (Naw-Rúz is day 1) of the day `days` after

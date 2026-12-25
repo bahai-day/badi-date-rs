@@ -11,7 +11,10 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
     BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
-    badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days, check_year, naw_ruz, year_and_day_of_year},
+    badi_year::{
+        LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, check_year, days_to_naw_ruz, naw_ruz,
+        year_and_day_of_year,
+    },
 };
 
 #[cfg(test)]
@@ -74,40 +77,56 @@ impl BadiDate {
     /// - [`BadiDateError::DayInvalid`] if `day` is outside `1..=19` (or
     ///   `1..=4` / `1..=5` for [`BadiMonth::AyyamIHa`]).
     pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
-        check_year(year, LAST_YEAR_SUPPORTED)?;
-        let days = month.number_of_days(year)?;
-        if !(1..=days).contains(&day) {
-            return Err(BadiDateError::DayInvalid {
-                month,
-                day,
-                days_in_month: days,
-            });
-        }
-        let day_of_year = match month {
-            BadiMonth::AyyamIHa => AYYAMIHA_DAY_1 - 1 + day,
-            BadiMonth::Ala => AYYAMIHA_DAY_1 - 1 + ayyamiha_days(year)? + day,
-            month => 19 * (u16::from(month.number()) - 1) + day,
-        };
-        let weekday = BadiWeekday::from(ends_on(year, day_of_year).weekday());
-        Ok(Self {
-            year,
+        let days_in_month = month.number_of_days(year)?;
+        Self::checked(year, month, day).ok_or(BadiDateError::DayInvalid {
             month,
             day,
-            day_of_year,
-            weekday,
+            days_in_month,
         })
     }
 
     /// Creates a Badí‘ date, like [`Self::new`], panicking on invalid input.
+    /// In a `const`, an invalid date does not compile.
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiMonth};
+    ///
+    /// const START: BadiDate = BadiDate::constant(181, BadiMonth::Baha, 1);
+    /// ```
     ///
     /// # Panics
     ///
     /// Panics when [`BadiDate::new`] would return an error.
-    pub fn constant(year: u16, month: BadiMonth, day: u16) -> Self {
-        match Self::new(year, month, day) {
-            Ok(d) => d,
-            Err(_) => panic!("invalid date"),
+    pub const fn constant(year: u16, month: BadiMonth, day: u16) -> Self {
+        match Self::checked(year, month, day) {
+            Some(date) => date,
+            None => panic!("invalid date"),
         }
+    }
+
+    /// The date with its day of the year and weekday, or `None` if the year
+    /// is not supported or the day is not in the month. `const`, for
+    /// [`Self::new`] and [`Self::constant`] to share.
+    const fn checked(year: u16, month: BadiMonth, day: u16) -> Option<Self> {
+        if year == 0 || year > LAST_YEAR_SUPPORTED || day == 0 || day > month.days_in(year) {
+            return None;
+        }
+        let days_before_month = match month {
+            BadiMonth::AyyamIHa => AYYAMIHA_DAY_1 - 1,
+            BadiMonth::Ala => AYYAMIHA_DAY_1 - 1 + ayyamiha_days_in(year),
+            month => 19 * (month.number() as u16 - 1),
+        };
+        let day_of_year = days_before_month + day;
+        // 1 Bahá 1 BE ended on 21 March 1844, a Thursday: Istijlál.
+        let days_after_first = days_to_naw_ruz(year) + day_of_year as i64 - 1;
+        let weekday = (BadiWeekday::Istijlal.number() as i64 - 1 + days_after_first) % 7;
+        Some(Self {
+            year,
+            month,
+            day,
+            day_of_year,
+            weekday: BadiWeekday::ALL[weekday as usize],
+        })
     }
 
     /// Creates a Badí‘ date from a year (1–1155 BE) and 1-based day of the

@@ -88,31 +88,46 @@ impl Coordinates {
     /// - [`BadiDateError::LongitudeInvalid`] if `longitude` is outside `-180.0..=180.0`,
     ///   `NaN`, or infinite.
     pub fn new(latitude: f64, longitude: f64) -> Result<Self, BadiDateError> {
-        if !(-90.0..=90.0).contains(&latitude) {
-            return Err(BadiDateError::LatitudeInvalid);
-        }
-        if !(-180.0..=180.0).contains(&longitude) {
-            return Err(BadiDateError::LongitudeInvalid);
-        }
-        // Adding 0.0 makes −0.0 into 0.0.
-        let round = |degrees: f64| (degrees * 1e5).round() / 1e5 + 0.0;
+        let latitude = rounded(latitude, 90.0).ok_or(BadiDateError::LatitudeInvalid)?;
+        let longitude = rounded(longitude, 180.0).ok_or(BadiDateError::LongitudeInvalid)?;
         Ok(Self {
-            latitude: round(latitude),
-            longitude: round(longitude),
+            latitude,
+            longitude,
         })
     }
 
     /// Creates validated coordinates, like [`Self::new`], panicking on
-    /// invalid input.
+    /// invalid input. In a `const`, invalid coordinates do not compile.
+    ///
+    /// ```
+    /// use badi_date::Coordinates;
+    ///
+    /// const LITTLETON: Coordinates = Coordinates::constant(39.613319, -105.016647);
+    /// ```
     ///
     /// # Panics
     ///
     /// Panics when [`Coordinates::new`] would return an error.
-    pub fn constant(latitude: f64, longitude: f64) -> Self {
-        match Self::new(latitude, longitude) {
-            Ok(c) => c,
-            Err(_) => panic!("invalid coordinates"),
+    pub const fn constant(latitude: f64, longitude: f64) -> Self {
+        match (rounded(latitude, 90.0), rounded(longitude, 180.0)) {
+            (Some(latitude), Some(longitude)) => Self {
+                latitude,
+                longitude,
+            },
+            _ => panic!("invalid coordinates"),
         }
+    }
+}
+
+/// `degrees` rounded to 0.00001°, or `None` if it is `NaN` or outside
+/// `-limit..=limit`. `const`, for [`Coordinates::new`] and
+/// [`Coordinates::constant`] to share.
+const fn rounded(degrees: f64, limit: f64) -> Option<f64> {
+    if -limit <= degrees && degrees <= limit {
+        // Adding 0.0 makes −0.0 into 0.0.
+        Some((degrees * 1e5).round() / 1e5 + 0.0)
+    } else {
+        None
     }
 }
 
@@ -389,15 +404,24 @@ mod tests {
     }
 
     #[test]
-    fn constant_returns_valid_coordinates() {
-        let c = Coordinates::constant(35.6892, 51.389);
-        assert_eq!(c.latitude(), 35.6892);
-        assert_eq!(c.longitude(), 51.389);
+    fn constant_works_in_a_const() {
+        const LITTLETON: Coordinates = Coordinates::constant(39.613_319, -105.016_647);
+        assert_eq!(LITTLETON.latitude(), 39.613_32);
+        assert_eq!(LITTLETON.longitude(), -105.016_65);
+        const CORNER: Coordinates = Coordinates::constant(-90.0, 180.0);
+        assert_eq!(CORNER.latitude(), -90.0);
+        assert_eq!(CORNER.longitude(), 180.0);
     }
 
     #[test]
     #[should_panic(expected = "invalid coordinates")]
     fn constant_panics_on_invalid_latitude() {
         Coordinates::constant(100.0, 0.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid coordinates")]
+    fn constant_panics_on_invalid_longitude() {
+        Coordinates::constant(0.0, f64::NAN);
     }
 }

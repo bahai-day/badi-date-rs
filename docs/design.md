@@ -647,8 +647,8 @@ crate, `expect` or `unreachable!` may assert a condition the code guarantees
 must hold; reaching one is a bug in the crate, not an error for the caller to
 handle.
 
-As in Jiff, `new` returns a `Result`, `constant` panics on an invalid value and
-is for values known to be good, and `now` returns the moment itself. The
+As in Jiff, `new` returns a `Result`, `constant` is a `const fn` for values
+known to be good and panics on an invalid one, and `now` returns the moment itself. The
 sunrise, sunset and solar noon methods of a `BadiMoment` return no `Result`
 either: its location and date are already checked, so they panic only if the
 astronomical calculation itself fails.

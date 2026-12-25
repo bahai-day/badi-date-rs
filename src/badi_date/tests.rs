@@ -2,7 +2,9 @@ use crate::test_support::DateTestExt as _;
 use jiff::{SignedDuration, civil::Date};
 // Rules: "Types" and "Equality and order" in docs/design.md.
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, test_support::official_years};
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday, test_support::official_years,
+};
 
 fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
     BadiDate::new(year, month, day).unwrap()
@@ -501,12 +503,61 @@ fn plain_text_form_errors() {
     );
 }
 
+// Dates worked out as the crate compiles, from fixed years and from the year
+// table. They end on Thursday 21 March 1844, Friday 20 March 2015, Saturday
+// 21 March 2015 and Wednesday 20 March 2024.
 #[test]
-fn constant_returns_a_valid_date() {
-    let d = BadiDate::constant(181, BadiMonth::Baha, 1);
-    assert_eq!(d.year(), 181);
-    assert_eq!(d.month(), BadiMonth::Baha);
-    assert_eq!(d.day(), 1);
+fn constant_works_in_a_const() {
+    const FIRST: BadiDate = BadiDate::constant(1, BadiMonth::Baha, 1);
+    const LAST_FIXED: BadiDate = BadiDate::constant(171, BadiMonth::Ala, 19);
+    const FIRST_IN_TABLE: BadiDate = BadiDate::constant(172, BadiMonth::Baha, 1);
+    const NAW_RUZ_181: BadiDate = BadiDate::constant(181, BadiMonth::Baha, 1);
+    for (date, year, month, day, day_of_year, weekday) in [
+        (FIRST, 1, BadiMonth::Baha, 1, 1, BadiWeekday::Istijlal),
+        (
+            LAST_FIXED,
+            171,
+            BadiMonth::Ala,
+            19,
+            365,
+            BadiWeekday::Istiqlal,
+        ),
+        (
+            FIRST_IN_TABLE,
+            172,
+            BadiMonth::Baha,
+            1,
+            1,
+            BadiWeekday::Jalal,
+        ),
+        (NAW_RUZ_181, 181, BadiMonth::Baha, 1, 1, BadiWeekday::Idal),
+    ] {
+        assert_eq!(date.year(), year);
+        assert_eq!(date.month(), month, "{date}");
+        assert_eq!(date.day(), day, "{date}");
+        assert_eq!(date.day_of_year(), day_of_year, "{date}");
+        assert_eq!(date.weekday(), weekday, "{date}");
+    }
+}
+
+// Every date from 21 March 1844, a Thursday, one Gregorian day at a time by
+// Jiff: the Gregorian day, the weekday and the day of the year.
+#[test]
+fn every_date_follows_the_gregorian_calendar() {
+    let mut gregorian = jiff::civil::date(1844, 3, 21);
+    for year in 1..=1155 {
+        let mut day_of_year = 0;
+        for &month in BadiMonth::ALL {
+            for day in 1..=month.number_of_days(year).unwrap() {
+                let date = BadiDate::constant(year, month, day);
+                day_of_year += 1;
+                assert_eq!(jiff::civil::Date::from(date), gregorian, "{date}");
+                assert_eq!(date.weekday(), gregorian.weekday().into(), "{date}");
+                assert_eq!(date.day_of_year(), day_of_year, "{date}");
+                gregorian = gregorian.tomorrow().unwrap();
+            }
+        }
+    }
 }
 
 #[test]

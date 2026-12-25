@@ -19,7 +19,7 @@
 - FIX: `BadiMoment::sunrise` and `solar_noon` are on the Badí‘ date in progress at that moment, also on a clock far from the Sun's time.
 - FIX: a format with a hyphen after a name, such as `%d-%B-%Y`, reads back what it writes.
 - ADD: standard Jiff conversions and optional Chrono conversions, `at_chrono`, and the `chrono_compat` helpers for time, duration and zones.
-- ADD: `BadiDate::constant` and `Coordinates::constant`, which panic on invalid values, for values known to be good; `Location::now`.
+- ADD: `BadiDate::constant` and `Coordinates::constant`, `const` functions for values known to be good, which panic on invalid values (in a `const`, an invalid value does not compile); `Location::now`.
 - ADD: explicit `LeapSecondNotSupported` for Chrono leap seconds, including second-60 parsing.
 - ADD: bundled-only IANA timezone behavior through Jiff; JSON shapes remain unchanged.
 - DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.
