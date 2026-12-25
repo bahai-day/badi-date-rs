@@ -143,7 +143,7 @@ the fallback's 06:00.
 
 ## Real sunrise and sunset everywhere
 
-`BadiDateTime` gives the real sunrise and sunset at its location everywhere,
+`BadiMoment` gives the real sunrise and sunset at its location everywhere,
 also where the day begins at a clock time: `.real_sunrise()` and
 `.real_sunset()`, each an `Option`, `None` on a day the sun does not rise
 or set; `Location`'s are `real_sunrise` and `real_sunset` too. The day's

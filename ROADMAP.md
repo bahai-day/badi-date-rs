@@ -60,7 +60,7 @@ In order; each item needs the ones before it.
     territorial sea; `ClockRegion` public, with each region's sources
     ("Regions follow the civil boundary" in `DECISIONS.md`;
     `src/clock_regions/tests/borders.rs`).
-13. **Done.** Real sunrise and sunset on `BadiDateTime` everywhere,
+13. **Done.** Real sunrise and sunset on `BadiMoment` everywhere,
     `real_sunrise()` and `real_sunset()`, each an `Option`; `sunrise()`
     stays the sunrise as kept there, as badiDate's; `Location`'s renamed
     `real_sunrise` and `real_sunset` ("Real sunrise and sunset everywhere"

@@ -363,8 +363,8 @@ impl BadiDate {
     /// # Errors
     ///
     /// [`BadiDateError::DateNeverHappens`] if this date never happens at
-    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
-    /// its sunsets or its sunrise fails.
+    /// `location`. [`BadiDateError::CalculationFailed`] if the sunset
+    /// calculation fails.
     pub fn sunrise(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         Ok(self.at_start(location)?.sunrise())
     }
@@ -378,8 +378,8 @@ impl BadiDate {
     /// # Errors
     ///
     /// [`BadiDateError::DateNeverHappens`] if this date never happens at
-    /// `location`. [`BadiDateError::CalculationFailed`] if the search for
-    /// its sunsets or its solar noon fails.
+    /// `location`. [`BadiDateError::CalculationFailed`] if the sunset
+    /// calculation fails.
     pub fn solar_noon(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         Ok(self.at_start(location)?.solar_noon())
     }
