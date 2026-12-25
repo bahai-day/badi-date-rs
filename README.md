@@ -87,6 +87,10 @@ use badi_date::{BadiDate, BadiDateLike, BadiMonth};
 let last_day = BadiDate::new(181, BadiMonth::Ala, 19)?;
 let naw_ruz = last_day.add_days(1)?;
 assert_eq!(naw_ruz, BadiDate::new(182, BadiMonth::Baha, 1)?);
+
+// A fixed date in your code: no `Result`, and an invalid date does not compile.
+const NAW_RUZ: BadiDate = BadiDate::constant(182, BadiMonth::Baha, 1);
+assert_eq!(naw_ruz, NAW_RUZ);
 ```
 
 Resolve a wall-clock time on a Badí‘ date at a location:
@@ -164,9 +168,12 @@ Full algorithms, proofs, and edge-case specifications are in the
   calculation that leaves the supported range (1–1155 BE).
 - Values that can legitimately be absent (such as a Holy Day on an ordinary
   day, or real sunset during polar day/night) return `Option<T>`.
-- Invalid public input always returns an `Err`, never an undocumented panic.
-  Any internal `expect` or `unreachable!` asserts a crate invariant;
-  reaching one is a bug in this crate.
+- Use `new` for values that might be invalid, such as what a user types: it
+  returns an `Err`. Use [`BadiDate::constant`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html#method.constant) and [`Coordinates::constant`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html#method.constant)
+  for fixed values in your code: an invalid one does not compile in a
+  `const`, and panics anywhere else.
+- Any panic a caller can cause is documented under "Panics". Any other
+  panic is a bug in this crate.
 
 ## Serialization (JSON)
 

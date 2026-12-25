@@ -85,13 +85,21 @@ impl BadiDate {
         })
     }
 
-    /// Creates a Badí‘ date, like [`Self::new`], panicking on invalid input.
-    /// In a `const`, an invalid date does not compile.
+    /// Creates a Badí‘ date from fixed values in your code. For values that
+    /// might be invalid, such as user input, use [`Self::new`].
     ///
     /// ```
     /// use badi_date::{BadiDate, BadiMonth};
     ///
     /// const START: BadiDate = BadiDate::constant(181, BadiMonth::Baha, 1);
+    /// ```
+    ///
+    /// In a `const`, an invalid date does not compile. Bahá has 19 days:
+    ///
+    /// ```compile_fail,E0080
+    /// use badi_date::{BadiDate, BadiMonth};
+    ///
+    /// const START: BadiDate = BadiDate::constant(181, BadiMonth::Baha, 20);
     /// ```
     ///
     /// # Panics

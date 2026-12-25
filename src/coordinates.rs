@@ -7,8 +7,8 @@ use crate::BadiDateError;
 /// A geographic point on Earth in WGS-84 latitude and longitude (as used by GPS).
 ///
 /// Used by [`Location`](crate::Location) to calculate local sunrise, solar
-/// noon, and sunset times. Values must be created with [`Coordinates::new`],
-/// which validates the ranges:
+/// noon, and sunset times. Values must be created with [`Coordinates::new`] or
+/// [`Coordinates::constant`], which validate the ranges:
 ///
 /// ```compile_fail
 /// use badi_date::Coordinates;
@@ -96,13 +96,22 @@ impl Coordinates {
         })
     }
 
-    /// Creates validated coordinates, like [`Self::new`], panicking on
-    /// invalid input. In a `const`, invalid coordinates do not compile.
+    /// Creates coordinates from fixed values in your code, rounded as by
+    /// [`Self::new`]. For values that might be invalid, such as user input,
+    /// use [`Self::new`].
     ///
     /// ```
     /// use badi_date::Coordinates;
     ///
     /// const LITTLETON: Coordinates = Coordinates::constant(39.613319, -105.016647);
+    /// ```
+    ///
+    /// In a `const`, invalid coordinates do not compile. Latitude stops at 90°:
+    ///
+    /// ```compile_fail,E0080
+    /// use badi_date::Coordinates;
+    ///
+    /// const LITTLETON: Coordinates = Coordinates::constant(99.613319, -105.016647);
     /// ```
     ///
     /// # Panics
