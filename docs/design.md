@@ -667,7 +667,7 @@ Deserializing checks a value the same way as creating it.
 | `DateTextInvalid`      | text read with `parse()` is not a date in the form YYY-MM-DD, such as "183-14-05" |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
-| `DateNeverHappens`     | a `BadiMoment` move lands on a date that never happens at its location ("Arithmetic") |
+| `DateNeverHappens`     | the location's clock skipped the day the date would end on: a `BadiMoment` moves to that date ("Arithmetic"), or its sunrise, solar noon or midnight there is asked for |
 | `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
 | `FormatTimeCodeInDate` | a date's format string holds a time code |
 | `FormatZoneCodeWithoutZone` | a date's or a `BadiDateTime`'s format string holds a time zone code |

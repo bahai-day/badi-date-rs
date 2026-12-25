@@ -56,7 +56,7 @@ pub trait BadiDateLike: Clone {
 
     /// Returns the Bahá’í Era (BE) year (`1..=1155`).
     ///
-    /// Year 1 BE began at sunset on 20 March 1844 (ending 21 March 1844).
+    /// Year 1 BE began at sunset on 20 March 1844.
     fn year(&self) -> u16 {
         self.date().year()
     }

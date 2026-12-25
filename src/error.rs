@@ -108,10 +108,10 @@ pub enum BadiDateError {
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,
 
-    /// A `BadiMoment` move lands on a date that never happens at its
-    /// location: the location's clock skipped the day the date would end on,
-    /// as Samoa's skipped Friday 30 December 2011 ("When a day begins" in
-    /// `docs/design.md`)
+    /// The date never happens at this location: its clock skipped the day the
+    /// date would end on, as Samoa's skipped Friday 30 December 2011 ("When a
+    /// day begins" in `docs/design.md`). Returned when a `BadiMoment` moves to
+    /// that date, and for that date's sunrise, solar noon or midnight there
     #[error("{0} never happens at this location: its clock skipped the day it ends on")]
     DateNeverHappens(BadiDate),
 

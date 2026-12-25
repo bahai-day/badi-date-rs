@@ -13,12 +13,12 @@
 //!
 //! | Rule | How it works |
 //! |---|---|
-//! | **Epoch (Year 1)** | Year 1 of the Bahá’í Era (1 BE) begins at sunset on 20 March 1844 and ends at sunset on 21 March 1844. |
+//! | **Epoch (Year 1)** | Year 1 of the Bahá’í Era (1 BE) began at sunset on 20 March 1844. Its first day, 1 Bahá, ended at sunset on 21 March 1844. |
 //! | **Months** | 19 months of 19 days each (`19 × 19 = 361` days), numbered 1–19 from Bahá to ‘Alá’. |
 //! | **Ayyám-i-Há** | 4 or 5 intercalary (extra) days between month 18 (Mulk) and month 19 (‘Alá’) so the year matches the solar year (`365` or `366` days). Represented as month number `0`. |
 //! | **Start of day** | Each Badí‘ day begins at **local sunset** and ends at the next local sunset. A date rolls across the world from east to west. |
-//! | **Extreme latitudes** | Near the poles (generally beyond 60° N/S, or where a National Spiritual Assembly sets a national rule), days begin at a fixed clock time (usually 18:00) instead of sunset. |
-//! | **New Year (Naw-Rúz)** | 1 Bahá falls on the Badí‘ day (sunset to sunset in Ṭihrán, Iran) in which the March equinox occurs. In the Gregorian calendar this is 20 or 21 March. |
+//! | **Extreme latitudes** | In the far north and south, days begin at a fixed clock time (usually 18:00) instead of sunset. The crate follows the national rule where one is known; elsewhere it uses clock times beyond 60° N/S, a line chosen by this crate. |
+//! | **New Year (Naw-Rúz)** | 1 Bahá falls on the Badí‘ day (sunset to sunset in Ṭihrán, Iran) in which the March equinox occurs. In the Gregorian calendar this is 20 or 21 March, and rarely 19 March (first in 2092) or 22 March (first in 2303). |
 //! | **Twin Holy Birthdays** | Two consecutive Holy Days (Birth of the Báb and Birth of Bahá’u’lláh) that follow the Badí‘ day in Ṭihrán containing the eighth new moon (astronomical conjunction) after Naw-Rúz. |
 //! | **Gregorian mapping** | Because a Badí‘ day spans two Gregorian days (evening + following daytime), each Badí‘ date is mapped to the Gregorian date it **ends** on (the same convention used by bahai.org). |
 //! | **Weekdays** | 7-day week from Jalál (Saturday) to Istiqlál (Friday), matching the weekday of the Gregorian day the Badí‘ date ends on. |
@@ -122,7 +122,8 @@
 //!
 //! - **Year table (172–1155 BE):** Naw-Rúz and the Twin Holy Birthdays are
 //!   precomputed offline from published astronomical theories (VSOP2013 for the
-//!   Sun, ELP/MPP02 for the Moon, IAU 2006/2000A precession/nutation, and ΔT)
+//!   Sun, ELP/MPP02 for the Moon, IAU 2006/2000A precession/nutation, and ΔT,
+//!   the correction in seconds for the Earth's slightly uneven rotation)
 //!   following the rules in the
 //!   [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
 //!   and stored in a compact table inside the crate. Lookups take nanoseconds.
@@ -136,7 +137,11 @@
 //! - **Local sun times:** Sunset, sunrise, and solar noon are computed at
 //!   runtime for a location's WGS-84 [`Coordinates`] using `solar-positioning`
 //!   (US Naval Observatory definition: Sun's center 50′ below a sea-level
-//!   horizon).
+//!   horizon). Solar noon is when the Sun crosses the north-south line, close to
+//!   its highest point of the day.
+//! - **Observed or real:** `sunset`, `sunrise`, and `solar_noon` give the times
+//!   the Bahá’ís at a location observe, which may be clock times. `real_sunset`,
+//!   `real_sunrise`, and `real_solar_noon` always give the actual Sun.
 //! - **Clock regions:** Locations inside a [`ClockRegion`] (such as Alaska,
 //!   northern Canada, Finland, Iceland, Norway, or Shetland) follow that
 //!   region's National Spiritual Assembly rule. Outside those regions and
@@ -246,12 +251,11 @@
 //! [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)).
 //!
 //! Fixed clock times in the far north and south follow national rules where
-//! known (see [`ClockRegion`]). Several countries near 60° north or south have
-//! no rule known to this crate; they are listed in
-//! [DECISIONS.md](https://github.com/bahai-day/badi-date-rs/blob/main/DECISIONS.md).
-//! If a National Spiritual Assembly uses a different rule, please
-//! [open an issue](https://github.com/bahai-day/badi-date-rs/issues) with its
-//! source.
+//! known. Several countries near 60° north or south have no rule known to this
+//! crate; every country's rule, and what the crate does without one, is in the
+//! table on [`ClockRegion`]. If a National Spiritual Assembly uses a different
+//! rule, please [open an issue](https://github.com/bahai-day/badi-date-rs/issues)
+//! with its source.
 //!
 //! # Sources
 //!

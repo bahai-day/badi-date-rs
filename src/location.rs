@@ -198,7 +198,7 @@ impl Location {
     /// # Errors
     ///
     /// - [`BadiDateError::DateNotSupported`] if `day` is before 20 March 1844
-    ///   or after 19 ‘Alá’ 1155 BE.
+    ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
     /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // The first evening is the one that begins 1 Bahá 1 BE.
@@ -219,7 +219,7 @@ impl Location {
     /// # Errors
     ///
     /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
-    ///   or after 19 ‘Alá’ 1155 BE.
+    ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
     /// - [`BadiDateError::CalculationFailed`] if the sunrise calculation fails.
     pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         check_day(day, naw_ruz(1)?)?;
@@ -236,7 +236,7 @@ impl Location {
     /// # Errors
     ///
     /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
-    ///   or after 19 ‘Alá’ 1155 BE.
+    ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
     /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
     ///   fails.
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
@@ -255,8 +255,10 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::CalculationFailed`] if the sunset calculation
-    /// fails.
+    /// - [`BadiDateError::DateNotSupported`] if `date` is before about the year
+    ///   −500 or after the first days of the year 3000, where the estimate of
+    ///   the Earth's rotation ends.
+    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         self.coordinates.sunset_between(start, end)
@@ -272,8 +274,9 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::CalculationFailed`] if the sunrise calculation
-    /// fails.
+    /// - [`BadiDateError::DateNotSupported`] outside the same years as
+    ///   [`Self::real_sunset`].
+    /// - [`BadiDateError::CalculationFailed`] if the sunrise calculation fails.
     pub fn real_sunrise(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let date = self.this_or_next_day_not_skipped(date)?;
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
@@ -282,16 +285,17 @@ impl Location {
     }
 
     /// Returns the astronomical solar noon (when the Sun crosses the local
-    /// meridian) on Gregorian `date`, ignoring any fixed clock-time rule.
+    /// meridian, the north-south line) on Gregorian `date`, ignoring any fixed
+    /// clock-time rule.
     ///
     /// Solar noon occurs every day, even during polar day or polar night.
     ///
     /// # Errors
     ///
+    /// - [`BadiDateError::DateNotSupported`] outside the same years as
+    ///   [`Self::real_sunset`].
     /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
     ///   fails.
-    /// - [`BadiDateError::DateNotSupported`] at the boundaries of Jiff's date
-    ///   range.
     pub fn real_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(date)?)?;
         let margin = SignedDuration::from_mins(30);
