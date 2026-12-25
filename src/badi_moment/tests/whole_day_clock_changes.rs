@@ -58,10 +58,7 @@ fn the_skipped_date_never_happens() {
         date.sunrise(&apia()),
         Err(BadiDateError::DateNeverHappens(never)) if never == date
     ));
-    assert_eq!(
-        start.sunrise().unwrap(),
-        sharaf_1().sunrise(&apia()).unwrap()
-    );
+    assert_eq!(start.sunrise(), sharaf_1().sunrise(&apia()).unwrap());
     assert_eq!(
         start.midnight().unwrap(),
         sharaf_1().midnight(&apia()).unwrap()

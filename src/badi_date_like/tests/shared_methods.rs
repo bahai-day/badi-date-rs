@@ -257,11 +257,7 @@ fn start_end_and_midnight_of_a_badi_moment() {
                 .unwrap();
             let place = || place.clone();
             assert_eq!(value.start(), date.start(&place()).unwrap(), "{city}");
-            assert_eq!(
-                value.sunrise().unwrap(),
-                date.sunrise(&place()).unwrap(),
-                "{city}"
-            );
+            assert_eq!(value.sunrise(), date.sunrise(&place()).unwrap(), "{city}");
             assert_eq!(value.end().unwrap(), date.end(&place()).unwrap(), "{city}");
             assert_eq!(
                 value.midnight().unwrap(),

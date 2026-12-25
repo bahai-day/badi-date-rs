@@ -94,6 +94,19 @@ impl Coordinates {
             longitude: round(longitude),
         })
     }
+
+    /// Creates validated coordinates, like [`Self::new`], panicking on
+    /// invalid input.
+    ///
+    /// # Panics
+    ///
+    /// Panics when [`Coordinates::new`] would return an error.
+    pub fn constant(latitude: f64, longitude: f64) -> Self {
+        match Self::new(latitude, longitude) {
+            Ok(c) => c,
+            Err(_) => panic!("invalid coordinates"),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -366,5 +379,18 @@ mod tests {
         let later = tehran.checked_add(SignedDuration::from_nanos(1)).unwrap();
         let set: HashSet<BadiMoment> = [tehran, later].into_iter().collect();
         assert_eq!(set.len(), 2);
+    }
+
+    #[test]
+    fn constant_returns_valid_coordinates() {
+        let c = Coordinates::constant(35.6892, 51.389);
+        assert_eq!(c.latitude(), 35.6892);
+        assert_eq!(c.longitude(), 51.389);
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid coordinates")]
+    fn constant_panics_on_invalid_latitude() {
+        Coordinates::constant(100.0, 0.0);
     }
 }

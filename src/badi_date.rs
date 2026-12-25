@@ -85,6 +85,18 @@ impl BadiDate {
         })
     }
 
+    /// Creates a Badí' date, like [`Self::new`], panicking on invalid input.
+    ///
+    /// # Panics
+    ///
+    /// Panics when [`BadiDate::new`] would return an error.
+    pub fn constant(year: u16, month: BadiMonth, day: u16) -> Self {
+        match Self::new(year, month, day) {
+            Ok(d) => d,
+            Err(_) => panic!("invalid date"),
+        }
+    }
+
     /// The date from its year and 1-based day of the year (Naw-Rúz is 1),
     /// equivalent to constructing a Jiff `civil::Date` from its day of the year.
     /// [`BadiDateError::DayOfYearInvalid`] past the end of the year, and

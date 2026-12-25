@@ -438,7 +438,7 @@ fn sunrise_and_noon_are_on_the_date_in_progress() {
 fn now_at_a_place() {
     for (name, place) in world() {
         let before = jiff::Timestamp::now();
-        let now = BadiMoment::now(&place).unwrap();
+        let now = BadiMoment::now(&place);
         let after = jiff::Timestamp::now();
         assert!(before <= now.zoned().timestamp() && now.zoned().timestamp() <= after);
         assert_eq!(now.zoned().time_zone(), place.time_zone(), "{name}");

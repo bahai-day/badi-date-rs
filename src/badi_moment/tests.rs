@@ -153,11 +153,11 @@ fn sunrise_of_a_badi_date_time() {
         .at_ymd_hms(2026, 3, 20, 12, 0, 0)
         .unwrap();
     let moment = BadiMoment::at(noon, &Location::TEHRAN).unwrap();
-    let today = moment.sunrise().unwrap();
+    let today = moment.sunrise();
     near(today.clone(), 2, 38);
     assert_eq!(today.date(), moment.date());
     assert_eq!(today.location(), moment.location());
-    let tomorrow = moment.end().unwrap().sunrise().unwrap();
+    let tomorrow = moment.end().unwrap().sunrise();
     let usno = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 21, 2, 37, 0)
         .unwrap();
@@ -196,13 +196,13 @@ fn real_solar_noon() {
         &Location::TEHRAN,
     )
     .unwrap();
-    let noon = moment.solar_noon().unwrap();
+    let noon = moment.solar_noon();
     near(
         noon.zoned().timestamp(),
         at(jiff::tz::get!("Asia/Tehran"), 2026, 3, 20, 12, 12),
     );
     assert_eq!(noon.date(), moment.date());
-    let real = moment.real_solar_noon().unwrap();
+    let real = moment.real_solar_noon();
     assert_eq!(real.zoned().timestamp(), noon.zoned().timestamp());
     assert_eq!(real.date(), moment.date());
 
@@ -224,11 +224,11 @@ fn real_solar_noon() {
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), &tromso).unwrap();
     near(
-        moment.real_solar_noon().unwrap().zoned().timestamp(),
+        moment.real_solar_noon().zoned().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 11, 42),
     );
     assert_eq!(
-        moment.solar_noon().unwrap().zoned().timestamp(),
+        moment.solar_noon().zoned().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 12, 0)
     );
 }
@@ -262,13 +262,13 @@ fn real_sunrise_and_sunset_beyond_60() {
         .unwrap();
     let moment = BadiMoment::at(noon, &tromso).unwrap();
     assert_eq!(
-        moment.sunrise().unwrap().zoned().time(),
+        moment.sunrise().zoned().time(),
         Time::from_hms_opt(6, 0, 0).unwrap()
     );
-    let sunrise = moment.real_sunrise().unwrap().unwrap();
+    let sunrise = moment.real_sunrise().unwrap();
     near(&sunrise, 4, 44);
     assert_eq!(sunrise.date(), moment.date());
-    let sunset = moment.real_sunset().unwrap().unwrap();
+    let sunset = moment.real_sunset().unwrap();
     near(&sunset, 17, 2);
     assert_ne!(sunset.date(), moment.date());
 }
@@ -283,8 +283,8 @@ fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
             .at_ymd_hms(2026, month, 21, 12, 0, 0)
             .unwrap();
         let moment = BadiMoment::at(noon, &longyearbyen).unwrap();
-        assert_eq!(moment.real_sunrise().unwrap(), None, "{month}");
-        assert_eq!(moment.real_sunset().unwrap(), None, "{month}");
+        assert_eq!(moment.real_sunrise(), None, "{month}");
+        assert_eq!(moment.real_sunset(), None, "{month}");
     }
 }
 

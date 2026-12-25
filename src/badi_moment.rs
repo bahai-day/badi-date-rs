@@ -105,8 +105,14 @@ impl BadiMoment {
 
     /// The current moment at `location` ([`Self::at`] with
     /// [`Timestamp::now`]).
-    pub fn now(location: &Location) -> Result<Self, BadiDateError> {
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunset calculation fails at this location, which
+    /// requires a bug in the sun-position library.
+    pub fn now(location: &Location) -> Self {
         Self::at(Timestamp::now(), location)
+            .expect("the current time is always a supported Badí' date")
     }
 
     /// A moment already known to fall within `date` at `location`, from the
@@ -196,12 +202,17 @@ impl BadiMoment {
     /// own date, except on a clock so far from the Sun's time that the date
     /// ends before the clock time kept for sunrise.
     ///
-    /// # Errors
+    /// # Panics
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
-    /// fails.
-    pub fn sunrise(&self) -> Result<BadiMoment, BadiDateError> {
-        self.at_same_location(self.location.sunrise(Date::from(self.date))?)
+    /// Panics if the sunrise calculation fails, which requires a bug in the
+    /// sun-position library.
+    pub fn sunrise(&self) -> BadiMoment {
+        self.at_same_location(
+            self.location
+                .sunrise(Date::from(self.date))
+                .expect("sunrise is always defined for a valid Badí' date and location"),
+        )
+        .expect("sunrise is always within the supported range")
     }
 
     /// The real sunrise at its location in the morning of the Gregorian day
@@ -209,16 +220,19 @@ impl BadiMoment {
     /// Bahá’ís there keep ([`Self::sunrise`]); `None` on a day the Sun does
     /// not rise. At that moment, on the Badí‘ date in progress then.
     ///
-    /// # Errors
+    /// # Panics
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
-    /// fails.
-    pub fn real_sunrise(&self) -> Result<Option<BadiMoment>, BadiDateError> {
+    /// Panics if the sunrise calculation fails, which requires a bug in the
+    /// sun-position library.
+    pub fn real_sunrise(&self) -> Option<BadiMoment> {
         let ends_on = Date::from(self.date());
         self.location
-            .real_sunrise(ends_on)?
-            .map(|moment| self.at_same_location(moment))
-            .transpose()
+            .real_sunrise(ends_on)
+            .expect("real sunrise search cannot fail for a valid location and date")
+            .map(|moment| {
+                self.at_same_location(moment)
+                    .expect("real sunrise is always within the supported range")
+            })
     }
 
     /// The solar noon at its location, as the Bahá’ís there keep it, on the
@@ -227,12 +241,17 @@ impl BadiMoment {
     /// [`Self::end`]. On the Badí‘ date in progress then, as
     /// [`Self::sunrise`].
     ///
-    /// # Errors
+    /// # Panics
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the solar
-    /// noon fails.
-    pub fn solar_noon(&self) -> Result<BadiMoment, BadiDateError> {
-        self.at_same_location(self.location.solar_noon(Date::from(self.date))?)
+    /// Panics if the solar noon calculation fails, which requires a bug in
+    /// the sun-position library.
+    pub fn solar_noon(&self) -> BadiMoment {
+        self.at_same_location(
+            self.location
+                .solar_noon(Date::from(self.date))
+                .expect("solar noon is always defined for a valid Badí' date and location"),
+        )
+        .expect("solar noon is always within the supported range")
     }
 
     /// The real solar noon at its location on the Gregorian day its date
@@ -240,12 +259,17 @@ impl BadiMoment {
     /// Bahá’ís there keep ([`Self::solar_noon`]). At that moment, on the
     /// Badí‘ date in progress then.
     ///
-    /// # Errors
+    /// # Panics
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the solar
-    /// noon fails.
-    pub fn real_solar_noon(&self) -> Result<BadiMoment, BadiDateError> {
-        self.at_same_location(self.location.real_solar_noon(Date::from(self.date))?)
+    /// Panics if the solar noon calculation fails, which requires a bug in
+    /// the sun-position library.
+    pub fn real_solar_noon(&self) -> BadiMoment {
+        self.at_same_location(
+            self.location
+                .real_solar_noon(Date::from(self.date))
+                .expect("real solar noon is always defined for a valid location and date"),
+        )
+        .expect("real solar noon is always within the supported range")
     }
 
     /// The real sunset at its location in the evening of the Gregorian day
@@ -254,16 +278,19 @@ impl BadiMoment {
     /// set. At that moment, on the Badí‘ date in progress then: the next
     /// date where the date ends at a clock time before the sunset.
     ///
-    /// # Errors
+    /// # Panics
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the sunset
-    /// fails.
-    pub fn real_sunset(&self) -> Result<Option<BadiMoment>, BadiDateError> {
+    /// Panics if the sunset calculation fails, which requires a bug in the
+    /// sun-position library.
+    pub fn real_sunset(&self) -> Option<BadiMoment> {
         let ends_on = Date::from(self.date());
         self.location
-            .real_sunset(ends_on)?
-            .map(|moment| self.at_same_location(moment))
-            .transpose()
+            .real_sunset(ends_on)
+            .expect("real sunset search cannot fail for a valid location and date")
+            .map(|moment| {
+                self.at_same_location(moment)
+                    .expect("real sunset is always within the supported range")
+            })
     }
 
     /// The midnight that begins the Gregorian day its date ends on, on its
@@ -339,7 +366,7 @@ impl BadiDate {
     /// `location`. [`BadiDateError::CalculationFailed`] if the search for
     /// its sunsets or its sunrise fails.
     pub fn sunrise(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
-        self.at_start(location)?.sunrise()
+        Ok(self.at_start(location)?.sunrise())
     }
 
     /// The solar noon during this date at `location`, on the location's
@@ -354,7 +381,7 @@ impl BadiDate {
     /// `location`. [`BadiDateError::CalculationFailed`] if the search for
     /// its sunsets or its solar noon fails.
     pub fn solar_noon(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
-        self.at_start(location)?.solar_noon()
+        Ok(self.at_start(location)?.solar_noon())
     }
 
     /// This date at `location`, at the moment it begins there.

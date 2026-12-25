@@ -500,3 +500,17 @@ fn plain_text_form_errors() {
         r#""183/14/05" is not a date in the form YYY-MM-DD"#
     );
 }
+
+#[test]
+fn constant_returns_a_valid_date() {
+    let d = BadiDate::constant(181, BadiMonth::Baha, 1);
+    assert_eq!(d.year(), 181);
+    assert_eq!(d.month(), BadiMonth::Baha);
+    assert_eq!(d.day(), 1);
+}
+
+#[test]
+#[should_panic(expected = "invalid date")]
+fn constant_panics_on_invalid_day() {
+    BadiDate::constant(181, BadiMonth::Baha, 20);
+}
