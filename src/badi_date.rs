@@ -237,7 +237,8 @@ impl TryFrom<chrono::NaiveDate> for BadiDate {
     fn try_from(date: chrono::NaiveDate) -> Result<Self, Self::Error> {
         use chrono::Datelike;
 
-        let date = Date::new(date.year() as i16, date.month() as i8, date.day() as i8)
+        let year = i16::try_from(date.year()).map_err(|_| BadiDateError::DateNotSupported)?;
+        let date = Date::new(year, date.month() as i8, date.day() as i8)
             .map_err(BadiDateError::from_jiff_range)?;
         Self::try_from(date)
     }

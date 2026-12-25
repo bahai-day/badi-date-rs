@@ -63,6 +63,10 @@
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 //! | [`DayChangeAction`] | `"Keep"` |
 //!
+//! A location's time zone is saved as an IANA name or a fixed offset in the
+//! form `±HH[:MM[:SS]]`. POSIX and unknown time zones have no stable saved
+//! representation, so serializing a location with one returns an error.
+//!
 //! Example: save a [`BadiMoment`] and read it back:
 //!
 //! ```

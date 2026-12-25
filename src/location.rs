@@ -410,11 +410,11 @@ fn fixed_time_zone(text: &str) -> Option<TimeZone> {
         _ => return None,
     };
     let parts: Vec<&str> = rest.split(':').collect();
-    if parts.len() < 2 || parts.len() > 3 || parts.iter().any(|part| part.len() != 2) {
+    if parts.is_empty() || parts.len() > 3 || parts.iter().any(|part| part.len() != 2) {
         return None;
     }
     let number = |index: usize| parts.get(index)?.parse::<i32>().ok();
-    let seconds = sign * (number(0)? * 3600 + number(1)? * 60 + number(2).unwrap_or(0));
+    let seconds = sign * (number(0)? * 3600 + number(1).unwrap_or(0) * 60 + number(2).unwrap_or(0));
     tz::Offset::from_seconds(seconds).ok().map(TimeZone::fixed)
 }
 
@@ -429,6 +429,10 @@ impl Serialize for Location {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let time_zone = if let Some(name) = self.time_zone.iana_name() {
             name.to_string()
+        } else if self.time_zone.is_unknown() {
+            return Err(serde::ser::Error::custom(
+                "an unknown time zone has no stable serialized representation",
+            ));
         } else {
             self.time_zone
                 .to_fixed_offset()
@@ -684,6 +688,53 @@ mod tests {
         assert!(serde_json::from_str::<Location>(&bad_latitude).is_err());
         let bad_longitude = r#"{"latitude":0.0,"longitude":-181.0}"#;
         assert!(serde_json::from_str::<Coordinates>(bad_longitude).is_err());
+    }
+
+    // Jiff writes only the components a fixed offset needs: hours, then
+    // minutes and seconds when nonzero. Every such form must read back.
+    #[test]
+    fn fixed_offset_json_round_trip() {
+        for (seconds, text) in [
+            (0, "+00"),
+            (18_000, "+05"),
+            (-18_000, "-05"),
+            (19_800, "+05:30"),
+            (-19_800, "-05:30"),
+            (18_062, "+05:01:02"),
+            (-18_062, "-05:01:02"),
+        ] {
+            let location = Location::new(
+                littleton(),
+                TimeZone::fixed(tz::Offset::from_seconds(seconds).unwrap()),
+            );
+            let json = serde_json::to_string(&location).unwrap();
+            let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+            // Jiff identifies a zero fixed offset as UTC.
+            assert_eq!(value["time_zone"], if seconds == 0 { "UTC" } else { text });
+            let back: Location = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, location, "{text}");
+            value["time_zone"] = serde_json::Value::String(text.to_string());
+            let back: Location = serde_json::from_value(value).unwrap();
+            assert_eq!(back, location, "{text}");
+            assert_eq!(
+                back.time_zone().to_fixed_offset().unwrap().seconds(),
+                seconds,
+                "{text}"
+            );
+        }
+    }
+
+    // POSIX and unknown zones have no stable Location representation. They
+    // must fail explicitly, never degrade to a fixed offset or UTC.
+    #[test]
+    fn unsupported_time_zones_fail_serialization() {
+        for zone in [
+            TimeZone::posix("MST7MDT,M3.2.0,M11.1.0").unwrap(),
+            TimeZone::unknown(),
+        ] {
+            let location = Location::new(littleton(), zone.clone());
+            assert!(serde_json::to_string(&location).is_err(), "{zone:?}");
+        }
     }
 
     fn ending(y: i32, m: u32, d: u32) -> BadiDate {

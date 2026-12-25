@@ -476,3 +476,22 @@ fn serde_round_trip() {
     assert_eq!(back.location(), start.location());
     assert_eq!(back.zoned().time_zone().iana_name(), Some("America/Denver"));
 }
+
+// A nested Location uses the same whole-hour fixed-offset representation.
+#[test]
+fn serde_round_trip_fixed_offset() {
+    let location = Location::new(
+        littleton().coordinates(),
+        jiff::tz::TimeZone::fixed(jiff::tz::offset(5)),
+    );
+    let start = month(183, 3, 1).start(location.clone()).unwrap();
+    let json = serde_json::to_string(&start).unwrap();
+    let back: BadiMoment = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, start);
+    assert_eq!(back.date(), start.date());
+    assert_eq!(back.location(), location);
+    assert_eq!(
+        back.location().time_zone().to_fixed_offset().unwrap(),
+        jiff::tz::offset(5)
+    );
+}

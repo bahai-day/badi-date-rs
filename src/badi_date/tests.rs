@@ -349,6 +349,28 @@ fn outside_the_range_is_err() {
     }
 }
 
+// Chrono's years are wider than Jiff's i16 years. In particular, these years
+// would wrap to 2063 and 1983 if cast to i16, landing inside the supported
+// Gregorian range instead of returning an error.
+#[cfg(feature = "chrono-compat")]
+#[test]
+fn chrono_years_outside_jiff_are_not_wrapped() {
+    for day in [
+        chrono::NaiveDate::from_ymd_opt(67_599, 3, 21).unwrap(),
+        chrono::NaiveDate::from_ymd_opt(-63_553, 3, 21).unwrap(),
+        chrono::NaiveDate::MIN,
+        chrono::NaiveDate::MAX,
+    ] {
+        assert!(
+            matches!(
+                BadiDate::try_from(day),
+                Err(BadiDateError::DateNotSupported)
+            ),
+            "{day}"
+        );
+    }
+}
+
 // Walking through days, like chrono's `Date::iter_days`: each step is
 // the next Gregorian day, checked against chrono's own walk.
 

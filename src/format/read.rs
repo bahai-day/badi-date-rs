@@ -869,7 +869,10 @@ mod tests {
             ("5 Qawl", "%-d %B %Y", 6),
         ] {
             assert!(
-                matches!(read(text, format), Err(BadiDateError::TextNotMatching(at))),
+                matches!(
+                    read(text, format),
+                    Err(BadiDateError::TextNotMatching(actual)) if actual == at
+                ),
                 "{text}"
             );
         }

@@ -68,6 +68,10 @@ Every type in this crate implements serde's `Serialize` and
 | [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 | [`DayChangeAction`](https://docs.rs/badi-date/latest/badi_date/enum.DayChangeAction.html) | `"Keep"` |
 
+A location's time zone is saved as an IANA name or a fixed offset in the
+form `±HH[:MM[:SS]]`. POSIX and unknown time zones have no stable saved
+representation, so serializing a location with one returns an error.
+
 Example: save a [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) and read it back:
 
 ```rust
