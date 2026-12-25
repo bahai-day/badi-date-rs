@@ -1,8 +1,15 @@
 # Migrating to badi-date 0.3
 
 Version 0.3.0 uses [Jiff](https://docs.rs/jiff/) internally and in its
-default public API. Chrono and Chrono-Tz are optional behind `chrono-compat`.
-This guide describes the unreleased 0.3.0 API, not the released 0.2.7 API.
+default public API. Chrono and Chrono-Tz are optional behind the
+`chrono-compat` feature.
+
+## Why Jiff?
+
+1. **Chrono was deprecated**, and its author recommended moving to Jiff.
+2. **Jiff handles IANA time zones correctly**, with a bundled time zone
+   database and full support for daylight saving time transitions and
+   historical rules.
 
 ## Default Jiff API
 

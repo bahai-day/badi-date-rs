@@ -3,12 +3,15 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location};
 
-/// A Badí‘ date and a clock time, with no location: like Jiff's
-/// `civil::DateTime` ("Types" in `docs/design.md`).
+/// A Badí‘ date paired with a wall-clock time, without a location.
 ///
-/// Equal when the date and the clock time match. Not ordered: whether 7 pm
-/// comes before or after noon on the same date depends on where the sun
-/// sets.
+/// This is the Badí‘ counterpart to [`jiff::civil::DateTime`]. Use it for a
+/// scheduled local clock time on a date, such as "19:00 on 1 Bahá", before
+/// resolving it at a specific [`Location`].
+///
+/// Two values are equal when both their date and clock time match. This type
+/// does not implement `Ord` because whether 19:00 comes before or after 12:00
+/// on the same Badí‘ date depends on when sunset occurs at a given location.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct BadiDateTime {
     date: BadiDate,
@@ -38,29 +41,31 @@ pub(crate) fn reject_second_60(text: &str) -> Result<(), BadiDateError> {
 }
 
 impl BadiDateTime {
-    /// The clock time `time` on `date`.
+    /// Creates a `BadiDateTime` from a Badí‘ date and a wall-clock time.
     pub fn new(date: BadiDate, time: Time) -> Self {
         Self { date, time }
     }
 
-    /// The Badí‘ date.
+    /// Returns the Badí‘ date.
     pub fn date(&self) -> BadiDate {
         self.date
     }
 
-    /// The clock time.
+    /// Returns the wall-clock time.
     pub fn time(&self) -> Time {
         self.time
     }
 
-    /// The moments at `location` when its clock shows this time on this
-    /// date ("A clock time on a Badí‘ date, at a location" in
-    /// `docs/design.md`): one, two (earliest first) or none.
+    /// Resolves this date and wall-clock time at `location`.
+    ///
+    /// Because sunset shifts slightly each day (and clocks shift for daylight
+    /// saving time), a wall-clock time on a Badí‘ date can occur once, twice
+    /// (returned in chronological order), or not at all. See [`LocalMoments`].
     ///
     /// # Errors
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the date's
-    /// sunsets fails.
+    /// Returns [`BadiDateError::CalculationFailed`] if the sunset calculation
+    /// fails.
     pub fn and_location(
         &self,
         location: &Location,
@@ -117,7 +122,7 @@ impl BadiDateLike for BadiDateTime {
 }
 
 impl BadiDate {
-    /// The clock time `time` on this date.
+    /// Combines this date with a wall-clock time to create a [`BadiDateTime`].
     pub fn and_time(&self, time: Time) -> BadiDateTime {
         BadiDateTime::new(*self, time)
     }

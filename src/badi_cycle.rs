@@ -6,12 +6,14 @@ use crate::{
 /// Years in a Váḥid, and Váḥids in a Kull-i-S͟hay’.
 const NINETEEN: u16 = 19;
 
-/// A year's place in the cycles: its Kull-i-S͟hay’, its Váḥid within the
-/// Kull-i-S͟hay’, and its named year within the Váḥid ("Weekday and Váḥid"
-/// in `docs/design.md`). 183 BE is Javáb, year 12 of Váḥid 10 of
-/// Kull-i-S͟hay’ 1.
+/// A Badí‘ year's position in the calendar's nested cycles:
 ///
-/// Cycles sort in year order.
+/// - **Kull-i-S͟hay’** (`1..`): a 361-year cycle (19 Váḥids)
+/// - **Váḥid** (`1..=19`): a 19-year cycle within a Kull-i-S͟hay’
+/// - **Year in Váḥid** ([`YearName`]): one of the 19 named years (`Alif` to `Váḥid`)
+///
+/// For example, 183 BE is `Javáb` (year 12) of Váḥid 10 of Kull-i-S͟hay’ 1.
+/// Values are ordered chronologically.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct BadiCycle {
     kull_i_shay: u8,
@@ -20,10 +22,14 @@ pub struct BadiCycle {
 }
 
 impl BadiCycle {
-    /// The cycle from its three parts. Returns
-    /// [`BadiDateError::VahidInvalid`] for a Váḥid outside 1–19, and
-    /// [`BadiDateError::DateNotSupported`] if the year is outside the
-    /// supported range.
+    /// Creates a `BadiCycle` from its Kull-i-S͟hay’, Váḥid (`1..=19`), and
+    /// named year within the Váḥid.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::VahidInvalid`] if `vahid` is outside `1..=19`.
+    /// - [`BadiDateError::DateNotSupported`] if the resulting year is outside
+    ///   1–1155 BE.
     pub fn new(kull_i_shay: u8, vahid: u8, year_in_vahid: YearName) -> Result<Self, BadiDateError> {
         if !(1..=NINETEEN).contains(&u16::from(vahid)) {
             return Err(BadiDateError::VahidInvalid(vahid));
@@ -40,8 +46,11 @@ impl BadiCycle {
         Ok(cycle)
     }
 
-    /// The cycle of a Badí‘ year. Returns
-    /// [`BadiDateError::DateNotSupported`] outside the supported years.
+    /// Computes the cycle position for a Badí‘ year (`1..=1155`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn from_year(year: u16) -> Result<Self, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         Ok(Self::for_supported_year(year))

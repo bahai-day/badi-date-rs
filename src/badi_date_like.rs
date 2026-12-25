@@ -10,126 +10,157 @@ use crate::{
 #[cfg(test)]
 mod tests;
 
-/// The day a move by months lands on in the new month
-/// ([`BadiDateLike::add_months`]).
+/// Controls which day of the target month is chosen when moving by months
+/// with [`BadiDateLike::add_months`].
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub enum DayChangeAction {
-    /// The same day: 3 Ayyám-i-Há moved on a month is 3 ‘Alá’.
+    /// Keeps the same day number (for example, 3 Ayyám-i-Há + 1 month = 3 ‘Alá’).
     #[default]
     Keep,
-    /// The new month's first day.
+    /// Moves to day 1 of the target month.
     FirstInMonth,
-    /// The new month's last day.
+    /// Moves to the last day (day 19) of the target month.
     LastInMonth,
 }
 
-/// The methods shared by [`BadiDate`],
-/// [`BadiDateTime`][`crate::BadiDateTime`] and
-/// [`BadiMoment`][`crate::BadiMoment`] ("Types" in `docs/design.md`):
-/// the parts of the date, Feasts, Holy Days,
-/// events, and moves to another date.
+/// Shared date operations implemented by [`BadiDate`],
+/// [`BadiDateTime`](crate::BadiDateTime), and [`BadiMoment`](crate::BadiMoment).
 ///
-/// A move on a `BadiDateTime` keeps the clock time. A move on a
-/// `BadiMoment` keeps the `Location` and the share of the day, so it
-/// lands on the new date, unless that date never happens at the location
-/// ([`BadiDateError::DateNeverHappens`]; "Arithmetic" in `docs/design.md`).
-/// Each move returns [`BadiDateError::DateNotSupported`] if the result
-/// would fall outside the supported years.
+/// Provides access to date components (year, month, day, weekday, cycles),
+/// Bahá’í observances (Feasts, Holy Days, events), and date arithmetic.
+///
+/// # Behavior on each type
+///
+/// - On [`BadiDate`]: moves directly to the new date.
+/// - On [`BadiDateTime`](crate::BadiDateTime): keeps the same wall-clock time.
+/// - On [`BadiMoment`](crate::BadiMoment): keeps the same [`Location`](crate::Location)
+///   and the same proportional position within the Badí‘ day (between its
+///   starting sunset and ending sunset), returning
+///   [`BadiDateError::DateNeverHappens`] if the target date was skipped by the
+///   location's clock.
+///
+/// All fallible move methods return [`BadiDateError::DateNotSupported`] if the
+/// result falls outside 1–1155 BE.
 pub trait BadiDateLike: Clone {
-    /// The Badí‘ date.
+    /// Returns the underlying [`BadiDate`].
     fn date(&self) -> BadiDate;
 
-    /// The same value on another Badí‘ date.
+    /// Returns a copy of `self` moved to `date`.
+    ///
+    /// # Errors
+    ///
+    /// For [`BadiMoment`](crate::BadiMoment), returns
+    /// [`BadiDateError::DateNeverHappens`] if `date` never happens at its
+    /// location.
     fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError>;
 
-    /// The year of the Bahá’í Era (BE), 1–1155: 1 BE begins with the
-    /// Naw-Rúz that ends on 21 March 1844.
+    /// Returns the Bahá’í Era (BE) year (`1..=1155`).
+    ///
+    /// Year 1 BE began at sunset on 20 March 1844 (ending 21 March 1844).
     fn year(&self) -> u16 {
         self.date().year()
     }
 
-    /// The month, or Ayyám-i-Há.
+    /// Returns the month (or [`BadiMonth::AyyamIHa`]).
     fn month(&self) -> BadiMonth {
         self.date().month()
     }
 
-    /// The day of the month, 1–19; in Ayyám-i-Há, 1–4 or 1–5.
+    /// Returns the 1-based day of the month (`1..=19`, or `1..=4` / `1..=5`
+    /// during Ayyám-i-Há).
     fn day(&self) -> u16 {
         self.date().day()
     }
 
-    /// The day of the year, from 1 on Naw-Rúz.
+    /// Returns the 1-based day of the year, where Naw-Rúz (1 Bahá) is `1`.
     fn day_of_year(&self) -> u16 {
         self.date().day_of_year()
     }
 
-    /// The weekday: that of the Gregorian day the date ends on, Jalál
-    /// (Saturday) … Istiqlál (Friday).
+    /// Returns the Badí‘ weekday (matching the Gregorian day this date ends
+    /// on, from [`BadiWeekday::Jalal`] / Saturday to [`BadiWeekday::Istiqlal`] / Friday).
     fn weekday(&self) -> BadiWeekday {
         self.date().weekday()
     }
 
-    /// The year's place in the cycles: Kull-i-S͟hay’, Váḥid and year in the
-    /// Váḥid.
+    /// Returns the year's [`BadiCycle`] (Kull-i-S͟hay’, Váḥid, and named year
+    /// within the Váḥid).
     fn cycle(&self) -> BadiCycle {
         BadiCycle::for_supported_year(self.year())
     }
 
-    /// The Kull-i-S͟hay’ (361 years), from 1.
+    /// Returns the 1-based Kull-i-S͟hay’ (361-year cycle) number.
     fn kull_i_shay(&self) -> u8 {
         self.cycle().kull_i_shay()
     }
 
-    /// The Váḥid (19 years) within the Kull-i-S͟hay’, 1–19.
+    /// Returns the 1-based Váḥid (19-year cycle) number within the Kull-i-S͟hay’ (`1..=19`).
     fn vahid(&self) -> u8 {
         self.cycle().vahid()
     }
 
-    /// The named year within the Váḥid, Alif … Váḥid.
+    /// Returns the named year within the Váḥid (`Alif` through `Váḥid`).
     fn year_in_vahid(&self) -> YearName {
         self.cycle().year_in_vahid()
     }
 
-    /// Whether the World Centre has published the dates of this year
-    /// (up to 221 BE). Later years are calculated by the same rules and are
-    /// unconfirmed.
+    /// Returns `true` if this year's dates are confirmed by the Bahá’í World
+    /// Centre table (years 1–221 BE, through 2064 CE).
+    ///
+    /// Years after 221 BE are calculated with the same astronomical rules but
+    /// have not yet been officially published.
     fn is_confirmed(&self) -> bool {
         self.year() <= LAST_YEAR_CONFIRMED
     }
 
-    /// Whether the date is a Feast: the first day of a month (Ayyám-i-Há has
-    /// none).
+    /// Returns `true` if this date is a Nineteen Day Feast (day 1 of any of
+    /// the 19 months; Ayyám-i-Há has no Feast).
     fn is_feast(&self) -> bool {
         self.day() == 1 && self.month() != BadiMonth::AyyamIHa
     }
 
-    /// Whether work is suspended on this date: one of the nine Holy Days
-    /// ([`BahaiHolyDay::work_suspended`][`crate::BahaiHolyDay::work_suspended`]).
+    /// Returns `true` if this date is one of the 9 Holy Days on which work is
+    /// suspended (see [`BahaiHolyDay::work_suspended`]).
     fn is_work_suspended(&self) -> bool {
         self.holy_day()
             .is_some_and(|holy_day| holy_day.work_suspended())
     }
 
-    /// The same month and day in `year`. An error if that date does not
-    /// exist, such as 5 Ayyám-i-Há in a year with 4.
+    /// Moves to the same month and day in `year`.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`BadiDateError::DayInvalid`] if that date does not exist in `year`
+    ///   (for example, 5 Ayyám-i-Há in a 4-day Ayyám-i-Há year).
     fn with_year(&self, year: u16) -> Result<Self, BadiDateError> {
         self.with_year_month_day(year, self.month(), self.day())
     }
 
-    /// The same year and day in `month`. An error if that date does not
-    /// exist, such as 19 Ayyám-i-Há.
+    /// Moves to the same year and day in `month`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DayInvalid`] if `month` does not have this day
+    /// (for example, day 19 in [`BadiMonth::AyyamIHa`]).
     fn with_month(&self, month: BadiMonth) -> Result<Self, BadiDateError> {
         self.with_year_month_day(self.year(), month, self.day())
     }
 
-    /// The same year and month on `day`. An error if the month has no such
-    /// day.
+    /// Moves to `day` in the same year and month.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DayInvalid`] if `day` is not valid for this month.
     fn with_day(&self, day: u16) -> Result<Self, BadiDateError> {
         self.with_year_month_day(self.year(), self.month(), day)
     }
 
-    /// The date `year`, `month`, `day`, checked as by
-    /// [`BadiDate::new`].
+    /// Moves to the given `year`, `month`, and `day`.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`BadiDate::new`] and [`Self::with_date`].
     fn with_year_month_day(
         &self,
         year: u16,
@@ -139,20 +170,31 @@ pub trait BadiDateLike: Clone {
         self.with_date(BadiDate::new(year, month, day)?)
     }
 
-    /// The date from its year and day of the year (Naw-Rúz is 1), checked
-    /// as by [`BadiDate::from_day_of_year`].
+    /// Moves to the given `year` and 1-based `day_of_year` (Naw-Rúz is `1`).
+    ///
+    /// # Errors
+    ///
+    /// Same as [`BadiDate::from_day_of_year`] and [`Self::with_date`].
     fn with_day_of_year(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
         self.with_date(BadiDate::from_day_of_year(year, day_of_year)?)
     }
 
-    /// The next Feast: the first day of the next month, passing over
-    /// Ayyám-i-Há.
+    /// Returns the next Nineteen Day Feast (day 1 of the next month, skipping
+    /// Ayyám-i-Há).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if the next Feast is past 1155 BE.
     fn next_feast(&self) -> Result<Self, BadiDateError> {
         self.add_months(1, DayChangeAction::FirstInMonth)
     }
 
-    /// The previous Feast: the first day of this month if this date is later
-    /// in it, else of the month before; passing over Ayyám-i-Há.
+    /// Returns the previous Nineteen Day Feast (day 1 of this month if past
+    /// day 1, otherwise day 1 of the previous month, skipping Ayyám-i-Há).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
     fn previous_feast(&self) -> Result<Self, BadiDateError> {
         if self.is_feast() || self.month() == BadiMonth::AyyamIHa {
             self.add_months(-1, DayChangeAction::FirstInMonth)
@@ -161,8 +203,7 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// The previous Feast, or this date if it is one
-    /// ([`Self::previous_feast`]).
+    /// Returns `self` if this date is a Feast, otherwise [`Self::previous_feast`].
     fn previous_or_current_feast(&self) -> Result<Self, BadiDateError> {
         if self.is_feast() {
             Ok(self.clone())
@@ -171,13 +212,21 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// The next Naw-Rúz: 1 Bahá of the next year.
+    /// Returns the next Naw-Rúz (1 Bahá of the following year).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called in 1155 BE.
     fn next_naw_ruz(&self) -> Result<Self, BadiDateError> {
         self.with_year_month_day(self.year() + 1, BadiMonth::Baha, 1)
     }
 
-    /// The previous Naw-Rúz: 1 Bahá of this year if this date is later in
-    /// it, else of the year before.
+    /// Returns the previous Naw-Rúz (1 Bahá of this year if after Naw-Rúz,
+    /// otherwise 1 Bahá of the previous year).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
     fn previous_naw_ruz(&self) -> Result<Self, BadiDateError> {
         // Year 0 is not supported, so from 1 Bahá 1 BE this is an error.
         let year = if self.day_of_year() > 1 {
@@ -188,8 +237,12 @@ pub trait BadiDateLike: Clone {
         self.with_year_month_day(year, BadiMonth::Baha, 1)
     }
 
-    /// `days` days later, or earlier if negative, counting the days of
-    /// Ayyám-i-Há.
+    /// Adds `days` calendar days (or subtracts if negative), including
+    /// Ayyám-i-Há days.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
     fn add_days(&self, days: i32) -> Result<Self, BadiDateError> {
         let count =
             days_before_year(self.year())? + i64::from(self.day_of_year()) - 1 + i64::from(days);
@@ -197,11 +250,15 @@ pub trait BadiDateLike: Clone {
         self.with_day_of_year(year, day_of_year)
     }
 
-    /// `months` months later, or earlier if negative, through the nineteen
-    /// months only, never landing in Ayyám-i-Há, as in Time4J and Noda Time.
-    /// From Ayyám-i-Há, one month on is ‘Alá’ and one month back is Mulk,
-    /// its neighbours, as in Noda Time. `day_change_action` picks the day in
-    /// the new month ([`DayChangeAction`]).
+    /// Adds `months` (or subtracts if negative) across the 19 regular months,
+    /// skipping Ayyám-i-Há.
+    ///
+    /// From Ayyám-i-Há, `+1` month lands in ‘Alá’ and `-1` month lands in Mulk.
+    /// `day_change_action` selects the day in the target month.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
     fn add_months(
         &self,
         months: i32,
@@ -232,8 +289,14 @@ pub trait BadiDateLike: Clone {
         self.with_year_month_day(year, month, day)
     }
 
-    /// `years` years later, or earlier if negative, on the same month and
-    /// day. 5 Ayyám-i-Há becomes 4 Ayyám-i-Há in a year that has 4.
+    /// Adds `years` (or subtracts if negative), keeping the same month and day.
+    ///
+    /// If the date is 5 Ayyám-i-Há and the target year has only 4 Ayyám-i-Há
+    /// days, the day is clamped to 4 Ayyám-i-Há.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
     fn add_years(&self, years: i32) -> Result<Self, BadiDateError> {
         let year = u16::try_from(i64::from(self.year()) + i64::from(years))
             .map_err(|_| BadiDateError::DateNotSupported)?;
@@ -242,31 +305,31 @@ pub trait BadiDateLike: Clone {
         self.with_year_month_day(year, month, day)
     }
 
-    /// One month later, keeping the day ([`Self::add_months`] with
-    /// [`DayChangeAction::Keep`]): Mulk moves on to ‘Alá’, passing over
-    /// Ayyám-i-Há, as in Time4J and Noda Time.
+    /// Moves forward by one month, keeping the day number (skips Ayyám-i-Há).
+    ///
+    /// Shorthand for `self.add_months(1, DayChangeAction::Keep)`.
     fn next_month(&self) -> Result<Self, BadiDateError> {
         self.add_months(1, DayChangeAction::Keep)
     }
 
-    /// One month earlier, keeping the day ([`Self::add_months`] with
-    /// [`DayChangeAction::Keep`]): ‘Alá’ moves back to Mulk, passing over
-    /// Ayyám-i-Há, as in Time4J and Noda Time.
+    /// Moves backward by one month, keeping the day number (skips Ayyám-i-Há).
+    ///
+    /// Shorthand for `self.add_months(-1, DayChangeAction::Keep)`.
     fn previous_month(&self) -> Result<Self, BadiDateError> {
         self.add_months(-1, DayChangeAction::Keep)
     }
 
-    /// The next day.
+    /// Moves forward by one day. Shorthand for `self.add_days(1)`.
     fn next_day(&self) -> Result<Self, BadiDateError> {
         self.add_days(1)
     }
 
-    /// The previous day.
+    /// Moves backward by one day. Shorthand for `self.add_days(-1)`.
     fn previous_day(&self) -> Result<Self, BadiDateError> {
         self.add_days(-1)
     }
 
-    /// The Holy Day on this date, if any.
+    /// Returns the [`BahaiHolyDay`] on this date, or `None` if it is not a Holy Day.
     fn holy_day(&self) -> Option<BahaiHolyDay> {
         let self_doy = self.day_of_year();
         BahaiHolyDay::days_of_year(self.year())
@@ -276,9 +339,13 @@ pub trait BadiDateLike: Clone {
             .map(|(_, holy_day)| holy_day)
     }
 
-    /// The next Holy Day: the next one this year, or Naw-Rúz of the next
-    /// year. [`BadiDateError::DateNotSupported`] after the last one in the
-    /// supported years.
+    /// Returns the next Holy Day after this date (in this year, or Naw-Rúz of
+    /// the next year).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if no Holy Day follows
+    /// within 1–1155 BE.
     fn next_holy_day(&self) -> Result<Self, BadiDateError> {
         let year = self.year();
         let next = BahaiHolyDay::days_of_year(year)?
@@ -290,11 +357,12 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// The previous Holy Day: the last one before this date this year, or
-    /// the last of the year before, the Ascension of ‘Abdu’l-Bahá (6 Qawl;
-    /// the Twin Holy Birthdays fall no later than mid-November, before it).
-    /// [`BadiDateError::DateNotSupported`] before the first one in the
-    /// supported years.
+    /// Returns the previous Holy Day before this date (in this year, or the
+    /// Ascension of ‘Abdu’l-Bahá of the previous year).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
     fn previous_holy_day(&self) -> Result<Self, BadiDateError> {
         let year = self.year();
         let previous = BahaiHolyDay::days_of_year(year)?
@@ -311,8 +379,8 @@ pub trait BadiDateLike: Clone {
         }
     }
 
-    /// The Bahá’í events on this date, in their order ([`BahaiEvent`]);
-    /// empty on a day with none.
+    /// Returns all Bahá’í events on this date (Feast, Fast, Ayyám-i-Há, or
+    /// Holy Day), sorted in [`BahaiEvent`] order. Empty if there are none.
     fn events(&self) -> BTreeSet<BahaiEvent> {
         let mut events: BTreeSet<BahaiEvent> = BTreeSet::new();
         if let Some(holy_day) = self.holy_day() {
@@ -334,18 +402,26 @@ pub trait BadiDateLike: Clone {
         events
     }
 
-    /// The next day with Bahá’í events, and its events.
-    /// [`BadiDateError::DateNotSupported`] from the last supported day,
-    /// itself a day of the Fast.
+    /// Returns the next date that has at least one [`BahaiEvent`], along with
+    /// its events.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called on the last
+    /// supported date (19 ‘Alá’ 1155 BE).
     fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
         let (date, events) = first_with_events(self.date().iter_days().skip(1))?;
         Ok((self.with_date(date)?, events))
     }
 
-    /// The previous day with Bahá’í events, and its events.
-    /// [`BadiDateError::DateNotSupported`] from the first supported day,
-    /// itself Naw-Rúz.
+    /// Returns the previous date that has at least one [`BahaiEvent`], along
+    /// with its events.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if called on the first
+    /// supported date (1 Bahá 1 BE).
     fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
         let (date, events) = first_with_events(self.date().iter_days().rev().skip(1))?;

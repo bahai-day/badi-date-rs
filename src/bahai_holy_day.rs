@@ -12,11 +12,10 @@ use crate::{
     names::in_language,
 };
 
-/// One of the eleven Bahá’í Holy Days, written in the order they fall in
-/// the year, as The Bahá’í Calendar on bahai.org lists them:
-/// <https://www.bahai.org/action/devotional-life/calendar>. Work is
-/// suspended on nine of them ([`Self::work_suspended`]). Sorted in year
-/// order.
+/// One of the 11 Bahá’í Holy Days, ordered as they fall through the Badí‘ year.
+///
+/// Work is suspended on 9 of them; see [`Self::work_suspended`]. Dates match
+/// [The Bahá’í Calendar on bahai.org](https://www.bahai.org/action/devotional-life/calendar).
 #[derive(
     Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
 )]
@@ -88,21 +87,26 @@ impl BahaiHolyDay {
         *self as usize
     }
 
-    /// The Holy Day's name in a language, by its language tag
-    /// (`langid!("en")`), such as "Naw-Rúz" in English. Only English so
-    /// far; a language the crate doesn't have falls back to it.
+    /// Returns the Holy Day's name in `language` (for example, `"Naw-Rúz"` for
+    /// `langid!("en")`).
+    ///
+    /// Currently only English is built in; other language tags fall back to
+    /// English.
     pub fn name(&self, language: &LanguageIdentifier) -> &'static str {
         let (_, english) = &Self::LANGUAGES[0];
         in_language(Self::LANGUAGES, language).unwrap_or(english)[self.index()]
     }
 
-    /// The day of the Badí‘ `year` (Naw-Rúz is 1) on which the Holy Day
-    /// falls, the same every year except for the Twin Holy Birthdays.
-    /// [`BadiDateError::DateNotSupported`] outside the supported years.
+    /// Returns the 1-based day of the Badí‘ `year` (Naw-Rúz is `1`) on which
+    /// this Holy Day falls.
     ///
-    /// Source for the nine others: The Bahá’í Calendar, bahai.org,
-    /// <https://www.bahai.org/action/devotional-life/calendar>; each year's
-    /// Holy Days there fall on these days counted from that year's Naw-Rúz.
+    /// Nine Holy Days fall on fixed Badí‘ days every year; the Twin Holy
+    /// Birthdays ([`Self::BirthOfTheBab`] and [`Self::BirthOfBahaullah`])
+    /// depend on the lunar conjunction after Naw-Rúz (from 172 BE onward).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn day_of_year(&self, year: u16) -> Result<u16, BadiDateError> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         Ok(match self {
@@ -120,10 +124,12 @@ impl BahaiHolyDay {
         })
     }
 
-    /// The Gregorian day on which the Holy Day ends in the Badí‘ `year`; it
-    /// begins at sunset the evening before ("Conversions" in
-    /// `docs/design.md`). [`BadiDateError::DateNotSupported`] outside the
-    /// supported years.
+    /// Returns the Gregorian date on which this Holy Day ends in Badí‘ `year`
+    /// (it begins at sunset the evening before).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn gregorian_date(&self, year: u16) -> Result<Date, BadiDateError> {
         Ok(Date::from(BadiDate::from_day_of_year(
             year,
@@ -131,8 +137,10 @@ impl BahaiHolyDay {
         )?))
     }
 
-    /// Whether work is to be suspended on this Holy Day: on all but the Day
-    /// of the Covenant and the Ascension of ‘Abdu’l-Bahá.
+    /// Returns `true` if work is suspended on this Holy Day.
+    ///
+    /// Work is suspended on all Holy Days except [`Self::DayOfTheCovenant`]
+    /// and [`Self::AscensionOfAbdulBaha`].
     pub fn work_suspended(&self) -> bool {
         !matches!(
             self,

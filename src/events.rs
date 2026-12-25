@@ -5,24 +5,28 @@ use serde::{Deserialize, Serialize};
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay};
 
-/// A Bahá’í event on a date ([`BadiDateLike::events`]). A date can have
-/// several, each at most once; they sort in the order written here, Holy
-/// Days last.
+/// A Bahá’í observance occurring on a date (returned by [`BadiDateLike::events`]).
+///
+/// A single date can have more than one event (for example, 1 Bahá is both
+/// [`Feast`](Self::Feast) and [`HolyDay(NawRuz)`](Self::HolyDay)). Variants
+/// sort in declaration order, with Holy Days last.
 #[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum BahaiEvent {
-    /// A Feast: the first day of a month (Ayyám-i-Há has none).
+    /// A Nineteen Day Feast: day 1 of each of the 19 months (not Ayyám-i-Há).
     Feast,
-    /// A day of the Fast: each of the 19 days of ‘Alá’.
+    /// A day of the Fast: any of the 19 days of month 19 (‘Alá’).
     Fast,
-    /// A day of Ayyám-i-Há, the intercalary days.
+    /// A day of Ayyám-i-Há (the 4 or 5 intercalary days).
     AyyamIHa,
-    /// A Holy Day.
+    /// One of the 11 Bahá’í Holy Days.
     HolyDay(BahaiHolyDay),
 }
 
 impl BahaiEvent {
-    /// The days from `from` to `to`, both included, that have events, each
-    /// with its events. Empty if `to` is before `from`.
+    /// Returns every date from `from` through `to` (inclusive) that has at
+    /// least one event, paired with its events.
+    ///
+    /// Returns an empty `Vec` if `to` is before `from`.
     pub fn between(from: BadiDate, to: BadiDate) -> Vec<(BadiDate, BTreeSet<BahaiEvent>)> {
         from.iter_days()
             .take_while(|day| *day <= to)
@@ -31,8 +35,12 @@ impl BahaiEvent {
             .collect()
     }
 
-    /// The days of a Badí‘ month, or of Ayyám-i-Há, that have events, each
-    /// with its events.
+    /// Returns every date in the given Badí‘ `year` and `month` (or
+    /// [`BadiMonth::AyyamIHa`]) that has at least one event.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn in_month(
         year: u16,
         month: BadiMonth,
@@ -42,9 +50,15 @@ impl BahaiEvent {
         Ok(Self::between(first, last))
     }
 
-    /// The days of a Gregorian month that have events, each with its events,
-    /// by the Badí‘ date that ends on each day ("Conversions" in
-    /// `docs/design.md`). The whole month must be in the supported range.
+    /// Returns every date in a Gregorian `year` and `month` (`1..=12`) that
+    /// has at least one event, using the Badí‘ date that ends on each
+    /// Gregorian day.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::GregorianMonthInvalid`] if `month` is outside `1..=12`.
+    /// - [`BadiDateError::DateNotSupported`] if any day of that Gregorian month
+    ///   falls outside 1–1155 BE.
     pub fn in_gregorian_month(
         year: i16,
         month: i8,

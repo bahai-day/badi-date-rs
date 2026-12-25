@@ -31,12 +31,17 @@ fn check_day(day: Date, first: Date) -> Result<(), BadiDateError> {
     }
 }
 
-/// A location: its [`Coordinates`], its time zone, and whether it is known or
-/// approximate ("Location and time zone" in `docs/design.md`).
+/// A geographic location: [`Coordinates`], a Jiff [`TimeZone`], and whether
+/// the coordinates are exact or approximate.
 ///
-/// The coordinates decide when each Badí‘ day begins there. The time zone is
-/// the location's clock: it reads clock times given there, and sets the 18:00
-/// start where there is no sunset.
+/// - **Coordinates** determine when each Badí‘ day begins (local sunset or a
+///   [`ClockRegion`] rule).
+/// - **Time zone** is the local clock used to read wall-clock times (such as
+///   "19:00 on 1 Jamál") and to apply fixed clock times (such as 18:00) at
+///   extreme latitudes.
+///
+/// Create an exact location with [`Location::new`], or an approximate one from
+/// a time zone's main city with [`Location::approximate_from_time_zone`].
 #[derive(Clone, Debug, Eq)]
 pub struct Location {
     coordinates: Coordinates,
@@ -75,15 +80,15 @@ impl Hash for Location {
 }
 
 impl Location {
-    /// Ṭihrán, the point of reference for Naw-Rúz and the Twin Holy
-    /// Birthdays, with its time zone.
+    /// Ṭihrán, Iran (`35.6892° N, 51.3890° E`, `Asia/Tehran`): the reference
+    /// point for Naw-Rúz and the Twin Holy Birthdays.
     pub const TEHRAN: Location = Location {
         coordinates: Coordinates::TEHRAN,
         time_zone: tz::get!("Asia/Tehran"),
         approximate: false,
     };
 
-    /// A known location.
+    /// Creates a location with exact coordinates and a time zone.
     pub fn new(coordinates: Coordinates, time_zone: TimeZone) -> Self {
         Self {
             coordinates,
@@ -92,7 +97,8 @@ impl Location {
         }
     }
 
-    /// An approximate location, such as a phone's approximate location.
+    /// Creates a location marked as approximate (for example, from coarse
+    /// device location).
     pub fn new_approximate(coordinates: Coordinates, time_zone: TimeZone) -> Self {
         Self {
             approximate: true,
@@ -100,20 +106,23 @@ impl Location {
         }
     }
 
-    /// The zone's main city, from IANA's `zone.tab`, as an approximate
-    /// location with `time_zone` as its clock. Other names, such as
-    /// `US/Mountain`, give their zone's city.
+    /// Creates an approximate location using the main city of `time_zone` from
+    /// IANA's `zone.tab` (or `zone1970.tab` for zones not in `zone.tab`).
+    ///
+    /// Legacy alias names such as `US/Mountain` resolve to their canonical
+    /// zone's city.
     ///
     /// # Errors
     ///
-    /// [`BadiDateError::TimeZoneHasNoLocation`] for zones with no location,
-    /// such as UTC and the fixed offsets `Etc/GMT-14` to `Etc/GMT+12`.
+    /// Returns [`BadiDateError::TimeZoneHasNoLocation`] for zones with no
+    /// geographic city, such as `UTC` or fixed offsets (`Etc/GMT-14` through
+    /// `Etc/GMT+12`).
     pub fn approximate_from_time_zone(time_zone: TimeZone) -> Result<Self, BadiDateError> {
         let coordinates = zone_coordinates(&time_zone)?;
         Ok(Self::new_approximate(coordinates, time_zone))
     }
 
-    /// The same location, marked as approximate.
+    /// Returns a copy of this location marked as approximate.
     pub fn approximate(self) -> Self {
         Self {
             approximate: true,
@@ -121,36 +130,40 @@ impl Location {
         }
     }
 
-    /// Whether the location is approximate.
+    /// Returns `true` if this location's coordinates are approximate.
     pub fn is_approximate(&self) -> bool {
         self.approximate
     }
 
-    /// The location's coordinates.
+    /// Returns the location's WGS-84 [`Coordinates`].
     pub fn coordinates(&self) -> Coordinates {
         self.coordinates
     }
 
-    /// The location's time zone: its clock.
+    /// Returns the location's [`TimeZone`].
     pub fn time_zone(&self) -> &TimeZone {
         &self.time_zone
     }
 
-    /// The clock region the location lies in, whose National Spiritual
-    /// Assembly's times it keeps ([`ClockRegion`]); `None` elsewhere.
+    /// Returns the [`ClockRegion`] containing this location, if any.
+    ///
+    /// Returns `None` outside all national clock regions.
     pub fn clock_region(&self) -> Option<ClockRegion> {
         ClockRegion::at(self.coordinates)
     }
 
-    /// The moments at this location when its clock shows `time` on the Badí‘
-    /// date `year`, `month`, `day`: one, two (earliest first) or none
-    /// ([`BadiDateTime::and_location`](crate::BadiDateTime::and_location)).
+    /// Resolves a wall-clock `time` on the Badí‘ date (`year`, `month`, `day`)
+    /// at this location.
+    ///
+    /// Shorthand for `BadiDate::new(year, month, day)?.and_time(time).and_location(self)`.
+    /// Returns [`LocalMoments::None`], [`LocalMoments::One`], or
+    /// [`LocalMoments::Two`].
     ///
     /// # Errors
     ///
-    /// For a date not in the calendar, as in [`BadiDate::new`]; for a failed
-    /// sunset search, as in
-    /// [`BadiDateTime::and_location`](crate::BadiDateTime::and_location).
+    /// - [`BadiDateError::DateNotSupported`] or [`BadiDateError::DayInvalid`]
+    ///   if the date is invalid.
+    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn at(
         &self,
         year: u16,
@@ -174,30 +187,20 @@ impl Location {
         BadiMoment::now(self)
     }
 
-    /// The sunset at this location in the evening of the Gregorian `day`, as
-    /// the Bahá’ís there keep it: it ends the Badí’ date that ends on `day`
-    /// and begins the next ("When a day begins" in `docs/design.md`). The
-    /// real one ([`Self::real_sunset`]) or the clock time kept there instead,
-    /// in a [`ClockRegion`](crate::ClockRegion) or the fallback beyond it
-    /// ("Every country's rule" there; the rule in full: `SunEvent::at` in
-    /// `src/clock_regions.rs`). For a date's two sunsets:
-    /// [`BadiDate::start`] and [`BadiDate::end`].
+    /// Returns the sunset in the evening of Gregorian `day` as observed at
+    /// this location, which ends the Badí’ date ending on `day` and begins the
+    /// next one.
     ///
-    /// The evening runs from the solar noon nearest noon on the clock to the
-    /// next, as SunCalc counts a day's sunset from its solar noon. So a
-    /// sunset just after midnight (a ship at 55° S, 100° W keeping UTC−2, in
-    /// December, about 01:20) belongs to the evening before, and on a clock
-    /// far from the Sun's time (Dhaka on UTC, sunset near 12:00) each
-    /// evening still has one sunset.
+    /// Uses the astronomical sunset ([`Self::real_sunset`]), or a fixed clock
+    /// time in a [`ClockRegion`] or beyond 60° N/S. If the location's clock
+    /// skipped `day` (for example, Samoa on 30 December 2011), returns the
+    /// previous evening's sunset.
     ///
-    /// A day the location's clock skipped (Samoa, Friday 30 December 2011)
-    /// has no evening: its sunset is the one before, so the Badí‘ date that
-    /// would end on it never happens there.
+    /// # Errors
     ///
-    /// Evenings before 20 March 1844, whose sunset begins 1 Bahá 1 BE, are
-    /// [`BadiDateError::DateNotSupported`] ("Supported range" in
-    /// `docs/design.md`), and so are evenings after the one that ends 19 ‘Alá’
-    /// 1155 BE.
+    /// - [`BadiDateError::DateNotSupported`] if `day` is before 20 March 1844
+    ///   or after 19 ‘Alá’ 1155 BE.
+    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // The first evening is the one that begins 1 Bahá 1 BE.
         let first = naw_ruz(1)?
@@ -207,48 +210,71 @@ impl Location {
         SunEvent::Sunset.at(self, self.this_or_previous_day_not_skipped(day)?)
     }
 
-    /// The sunrise at this location in the morning of the Gregorian `day`,
-    /// as the Bahá’ís there keep it: the real one ([`Self::real_sunrise`])
-    /// or the clock time kept there instead, as in [`Self::sunset`]. A day
-    /// the clock skipped has the next day's.
+    /// Returns the sunrise in the morning of Gregorian `day` as observed at
+    /// this location (real sunrise, or a fixed clock time in a [`ClockRegion`]
+    /// or beyond 60° N/S).
     ///
-    /// Days before 21 March 1844, which is 1 Bahá 1 BE, and after 19 ‘Alá’
-    /// 1155 BE are [`BadiDateError::DateNotSupported`] ("Supported range" in
-    /// `docs/design.md`).
+    /// If the location's clock skipped `day`, returns the next non-skipped
+    /// day's sunrise.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
+    ///   or after 19 ‘Alá’ 1155 BE.
+    /// - [`BadiDateError::CalculationFailed`] if the sunrise calculation fails.
     pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         check_day(day, naw_ruz(1)?)?;
         SunEvent::Sunrise.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
-    /// The solar noon at this location on the Gregorian `day`, as the
-    /// Bahá’ís there keep it: the real one ([`Self::real_solar_noon`]) or
-    /// the clock time kept there instead, as in [`Self::sunset`]. A day the
-    /// clock skipped has the next day's. Its first and last days are the
-    /// same as [`Self::sunrise`]'s.
+    /// Returns the solar noon on Gregorian `day` as observed at this location
+    /// (real solar noon, or a fixed clock time in a [`ClockRegion`] or beyond
+    /// 60° N/S).
+    ///
+    /// If the location's clock skipped `day`, returns the next non-skipped
+    /// day's solar noon.
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
+    ///   or after 19 ‘Alá’ 1155 BE.
+    /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
+    ///   fails.
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         check_day(day, naw_ruz(1)?)?;
         SunEvent::Noon.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
-    /// The real sunset at this location in the evening of the Gregorian day
-    /// `date`, whatever clock time the Bahá’ís there keep: the Sun's centre
-    /// 50′ below a sea-level horizon, from `solar-positioning`. `None` on a
-    /// day the Sun does not set, in the polar day or night. The evening is
-    /// counted as in [`Self::sunset`]: from the solar noon nearest noon on
-    /// the clock to the next, and a day the clock skipped has the evening
-    /// before's.
+    /// Returns the astronomical sunset in the evening of Gregorian `date`
+    /// (Sun's center 50′ below a sea-level horizon), ignoring any fixed
+    /// clock-time rule.
+    ///
+    /// Returns `Ok(None)` if the Sun does not set on that day (polar day or
+    /// polar night). The evening window runs from the solar noon nearest
+    /// clock noon on `date` to the next solar noon, so a sunset shortly after
+    /// midnight still belongs to `date`'s evening.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::CalculationFailed`] if the sunset calculation
+    /// fails.
     pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         self.coordinates.sunset_between(start, end)
     }
 
-    /// The real sunrise at this location in the morning of the Gregorian
-    /// day `date`, whatever clock time the Bahá’ís there keep: the Sun's
-    /// centre 50′ below a sea-level horizon, from `solar-positioning`.
-    /// `None` on a day the Sun does not rise. The morning runs from the
-    /// solar noon of the day before to the solar noon of `date`, so a
-    /// sunrise just before midnight on the clock belongs to the day after;
-    /// a day the clock skipped has the morning of the next day it did not skip.
+    /// Returns the astronomical sunrise in the morning of Gregorian `date`
+    /// (Sun's center 50′ below a sea-level horizon), ignoring any fixed
+    /// clock-time rule.
+    ///
+    /// Returns `Ok(None)` if the Sun does not rise on that day (polar day or
+    /// polar night). The morning window runs from the previous day's solar
+    /// noon to `date`'s solar noon.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::CalculationFailed`] if the sunrise calculation
+    /// fails.
     pub fn real_sunrise(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let date = self.this_or_next_day_not_skipped(date)?;
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
@@ -256,18 +282,17 @@ impl Location {
         self.coordinates.sunrise_between(start, end)
     }
 
-    /// The real solar noon at this location on the Gregorian day `date`,
-    /// whatever clock time the Bahá’ís there keep: when the Sun crosses the
-    /// meridian, from `solar-positioning`. It comes every day, also where
-    /// the Sun does not rise or set. It is the one within half an hour of
-    /// the mean solar noon nearest noon on the clock, which is within 17
-    /// minutes of it; a day the clock skipped has the next day's.
+    /// Returns the astronomical solar noon (when the Sun crosses the local
+    /// meridian) on Gregorian `date`, ignoring any fixed clock-time rule.
+    ///
+    /// Solar noon occurs every day, even during polar day or polar night.
     ///
     /// # Errors
     ///
-    /// [`BadiDateError::CalculationFailed`] if the search for the solar
-    /// noon fails; [`BadiDateError::DateNotSupported`] at the ends of
-    /// the supported range.
+    /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
+    ///   fails.
+    /// - [`BadiDateError::DateNotSupported`] at the boundaries of Jiff's date
+    ///   range.
     pub fn real_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(date)?)?;
         let margin = SignedDuration::from_mins(30);
