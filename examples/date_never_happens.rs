@@ -83,7 +83,10 @@ fn main() {
         let moment = BadiMoment::at(noon_before, location.clone()).unwrap();
         assert_eq!(moment.date(), before);
         let moved = moment.next_day();
-        assert_eq!(moved, Err(BadiDateError::DateNeverHappens(never)));
+        assert!(matches!(
+            moved,
+            Err(BadiDateError::DateNeverHappens(date)) if date == never
+        ));
         println!("  at {name}: {before} → next day: {}", moved.unwrap_err());
 
         // Stepping day by day, a program steps one day further.

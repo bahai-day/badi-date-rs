@@ -53,7 +53,7 @@ impl BahaiEvent {
             return Err(BadiDateError::GregorianMonthInvalid(month));
         }
         let year = i16::try_from(year).map_err(|_| BadiDateError::DateNotSupported)?;
-        let first = Date::new(year, month as i8, 1).map_err(|_| BadiDateError::DateNotSupported)?;
+        let first = Date::new(year, month as i8, 1).map_err(BadiDateError::from_jiff_range)?;
         let last = first.last_of_month();
         Ok(Self::between(
             BadiDate::try_from(first)?,
@@ -247,14 +247,14 @@ mod tests {
     // before 1 BE.
     #[test]
     fn bad_input_is_err() {
-        assert_eq!(
+        assert!(matches!(
             BahaiEvent::in_gregorian_month(2026, 13),
             Err(BadiDateError::GregorianMonthInvalid(13))
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             BahaiEvent::in_gregorian_month(1844, 3),
             Err(BadiDateError::DateNotSupported)
-        );
+        ));
     }
 
     // The events of a year, by day of the year: Naw-Rúz is day 1 and a Feast;

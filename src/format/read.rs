@@ -568,12 +568,13 @@ mod tests {
     #[test]
     fn ready_made_format() {
         assert_eq!(
-            BadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR),
-            Ok(qawl_5())
+            BadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR).unwrap(),
+            qawl_5()
         );
         assert_eq!(
-            BadiDate::parse_from_str("Istiqlál, 5 Qawl 183", &DateFormat::WEEKDAY_DAY_MONTH_YEAR),
-            Ok(qawl_5())
+            BadiDate::parse_from_str("Istiqlál, 5 Qawl 183", &DateFormat::WEEKDAY_DAY_MONTH_YEAR)
+                .unwrap(),
+            qawl_5()
         );
     }
 
@@ -581,18 +582,18 @@ mod tests {
     #[test]
     fn numbers() {
         for text in ["05 14 183", "5 14 183", " 5 14 0183"] {
-            assert_eq!(read(text, "%d %m %Y"), Ok(qawl_5()), "{text}");
+            assert_eq!(read(text, "%d %m %Y").unwrap(), qawl_5(), "{text}");
         }
-        assert_eq!(read(" 5/14/183", "%e/%m/%Y"), Ok(qawl_5()));
-        assert_eq!(read("183 252", "%Y %j"), Ok(qawl_5()));
-        assert_eq!(read("183 252 7", "%Y %j %u"), Ok(qawl_5()));
+        assert_eq!(read(" 5/14/183", "%e/%m/%Y").unwrap(), qawl_5());
+        assert_eq!(read("183 252", "%Y %j").unwrap(), qawl_5());
+        assert_eq!(read("183 252 7", "%Y %j %u").unwrap(), qawl_5());
     }
 
     // Spaces in the format match any spaces in the text, as in chrono.
     #[test]
     fn spaces() {
         for text in ["5 Qawl 183", "5   Qawl  183", "5Qawl183"] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(qawl_5()), "{text}");
+            assert_eq!(read(text, "%-d %B %Y").unwrap(), qawl_5(), "{text}");
         }
     }
 
@@ -614,18 +615,18 @@ mod tests {
             "5 Masa‘il 183",
             "5 Masāʼil 183",
         ] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(masail_5), "{text}");
+            assert_eq!(read(text, "%-d %B %Y").unwrap(), masail_5, "{text}");
         }
         let sharaf_1 = date(183, BadiMonth::Sharaf, 1);
         for text in ["1 S͟haraf 183", "1 Sharaf 183"] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(sharaf_1), "{text}");
+            assert_eq!(read(text, "%-d %B %Y").unwrap(), sharaf_1, "{text}");
         }
         let ala_1 = date(183, BadiMonth::Ala, 1);
         for text in ["1 ‘Alá’ 183", "1 'Ala' 183", "1 Ala 183"] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(ala_1), "{text}");
+            assert_eq!(read(text, "%-d %B %Y").unwrap(), ala_1, "{text}");
         }
         // An accent written as a separate mark (a + U+0301) reads the same.
-        assert_eq!(read("5 Masa\u{301}’il 183", "%-d %B %Y"), Ok(masail_5));
+        assert_eq!(read("5 Masa\u{301}’il 183", "%-d %B %Y").unwrap(), masail_5);
         // Hyphens and spaces inside a name, as people type them.
         let ayyam_i_ha_1 = date(183, BadiMonth::AyyamIHa, 1);
         for text in [
@@ -635,13 +636,13 @@ mod tests {
             "1 Ayyamiha 183",
             "1 ayyam-i-ha 183",
         ] {
-            assert_eq!(read(text, "%-d %B %Y"), Ok(ayyam_i_ha_1), "{text}");
+            assert_eq!(read(text, "%-d %B %Y").unwrap(), ayyam_i_ha_1, "{text}");
         }
         // Underlined pairs and dots below, typed plainly.
         let mashiyyat_1 = date(183, BadiMonth::Mashiyyat, 1);
-        assert_eq!(read("1 Mashiyyat 183", "%-d %B %Y"), Ok(mashiyyat_1));
+        assert_eq!(read("1 Mashiyyat 183", "%-d %B %Y").unwrap(), mashiyyat_1);
         let azamat_1 = date(183, BadiMonth::Azamat, 1);
-        assert_eq!(read("1 Azamat 183", "%-d %B %Y"), Ok(azamat_1));
+        assert_eq!(read("1 Azamat 183", "%-d %B %Y").unwrap(), azamat_1);
     }
 
     // Typing mistakes, read as search engines read them: a letter changed,
@@ -670,20 +671,26 @@ mod tests {
             } else {
                 "%-d %B %Y"
             };
-            assert_eq!(read(text, format), Ok(date(183, month, 5)), "{text}");
+            assert_eq!(read(text, format).unwrap(), date(183, month, 5), "{text}");
         }
         // Ayyám-i-Há 183 has 4 days.
         assert_eq!(
-            read("1 Ayam-i-Ha 183", "%-d %B %Y"),
-            Ok(date(183, BadiMonth::AyyamIHa, 1))
+            read("1 Ayam-i-Ha 183", "%-d %B %Y").unwrap(),
+            date(183, BadiMonth::AyyamIHa, 1)
         );
-        assert_eq!(read("Istiqlaal 5 Qawl 183", "%A %-d %B %Y"), Ok(qawl_5()));
-        // "Istiklal" is one letter from Istiqlál and from Istijlál: unclear.
         assert_eq!(
+            read("Istiqlaal 5 Qawl 183", "%A %-d %B %Y").unwrap(),
+            qawl_5()
+        );
+        // "Istiklal" is one letter from Istiqlál and from Istijlál: unclear.
+        assert!(matches!(
             read("Istiklal 5 Qawl 183", "%A %-d %B %Y"),
             Err(BadiDateError::TextNotMatching(0))
+        ));
+        assert_eq!(
+            read("Javab 10 1 14 5", "%:Y %:V %:K %m %d").unwrap(),
+            qawl_5()
         );
-        assert_eq!(read("Javab 10 1 14 5", "%:Y %:V %:K %m %d"), Ok(qawl_5()));
     }
 
     // A mistake as close to two names as to each other is not a guess: "Jabal"
@@ -692,17 +699,19 @@ mod tests {
     #[test]
     fn names_too_far_or_unclear() {
         for text in ["5 Jabal 183", "5 Qxyz 183", "5 Masxyzl 183"] {
-            assert_eq!(
-                read(text, "%-d %B %Y"),
-                Err(BadiDateError::TextNotMatching(2)),
+            assert!(
+                matches!(
+                    read(text, "%-d %B %Y"),
+                    Err(BadiDateError::TextNotMatching(2))
+                ),
                 "{text}"
             );
         }
         // Bá’ and Ab are 2 letters: "Bb" matches neither.
-        assert_eq!(
+        assert!(matches!(
             read("Bb 10 1 1 1", "%:Y %:V %:K %m %d"),
             Err(BadiDateError::TextNotMatching(0))
-        );
+        ));
     }
 
     // Arabic as search engines read it (Lucene's ArabicNormalizer and
@@ -717,12 +726,21 @@ mod tests {
                 &langid!("ar"),
             )
         };
-        assert_eq!(arabic("5 قَوْل 183"), Ok(qawl_5()));
-        assert_eq!(arabic("5 أسماء 183"), Ok(date(183, BadiMonth::Asma, 5)));
-        assert_eq!(arabic("5 رحمه 183"), Ok(date(183, BadiMonth::Rahmat, 5)));
-        assert_eq!(arabic("5 مشيه 183"), Ok(date(183, BadiMonth::Mashiyyat, 5)));
-        assert_eq!(arabic("5 ملک 183"), Ok(date(183, BadiMonth::Mulk, 5)));
-        assert_eq!(arabic("5 علاء 183"), Ok(date(183, BadiMonth::Ala, 5)));
+        assert_eq!(arabic("5 قَوْل 183").unwrap(), qawl_5());
+        assert_eq!(
+            arabic("5 أسماء 183").unwrap(),
+            date(183, BadiMonth::Asma, 5)
+        );
+        assert_eq!(
+            arabic("5 رحمه 183").unwrap(),
+            date(183, BadiMonth::Rahmat, 5)
+        );
+        assert_eq!(
+            arabic("5 مشيه 183").unwrap(),
+            date(183, BadiMonth::Mashiyyat, 5)
+        );
+        assert_eq!(arabic("5 ملک 183").unwrap(), date(183, BadiMonth::Mulk, 5));
+        assert_eq!(arabic("5 علاء 183").unwrap(), date(183, BadiMonth::Ala, 5));
         let year = |text: &str| {
             BadiDate::parse_from_str_localized(
                 text,
@@ -732,24 +750,24 @@ mod tests {
             .map(|date| date.year())
         };
         // Bahí (بهي, year 17) typed with the Persian ی; Abhá (ابهى, 18) with ي.
-        assert_eq!(year("بهی 10 1 1 1"), Ok(188));
-        assert_eq!(year("ابهي 10 1 1 1"), Ok(189));
+        assert_eq!(year("بهی 10 1 1 1").unwrap(), 188);
+        assert_eq!(year("ابهي 10 1 1 1").unwrap(), 189);
     }
 
     // Each name code reads its own form: the name, the transliteration or the
     // meaning.
     #[test]
     fn name_forms() {
-        assert_eq!(read("5 Speech 183", "%-d %=B %Y"), Ok(qawl_5()));
-        assert_eq!(read("5 speech 183", "%-d %=B %Y"), Ok(qawl_5()));
-        assert_eq!(read("5 Qawl 183", "%-d %~B %Y"), Ok(qawl_5()));
+        assert_eq!(read("5 Speech 183", "%-d %=B %Y").unwrap(), qawl_5());
+        assert_eq!(read("5 speech 183", "%-d %=B %Y").unwrap(), qawl_5());
+        assert_eq!(read("5 Qawl 183", "%-d %~B %Y").unwrap(), qawl_5());
         assert!(matches!(
             read("5 Speech 183", "%-d %B %Y"),
             Err(BadiDateError::TextNotMatching(2))
         ));
         assert_eq!(
-            read("Independence 5 Qawl 183", "%=A %-d %B %Y"),
-            Ok(qawl_5())
+            read("Independence 5 Qawl 183", "%=A %-d %B %Y").unwrap(),
+            qawl_5()
         );
     }
 
@@ -758,19 +776,19 @@ mod tests {
     fn names_in_a_language() {
         let format = DateFormat::parse("%-d %B %Y").unwrap();
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 قول 183", &format, &langid!("ar")),
-            Ok(qawl_5())
+            BadiDate::parse_from_str_localized("5 قول 183", &format, &langid!("ar")).unwrap(),
+            qawl_5()
         );
         // A language the crate doesn't have: the name is the transliteration,
         // the meaning English.
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 Qawl 183", &format, &langid!("ja")),
-            Ok(qawl_5())
+            BadiDate::parse_from_str_localized("5 Qawl 183", &format, &langid!("ja")).unwrap(),
+            qawl_5()
         );
         let meaning = DateFormat::parse("%-d %=B %Y").unwrap();
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 Speech 183", &meaning, &langid!("ja")),
-            Ok(qawl_5())
+            BadiDate::parse_from_str_localized("5 Speech 183", &meaning, &langid!("ja")).unwrap(),
+            qawl_5()
         );
     }
 
@@ -778,8 +796,14 @@ mod tests {
     // year name that fits is taken.
     #[test]
     fn cycles() {
-        assert_eq!(read("1 10 12 14 05", "%:K %:V %:y %m %d"), Ok(qawl_5()));
-        assert_eq!(read("Javáb 10 1 14 5", "%:Y %:V %:K %m %d"), Ok(qawl_5()));
+        assert_eq!(
+            read("1 10 12 14 05", "%:K %:V %:y %m %d").unwrap(),
+            qawl_5()
+        );
+        assert_eq!(
+            read("Javáb 10 1 14 5", "%:Y %:V %:K %m %d").unwrap(),
+            qawl_5()
+        );
         // Years 3 (Ab), 18 (Abhá), 9 (Bahá), 11 (Bahháj) and 17 (Bahí) of
         // Váḥid 10: (10 − 1) × 19 + the year in the Váḥid.
         for (name, year) in [
@@ -790,8 +814,10 @@ mod tests {
             ("Bahí", 188),
         ] {
             assert_eq!(
-                read(&format!("{name} 10 1 1 1"), "%:Y %:V %:K %m %d").map(|d| d.year()),
-                Ok(year),
+                read(&format!("{name} 10 1 1 1"), "%:Y %:V %:K %m %d")
+                    .map(|d| d.year())
+                    .unwrap(),
+                year,
                 "{name}"
             );
         }
@@ -809,14 +835,13 @@ mod tests {
             ("183 251 14 5", "%Y %j %m %d"),
             ("Unity 183 14 5", "%=:Y %Y %m %d"),
         ] {
-            assert_eq!(
-                read(text, format),
-                Err(BadiDateError::TextConflicting),
+            assert!(
+                matches!(read(text, format), Err(BadiDateError::TextConflicting)),
                 "{text}"
             );
         }
         // The same part twice, agreeing, is fine.
-        assert_eq!(read("14 Qawl 5 183", "%m %B %d %Y"), Ok(qawl_5()));
+        assert_eq!(read("14 Qawl 5 183", "%m %B %d %Y").unwrap(), qawl_5());
     }
 
     #[test]
@@ -827,9 +852,8 @@ mod tests {
             ("5 183", "%d %Y"),
             ("10 12 14 5", "%:V %:y %m %d"),
         ] {
-            assert_eq!(
-                read(text, format),
-                Err(BadiDateError::TextIncomplete),
+            assert!(
+                matches!(read(text, format), Err(BadiDateError::TextIncomplete)),
                 "{text}"
             );
         }
@@ -844,9 +868,8 @@ mod tests {
             ("x5 Qawl 183", "%-d %B %Y", 0),
             ("5 Qawl", "%-d %B %Y", 6),
         ] {
-            assert_eq!(
-                read(text, format),
-                Err(BadiDateError::TextNotMatching(at)),
+            assert!(
+                matches!(read(text, format), Err(BadiDateError::TextNotMatching(at))),
                 "{text}"
             );
         }
@@ -854,28 +877,32 @@ mod tests {
 
     #[test]
     fn too_long() {
-        assert_eq!(
+        assert!(matches!(
             read("5 Qawl 183 B.E.", "%-d %B %Y"),
             Err(BadiDateError::TextTooLong(10))
-        );
-        assert_eq!(read("5 Qawl 183 B.E.", "%-d %B %Y B.E."), Ok(qawl_5()));
+        ));
+        assert_eq!(read("5 Qawl 183 B.E.", "%-d %B %Y B.E.").unwrap(), qawl_5());
     }
 
     // A date not in the calendar is the same error as from BadiDate::new.
     #[test]
     fn out_of_range() {
-        assert_eq!(
+        assert!(matches!(
             read("20 Qawl 183", "%-d %B %Y"),
-            BadiDate::new(183, BadiMonth::Qawl, 20)
-        );
-        assert_eq!(
+            Err(BadiDateError::DayInvalid {
+                month: BadiMonth::Qawl,
+                day: 20,
+                days_in_month: 19,
+            })
+        ));
+        assert!(matches!(
             read("5 Qawl 1200", "%-d %B %Y"),
             Err(BadiDateError::DateNotSupported)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             read("5 25 183", "%d %m %Y"),
             Err(BadiDateError::MonthInvalid(25))
-        );
+        ));
     }
 
     // Every day of 183 BE, written with names in every form, reads back.
@@ -889,8 +916,8 @@ mod tests {
             {
                 let text = day.format_localized(&format, &language).to_string();
                 assert_eq!(
-                    BadiDate::parse_from_str_localized(&text, &format, &language),
-                    Ok(day),
+                    BadiDate::parse_from_str_localized(&text, &format, &language).unwrap(),
+                    day,
                     "{text}"
                 );
             }
@@ -901,40 +928,41 @@ mod tests {
     fn date_times() {
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format),
-            Ok(qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap()))
+            crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format).unwrap(),
+            qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap())
         );
         let format = DateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
         assert_eq!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format),
-            Ok(qawl_5().and_time(Time::from_hms_milli_opt(14, 5, 9, 26).unwrap()))
+            crate::BadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format).unwrap(),
+            qawl_5().and_time(Time::from_hms_milli_opt(14, 5, 9, 26).unwrap())
         );
         // No clock time in the text.
         let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
-        assert_eq!(
+        assert!(matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183", &format),
             Err(BadiDateError::TextIncomplete)
-        );
+        ));
         // A 24-hour and a 12-hour clock that disagree.
         let format = DateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
-        assert_eq!(
+        assert!(matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
             Err(BadiDateError::TextConflicting)
-        );
+        ));
         // A clock time that doesn't fit.
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
-        assert_eq!(
+        assert!(matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
             Err(BadiDateError::TextNotMatching(11))
-        );
+        ));
         // Names in a chosen language.
         assert_eq!(
             crate::BadiDateTime::parse_from_str_localized(
                 "5 قول 183 14:05",
                 &format,
                 &langid!("ar")
-            ),
-            Ok(qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap()))
+            )
+            .unwrap(),
+            qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap())
         );
     }
 

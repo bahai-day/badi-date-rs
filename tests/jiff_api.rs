@@ -30,10 +30,10 @@ fn civil_date_conversions_round_trip_and_check_the_range() {
         Date::new(1844, 3, 20).unwrap(),
         Date::new(3000, 3, 21).unwrap(),
     ] {
-        assert_eq!(
+        assert!(matches!(
             BadiDate::try_from(date),
             Err(BadiDateError::DateNotSupported)
-        );
+        ));
     }
 }
 
@@ -104,14 +104,14 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
         .unwrap()
         .start(littleton())
         .unwrap();
-    assert_eq!(
+    assert!(matches!(
         first.checked_sub(SignedDuration::from_nanos(1)),
         Err(BadiDateError::DateNotSupported)
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         first.checked_add(SignedDuration::MAX),
         Err(BadiDateError::DateNotSupported)
-    );
+    ));
 }
 
 #[test]

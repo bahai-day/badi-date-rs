@@ -97,6 +97,21 @@ nanoseconds, are unchanged. If you need a lossy conversion, choose that policy
 before calling the crate. "Conversions" in `docs/design.md` explains the
 POSIX-versus-SI duration distinction and the requirements for scientific use.
 
+## Error sources and equality
+
+`BadiDateError` remains `Clone`, but no longer implements `Eq` or `PartialEq`:
+its wrapped `jiff::Error` values do not support equality. Match error variants
+and compare their domain fields instead of comparing whole errors or their
+display text.
+
+Expected Badí‘ outcomes keep their specific domain variants. Otherwise,
+`BadiDateError::Jiff` retains an unclassified Jiff failure,
+`BadiDateError::SolarPositioning` retains the `solar_positioning::Error`, and
+the timezone conversion variants retain both the zone name and their source.
+`CalculationFailed` remains for failures originating in this crate. Use
+`std::error::Error::source()` to inspect a wrapped source; the [`BadiDateError`]
+documentation includes a downcasting example.
+
 ## Renames
 
 | Before | 0.3.0 |

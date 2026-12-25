@@ -54,10 +54,10 @@ fn the_skipped_date_never_happens() {
     let date = masail_19();
     let start = date.start(apia()).unwrap();
     assert_eq!(start, date.end(apia()).unwrap());
-    assert_eq!(
-        date.sunrise(apia()).unwrap_err(),
-        BadiDateError::DateNeverHappens(date)
-    );
+    assert!(matches!(
+        date.sunrise(apia()),
+        Err(BadiDateError::DateNeverHappens(never)) if never == date
+    ));
     assert_eq!(
         start.sunrise().unwrap(),
         sharaf_1().sunrise(apia()).unwrap()
@@ -121,10 +121,10 @@ fn moments_after_thursdays_sunset_are_on_the_next_date() {
 fn a_move_onto_the_skipped_date_is_an_error() {
     let noon_thursday = BadiMoment::at(local(2011, 12, 29, 12, 0), apia()).unwrap();
     assert_eq!(noon_thursday.date().next_day().unwrap(), masail_19());
-    assert_eq!(
+    assert!(matches!(
         noon_thursday.next_day(),
-        Err(BadiDateError::DateNeverHappens(masail_19()))
-    );
+        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19()
+    ));
     assert_eq!(
         noon_thursday.next_day().unwrap_err().to_string(),
         "168-15-19 never happens at this location: its clock skipped the day it ends on"

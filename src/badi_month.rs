@@ -290,13 +290,13 @@ mod tests {
     // A month from a number, as from user input; 20 is not a month.
     #[test]
     fn from_a_number() {
-        assert_eq!(BadiMonth::try_from(5), Ok(BadiMonth::Nur));
-        assert_eq!(BadiMonth::try_from(19), Ok(BadiMonth::Ala));
-        assert_eq!(BadiMonth::try_from(0), Ok(BadiMonth::AyyamIHa));
-        assert_eq!(
+        assert_eq!(BadiMonth::try_from(5).unwrap(), BadiMonth::Nur);
+        assert_eq!(BadiMonth::try_from(19).unwrap(), BadiMonth::Ala);
+        assert_eq!(BadiMonth::try_from(0).unwrap(), BadiMonth::AyyamIHa);
+        assert!(matches!(
             BadiMonth::try_from(20),
             Err(BadiDateError::MonthInvalid(20))
-        );
+        ));
     }
 
     // Saved by name, like chrono's "January".

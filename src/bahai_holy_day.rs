@@ -211,8 +211,8 @@ mod tests {
         ];
         for (holy_day, day) in cases {
             assert_eq!(
-                holy_day.gregorian_date(183),
-                Ok(gregorian(day)),
+                holy_day.gregorian_date(183).unwrap(),
+                gregorian(day),
                 "{holy_day:?}"
             );
         }
@@ -240,18 +240,18 @@ mod tests {
         for year in official_years() {
             let y = year.year;
             assert_eq!(
-                BahaiHolyDay::NawRuz.gregorian_date(y),
-                Ok(year.naw_ruz),
+                BahaiHolyDay::NawRuz.gregorian_date(y).unwrap(),
+                year.naw_ruz,
                 "{y}"
             );
             assert_eq!(
-                BahaiHolyDay::BirthOfTheBab.gregorian_date(y),
-                Ok(year.birth_bab),
+                BahaiHolyDay::BirthOfTheBab.gregorian_date(y).unwrap(),
+                year.birth_bab,
                 "{y}"
             );
             assert_eq!(
-                BahaiHolyDay::BirthOfBahaullah.gregorian_date(y),
-                Ok(year.birth_bahaullah),
+                BahaiHolyDay::BirthOfBahaullah.gregorian_date(y).unwrap(),
+                year.birth_bahaullah,
                 "{y}"
             );
         }
@@ -271,12 +271,12 @@ mod tests {
             assert!(!holy_day.keeps_gregorian_anniversary(172), "{holy_day:?}");
         }
         assert_eq!(
-            BahaiHolyDay::BirthOfTheBab.gregorian_date(171),
-            Ok(gregorian("2014-10-20"))
+            BahaiHolyDay::BirthOfTheBab.gregorian_date(171).unwrap(),
+            gregorian("2014-10-20")
         );
         assert_eq!(
-            BahaiHolyDay::BirthOfBahaullah.gregorian_date(171),
-            Ok(gregorian("2014-11-12"))
+            BahaiHolyDay::BirthOfBahaullah.gregorian_date(171).unwrap(),
+            gregorian("2014-11-12")
         );
     }
 
@@ -284,9 +284,11 @@ mod tests {
     #[test]
     fn outside_the_range_is_err() {
         for year in [0, 1156] {
-            assert_eq!(
-                BahaiHolyDay::NawRuz.gregorian_date(year),
-                Err(BadiDateError::DateNotSupported),
+            assert!(
+                matches!(
+                    BahaiHolyDay::NawRuz.gregorian_date(year),
+                    Err(BadiDateError::DateNotSupported)
+                ),
                 "{year}"
             );
         }

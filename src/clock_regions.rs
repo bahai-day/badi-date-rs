@@ -136,7 +136,7 @@ fn in_standard_time(moment: ZonedDateTime) -> Result<ZonedDateTime, BadiDateErro
     }
     moment
         .checked_add(SignedDuration::from_hours(1))
-        .map_err(|_| BadiDateError::DateNotSupported)
+        .map_err(BadiDateError::from_jiff_range)
 }
 
 impl ClockRegion {

@@ -61,7 +61,13 @@ fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
     let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as i32;
     // Outside Jiff's range only for input outside the astronomy's own range:
     // ΔT is estimated only to the year 3000 (`delta_t_seconds`).
-    Timestamp::new(whole as i64, nanos).map_err(|_| out_of_range())
+    Timestamp::new(whole as i64, nanos).map_err(|error| {
+        if error.is_range() {
+            out_of_range()
+        } else {
+            BadiDateError::Jiff(error)
+        }
+    })
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.

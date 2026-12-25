@@ -55,8 +55,14 @@ pub fn duration(duration: TimeDelta) -> Result<SignedDuration, BadiDateError> {
 /// Calculations with the result use Jiff's bundled rules, not Chrono-Tz's
 /// potentially stale rules.
 pub fn time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
-    let name = time_zone.name();
-    JiffTimeZone::get(name).map_err(|_| BadiDateError::TimeZoneConversion(name.to_string()))
+    time_zone_by_name(time_zone.name())
+}
+
+fn time_zone_by_name(name: &str) -> Result<JiffTimeZone, BadiDateError> {
+    JiffTimeZone::get(name).map_err(|source| BadiDateError::TimeZoneConversion {
+        name: name.to_string(),
+        source,
+    })
 }
 
 pub(crate) fn reject_leap_second(time: NaiveTime) -> Result<(), BadiDateError> {
@@ -78,7 +84,7 @@ impl BadiMoment {
     ) -> Result<Self, BadiDateError> {
         reject_leap_second(moment.naive_utc().time())?;
         let timestamp = Timestamp::new(moment.timestamp(), moment.timestamp_subsec_nanos() as i32)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         Self::at(timestamp, location)
     }
 }
@@ -90,14 +96,49 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
 
     fn try_from(moment: BadiMoment) -> Result<Self, Self::Error> {
         let timestamp = moment.zoned().timestamp();
-        let name = moment.zoned().time_zone().iana_name().ok_or_else(|| {
-            BadiDateError::TimeZoneConversion(format!("{:?}", moment.zoned().time_zone()))
-        })?;
+        let jiff_zone = moment.zoned().time_zone();
+        let name = jiff_zone
+            .iana_name()
+            .ok_or_else(|| BadiDateError::ChronoTzConversion {
+                name: format!("{jiff_zone:?}"),
+                source: None,
+            })?;
         let zone: Tz = name
             .parse()
-            .map_err(|_| BadiDateError::TimeZoneConversion(name.to_string()))?;
+            .map_err(|source| BadiDateError::ChronoTzConversion {
+                name: name.to_string(),
+                source: Some(source),
+            })?;
         DateTime::from_timestamp(timestamp.as_second(), timestamp.subsec_nanosecond() as u32)
             .map(|utc| utc.with_timezone(&zone))
             .ok_or(BadiDateError::DateNotSupported)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::error::Error as _;
+
+    use super::*;
+
+    #[test]
+    fn jiff_zone_conversion_retains_name_source_and_clone() {
+        let error = time_zone_by_name("Not/AZone").unwrap_err();
+        let inner = match &error {
+            BadiDateError::TimeZoneConversion { name, source } => {
+                assert_eq!(name, "Not/AZone");
+                source
+            }
+            other => panic!("expected a timezone conversion error, got {other:?}"),
+        };
+        let exposed = error
+            .source()
+            .and_then(|source| source.downcast_ref::<jiff::Error>())
+            .expect("the Jiff source must be exposed");
+        assert!(std::ptr::eq(inner, exposed));
+        assert!(matches!(
+            error.clone(),
+            BadiDateError::TimeZoneConversion { .. }
+        ));
     }
 }

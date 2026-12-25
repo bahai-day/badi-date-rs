@@ -286,7 +286,7 @@ impl BadiMoment {
             .moment
             .timestamp()
             .checked_add(delta)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         Self::at(moment, self.location.clone())
     }
 
@@ -296,7 +296,7 @@ impl BadiMoment {
             .moment
             .timestamp()
             .checked_sub(delta)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         Self::at(moment, self.location.clone())
     }
 }
@@ -391,7 +391,7 @@ impl BadiDate {
     fn evening_before(&self) -> Result<Date, BadiDateError> {
         Date::from(*self)
             .yesterday()
-            .map_err(|_| BadiDateError::DateNotSupported)
+            .map_err(BadiDateError::from_jiff_range)
     }
 
     /// The midnight that begins the Gregorian day this date ends on, on the
@@ -435,7 +435,7 @@ impl BadiDateLike for BadiMoment {
         let moment = start
             .timestamp()
             .checked_add(SignedDuration::from_nanos(offset))
-            .map_err(|_| BadiDateError::DateNotSupported)?
+            .map_err(BadiDateError::from_jiff_range)?
             .to_zoned_datetime(self.location.time_zone().clone());
         Ok(Self::within(
             moment,

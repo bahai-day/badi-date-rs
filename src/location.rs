@@ -182,7 +182,7 @@ impl Location {
         // The first evening is the one that begins 1 Bahá 1 BE.
         let first = naw_ruz(1)?
             .yesterday()
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         if day < first {
             return Err(BadiDateError::DateNotSupported);
         }
@@ -248,10 +248,10 @@ impl Location {
         let margin = SignedDuration::from_mins(30);
         let start = mean
             .checked_sub(margin)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         let end = mean
             .checked_add(margin)
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+            .map_err(BadiDateError::from_jiff_range)?;
         // Not expected: the Sun crosses the meridian once a day, within 17
         // minutes of the mean solar noon. An error, not a panic, as the
         // search runs inside `solar-positioning`.
@@ -327,7 +327,7 @@ impl Location {
             offset
                 .to_timestamp(civil)
                 .map(|timestamp| timestamp.to_zoned_datetime(self.time_zone.clone()))
-                .map_err(|_| BadiDateError::DateNotSupported)
+                .map_err(BadiDateError::from_jiff_range)
         };
         Ok(match ambiguous.offset() {
             AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
@@ -367,7 +367,7 @@ impl Location {
         for quarter_hours in 0..=96_i64 {
             let shifted = civil
                 .checked_add(SignedDuration::from_mins(15 * quarter_hours))
-                .map_err(|_| BadiDateError::DateNotSupported)?;
+                .map_err(BadiDateError::from_jiff_range)?;
             if let Some(moment) = self.resolve(shifted.date(), shifted.time())?.earliest() {
                 return Ok(moment);
             }
@@ -384,26 +384,20 @@ impl Location {
 
     /// The first day after `date` that this location's clock did not skip.
     pub(crate) fn next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
-        let mut next = date
-            .tomorrow()
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+        let mut next = date.tomorrow().map_err(BadiDateError::from_jiff_range)?;
         while self.clock_skipped(next) {
-            next = next
-                .tomorrow()
-                .map_err(|_| BadiDateError::DateNotSupported)?;
+            next = next.tomorrow().map_err(BadiDateError::from_jiff_range)?;
         }
         Ok(next)
     }
 
     /// The last day before `date` that this location's clock did not skip.
     pub(crate) fn previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
-        let mut previous = date
-            .yesterday()
-            .map_err(|_| BadiDateError::DateNotSupported)?;
+        let mut previous = date.yesterday().map_err(BadiDateError::from_jiff_range)?;
         while self.clock_skipped(previous) {
             previous = previous
                 .yesterday()
-                .map_err(|_| BadiDateError::DateNotSupported)?;
+                .map_err(BadiDateError::from_jiff_range)?;
         }
         Ok(previous)
     }

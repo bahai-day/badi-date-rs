@@ -227,30 +227,28 @@ fn parse_errors() {
         "%::::z", "%-z", "%:Z",
     ];
     for code in invalid {
-        let error = Err(BadiDateError::FormatCodeInvalid(code.to_string()));
         let format = format!("x {code}");
-        assert_eq!(DateFormat::parse(&format), error, "{code}");
-        assert_eq!(
+        for parsed in [
+            DateFormat::parse(&format).map(|_| ()),
             DateTimeFormat::parse(&format).map(|_| ()),
-            error.clone().map(|_: DateFormat| ()),
-            "{code}"
-        );
-        assert_eq!(
             MomentFormat::parse(&format).map(|_| ()),
-            error.map(|_: DateFormat| ()),
-            "{code}"
-        );
+        ] {
+            assert!(
+                matches!(parsed, Err(BadiDateError::FormatCodeInvalid(actual)) if actual == code),
+                "{code}"
+            );
+        }
     }
     // The first bad code is reported.
-    assert_eq!(
+    assert!(matches!(
         DateFormat::parse("%d %b %y"),
-        Err(BadiDateError::FormatCodeInvalid("%b".to_string()))
-    );
+        Err(BadiDateError::FormatCodeInvalid(code)) if code == "%b"
+    ));
     // Parsing also works through `str::parse`.
-    assert_eq!(
+    assert!(matches!(
         "%y".parse::<DateFormat>(),
-        Err(BadiDateError::FormatCodeInvalid("%y".to_string()))
-    );
+        Err(BadiDateError::FormatCodeInvalid(code)) if code == "%y"
+    ));
 }
 
 // A time code can't go into a date's format; both date-time formats take it.
@@ -259,9 +257,11 @@ fn time_code_in_a_date_format() {
     for code in [
         "%H", "%k", "%I", "%l", "%P", "%p", "%M", "%S", "%f", "%.f", "%.3f", "%R", "%T", "%-H",
     ] {
-        assert_eq!(
-            DateFormat::parse(&format!("%d {code}")),
-            Err(BadiDateError::FormatTimeCodeInDate(code.to_string())),
+        assert!(
+            matches!(
+                DateFormat::parse(&format!("%d {code}")),
+                Err(BadiDateError::FormatTimeCodeInDate(actual)) if actual == code
+            ),
             "{code}"
         );
         assert!(DateTimeFormat::parse(code).is_ok(), "{code}");
@@ -274,17 +274,15 @@ fn time_code_in_a_date_format() {
 #[test]
 fn zone_code_without_a_zone() {
     for code in ["%Z", "%z", "%:z", "%::z", "%:::z"] {
-        let error = BadiDateError::FormatZoneCodeWithoutZone(code.to_string());
-        assert_eq!(
-            DateFormat::parse(&format!("%d {code}")),
-            Err(error.clone()),
-            "{code}"
-        );
-        assert_eq!(
-            DateTimeFormat::parse(&format!("%H {code}")),
-            Err(error),
-            "{code}"
-        );
+        for parsed in [
+            DateFormat::parse(&format!("%d {code}")).map(|_| ()),
+            DateTimeFormat::parse(&format!("%H {code}")).map(|_| ()),
+        ] {
+            assert!(
+                matches!(parsed, Err(BadiDateError::FormatZoneCodeWithoutZone(actual)) if actual == code),
+                "{code}"
+            );
+        }
         assert!(MomentFormat::parse(code).is_ok(), "{code}");
     }
 }
@@ -452,10 +450,14 @@ fn every_day_of_the_table_reads_back() {
         .take_while(|day| day.year() <= 222)
     {
         let plain = day.to_string();
-        assert_eq!(plain.parse::<BadiDate>(), Ok(day), "{plain}");
+        assert_eq!(plain.parse::<BadiDate>().unwrap(), day, "{plain}");
         for format in &formats {
             let text = day.format(format).to_string();
-            assert_eq!(BadiDate::parse_from_str(&text, format), Ok(day), "{text}");
+            assert_eq!(
+                BadiDate::parse_from_str(&text, format).unwrap(),
+                day,
+                "{text}"
+            );
         }
     }
 }
@@ -469,15 +471,15 @@ fn the_first_and_last_supported_years() {
     let last = date(1155, BadiMonth::Ala, 19);
     assert_eq!(show(&last, "%F"), "1155-19-19");
     assert_eq!(show(&last, "%:K %:V %:y %:Y"), "4 04 15 Vidád");
-    assert_eq!("1155-19-19".parse::<BadiDate>(), Ok(last));
-    assert_eq!(
+    assert_eq!("1155-19-19".parse::<BadiDate>().unwrap(), last);
+    assert!(matches!(
         "1156-01-01".parse::<BadiDate>(),
         Err(BadiDateError::DateNotSupported)
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         "000-19-19".parse::<BadiDate>(),
         Err(BadiDateError::DateNotSupported)
-    );
+    ));
 }
 
 // The fifth day of Ayyám-i-Há, which only some years have.
@@ -485,7 +487,7 @@ fn the_first_and_last_supported_years() {
 fn the_fifth_day_of_ayyamiha() {
     let fifth = date(174, BadiMonth::AyyamIHa, 5);
     assert_eq!(show(&fifth, "%F %B"), "174-00-05 Ayyám-i-Há");
-    assert_eq!("174-00-05".parse::<BadiDate>(), Ok(fifth));
+    assert_eq!("174-00-05".parse::<BadiDate>().unwrap(), fifth);
     assert!(matches!(
         "173-00-05".parse::<BadiDate>(),
         Err(BadiDateError::DayInvalid {
@@ -500,10 +502,10 @@ fn the_fifth_day_of_ayyamiha() {
 #[test]
 fn a_leap_second() {
     let format = DateTimeFormat::parse("%F %H:%M:%S%.3f").unwrap();
-    assert_eq!(
+    assert!(matches!(
         BadiDateTime::parse_from_str("183-01-01 23:59:60.500", &format),
         Err(BadiDateError::LeapSecondNotSupported)
-    );
+    ));
 }
 
 // Text around the codes is kept as it is: emoji, right-to-left marks,
@@ -513,10 +515,10 @@ fn text_around_the_codes() {
     let day = date(183, BadiMonth::Qawl, 5);
     assert_eq!(show(&day, "📅 %F \u{200f}۱۸۳"), "📅 183-14-05 \u{200f}۱۸۳");
     assert_eq!(show(&day, ""), "");
-    assert_eq!(
+    assert!(matches!(
         BadiDate::parse_from_str("", &DateFormat::parse("").unwrap()),
         Err(BadiDateError::TextIncomplete)
-    );
+    ));
 }
 
 // Formats read from text with `parse()`, as with `DateFormat`.
@@ -526,10 +528,10 @@ fn formats_from_str() {
     assert_eq!(naive, DateTimeFormat::parse("%F %H:%M").unwrap());
     let zoned: MomentFormat = "%F %H:%M %Z".parse().unwrap();
     assert_eq!(zoned, MomentFormat::parse("%F %H:%M %Z").unwrap());
-    assert_eq!(
+    assert!(matches!(
         "%.4f".parse::<DateTimeFormat>(),
-        Err(BadiDateError::FormatCodeInvalid("%.4f".to_string()))
-    );
+        Err(BadiDateError::FormatCodeInvalid(code)) if code == "%.4f"
+    ));
 }
 
 // The year written out, and again as its whole cycle, must agree: 1 10 11
@@ -537,13 +539,13 @@ fn formats_from_str() {
 #[test]
 fn the_year_and_its_cycle_disagree() {
     let format = DateFormat::parse("%Y %:K %:V %:y %m %d").unwrap();
-    assert_eq!(
+    assert!(matches!(
         BadiDate::parse_from_str("183 1 10 11 14 05", &format),
         Err(BadiDateError::TextConflicting)
-    );
+    ));
     assert_eq!(
-        BadiDate::parse_from_str("183 1 10 12 14 05", &format),
-        Ok(date(183, BadiMonth::Qawl, 5))
+        BadiDate::parse_from_str("183 1 10 12 14 05", &format).unwrap(),
+        date(183, BadiMonth::Qawl, 5)
     );
 }
 
@@ -551,8 +553,8 @@ fn the_year_and_its_cycle_disagree() {
 #[test]
 fn a_date_time_with_text_left_over() {
     let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
-    assert_eq!(
+    assert!(matches!(
         BadiDateTime::parse_from_str("5 Qawl 183 14:05 extra", &format),
         Err(BadiDateError::TextTooLong(16))
-    );
+    ));
 }

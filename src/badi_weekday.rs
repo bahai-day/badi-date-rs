@@ -206,15 +206,15 @@ mod tests {
         assert_eq!(BadiWeekday::Jalal.number(), 1);
         assert_eq!(BadiWeekday::Idal.number(), 5);
         assert_eq!(BadiWeekday::Istiqlal.number(), 7);
-        assert_eq!(BadiWeekday::try_from(1), Ok(BadiWeekday::Jalal));
-        assert_eq!(
+        assert_eq!(BadiWeekday::try_from(1).unwrap(), BadiWeekday::Jalal);
+        assert!(matches!(
             BadiWeekday::try_from(0),
             Err(BadiDateError::WeekdayInvalid(0))
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             BadiWeekday::try_from(8),
             Err(BadiDateError::WeekdayInvalid(8))
-        );
+        ));
         assert_eq!(
             BadiDateError::WeekdayInvalid(8).to_string(),
             "weekday 8 is not in the range 1–7",

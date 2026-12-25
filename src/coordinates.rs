@@ -117,26 +117,26 @@ mod tests {
 
     #[test]
     fn rejects_nan_and_infinity() {
-        assert_eq!(
+        assert!(matches!(
             Coordinates::new(0.0, f64::NAN),
             Err(BadiDateError::LongitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(f64::INFINITY, 0.0),
             Err(BadiDateError::LatitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(f64::NEG_INFINITY, 0.0),
             Err(BadiDateError::LatitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(0.0, f64::INFINITY),
             Err(BadiDateError::LongitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(0.0, f64::NEG_INFINITY),
             Err(BadiDateError::LongitudeInvalid)
-        );
+        ));
     }
 
     #[test]
@@ -198,22 +198,22 @@ mod tests {
         ] {
             assert!(Coordinates::new(latitude, longitude).is_ok());
         }
-        assert_eq!(
+        assert!(matches!(
             Coordinates::new(90.0_f64.next_up(), 0.0),
             Err(BadiDateError::LatitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new((-90.0_f64).next_down(), 0.0),
             Err(BadiDateError::LatitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(0.0, 180.0_f64.next_up()),
             Err(BadiDateError::LongitudeInvalid)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             Coordinates::new(0.0, (-180.0_f64).next_down()),
             Err(BadiDateError::LongitudeInvalid)
-        );
+        ));
     }
 
     // At both poles, at every longitude, outside every region: the day begins

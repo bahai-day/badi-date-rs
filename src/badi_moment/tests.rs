@@ -92,10 +92,10 @@ fn equality_agrees_with_ordering() {
 fn leap_second_clock_time() {
     let leap = chrono::NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
     let day = chrono::NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
-    assert_eq!(
+    assert!(matches!(
         BadiMoment::at_chrono(day.and_time(leap).and_utc(), littleton()),
         Err(crate::BadiDateError::LeapSecondNotSupported)
-    );
+    ));
 }
 
 // On a `BadiMoment`, the sunrise of its date at its location, on the same
@@ -266,10 +266,10 @@ fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
 fn midnight_of_a_date_the_clock_skipped_never_happens() {
     let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
     let masail_19 = BadiDate::new(168, BadiMonth::Masail, 19).unwrap();
-    assert_eq!(
+    assert!(matches!(
         masail_19.midnight(apia.clone()),
-        Err(BadiDateError::DateNeverHappens(masail_19))
-    );
+        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19
+    ));
     let sharaf_1 = masail_19.next_day().unwrap();
     let midnight = sharaf_1.midnight(apia.clone()).unwrap();
     assert_eq!(midnight.date(), sharaf_1);
@@ -288,10 +288,10 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
         apia.clone(),
     )
     .unwrap();
-    assert_eq!(
+    assert!(matches!(
         thursday.next_day(),
-        Err(BadiDateError::DateNeverHappens(masail_19))
-    );
+        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19
+    ));
 }
 
 // 100° W kept on UTC: the clock is about 6 h 40 min ahead of the sun, so the

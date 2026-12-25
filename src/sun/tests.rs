@@ -214,7 +214,12 @@ fn a_reversed_internal_search_interval_is_an_error() {
         noon.to_zoned_datetime(jiff::tz::TimeZone::UTC),
     );
     assert!(
-        matches!(reversed, Err(BadiDateError::CalculationFailed(_))),
+        matches!(
+            reversed,
+            Err(BadiDateError::SolarPositioning(
+                solar_positioning::Error::InvalidDateTime { .. }
+            ))
+        ),
         "{reversed:?}"
     );
 }

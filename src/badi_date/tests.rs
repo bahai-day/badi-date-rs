@@ -410,20 +410,20 @@ fn forward_to_the_last_day() {
 #[test]
 fn plain_text_form() {
     assert_eq!(
-        "183-14-05".parse::<BadiDate>(),
-        Ok(date(183, BadiMonth::Qawl, 5))
+        "183-14-05".parse::<BadiDate>().unwrap(),
+        date(183, BadiMonth::Qawl, 5)
     );
     assert_eq!(
-        "183-00-01".parse::<BadiDate>(),
-        Ok(date(183, BadiMonth::AyyamIHa, 1))
+        "183-00-01".parse::<BadiDate>().unwrap(),
+        date(183, BadiMonth::AyyamIHa, 1)
     );
     assert_eq!(
-        "019-01-01".parse::<BadiDate>(),
-        Ok(date(19, BadiMonth::Baha, 1))
+        "019-01-01".parse::<BadiDate>().unwrap(),
+        date(19, BadiMonth::Baha, 1)
     );
     assert_eq!(
-        "183-14-5".parse::<BadiDate>(),
-        Ok(date(183, BadiMonth::Qawl, 5))
+        "183-14-5".parse::<BadiDate>().unwrap(),
+        date(183, BadiMonth::Qawl, 5)
     );
 }
 
@@ -442,28 +442,28 @@ fn plain_text_form_errors() {
         "183-14-005",
         "01830-14-05",
     ] {
-        assert_eq!(
-            text.parse::<BadiDate>(),
-            Err(BadiDateError::DateTextInvalid(text.to_string())),
+        let error = text.parse::<BadiDate>().unwrap_err();
+        assert!(
+            matches!(error, BadiDateError::DateTextInvalid(actual) if actual == text),
             "{text:?}"
         );
     }
-    assert_eq!(
+    assert!(matches!(
         "183-25-05".parse::<BadiDate>(),
         Err(BadiDateError::MonthInvalid(25))
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         "183-14-20".parse::<BadiDate>(),
         Err(BadiDateError::DayInvalid {
             month: BadiMonth::Qawl,
             day: 20,
             days_in_month: 19,
         })
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         "1200-01-01".parse::<BadiDate>(),
         Err(BadiDateError::DateNotSupported)
-    );
+    ));
     assert_eq!(
         "183/14/05".parse::<BadiDate>().unwrap_err().to_string(),
         r#""183/14/05" is not a date in the form YYY-MM-DD"#

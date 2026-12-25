@@ -137,15 +137,15 @@ mod tests {
         assert_eq!(YearName::Alif.number(), 1);
         assert_eq!(YearName::Javab.number(), 12);
         assert_eq!(YearName::Vahid.number(), 19);
-        assert_eq!(YearName::try_from(12), Ok(YearName::Javab));
-        assert_eq!(
+        assert_eq!(YearName::try_from(12).unwrap(), YearName::Javab);
+        assert!(matches!(
             YearName::try_from(0),
             Err(BadiDateError::YearInVahidInvalid(0))
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             YearName::try_from(20),
             Err(BadiDateError::YearInVahidInvalid(20))
-        );
+        ));
         assert_eq!(
             BadiDateError::YearInVahidInvalid(0).to_string(),
             "year 0 of the Váḥid is not in the range 1–19",
@@ -193,7 +193,7 @@ mod tests {
             let cycle = BadiCycle::from_year(year).unwrap();
             assert_eq!(cycle.year(), year);
             let (kull_i_shay, vahid, name) = parts(cycle);
-            assert_eq!(BadiCycle::new(kull_i_shay, vahid, name), Ok(cycle));
+            assert_eq!(BadiCycle::new(kull_i_shay, vahid, name).unwrap(), cycle);
         }
     }
 
@@ -210,24 +210,35 @@ mod tests {
 
     #[test]
     fn years_outside_the_supported_range() {
-        let not_supported = Err(BadiDateError::DateNotSupported);
-        assert_eq!(BadiCycle::from_year(0), not_supported);
-        assert_eq!(BadiCycle::from_year(1156), not_supported);
-        assert_eq!(BadiCycle::new(0, 1, YearName::Alif), not_supported);
+        assert!(matches!(
+            BadiCycle::from_year(0),
+            Err(BadiDateError::DateNotSupported)
+        ));
+        assert!(matches!(
+            BadiCycle::from_year(1156),
+            Err(BadiDateError::DateNotSupported)
+        ));
+        assert!(matches!(
+            BadiCycle::new(0, 1, YearName::Alif),
+            Err(BadiDateError::DateNotSupported)
+        ));
         // 1156 BE.
-        assert_eq!(BadiCycle::new(4, 4, YearName::Badi), not_supported);
+        assert!(matches!(
+            BadiCycle::new(4, 4, YearName::Badi),
+            Err(BadiDateError::DateNotSupported)
+        ));
     }
 
     #[test]
     fn vahid_outside_1_to_19() {
-        assert_eq!(
+        assert!(matches!(
             BadiCycle::new(1, 0, YearName::Alif),
             Err(BadiDateError::VahidInvalid(0))
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             BadiCycle::new(1, 20, YearName::Alif),
             Err(BadiDateError::VahidInvalid(20))
-        );
+        ));
         assert_eq!(
             BadiDateError::VahidInvalid(20).to_string(),
             "Váḥid 20 is not in the range 1–19",

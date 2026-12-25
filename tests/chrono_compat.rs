@@ -1,5 +1,7 @@
 #![cfg(feature = "chrono-compat")]
 
+use std::error::Error as _;
+
 use badi_date::{
     BadiDate, BadiDateError, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Location,
     chrono_compat,
@@ -24,10 +26,10 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
     let badi = BadiDate::try_from(naive).unwrap();
     assert_eq!(badi, BadiDate::new(182, BadiMonth::Ala, 19).unwrap());
     assert_eq!(NaiveDate::from(badi), naive);
-    assert_eq!(
+    assert!(matches!(
         BadiDate::try_from(NaiveDate::from_ymd_opt(3000, 3, 21).unwrap()),
         Err(BadiDateError::DateNotSupported)
-    );
+    ));
 
     let days = [
         (BadiWeekday::Jalal, chrono::Weekday::Sat),
@@ -179,27 +181,69 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc();
-    assert_eq!(
+    assert!(matches!(
         BadiMoment::at_chrono(late, Location::TEHRAN),
         Err(BadiDateError::DateNotSupported)
-    );
+    ));
 }
 
 #[test]
 fn every_chrono_leap_second_is_rejected() {
     let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
-    assert_eq!(
+    assert!(matches!(
         chrono_compat::time(leap),
         Err(BadiDateError::LeapSecondNotSupported)
-    );
+    ));
     let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
         .unwrap()
         .and_time(leap)
         .and_utc();
-    assert_eq!(
+    assert!(matches!(
         BadiMoment::at_chrono(moment, Location::TEHRAN),
         Err(BadiDateError::LeapSecondNotSupported)
-    );
+    ));
+}
+
+#[test]
+fn chrono_tz_conversion_retains_optional_source() {
+    let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
+    let moment_at = |zone| {
+        BadiMoment::at(
+            timestamp,
+            Location::new(Coordinates::new(0.0, 0.0).unwrap(), zone),
+        )
+        .unwrap()
+    };
+
+    let named = moment_at(jiff::tz::TimeZone::get("Factory").unwrap());
+    let error = DateTime::<Tz>::try_from(named).unwrap_err();
+    let inner = match &error {
+        BadiDateError::ChronoTzConversion { name, source } => {
+            assert_eq!(name, "Factory");
+            source.as_ref().expect("Chrono-Tz rejected Factory")
+        }
+        other => panic!("expected a Chrono-Tz conversion error, got {other:?}"),
+    };
+    let exposed = error
+        .source()
+        .and_then(|source| source.downcast_ref::<chrono_tz::ParseError>())
+        .expect("the Chrono-Tz source must be exposed");
+    assert!(std::ptr::eq(inner, exposed));
+    assert!(matches!(
+        error.clone(),
+        BadiDateError::ChronoTzConversion { .. }
+    ));
+
+    let unnamed = moment_at(jiff::tz::TimeZone::fixed(jiff::tz::offset(1)));
+    let error = DateTime::<Tz>::try_from(unnamed).unwrap_err();
+    match &error {
+        BadiDateError::ChronoTzConversion { name, source } => {
+            assert!(!name.is_empty());
+            assert!(source.is_none());
+        }
+        other => panic!("expected an unnamed-zone conversion error, got {other:?}"),
+    }
+    assert!(error.source().is_none());
 }
 
 #[test]

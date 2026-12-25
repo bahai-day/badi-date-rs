@@ -62,9 +62,7 @@ impl BadiDateTime {
             if day == end.date() {
                 break;
             }
-            day = day
-                .tomorrow()
-                .map_err(|_| BadiDateError::DateNotSupported)?;
+            day = day.tomorrow().map_err(BadiDateError::from_jiff_range)?;
         }
         moments.retain(|moment| {
             start.timestamp() <= moment.timestamp() && moment.timestamp() < end.timestamp()
