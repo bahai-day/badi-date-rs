@@ -371,7 +371,7 @@ fn littleton_qawl_5() -> BadiMoment {
         denver.clone(),
     );
     let moment = denver.at_ymd_hms(2026, 11, 27, 9, 5, 0).unwrap();
-    BadiMoment::at(moment, littleton.clone()).unwrap()
+    BadiMoment::at(moment, &littleton).unwrap()
 }
 
 // A BadiMoment prints its date, the clock time at its location and its
@@ -454,7 +454,7 @@ fn zone_codes_of_offsets_with_minutes_and_seconds() {
         let zone = jiff::tz::TimeZone::get(name).unwrap();
         let location = Location::approximate_from_time_zone(zone).unwrap();
         let moment: jiff::Timestamp = moment.parse().unwrap();
-        let badi = BadiMoment::at(moment, location).unwrap();
+        let badi = BadiMoment::at(moment, &location).unwrap();
         for (code, expected) in ["%z", "%:z", "%::z", "%:::z"].into_iter().zip(expected) {
             let format = MomentFormat::parse(code).unwrap();
             assert_eq!(badi.format(&format).to_string(), expected, "{name} {code}");

@@ -248,7 +248,7 @@ Every other name must mean something to a reader who has not read the
 crate: plain English, or a word the calendar, chrono or astronomy already
 uses. So `SunEvent`, `SunTimes`, `Rule`, `Location::sunset`, "a day the
 clock skipped"; not "kept", "shown", "crossing", "holds", "metric".
-chrono's names are used where chrono has the same thing (`succ`, `pred`,
+chrono's names are used where chrono has the same thing (such as
 `naive_local`).
 
 ## A month is one of the nineteen
@@ -264,7 +264,7 @@ treats Ayyám-i-Há as part of Mulk in both directions, so a month back from
 it lands in S͟haraf, and it sets the day to 19. There is no switch, as
 neither library has one and chrono gives each method one meaning. Ayyám-i-Há
 is reached by name (`with_month(BadiMonth::AyyamIHa)`) or by days;
-`BadiMonth::succ`/`pred` step through all twenty periods of the year, which
+`BadiMonth::next`/`previous` step through all twenty periods of the year, which
 is a different question (the next page of a calendar).
 
 ## No user-set line or clock times

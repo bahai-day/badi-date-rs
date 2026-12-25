@@ -23,30 +23,24 @@ use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 ///         BadiDateError::LatitudeInvalid => "latitude",
 ///         BadiDateError::LongitudeInvalid => "longitude",
 ///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
+///         #[cfg(feature = "chrono-compat")]
 ///         BadiDateError::TimeZoneConversion { .. } => "time zone conversion",
 ///         #[cfg(feature = "chrono-compat")]
 ///         BadiDateError::ChronoTzConversion { .. } => "Chrono-Tz conversion",
 ///         BadiDateError::LeapSecondNotSupported => "leap second",
 ///         BadiDateError::Jiff(_) => "Jiff",
 ///         BadiDateError::CalculationFailed(_) => "calculation",
-///         BadiDateError::SolarPositioning(_) => "solar positioning",
 ///     }
 /// }
 /// ```
 ///
-/// Third-party failures retain their original values. Inspect them with
-/// [`std::error::Error::source`], without depending on this crate's error
-/// derive implementation:
+/// Jiff's failures retain their original values:
 ///
 /// ```
-/// use std::error::Error as _;
 /// use badi_date::BadiDateError;
 ///
-/// let error = BadiDateError::from(solar_positioning::Error::InvalidLatitude {
-///     value: 91.0,
-/// });
-/// assert!(error.source().is_some());
-/// assert!(matches!(error, BadiDateError::SolarPositioning(_)));
+/// let error = "not a date".parse::<jiff::civil::Date>().unwrap_err();
+/// assert!(matches!(BadiDateError::from(error), BadiDateError::Jiff(_)));
 /// ```
 #[cfg_attr(
     not(feature = "unstable-format"),
@@ -102,7 +96,7 @@ pub enum BadiDateError {
 
     /// The Gregorian month number is not 1–12
     #[error("Gregorian month {0} is not in the range 1–12")]
-    GregorianMonthInvalid(u32),
+    GregorianMonthInvalid(i8),
 
     /// Text is not a date in the form YYY-MM-DD, such as "183-14-05"
     #[error("{0:?} is not a date in the form YYY-MM-DD")]
@@ -134,6 +128,7 @@ pub enum BadiDateError {
     TimeZoneHasNoLocation(String),
 
     /// A Chrono-Tz time zone cannot be loaded by Jiff
+    #[cfg(feature = "chrono-compat")]
     #[error("time zone {name} cannot be converted")]
     TimeZoneConversion {
         /// The IANA time zone name
@@ -165,13 +160,10 @@ pub enum BadiDateError {
     Jiff(#[from] jiff::Error),
 
     // The calculation
-    /// An astronomical calculation, such as a sunset, failed
+    /// An astronomical calculation, such as a sunset, failed; a failure in
+    /// `solar-positioning` comes as its message
     #[error("astronomical calculation failed: {0}")]
     CalculationFailed(String),
-
-    /// A failure reported by `solar-positioning`
-    #[error("astronomical calculation failed: {0}")]
-    SolarPositioning(#[from] solar_positioning::Error),
 
     // Formatting and reading text (`unstable-format`)
     /// A format string holds a code that formatting doesn't have
@@ -227,8 +219,6 @@ impl BadiDateError {
 #[cfg(test)]
 mod tests {
     //! Errors retain their domain meaning and third-party sources.
-
-    use std::error::Error as _;
 
     use jiff::{civil::Date, tz::TimeZone};
 
@@ -312,26 +302,6 @@ mod tests {
             other => panic!("expected a Jiff error, got {other:?}"),
         }
         assert!(matches!(error.clone(), BadiDateError::Jiff(_)));
-    }
-
-    #[test]
-    fn solar_failure_retains_its_source_and_clone() {
-        let error = BadiDateError::from(solar_positioning::Error::InvalidLatitude { value: 91.0 });
-        match &error {
-            BadiDateError::SolarPositioning(solar_positioning::Error::InvalidLatitude {
-                value,
-            }) => assert_eq!(*value, 91.0),
-            other => panic!("expected a solar-positioning error, got {other:?}"),
-        }
-        let source = error
-            .source()
-            .and_then(|source| source.downcast_ref::<solar_positioning::Error>())
-            .expect("the solar-positioning source must be exposed");
-        assert!(matches!(
-            source,
-            solar_positioning::Error::InvalidLatitude { value } if *value == 91.0
-        ));
-        assert!(matches!(error.clone(), BadiDateError::SolarPositioning(_)));
     }
 
     #[test]

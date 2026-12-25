@@ -29,8 +29,13 @@ pub(crate) const LAST_YEAR_CONFIRMED: u16 = 221;
 /// The last whole year the astronomy reaches ("Supported range" in `docs/design.md`).
 pub(crate) const LAST_YEAR_SUPPORTED: u16 = 1155;
 
-/// Day of the year of 20 October, counted from 21 March.
+/// Day of the year of 20 October, counted from 21 March: before 172 BE the
+/// Twin Holy Birthdays kept their Gregorian anniversaries (sources in
+/// `docs/sources/README.md`).
 const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
+
+/// Day of the year of 12 November, counted from 21 March.
+const BIRTH_OF_BAHAULLAH_BEFORE_172: u16 = 237;
 
 /// Ayyám-i-Há comes after 18 months of 19 days, and 'Alá' after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
@@ -72,6 +77,14 @@ pub(crate) fn naw_ruz(year: u16) -> Result<Date> {
     .expect("the year table must contain valid dates in March"))
 }
 
+/// The last supported Gregorian day, on which 19 ‘Alá’ of the last supported
+/// year ends.
+pub(crate) fn last_day() -> Result<Date> {
+    naw_ruz(LAST_YEAR_SUPPORTED + 1)?
+        .yesterday()
+        .map_err(BadiDateError::from_jiff_range)
+}
+
 /// The number of days of Ayyám-i-Há in `year`: those left before the next
 /// Naw-Rúz, as the Kitáb-i-Aqdas, ¶16, sets them (quotes: `docs/sources/README.md`).
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
@@ -94,6 +107,16 @@ pub(crate) fn birth_of_bab(year: u16) -> Result<u16> {
         return Ok(BIRTH_OF_BAB_BEFORE_172);
     }
     Ok(table_entry(&BIRTH_OF_BAB_DAY_OF_YEAR, year))
+}
+
+/// The day of the year of the Birth of Bahá’u’lláh: the day after the Birth
+/// of the Báb.
+pub(crate) fn birth_of_bahaullah(year: u16) -> Result<u16> {
+    let birth_of_bab = birth_of_bab(year)?;
+    if year < FIRST_TABLE_YEAR {
+        return Ok(BIRTH_OF_BAHAULLAH_BEFORE_172);
+    }
+    Ok(birth_of_bab + 1)
 }
 
 /// Days from Naw-Rúz 1 BE to Naw-Rúz of `year`, up to

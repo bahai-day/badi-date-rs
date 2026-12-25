@@ -63,9 +63,9 @@ impl BadiDateTime {
     /// sunsets fails.
     pub fn and_location(
         &self,
-        location: Location,
+        location: &Location,
     ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
-        let (start, end) = self.date.sunsets(location.clone())?;
+        let (start, end) = self.date.sunsets(location)?;
         // The clock time on each day the clock did not skip, from the start to the
         // end: usually two days, three when the sun sets after midnight
         // (Fairbanks in June), and across a day the clock skipped.
@@ -90,13 +90,7 @@ impl BadiDateTime {
             start.timestamp() <= moment.timestamp() && moment.timestamp() < end.timestamp()
         });
         let at = |moment: ZonedDateTime| {
-            BadiMoment::within(
-                moment,
-                location.clone(),
-                self.date,
-                start.clone(),
-                end.clone(),
-            )
+            BadiMoment::within(moment, location, self.date, start.clone(), end.clone())
         };
         // Three or more would need the clock to show the same time three
         // times within one Badí‘ day; no time zone does. The first and last are kept.
@@ -140,7 +134,8 @@ mod tests {
     // and "Arithmetic" in docs/design.md.
 
     use crate::{
-        BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates, Location,
+        BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+        Location,
     };
 
     fn littleton() -> Location {
@@ -171,7 +166,7 @@ mod tests {
 
     /// The moments `date` at `t` maps to in Littleton.
     fn moments(date: BadiDate, t: Time) -> crate::LocalMoments<Timestamp> {
-        match date.and_time(t).and_location(littleton()).unwrap() {
+        match date.and_time(t).and_location(&littleton()).unwrap() {
             crate::LocalMoments::One(a) => crate::LocalMoments::One(a.zoned().timestamp()),
             crate::LocalMoments::Two { earlier, later } => crate::LocalMoments::Two {
                 earlier: earlier.zoned().timestamp(),
@@ -210,36 +205,34 @@ mod tests {
     fn at_one_two_or_none() {
         let at = |m, d, h, mi| {
             littleton()
-                .at(183, BadiMonth::try_from(m).unwrap(), d, h, mi, 0)
+                .at(183, BadiMonth::try_from(m).unwrap(), d, time(h, mi))
                 .unwrap()
         };
         assert_eq!(
             at(3, 1, 19, 0),
             month(183, 3, 1)
                 .and_time(time(19, 0))
-                .and_location(littleton())
+                .and_location(&littleton())
                 .unwrap()
         );
         assert_eq!(
             at(3, 1, 19, 51),
             month(183, 3, 1)
                 .and_time(time(19, 51))
-                .and_location(littleton())
+                .and_location(&littleton())
                 .unwrap()
         );
         assert!(matches!(at(3, 1, 19, 51), crate::LocalMoments::Two { .. }));
         assert_eq!(at(11, 1, 18, 50), crate::LocalMoments::None);
     }
 
-    // A day not in the month is an error; a clock time that does not exist is
-    // none.
+    // A day not in the month is an error.
     #[test]
     fn at_invalid() {
-        assert!(littleton().at(183, BadiMonth::Jamal, 20, 19, 0, 0).is_err());
-        assert_eq!(
-            littleton().at(183, BadiMonth::Jamal, 1, 24, 0, 0).unwrap(),
-            crate::LocalMoments::None
-        );
+        assert!(matches!(
+            littleton().at(183, BadiMonth::Jamal, 20, time(19, 0)),
+            Err(BadiDateError::DayInvalid { day: 20, .. })
+        ));
     }
 
     // Noon is always on the Gregorian day the date ends on; so is midnight, and
@@ -299,7 +292,7 @@ mod tests {
             let at = |day, clock| {
                 ending(day)
                     .and_time(clock)
-                    .and_location(place.clone())
+                    .and_location(&place)
                     .unwrap()
                     .map(|moment| moment.zoned().timestamp())
             };
@@ -327,10 +320,10 @@ mod tests {
         for (city, place) in cities() {
             for day in ["2026-04-28", "2026-09-27"] {
                 let date = ending(day);
-                let start = date.start(place.clone()).unwrap().time();
-                let end = date.end(place.clone()).unwrap().time();
+                let start = date.start(&place).unwrap().time();
+                let end = date.end(&place).unwrap().time();
                 let halfway = start + start.duration_until(end) / 2;
-                let found = date.and_time(halfway).and_location(place.clone()).unwrap();
+                let found = date.and_time(halfway).and_location(&place).unwrap();
                 let expected = if start < end { 2 } else { 0 };
                 let count = match found {
                     crate::LocalMoments::None => 0,
@@ -352,7 +345,7 @@ mod tests {
         let date = ending("2026-06-21");
         let at = |t| {
             date.and_time(t)
-                .and_location(tromso.clone())
+                .and_location(&tromso)
                 .unwrap()
                 .one()
                 .unwrap()
@@ -384,12 +377,12 @@ mod tests {
     #[test]
     fn from_a_moment_and_back() {
         let moment = denver(2026, 4, 27, 21, 0);
-        let badi = BadiMoment::at(moment, littleton()).unwrap();
+        let badi = BadiMoment::at(moment, &littleton()).unwrap();
         let naive = badi.local();
         assert_eq!(naive.date(), month(183, 3, 1));
         assert_eq!(naive.time(), time(21, 0));
         assert_eq!(
-            naive.and_location(littleton()).unwrap(),
+            naive.and_location(&littleton()).unwrap(),
             crate::LocalMoments::One(badi)
         );
         // Everywhere, every three hours through a day: the moment is the
@@ -397,8 +390,8 @@ mod tests {
         for (name, place) in world() {
             for hour in (0..24).step_by(3) {
                 let moment = moment + SignedDuration::from_hours(hour);
-                let badi = BadiMoment::at(moment, place.clone()).unwrap();
-                let back = badi.local().and_location(place.clone()).unwrap();
+                let badi = BadiMoment::at(moment, &place).unwrap();
+                let back = badi.local().and_location(&place).unwrap();
                 assert!(
                     back.clone().earliest().as_ref() == Some(&badi)
                         || back.latest().as_ref() == Some(&badi),

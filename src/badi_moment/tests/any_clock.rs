@@ -130,8 +130,8 @@ fn the_same_sunsets_on_any_clock() {
         // Every 7 hours 7 minutes, so the moments drift through the day.
         for step in 0..1_230 {
             let moment = first + SignedDuration::from_mins(427 * step);
-            let local = BadiMoment::at(moment, place.clone()).unwrap();
-            let utc = BadiMoment::at(moment, on_utc.clone()).unwrap();
+            let local = BadiMoment::at(moment, &place).unwrap();
+            let utc = BadiMoment::at(moment, &on_utc).unwrap();
             let context = format!("{name} {moment}");
             // The same moments, to the nanosecond.
             assert_eq!(local.start(), utc.start(), "{context}");
@@ -169,8 +169,8 @@ fn the_date_line_names_the_same_sunset_twice() {
         .unwrap();
     for step in 0..400 {
         let moment = first + SignedDuration::from_mins(1_301 * step);
-        let ahead = BadiMoment::at(moment, east.clone()).unwrap();
-        let behind = BadiMoment::at(moment, west.clone()).unwrap();
+        let ahead = BadiMoment::at(moment, &east).unwrap();
+        let behind = BadiMoment::at(moment, &west).unwrap();
         assert_eq!(ahead.start(), behind.start(), "{moment}");
         assert_eq!(ahead.date(), behind.date().next_day().unwrap(), "{moment}");
     }

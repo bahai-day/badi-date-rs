@@ -19,7 +19,7 @@ pub(super) enum FormatKind {
     /// Date and time pieces
     DateTime,
     /// Date, time and time zone pieces
-    ZonedDateTime,
+    Moment,
 }
 
 /// The modifiers and letter of one code.
@@ -214,7 +214,7 @@ pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<MomentItem>, B
                 MomentItem::Time(_) if kind == FormatKind::Date => {
                     return Err(BadiDateError::FormatTimeCodeInDate(written()));
                 }
-                MomentItem::Zone(_) if kind != FormatKind::ZonedDateTime => {
+                MomentItem::Zone(_) if kind != FormatKind::Moment => {
                     return Err(BadiDateError::FormatZoneCodeWithoutZone(written()));
                 }
                 piece => push(&mut items, piece),

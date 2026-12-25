@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use strum::{FromRepr, VariantArray};
+use strum::VariantArray;
 
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
     BadiDateError, Named,
-    badi_year::ayyamiha_days,
+    badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days, check_year},
     names::{Names, private::Sealed},
 };
 
@@ -104,9 +104,7 @@ const LANGUAGES: [(Language, Names); 2] = [
 /// One of the 19 Bahá’í months or Ayyám-i-Há, written in year order, like
 /// chrono's `Month`. Numbered 1–19 as on bahai.org; Ayyám-i-Há, which has no
 /// number there, is 0. Saved by name, such as `"Jalal"`.
-#[derive(
-    Clone, Copy, Debug, Deserialize, Eq, FromRepr, Hash, PartialEq, Serialize, VariantArray,
-)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize, VariantArray)]
 #[repr(u8)]
 pub enum BadiMonth {
     /// Bahá (Splendour)
@@ -183,7 +181,11 @@ impl TryFrom<u8> for BadiMonth {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::from_repr(number).ok_or(BadiDateError::MonthInvalid(number))
+        Self::ALL
+            .iter()
+            .find(|month| month.number() == number)
+            .copied()
+            .ok_or(BadiDateError::MonthInvalid(number))
     }
 }
 
@@ -216,9 +218,11 @@ impl BadiMonth {
         Self::ALL.get(position).copied()
     }
 
-    /// Max number of days in the month (year required to compute Ayyám-i-Há days).
-    /// [`BadiDateError::DateNotSupported`] for Ayyám-i-Há outside the supported years.
+    /// The number of days in the month: 19, or 4 or 5 in Ayyám-i-Há,
+    /// depending on the `year`. [`BadiDateError::DateNotSupported`] outside
+    /// the supported years.
     pub fn number_of_days(&self, year: u16) -> Result<u16, BadiDateError> {
+        check_year(year, LAST_YEAR_SUPPORTED)?;
         match *self {
             BadiMonth::AyyamIHa => ayyamiha_days(year),
             _ => Ok(19),
@@ -242,6 +246,24 @@ mod tests {
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
     use crate::{BadiDate, BadiDateError, BadiMonth, Named};
+
+    // Every month, not only Ayyám-i-Há, has days only in a supported year.
+    #[test]
+    fn number_of_days_checks_the_year() {
+        for &month in BadiMonth::ALL {
+            for year in [0, 1156, u16::MAX] {
+                assert!(
+                    matches!(
+                        month.number_of_days(year),
+                        Err(BadiDateError::DateNotSupported)
+                    ),
+                    "{month:?} {year}"
+                );
+            }
+            assert!(month.number_of_days(1).is_ok(), "{month:?}");
+            assert!(month.number_of_days(1155).is_ok(), "{month:?}");
+        }
+    }
 
     // The 20 periods of the year in the order bahai.org lists them.
     #[test]

@@ -60,11 +60,7 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 #[test]
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
-        let start = naw_ruz()
-            .start(location.clone())
-            .unwrap()
-            .zoned()
-            .timestamp();
+        let start = naw_ruz().start(&location).unwrap().zoned().timestamp();
         let zoned = start.to_zoned_datetime(location.time_zone().clone());
         assert_eq!(zoned.date().to_string(), "2026-03-20", "{name}");
         let usno = zoned
@@ -88,9 +84,8 @@ fn utc(d: u32, h: u32, mi: u32) -> Timestamp {
 // has not: worked out from each location's clock and the sunsets above.
 #[test]
 fn one_moment_at_five_places() {
-    let at = |moment: Timestamp, location: Location| {
-        BadiMoment::at(moment, location.clone()).unwrap().date()
-    };
+    let at =
+        |moment: Timestamp, location: Location| BadiMoment::at(moment, &location).unwrap().date();
     let [tehran, littleton, sydney, quito, kiritimati] =
         locations().map(|(_, location, _)| location);
 

@@ -5,7 +5,7 @@
 
 use jiff::civil::Weekday;
 use serde::{Deserialize, Serialize};
-use strum::{FromRepr, VariantArray};
+use strum::VariantArray;
 
 use icu_locale_core::subtags::{Language, language};
 
@@ -64,18 +64,7 @@ const LANGUAGES: [(Language, Names); 2] = [
 /// (Saturday) to Istiqlál (Friday), numbered 1–7. A date's weekday is that
 /// of the Gregorian day it ends on. Saved by name, such as `"Jalal"`.
 #[derive(
-    Clone,
-    Copy,
-    Debug,
-    Deserialize,
-    Eq,
-    FromRepr,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    Serialize,
-    VariantArray,
+    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
 )]
 #[repr(u8)]
 pub enum BadiWeekday {
@@ -101,15 +90,19 @@ impl TryFrom<u8> for BadiWeekday {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::from_repr(number).ok_or(BadiDateError::WeekdayInvalid(number))
+        Self::ALL
+            .iter()
+            .find(|weekday| weekday.number() == number)
+            .copied()
+            .ok_or(BadiDateError::WeekdayInvalid(number))
     }
 }
 
 /// The Badí‘ weekday of a Gregorian day: Saturday is Jalál.
 impl From<Weekday> for BadiWeekday {
     fn from(weekday: Weekday) -> Self {
-        let number = weekday.since(Weekday::Saturday) as u8 + 1;
-        Self::from_repr(number).expect("a Gregorian weekday must map to a Badí‘ weekday")
+        // 0–6 days after Saturday, so always one of the seven.
+        Self::ALL[weekday.since(Weekday::Saturday) as usize]
     }
 }
 
@@ -124,8 +117,8 @@ impl From<BadiWeekday> for Weekday {
 #[cfg(feature = "chrono-compat")]
 impl From<chrono::Weekday> for BadiWeekday {
     fn from(weekday: chrono::Weekday) -> Self {
-        let number = weekday.days_since(chrono::Weekday::Sat) as u8 + 1;
-        Self::from_repr(number).expect("a Chrono weekday must map to a Badí‘ weekday")
+        // 0–6 days after Saturday, so always one of the seven.
+        Self::ALL[weekday.days_since(chrono::Weekday::Sat) as usize]
     }
 }
 

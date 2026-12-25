@@ -78,7 +78,7 @@ fn date_time_at(c: &mut Criterion) {
         b.iter(|| {
             i += 1;
             let moment = first + SignedDuration::from_mins(1_013 * (i % 520) as i64);
-            black_box(BadiMoment::at(moment, places[i % places.len()].clone()).unwrap())
+            black_box(BadiMoment::at(moment, &places[i % places.len()]).unwrap())
         })
     });
 }
@@ -95,13 +95,13 @@ fn sunrise_and_moves(c: &mut Criterion) {
             i += 1;
             black_box(
                 dates[i % dates.len()]
-                    .sunrise(places[i % places.len()].clone())
+                    .sunrise(&places[i % places.len()])
                     .unwrap(),
             )
         })
     });
     let moment: Timestamp = "2026-03-20T20:00:00Z".parse().unwrap();
-    let from = BadiMoment::at(moment, places[1].clone()).unwrap();
+    let from = BadiMoment::at(moment, &places[1]).unwrap();
     let mut days = 0;
     c.bench_function("BadiMoment::add_days", |b| {
         b.iter(|| {

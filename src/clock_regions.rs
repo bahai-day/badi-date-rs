@@ -92,7 +92,7 @@ impl SunEvent {
     /// the sunsets that begin and end each day of ‘Alá are real. The real
     /// Sun is [`Location::real_sunrise`], [`Location::real_solar_noon`] or
     /// [`Location::real_sunset`].
-    pub(crate) fn at(self, location: Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // A day outside the supported range is in no month.
         let in_ala = |day: Option<Date>| {
             day.and_then(|day| BadiDate::try_from(day).ok())

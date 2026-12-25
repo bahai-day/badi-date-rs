@@ -39,13 +39,13 @@ fn after_the_last_supported_year_is_err() {
     let last_evening = jiff::tz::get!("Asia/Tehran")
         .at_ymd_hms(2999, 3, 1, 12, 0, 0)
         .unwrap();
-    assert!(BadiMoment::at(last_evening, Location::TEHRAN).is_ok());
+    assert!(BadiMoment::at(last_evening, &Location::TEHRAN).is_ok());
     for (year, month) in [(2999, 6), (3001, 6)] {
         let date = jiff::tz::get!("Asia/Tehran")
             .at_ymd_hms(year, month, 1, 12, 0, 0)
             .unwrap();
         assert!(matches!(
-            BadiMoment::at(date, Location::TEHRAN),
+            BadiMoment::at(date, &Location::TEHRAN),
             Err(BadiDateError::DateNotSupported)
         ));
     }
@@ -60,14 +60,14 @@ fn the_day_after_a_clock_change() {
         .at_ymd_hms(2024, 3, 11, 2, 30, 0)
         .unwrap();
     assert_eq!(
-        BadiMoment::at(moment, littleton()).unwrap().date(),
+        BadiMoment::at(moment, &littleton()).unwrap().date(),
         BadiDate::new(180, BadiMonth::Ala, 11).unwrap(),
     );
     let moment = jiff::tz::get!("America/Denver")
         .at_ymd_hms(2024, 11, 4, 1, 30, 0)
         .unwrap();
     assert_eq!(
-        BadiMoment::at(moment, littleton()).unwrap().date(),
+        BadiMoment::at(moment, &littleton()).unwrap().date(),
         BadiDate::new(181, BadiMonth::Qudrat, 2).unwrap(),
     );
     // Berlin's clocks went forward on 31 March 2024, Sydney's back on
@@ -96,7 +96,7 @@ fn the_day_after_a_clock_change() {
             .at_ymd_hms(2024, month, day, hour, 30, 0)
             .unwrap();
         assert_eq!(
-            BadiMoment::at(moment, place).unwrap().date(),
+            BadiMoment::at(moment, &place).unwrap().date(),
             BadiDate::new(181, expected.0, expected.1).unwrap(),
         );
     }
@@ -108,9 +108,9 @@ fn equality_agrees_with_ordering() {
     let moment = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2024, 3, 20, 12, 0, 0)
         .unwrap();
-    let here = BadiMoment::at(moment, Location::TEHRAN).unwrap();
+    let here = BadiMoment::at(moment, &Location::TEHRAN).unwrap();
     for (name, place) in world() {
-        let there = BadiMoment::at(moment, place).unwrap();
+        let there = BadiMoment::at(moment, &place).unwrap();
         assert_eq!(here, there, "{name}");
         assert_eq!(here.cmp(&there), Ordering::Equal, "{name}");
     }
@@ -123,7 +123,7 @@ fn leap_second_clock_time() {
     let leap = chrono::NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
     let day = chrono::NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
     assert!(matches!(
-        BadiMoment::at_chrono(day.and_time(leap).and_utc(), littleton()),
+        BadiMoment::at_chrono(day.and_time(leap).and_utc(), &littleton()),
         Err(crate::BadiDateError::LeapSecondNotSupported)
     ));
 }
@@ -152,7 +152,7 @@ fn sunrise_of_a_badi_date_time() {
     let noon = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 20, 12, 0, 0)
         .unwrap();
-    let moment = BadiMoment::at(noon, Location::TEHRAN).unwrap();
+    let moment = BadiMoment::at(noon, &Location::TEHRAN).unwrap();
     let today = moment.sunrise().unwrap();
     near(today.clone(), 2, 38);
     assert_eq!(today.date(), moment.date());
@@ -193,7 +193,7 @@ fn real_solar_noon() {
 
     let moment = BadiMoment::at(
         at(jiff::tz::TimeZone::UTC, 2026, 3, 20, 12, 0),
-        Location::TEHRAN,
+        &Location::TEHRAN,
     )
     .unwrap();
     let noon = moment.solar_noon().unwrap();
@@ -222,7 +222,7 @@ fn real_solar_noon() {
     );
 
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-    let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), tromso).unwrap();
+    let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), &tromso).unwrap();
     near(
         moment.real_solar_noon().unwrap().zoned().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 11, 42),
@@ -260,7 +260,7 @@ fn real_sunrise_and_sunset_beyond_60() {
     let noon = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 20, 12, 0, 0)
         .unwrap();
-    let moment = BadiMoment::at(noon, tromso).unwrap();
+    let moment = BadiMoment::at(noon, &tromso).unwrap();
     assert_eq!(
         moment.sunrise().unwrap().zoned().time(),
         Time::from_hms_opt(6, 0, 0).unwrap()
@@ -282,7 +282,7 @@ fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
         let noon = jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, month, 21, 12, 0, 0)
             .unwrap();
-        let moment = BadiMoment::at(noon, longyearbyen.clone()).unwrap();
+        let moment = BadiMoment::at(noon, &longyearbyen).unwrap();
         assert_eq!(moment.real_sunrise().unwrap(), None, "{month}");
         assert_eq!(moment.real_sunset().unwrap(), None, "{month}");
     }
@@ -297,11 +297,11 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
     let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
     let masail_19 = BadiDate::new(168, BadiMonth::Masail, 19).unwrap();
     assert!(matches!(
-        masail_19.midnight(apia.clone()),
+        masail_19.midnight(&apia),
         Err(BadiDateError::DateNeverHappens(date)) if date == masail_19
     ));
     let sharaf_1 = masail_19.next_day().unwrap();
-    let midnight = sharaf_1.midnight(apia.clone()).unwrap();
+    let midnight = sharaf_1.midnight(&apia).unwrap();
     assert_eq!(midnight.date(), sharaf_1);
     assert_eq!(
         midnight.zoned().timestamp(),
@@ -315,7 +315,7 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
         jiff::tz::get!("Pacific/Apia")
             .at_ymd_hms(2011, 12, 29, 12, 0, 0)
             .unwrap(),
-        apia.clone(),
+        &apia,
     )
     .unwrap();
     assert!(matches!(
@@ -333,7 +333,7 @@ fn midnight_of_a_date_the_clock_skipped_never_happens() {
 fn midnight_before_the_first_date_is_an_error() {
     let far = location(40.0, -100.0, jiff::tz::TimeZone::UTC);
     let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap();
-    let start = first.start(far).unwrap();
+    let start = first.start(&far).unwrap();
     assert_eq!(start.date(), first);
     assert!(matches!(
         start.midnight(),

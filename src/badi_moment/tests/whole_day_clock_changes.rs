@@ -52,23 +52,23 @@ fn local(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
 #[test]
 fn the_skipped_date_never_happens() {
     let date = masail_19();
-    let start = date.start(apia()).unwrap();
-    assert_eq!(start, date.end(apia()).unwrap());
+    let start = date.start(&apia()).unwrap();
+    assert_eq!(start, date.end(&apia()).unwrap());
     assert!(matches!(
-        date.sunrise(apia()),
+        date.sunrise(&apia()),
         Err(BadiDateError::DateNeverHappens(never)) if never == date
     ));
     assert_eq!(
         start.sunrise().unwrap(),
-        sharaf_1().sunrise(apia()).unwrap()
+        sharaf_1().sunrise(&apia()).unwrap()
     );
     assert_eq!(
         start.midnight().unwrap(),
-        sharaf_1().midnight(apia()).unwrap()
+        sharaf_1().midnight(&apia()).unwrap()
     );
     for hour in [0, 6, 12, 18, 21] {
         let time = Time::from_hms_opt(hour, 0, 0).unwrap();
-        let moments = date.and_time(time).and_location(apia()).unwrap();
+        let moments = date.and_time(time).and_location(&apia()).unwrap();
         assert!(
             matches!(moments, crate::LocalMoments::None),
             "{time}: {moments:?}"
@@ -79,8 +79,8 @@ fn the_skipped_date_never_happens() {
 #[test]
 fn the_next_date_runs_from_thursdays_sunset_to_saturdays() {
     let date = sharaf_1();
-    let start = date.start(apia()).unwrap().zoned().timestamp();
-    let end = date.end(apia()).unwrap().zoned().timestamp();
+    let start = date.start(&apia()).unwrap().zoned().timestamp();
+    let end = date.end(&apia()).unwrap().zoned().timestamp();
     assert_eq!(
         start
             .to_zoned_datetime(apia().time_zone().clone())
@@ -101,7 +101,7 @@ fn the_next_date_runs_from_thursdays_sunset_to_saturdays() {
     );
     // The date before ends at Thursday's sunset, where this one begins.
     let masail_18 = BadiDate::new(168, BadiMonth::Masail, 18).unwrap();
-    assert_eq!(masail_18.end(apia()).unwrap().zoned().timestamp(), start);
+    assert_eq!(masail_18.end(&apia()).unwrap().zoned().timestamp(), start);
 }
 
 #[test]
@@ -112,14 +112,14 @@ fn moments_after_thursdays_sunset_are_on_the_next_date() {
         local(2011, 12, 31, 8, 0),
         local(2011, 12, 31, 15, 0),
     ] {
-        let badi = BadiMoment::at(moment, apia()).unwrap();
+        let badi = BadiMoment::at(moment, &apia()).unwrap();
         assert_eq!(badi.date(), sharaf_1(), "{moment}");
     }
 }
 
 #[test]
 fn a_move_onto_the_skipped_date_is_an_error() {
-    let noon_thursday = BadiMoment::at(local(2011, 12, 29, 12, 0), apia()).unwrap();
+    let noon_thursday = BadiMoment::at(local(2011, 12, 29, 12, 0), &apia()).unwrap();
     assert_eq!(noon_thursday.date().next_day().unwrap(), masail_19());
     assert!(matches!(
         noon_thursday.next_day(),
@@ -163,7 +163,7 @@ fn anchorage_six(day: &str, before_change: bool) -> Timestamp {
 fn moves_onto_and_off_a_date_of_two_days() {
     let ends_on = |day: &str| BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap();
     let middle = anchorage_six("1867-10-17", true) + SignedDuration::from_hours(12);
-    let from = BadiMoment::at(middle, anchorage()).unwrap();
+    let from = BadiMoment::at(middle, &anchorage()).unwrap();
     assert_eq!(from.date(), ends_on("1867-10-18"));
     let onto = from.next_day();
     assert_moved("onto", &from, onto.clone(), &ends_on("1867-10-19"));
@@ -182,8 +182,8 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     let span = |day: &str| {
         let date = ends_on(day);
         (
-            date.start(anchorage()).unwrap().zoned().timestamp(),
-            date.end(anchorage()).unwrap().zoned().timestamp(),
+            date.start(&anchorage()).unwrap().zoned().timestamp(),
+            date.end(&anchorage()).unwrap().zoned().timestamp(),
         )
     };
     assert_eq!(
@@ -210,7 +210,7 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     // 20:00 on 18 October, the first time and the second, is the same date.
     for before_change in [true, false] {
         let evening = anchorage_six("1867-10-18", before_change) + SignedDuration::from_hours(2);
-        let badi = BadiMoment::at(evening, anchorage()).unwrap();
+        let badi = BadiMoment::at(evening, &anchorage()).unwrap();
         assert_eq!(badi.date(), ends_on("1867-10-19"), "{evening}");
     }
 }

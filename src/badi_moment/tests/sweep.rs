@@ -36,7 +36,7 @@ fn moment_to_date() {
         let before = neighbour(location.clone(), day, -1);
         let after = neighbour(location.clone(), day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let got = BadiMoment::at(moment, location.clone()).unwrap().date();
+            let got = BadiMoment::at(moment, &location).unwrap().date();
             let expected = if moment < start {
                 &before
             } else if moment < end {
@@ -46,7 +46,7 @@ fn moment_to_date() {
             };
             assert_eq!(&got, expected, "{name} {day}: {moment}");
         }
-        let at = |moment| BadiMoment::at(moment, location.clone()).unwrap().date();
+        let at = |moment| BadiMoment::at(moment, &location).unwrap().date();
         assert_eq!(
             at(start - SignedDuration::from_nanos(1)),
             before,
@@ -71,8 +71,8 @@ fn round_trip() {
     for (name, location, day) in cases() {
         let (_, start, end) = day_at(location.clone(), day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
-            let badi = BadiMoment::at(moment, location.clone()).unwrap();
-            let back = badi.local().and_location(location.clone()).unwrap();
+            let badi = BadiMoment::at(moment, &location).unwrap();
+            let back = badi.local().and_location(&location).unwrap();
             let found = match &back {
                 crate::LocalMoments::One(a) => a == &badi,
                 crate::LocalMoments::Two { earlier, later } => earlier == &badi || later == &badi,
@@ -113,7 +113,7 @@ fn through_one_day() {
         for minute in 0..24 * 60 {
             let clock: Time = first_clock + SignedDuration::from_mins(minute);
             let moments: Vec<Timestamp> =
-                match date.and_time(clock).and_location(location.clone()).unwrap() {
+                match date.and_time(clock).and_location(&location).unwrap() {
                     crate::LocalMoments::One(a) => vec![a.zoned().timestamp()],
                     crate::LocalMoments::Two { earlier, later } => {
                         vec![earlier.zoned().timestamp(), later.zoned().timestamp()]

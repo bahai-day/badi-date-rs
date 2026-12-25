@@ -100,7 +100,7 @@ fn the_date_changes_at_the_published_sunset() {
         let begins = BadiDate::try_from(row.date.tomorrow().unwrap()).unwrap();
         let sunset = published(row, row.sunset);
         for (moment, expected) in [(sunset - margin, ends), (sunset + margin, begins)] {
-            let badi = BadiMoment::at(moment, place.clone()).unwrap();
+            let badi = BadiMoment::at(moment, &place).unwrap();
             assert_eq!(badi.date(), expected, "{} {moment}", row.city);
         }
     }
@@ -119,7 +119,7 @@ fn clock_times_two_hours_from_the_published_sunset_come_once() {
         let sunset = published(row, row.sunset);
         for (moment, date) in [(sunset - hours, ends), (sunset + hours, begins)] {
             let clock = moment.to_zoned_datetime(row.time_zone.clone()).time();
-            let found = date.and_time(clock).and_location(place.clone()).unwrap();
+            let found = date.and_time(clock).and_location(&place).unwrap();
             let found = found.map(|badi| badi.zoned().timestamp());
             assert_eq!(found, LocalMoments::One(moment), "{} {date}", row.city);
         }
@@ -132,7 +132,7 @@ fn sunrises_match_the_naval_observatory() {
     for row in &rows() {
         let place = location(row.latitude, row.longitude, row.time_zone.clone());
         let date = BadiDate::try_from(row.date).unwrap();
-        let sunrise = date.sunrise(place.clone()).unwrap().zoned().timestamp();
+        let sunrise = date.sunrise(&place).unwrap().zoned().timestamp();
         let off = gap(sunrise, row, row.sunrise);
         worst = worst.max(off);
         assert!(

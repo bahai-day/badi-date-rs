@@ -42,7 +42,7 @@ let littleton = Location::new(
     zone.clone(),
 );
 let moment = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
-let badi = BadiMoment::at(moment, littleton.clone())?;
+let badi = BadiMoment::at(moment, &littleton)?;
 assert_eq!(badi.date().to_string(), "182-19-19");
 
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
@@ -51,16 +51,16 @@ assert_eq!(later.local().time(), Time::new(18, 30, 0, 0)?);
 
 ## Saved as JSON
 
-Every type in this crate implements serde's `Serialize` and
+These types implement serde’s `Serialize` and
 `Deserialize`. The serialized shapes are unchanged:
 
 | Type | Saved as |
 |---|---|
 | [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) | `{"year":183,"month":"AyyamIHa","day":2}` |
 | [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
-| [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) | `{"latitude":39.613319,"longitude":-105.016647}` |
-| [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) | `{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}` |
-| [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}` |
+| [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) | `{"latitude":39.61332,"longitude":-105.01665}` |
+| [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) | `{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}` |
+| [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}` |
 | [`BadiMonth`](https://docs.rs/badi-date/latest/badi_date/enum.BadiMonth.html) | `"Jalal"` |
 | [`BadiWeekday`](https://docs.rs/badi-date/latest/badi_date/enum.BadiWeekday.html) | `"Jalal"` |
 | [`YearName`](https://docs.rs/badi-date/latest/badi_date/enum.YearName.html) | `"Javab"` |
@@ -85,12 +85,12 @@ let littleton = Location::new(
 let moment = littleton.time_zone().to_zoned_datetime(
     Date::new(2026, 3, 20)?.at(18, 0, 0, 0),
 )?;
-let badi = BadiMoment::at(moment, littleton)?;
+let badi = BadiMoment::at(moment, &littleton)?;
 
 let json = serde_json::to_string(&badi)?;
 assert_eq!(
     json,
-    r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.613319,"longitude":-105.016647},"time_zone":"America/Denver","approximate":false}}"#,
+    r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}"#,
 );
 
 let back: BadiMoment = serde_json::from_str(&json)?;
@@ -121,10 +121,10 @@ let littleton = Location::new(
 let naw_ruz = BadiDate::new(181, BadiMonth::Baha, 1)?;
 let seven_pm = Time::new(19, 0, 0, 0)?;
 // One moment, two or none: near sunset a clock time can happen twice or not at all.
-let moment = naw_ruz.and_time(seven_pm).and_location(littleton.clone())?;
+let moment = naw_ruz.and_time(seven_pm).and_location(&littleton)?;
 
 // The same in one call, with a Badí‘ year, month and day.
-let same = littleton.at(181, BadiMonth::Baha, 1, 19, 0, 0)?;
+let same = littleton.at(181, BadiMonth::Baha, 1, seven_pm)?;
 assert_eq!(same, moment);
 assert!(moment.one().is_some());
 ```

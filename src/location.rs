@@ -12,19 +12,23 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
-    badi_year::naw_ruz, sun::SunEvent, zone_locations::zone_coordinates,
+    badi_year::{last_day, naw_ruz},
+    sun::SunEvent,
+    zone_locations::zone_coordinates,
 };
 
 /// Noon on the clock: each evening's sunset is searched for from the mean
 /// solar noon nearest it to the next.
 const NOON: Time = Time::constant(12, 0, 0, 0);
 
-/// [`BadiDateError::DateNotSupported`] for a `day` before 1 Bahá 1 BE.
-fn check_first_day(day: Date) -> Result<(), BadiDateError> {
-    if day < naw_ruz(1)? {
-        return Err(BadiDateError::DateNotSupported);
+/// [`BadiDateError::DateNotSupported`] for a `day` before `first`, or after
+/// the last supported day.
+fn check_day(day: Date, first: Date) -> Result<(), BadiDateError> {
+    if (first..=last_day()?).contains(&day) {
+        Ok(())
+    } else {
+        Err(BadiDateError::DateNotSupported)
     }
-    Ok(())
 }
 
 /// A location: its [`Coordinates`], its time zone, and whether it is known or
@@ -138,32 +142,25 @@ impl Location {
         ClockRegion::at(self.coordinates)
     }
 
-    /// The moments at this location when its clock shows `hour:min:sec` on
-    /// the Badí‘ date `year`, `month`, `day`: one, two (earliest first) or
-    /// none ([`BadiDateTime::and_location`](crate::BadiDateTime::and_location)).
-    /// A clock time that does not exist, such as 24:00, is none. A date not
-    /// in the calendar is an error, as in [`BadiDate::new`], and so is a
-    /// failed sunset search, as in
+    /// The moments at this location when its clock shows `time` on the Badí‘
+    /// date `year`, `month`, `day`: one, two (earliest first) or none
+    /// ([`BadiDateTime::and_location`](crate::BadiDateTime::and_location)).
+    ///
+    /// # Errors
+    ///
+    /// For a date not in the calendar, as in [`BadiDate::new`]; for a failed
+    /// sunset search, as in
     /// [`BadiDateTime::and_location`](crate::BadiDateTime::and_location).
     pub fn at(
         &self,
         year: u16,
         month: BadiMonth,
         day: u16,
-        hour: u32,
-        min: u32,
-        sec: u32,
+        time: Time,
     ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
-        let date = BadiDate::new(year, month, day)?;
-        let (Ok(hour), Ok(min), Ok(sec)) =
-            (i8::try_from(hour), i8::try_from(min), i8::try_from(sec))
-        else {
-            return Ok(LocalMoments::None);
-        };
-        match Time::new(hour, min, sec, 0) {
-            Ok(time) => date.and_time(time).and_location(self.clone()),
-            Err(_) => Ok(LocalMoments::None),
-        }
+        BadiDate::new(year, month, day)?
+            .and_time(time)
+            .and_location(self)
     }
 
     /// The sunset at this location in the evening of the Gregorian `day`, as
@@ -188,16 +185,15 @@ impl Location {
     ///
     /// Evenings before 20 March 1844, whose sunset begins 1 Bahá 1 BE, are
     /// [`BadiDateError::DateNotSupported`] ("Supported range" in
-    /// `docs/design.md`).
+    /// `docs/design.md`), and so are evenings after the one that ends 19 ‘Alá’
+    /// 1155 BE.
     pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // The first evening is the one that begins 1 Bahá 1 BE.
         let first = naw_ruz(1)?
             .yesterday()
             .map_err(BadiDateError::from_jiff_range)?;
-        if day < first {
-            return Err(BadiDateError::DateNotSupported);
-        }
-        SunEvent::Sunset.at(self.clone(), self.this_or_previous_day_not_skipped(day)?)
+        check_day(day, first)?;
+        SunEvent::Sunset.at(self, self.this_or_previous_day_not_skipped(day)?)
     }
 
     /// The sunrise at this location in the morning of the Gregorian `day`,
@@ -205,22 +201,22 @@ impl Location {
     /// or the clock time kept there instead, as in [`Self::sunset`]. A day
     /// the clock skipped has the next day's.
     ///
-    /// Days before 21 March 1844, which is 1 Bahá 1 BE, are
-    /// [`BadiDateError::DateNotSupported`] ("Supported range" in
+    /// Days before 21 March 1844, which is 1 Bahá 1 BE, and after 19 ‘Alá’
+    /// 1155 BE are [`BadiDateError::DateNotSupported`] ("Supported range" in
     /// `docs/design.md`).
     pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
-        check_first_day(day)?;
-        SunEvent::Sunrise.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
+        check_day(day, naw_ruz(1)?)?;
+        SunEvent::Sunrise.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The solar noon at this location on the Gregorian `day`, as the
     /// Bahá’ís there keep it: the real one ([`Self::real_solar_noon`]) or
     /// the clock time kept there instead, as in [`Self::sunset`]. A day the
-    /// clock skipped has the next day's. Its first day is the same as
-    /// [`Self::sunrise`]'s.
+    /// clock skipped has the next day's. Its first and last days are the
+    /// same as [`Self::sunrise`]'s.
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
-        check_first_day(day)?;
-        SunEvent::Noon.at(self.clone(), self.this_or_next_day_not_skipped(day)?)
+        check_day(day, naw_ruz(1)?)?;
+        SunEvent::Noon.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
     /// The real sunset at this location in the evening of the Gregorian day
@@ -508,6 +504,10 @@ impl<'de> Deserialize<'de> for Location {
         let zone =
             named_time_zone(&time_zone).or_else(|error| fixed_time_zone(&time_zone).ok_or(error));
         let time_zone = zone.map_err(serde::de::Error::custom)?;
+        // Jiff reads the name `Etc/Unknown`, but it names no clock.
+        if time_zone.is_unknown() {
+            return Err(serde::de::Error::custom("the time zone is unknown"));
+        }
         Ok(Self {
             coordinates,
             time_zone,
@@ -532,7 +532,8 @@ mod tests {
     // Rules: "Location and time zone" in docs/design.md.
 
     use crate::{
-        BadiDate, BadiDateError, ClockRegion, Coordinates, Location, test_support::location,
+        BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, Location,
+        test_support::location,
     };
 
     fn littleton() -> Coordinates {
@@ -621,7 +622,7 @@ mod tests {
         let latitude = 39.0 + 44.0 / 60.0 + 21.0 / 3600.0;
         let longitude = -(104.0 + 59.0 / 60.0 + 3.0 / 3600.0);
         assert!(
-            near(denver.clone(), latitude, longitude, 1e-9),
+            near(denver.clone(), latitude, longitude, 1e-5),
             "{denver:?}"
         );
     }
@@ -714,7 +715,7 @@ mod tests {
         let mut none: Vec<String> = Vec::new();
         for time_zone in chrono_tz::TZ_VARIANTS {
             let name = time_zone.name();
-            let converted = crate::chrono_compat::time_zone(time_zone).unwrap();
+            let converted = crate::chrono_compat::to_jiff_time_zone(time_zone).unwrap();
             match Location::approximate_from_time_zone(converted) {
                 Ok(_) => {}
                 Err(BadiDateError::TimeZoneHasNoLocation(zone)) => {
@@ -734,7 +735,7 @@ mod tests {
         let location = Location::new(littleton(), jiff::tz::get!("America/Denver"));
         let json = serde_json::to_string(&location).unwrap();
         assert_eq!(serde_json::from_str::<Location>(&json).unwrap(), location);
-        let bad_latitude = json.replace("39.613319", "91.0");
+        let bad_latitude = json.replace("39.61332", "91.0");
         assert!(serde_json::from_str::<Location>(&bad_latitude).is_err());
         let bad_longitude = r#"{"latitude":0.0,"longitude":-181.0}"#;
         assert!(serde_json::from_str::<Coordinates>(bad_longitude).is_err());
@@ -843,7 +844,7 @@ mod tests {
         for (location, (y, m, d), usno) in cases {
             within_a_minute(
                 ending(y, m, d)
-                    .sunrise(location.clone())
+                    .sunrise(&location)
                     .unwrap()
                     .zoned()
                     .timestamp(),
@@ -1004,6 +1005,56 @@ mod tests {
         assert_eq!(pole.sunrise(day(30)).unwrap().timestamp(), at(31, 6));
         assert_eq!(pole.solar_noon(day(30)).unwrap().timestamp(), at(31, 12));
         assert_eq!(pole.sunset(day(30)).unwrap().timestamp(), at(29, 18));
+    }
+
+    // "Supported range" in docs/design.md: the last day is the one 19 ‘Alá’
+    // 1155 ends on, with a clock time (the South Pole) as with the Sun. Off
+    // Chile on UTC+2 the last sunset is after midnight on the clock, already
+    // the day after; the moment before it is still on 19 ‘Alá’ 1155.
+    #[test]
+    fn the_last_supported_day() {
+        let last_date = BadiDate::new(1155, BadiMonth::Ala, 19).unwrap();
+        let last = Date::from(last_date);
+        let ship = location(-55.0, -100.0, jiff::tz::get!("Etc/GMT-2"));
+        assert!(ship.sunset(last).unwrap().date() > last);
+        for place in [
+            Location::TEHRAN,
+            location(-90.0, 0.0, TimeZone::UTC),
+            ship.clone(),
+        ] {
+            let sunset = place.sunset(last).unwrap();
+            assert!(place.sunrise(last).is_ok(), "{place:?}");
+            assert!(place.solar_noon(last).is_ok(), "{place:?}");
+            for after in [last.tomorrow().unwrap(), "3500-06-01".parse().unwrap()] {
+                for found in [
+                    place.sunset(after),
+                    place.sunrise(after),
+                    place.solar_noon(after),
+                ] {
+                    assert!(
+                        matches!(found, Err(BadiDateError::DateNotSupported)),
+                        "{place:?} {after} {found:?}"
+                    );
+                }
+            }
+            let before = sunset.timestamp() - SignedDuration::from_nanos(1);
+            let moment = BadiMoment::at(before, &place).unwrap();
+            assert_eq!(moment.date(), last_date, "{place:?}");
+            assert!(matches!(
+                BadiMoment::at(sunset.timestamp(), &place),
+                Err(BadiDateError::DateNotSupported)
+            ));
+        }
+    }
+
+    // A zone Jiff doesn't know cannot be saved, so it cannot be read either.
+    #[test]
+    fn an_unknown_time_zone_is_not_read() {
+        let json = r#"{"coordinates":{"latitude":39.6,"longitude":-105.0},"time_zone":"Etc/Unknown","approximate":false}"#;
+        assert!(serde_json::from_str::<Location>(json).is_err());
+        assert!(
+            serde_json::from_str::<Location>(&json.replace("Etc/Unknown", "Asia/Tehran")).is_ok()
+        );
     }
 
     // On Jiff's last day, 18:00 at UTC−6 is past Jiff's last moment:

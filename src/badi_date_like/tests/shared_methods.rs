@@ -151,7 +151,7 @@ fn badi_moment_matches_its_date() {
     {
         let value = date
             .and_time(noon())
-            .and_location(place)
+            .and_location(&place)
             .unwrap()
             .one()
             .unwrap();
@@ -184,7 +184,7 @@ fn a_day_back_just_after_sunset() {
         for number in [3, 11] {
             let first = month(183, number, 1);
             let from = month(183, number, 2)
-                .start(place.clone())
+                .start(&place)
                 .unwrap()
                 .checked_add(SignedDuration::from_secs(5))
                 .unwrap();
@@ -233,7 +233,7 @@ fn midnight_matches_0_2_7() {
         ),
     ];
     for (date, location, expected) in cases {
-        let midnight = date.midnight(location.clone()).unwrap();
+        let midnight = date.midnight(&location).unwrap();
         assert_eq!(
             midnight.zoned().timestamp(),
             expected.parse::<Timestamp>().unwrap(),
@@ -251,21 +251,21 @@ fn start_end_and_midnight_of_a_badi_moment() {
         for date in dates() {
             let value = date
                 .and_time(noon())
-                .and_location(place.clone())
+                .and_location(&place)
                 .unwrap()
                 .one()
                 .unwrap();
             let place = || place.clone();
-            assert_eq!(value.start(), date.start(place()).unwrap(), "{city}");
+            assert_eq!(value.start(), date.start(&place()).unwrap(), "{city}");
             assert_eq!(
                 value.sunrise().unwrap(),
-                date.sunrise(place()).unwrap(),
+                date.sunrise(&place()).unwrap(),
                 "{city}"
             );
-            assert_eq!(value.end().unwrap(), date.end(place()).unwrap(), "{city}");
+            assert_eq!(value.end().unwrap(), date.end(&place()).unwrap(), "{city}");
             assert_eq!(
                 value.midnight().unwrap(),
-                date.midnight(place()).unwrap(),
+                date.midnight(&place()).unwrap(),
                 "{city}"
             );
         }
@@ -299,5 +299,5 @@ fn is_work_suspended() {
     // The same on the other date types.
     let naw_ruz = day("2026-03-21");
     assert!(naw_ruz.and_time(Time::MIN).is_work_suspended());
-    assert!(naw_ruz.midnight(littleton()).unwrap().is_work_suspended());
+    assert!(naw_ruz.midnight(&littleton()).unwrap().is_work_suspended());
 }

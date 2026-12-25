@@ -28,16 +28,12 @@ fn answers() -> Vec<Answer> {
         .flat_map(|place| {
             (0..40).map(move |step| {
                 let moment = first + SignedDuration::from_mins(1_013 * step);
-                let badi = BadiMoment::at(moment, place.clone()).unwrap();
+                let badi = BadiMoment::at(moment, place).unwrap();
                 (
                     badi.date(),
                     badi.start().zoned().timestamp(),
                     badi.end().unwrap().zoned().timestamp(),
-                    badi.date()
-                        .sunrise(place.clone())
-                        .unwrap()
-                        .zoned()
-                        .timestamp(),
+                    badi.date().sunrise(place).unwrap().zoned().timestamp(),
                 )
             })
         })

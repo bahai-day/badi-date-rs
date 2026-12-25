@@ -37,9 +37,9 @@ fn every_moment_has_a_date_of_about_a_day() {
             .unwrap();
         for hour in 0..24 * 365 {
             let moment = first + SignedDuration::from_hours(hour);
-            let badi = BadiMoment::at(moment, place.clone())
+            let badi = BadiMoment::at(moment, &place)
                 .unwrap_or_else(|error| panic!("{name} {moment}: {error}"));
-            let length = badi.day_length();
+            let length = badi.day_duration();
             assert!(
                 SignedDuration::from_hours(23) < length && length < SignedDuration::from_hours(25),
                 "{name} {moment}: {} lasts {length}",

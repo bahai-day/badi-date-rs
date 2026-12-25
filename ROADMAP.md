@@ -122,7 +122,7 @@ In order; each item needs the ones before it.
   `tools/clock-regions/clock-regions.toml`, renamed from `regions.toml`);
   the tool writes each region's docs and the table of every country,
   shown on `ClockRegion` (`tools/clock-regions/tests/tool.rs`).
-- **Done.** `BadiDateTime::day_length`: how long its date lasts, sunset to
+- **Done.** `BadiDateTime::day_duration`: how long its date lasts, sunset to
   sunset ("Conversions" in `docs/design.md`).
 - **Done.** Naw-Rúz of a year as a Gregorian date, public (`naw_ruz`;
   `tests/gregorian.rs`).

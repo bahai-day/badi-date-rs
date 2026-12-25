@@ -16,13 +16,13 @@ use crate::test_support::{assert_moved, cases, day_at};
 /// Whether `date` happens at `location`: a date that would end on a day
 /// the clock skipped begins and ends at the same sunset.
 fn happens(date: &BadiDate, location: Location) -> bool {
-    date.start(location.clone()).unwrap() != date.end(location.clone()).unwrap()
+    date.start(&location).unwrap() != date.end(&location).unwrap()
 }
 
 /// Moments at the edges of `date` at `location`, and every ten minutes.
 fn moments_in(date: &BadiDate, location: Location) -> Vec<Timestamp> {
-    let start = date.start(location.clone()).unwrap().zoned().timestamp();
-    let end = date.end(location.clone()).unwrap().zoned().timestamp();
+    let start = date.start(&location).unwrap().zoned().timestamp();
+    let end = date.end(&location).unwrap().zoned().timestamp();
     let mut moments = vec![
         start,
         start + SignedDuration::from_nanos(1),
@@ -54,7 +54,7 @@ fn a_day_onto_each_date_keeps_the_share() {
                 continue;
             }
             for moment in moments_in(&neighbour, location.clone()) {
-                let from = BadiMoment::at(moment, location.clone()).unwrap();
+                let from = BadiMoment::at(moment, &location).unwrap();
                 assert_eq!(from.date(), neighbour, "{name} {day}: {moment}");
                 let moved = if forward {
                     from.next_day()
@@ -80,9 +80,9 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         if !happens(&date, location.clone()) || !happens(&next, location.clone()) {
             continue;
         }
-        let next_start = next.start(location.clone()).unwrap().zoned().timestamp();
-        let next_end = next.end(location.clone()).unwrap().zoned().timestamp();
-        let at_sunset = BadiMoment::at(start, location.clone())
+        let next_start = next.start(&location).unwrap().zoned().timestamp();
+        let next_end = next.end(&location).unwrap().zoned().timestamp();
+        let at_sunset = BadiMoment::at(start, &location)
             .unwrap()
             .next_day()
             .unwrap();
@@ -96,7 +96,7 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         let length = length - length % 2;
         let halfway = BadiMoment::at(
             start + SignedDuration::from_nanos((length / 2) as i64),
-            location.clone(),
+            &location,
         )
         .unwrap()
         .next_day()
@@ -152,7 +152,7 @@ fn every_move_keeps_the_share() {
             continue;
         }
         for moment in moments_in(&date, location.clone()).into_iter().take(6) {
-            let from = BadiMoment::at(moment, location.clone()).unwrap();
+            let from = BadiMoment::at(moment, &location).unwrap();
             for (move_name, move_it, move_naive) in moves {
                 let context = format!("{name} {day}: {move_name} from {moment}");
                 // Out of the supported years, both moves fail alike.
@@ -189,7 +189,7 @@ fn there_and_back() {
             continue;
         }
         for moment in moments_in(&date, location.clone()) {
-            let from = BadiMoment::at(moment, location.clone()).unwrap();
+            let from = BadiMoment::at(moment, &location).unwrap();
             for back in [
                 from.next_day().unwrap().previous_day().unwrap(),
                 from.previous_day().unwrap().next_day().unwrap(),

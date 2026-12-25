@@ -16,7 +16,7 @@ use jiff::{
 fn littleton() -> Location {
     Location::new(
         Coordinates::new(39.613319, -105.016647).unwrap(),
-        chrono_compat::time_zone(Denver).unwrap(),
+        chrono_compat::to_jiff_time_zone(Denver).unwrap(),
     )
 }
 
@@ -52,22 +52,22 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
 #[test]
 fn at_chrono_accepts_utc_fixed_offset_and_chrono_tz_values() {
     let denver = Denver.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-    let expected = BadiMoment::at_chrono(denver, littleton()).unwrap();
+    let expected = BadiMoment::at_chrono(denver, &littleton()).unwrap();
     assert_eq!(
         expected.zoned().timestamp().to_string(),
         "2026-03-21T00:00:00Z"
     );
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&Utc), littleton()).unwrap(),
+        BadiMoment::at_chrono(denver.with_timezone(&Utc), &littleton()).unwrap(),
         expected
     );
     let offset = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&offset), littleton()).unwrap(),
+        BadiMoment::at_chrono(denver.with_timezone(&offset), &littleton()).unwrap(),
         expected
     );
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&Tokyo), littleton()).unwrap(),
+        BadiMoment::at_chrono(denver.with_timezone(&Tokyo), &littleton()).unwrap(),
         expected
     );
     let round_trip = DateTime::<Tz>::try_from(expected.clone()).unwrap();
@@ -91,9 +91,10 @@ fn at_chrono_and_back_around_the_world() {
         (America::St_Johns, "2026-03-20T20:30:00Z"),
     ] {
         let place =
-            Location::approximate_from_time_zone(chrono_compat::time_zone(zone).unwrap()).unwrap();
+            Location::approximate_from_time_zone(chrono_compat::to_jiff_time_zone(zone).unwrap())
+                .unwrap();
         let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-        let badi = BadiMoment::at_chrono(clock, place).unwrap();
+        let badi = BadiMoment::at_chrono(clock, &place).unwrap();
         assert_eq!(badi.zoned().timestamp().to_string(), utc, "{zone}");
         assert_eq!(badi.time(), Time::new(18, 0, 0, 0).unwrap(), "{zone}");
         let back = DateTime::<Tz>::try_from(badi).unwrap();
@@ -104,27 +105,27 @@ fn at_chrono_and_back_around_the_world() {
 #[test]
 fn foreign_helpers_convert_time_duration_and_zone() {
     let chrono_time = NaiveTime::from_hms_nano_opt(14, 5, 9, 26_490_000).unwrap();
-    let jiff_time = chrono_compat::time(chrono_time).unwrap();
+    let jiff_time = chrono_compat::to_jiff_time(chrono_time).unwrap();
     assert_eq!(jiff_time, Time::new(14, 5, 9, 26_490_000).unwrap());
-    assert_eq!(chrono_compat::chrono_time(jiff_time), chrono_time);
+    assert_eq!(chrono_compat::to_chrono_time(jiff_time), chrono_time);
 
     let delta = TimeDelta::new(-91, 123_456_789).unwrap();
-    let signed = chrono_compat::duration(delta);
+    let signed = chrono_compat::to_jiff_duration(delta);
     assert_eq!(signed, SignedDuration::new(-91, 123_456_789));
     assert_eq!(
-        chrono_compat::duration(TimeDelta::MAX),
+        chrono_compat::to_jiff_duration(TimeDelta::MAX),
         SignedDuration::new(TimeDelta::MAX.num_seconds(), TimeDelta::MAX.subsec_nanos())
     );
 
     for name in ["MST7MDT", "US/Mountain", "EST"] {
         let chrono_zone: Tz = name.parse().unwrap();
-        let jiff_zone = chrono_compat::time_zone(chrono_zone).unwrap();
+        let jiff_zone = chrono_compat::to_jiff_time_zone(chrono_zone).unwrap();
         let location = Location::approximate_from_time_zone(jiff_zone).unwrap();
         let denver =
-            Location::approximate_from_time_zone(chrono_compat::time_zone(Denver).unwrap())
+            Location::approximate_from_time_zone(chrono_compat::to_jiff_time_zone(Denver).unwrap())
                 .unwrap();
         let panama = Location::approximate_from_time_zone(
-            chrono_compat::time_zone(chrono_tz::America::Panama).unwrap(),
+            chrono_compat::to_jiff_time_zone(chrono_tz::America::Panama).unwrap(),
         )
         .unwrap();
         assert_eq!(
@@ -141,16 +142,16 @@ fn foreign_helpers_convert_time_duration_and_zone() {
 #[test]
 fn every_chrono_tz_variant_converts_and_coordinate_expectations_are_separate() {
     let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
-    let moment = BadiMoment::at(timestamp, littleton()).unwrap();
+    let moment = BadiMoment::at(timestamp, &littleton()).unwrap();
     for zone in chrono_tz::TZ_VARIANTS {
-        let jiff_zone = chrono_compat::time_zone(zone)
+        let jiff_zone = chrono_compat::to_jiff_time_zone(zone)
             .unwrap_or_else(|error| panic!("{}: {error}", zone.name()));
         assert_eq!(jiff_zone.iana_name(), Some(zone.name()));
         let converted = DateTime::<Tz>::try_from(moment.clone()).unwrap();
         assert_eq!(converted.timestamp(), 1_774_051_200);
         let at_zone = BadiMoment::at_chrono(
             zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap(),
-            littleton(),
+            &littleton(),
         )
         .unwrap();
         assert_eq!(
@@ -171,7 +172,7 @@ fn every_chrono_tz_variant_converts_and_coordinate_expectations_are_separate() {
         "Greenwich",
     ];
     for zone in chrono_tz::TZ_VARIANTS {
-        let converted = chrono_compat::time_zone(zone).unwrap();
+        let converted = chrono_compat::to_jiff_time_zone(zone).unwrap();
         let result = Location::approximate_from_time_zone(converted);
         let expected_none = no_location.contains(&zone.name())
             || zone
@@ -190,7 +191,7 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .unwrap()
         .and_hms_nano_opt(18, 0, 0, 999_999_999)
         .unwrap();
-    let moment = BadiMoment::at_chrono(naive.and_utc(), littleton()).unwrap();
+    let moment = BadiMoment::at_chrono(naive.and_utc(), &littleton()).unwrap();
     assert_eq!(moment.zoned().time().nanosecond(), 999);
     assert_eq!(moment.zoned().subsec_nanosecond(), 999_999_999);
     let chrono = DateTime::<Tz>::try_from(moment).unwrap();
@@ -201,14 +202,14 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc();
-    assert!(BadiMoment::at_chrono(early, Location::TEHRAN).is_ok());
+    assert!(BadiMoment::at_chrono(early, &Location::TEHRAN).is_ok());
     let late = NaiveDate::from_ymd_opt(3000, 3, 21)
         .unwrap()
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc();
     assert!(matches!(
-        BadiMoment::at_chrono(late, Location::TEHRAN),
+        BadiMoment::at_chrono(late, &Location::TEHRAN),
         Err(BadiDateError::DateNotSupported)
     ));
 }
@@ -217,7 +218,7 @@ fn nanoseconds_and_supported_range_edges_survive() {
 fn every_chrono_leap_second_is_rejected() {
     let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
     assert!(matches!(
-        chrono_compat::time(leap),
+        chrono_compat::to_jiff_time(leap),
         Err(BadiDateError::LeapSecondNotSupported)
     ));
     let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
@@ -225,7 +226,7 @@ fn every_chrono_leap_second_is_rejected() {
         .and_time(leap)
         .and_utc();
     assert!(matches!(
-        BadiMoment::at_chrono(moment, Location::TEHRAN),
+        BadiMoment::at_chrono(moment, &Location::TEHRAN),
         Err(BadiDateError::LeapSecondNotSupported)
     ));
 }
@@ -241,7 +242,7 @@ fn a_chrono_leap_second_on_any_second_is_rejected() {
         .with_nanosecond(1_500_000_000)
         .unwrap();
     assert!(matches!(
-        chrono_compat::time(leap),
+        chrono_compat::to_jiff_time(leap),
         Err(BadiDateError::LeapSecondNotSupported)
     ));
     let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
@@ -249,7 +250,7 @@ fn a_chrono_leap_second_on_any_second_is_rejected() {
         .and_time(leap)
         .and_utc();
     assert!(matches!(
-        BadiMoment::at_chrono(moment, Location::TEHRAN),
+        BadiMoment::at_chrono(moment, &Location::TEHRAN),
         Err(BadiDateError::LeapSecondNotSupported)
     ));
 }
@@ -260,7 +261,7 @@ fn chrono_tz_conversion_retains_optional_source() {
     let moment_at = |zone| {
         BadiMoment::at(
             timestamp,
-            Location::new(Coordinates::new(0.0, 0.0).unwrap(), zone),
+            &Location::new(Coordinates::new(0.0, 0.0).unwrap(), zone),
         )
         .unwrap()
     };
@@ -299,10 +300,10 @@ fn chrono_tz_conversion_retains_optional_source() {
 #[test]
 fn jiff_and_chrono_can_be_used_together_without_changing_behavior() {
     let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
-    let jiff = BadiMoment::at(timestamp, littleton()).unwrap();
+    let jiff = BadiMoment::at(timestamp, &littleton()).unwrap();
     let chrono = BadiMoment::at_chrono(
         Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap(),
-        littleton(),
+        &littleton(),
     )
     .unwrap();
     assert_eq!(jiff, chrono);

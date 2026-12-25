@@ -12,21 +12,16 @@ use crate::BadiDateError;
 /// use badi_date::Coordinates;
 /// let invalid = Coordinates { latitude: f64::NAN, longitude: 0.0 };
 /// ```
-#[derive(Clone, Copy, Debug, Serialize)]
+///
+/// Rounded to 0.00001°, about 1 m; equal when both rounded numbers are the
+/// same, so equal coordinates always have the same sunset.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Coordinates {
     latitude: f64,
     longitude: f64,
 }
 
-/// Equal when both coordinates match to the nearest 0.001° (about 111 m),
-/// which moves sunset by less than a second.
-impl PartialEq for Coordinates {
-    fn eq(&self, other: &Self) -> bool {
-        ((self.latitude * 1e3).round() as i64) == ((other.latitude * 1e3).round() as i64)
-            && ((self.longitude * 1e3).round() as i64) == ((other.longitude * 1e3).round() as i64)
-    }
-}
-
+/// [`Coordinates::new`] refuses NaN, the one number not equal to itself.
 impl Eq for Coordinates {}
 
 /// Deserializes through [`Coordinates::new`], so the values are checked.
@@ -45,17 +40,18 @@ impl<'de> Deserialize<'de> for Coordinates {
     }
 }
 
-/// Hashed to the nearest 0.001°, as compared.
+/// Equal coordinates hash alike: [`Coordinates::new`] leaves no −0.0, which
+/// would equal 0.0 with other bits.
 impl std::hash::Hash for Coordinates {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        ((self.latitude * 1e3).round() as i64).hash(state);
-        ((self.longitude * 1e3).round() as i64).hash(state);
+        self.latitude.to_bits().hash(state);
+        self.longitude.to_bits().hash(state);
     }
 }
 
 impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:.6},{:.6}", self.latitude, self.longitude)
+        write!(f, "{:.5},{:.5}", self.latitude, self.longitude)
     }
 }
 
@@ -78,7 +74,8 @@ impl Coordinates {
         self.longitude
     }
 
-    /// The point at `latitude` and `longitude`, in degrees.
+    /// The point at `latitude` and `longitude`, in degrees, rounded to
+    /// 0.00001° (about 1 m), which moves sunset by a few milliseconds.
     /// [`BadiDateError::LatitudeInvalid`] outside −90 to 90, and
     /// [`BadiDateError::LongitudeInvalid`] outside −180 to 180, NaN
     /// included. A [`Location`][`crate::Location`] pairs them with the time
@@ -90,9 +87,11 @@ impl Coordinates {
         if !(-180.0..=180.0).contains(&longitude) {
             return Err(BadiDateError::LongitudeInvalid);
         }
+        // Adding 0.0 makes −0.0 into 0.0.
+        let round = |degrees: f64| (degrees * 1e5).round() / 1e5 + 0.0;
         Ok(Self {
-            latitude,
-            longitude,
+            latitude: round(latitude),
+            longitude: round(longitude),
         })
     }
 }
@@ -150,18 +149,18 @@ mod tests {
         let littleton = Coordinates::new(39.613319, -105.016647).unwrap();
         let shown = littleton.to_string();
         let (first, second) = shown.split_once(',').unwrap();
-        assert_eq!(first.trim().parse::<f64>().unwrap(), 39.613319);
-        assert_eq!(second.trim().parse::<f64>().unwrap(), -105.016647);
+        assert_eq!(first.trim().parse::<f64>().unwrap(), 39.61332);
+        assert_eq!(second.trim().parse::<f64>().unwrap(), -105.01665);
     }
 
     #[test]
     fn display_has_no_zero_padding() {
         let sydney = Coordinates::new(-33.8688, 151.2093).unwrap();
-        assert_eq!(sydney.to_string(), "-33.868800,151.209300");
+        assert_eq!(sydney.to_string(), "-33.86880,151.20930");
     }
 
     // The edges of WGS-84 coordinates: the poles, the 180th meridian, the 60th
-    // parallels to the last floating-point number, negative zero, numbers too
+    // parallels and just beyond, negative zero, numbers too
     // small to matter, and equal coordinates hashing alike ("Location and time
     // zone", "When a day begins" and "Clock times in the far north and south"
     // in docs/design.md). Sun times from the US Naval Observatory, rounded to
@@ -228,10 +227,7 @@ mod tests {
                         let day = Date::from_ymd_opt(day.0, day.1, day.2).unwrap();
                         let start = pole.sunset(day).unwrap();
                         assert_eq!(start.datetime(), day.and_time(at(18)), "{pole:?} {day}");
-                        let sunrise = BadiDate::try_from(day)
-                            .unwrap()
-                            .sunrise(pole.clone())
-                            .unwrap();
+                        let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole).unwrap();
                         assert_eq!(
                             sunrise.zoned().datetime(),
                             day.and_time(at(6)),
@@ -256,7 +252,7 @@ mod tests {
         );
         let date = BadiDate::try_from(evening()).unwrap();
         near_usno(
-            date.sunrise(null_island).unwrap().zoned().timestamp(),
+            date.sunrise(&null_island).unwrap().zoned().timestamp(),
             20,
             6,
             4,
@@ -268,45 +264,75 @@ mod tests {
         }
     }
 
+    // Coordinates are rounded to 0.00001°, about 1 m: numbers that round
+    // alike are one place, with one hash and one sunset, also at 60°, where
+    // the day begins at sunset and just beyond at 18:00.
+    #[test]
+    fn rounded_to_five_decimals() {
+        let place = |latitude, longitude| Coordinates::new(latitude, longitude).unwrap();
+        let littleton = place(39.613_319, -105.016_647);
+        assert_eq!(littleton.latitude(), 39.613_32);
+        assert_eq!(littleton.longitude(), -105.016_65);
+        let sunset = |coordinates| {
+            Location::new(coordinates, jiff::tz::TimeZone::UTC)
+                .sunset(evening())
+                .unwrap()
+        };
+        let here = place(60.0, 17.0);
+        for same in [
+            place(60.000_004, 17.0),
+            place(59.999_996, 17.000_004),
+            place(60.0_f64.next_up(), 17.0_f64.next_down()),
+        ] {
+            assert_eq!(here, same);
+            let set: HashSet<Coordinates> = [here, same].into_iter().collect();
+            assert_eq!(set.len(), 1, "{same:?}");
+            assert_eq!(sunset(here), sunset(same), "{same:?}");
+        }
+        for other in [place(60.000_01, 17.0), place(60.0, 17.000_01)] {
+            assert_ne!(here, other);
+            let set: HashSet<Coordinates> = [here, other].into_iter().collect();
+            assert_eq!(set.len(), 2, "{other:?}");
+        }
+    }
+
+    // Saved as JSON and read back, coordinates are the same. These have
+    // more digits than serde_json reads exactly.
+    #[test]
+    fn json_keeps_the_coordinates() {
+        for step in 0..20_000 {
+            let share = f64::from(step) / 19_999.0;
+            let place = Coordinates::new(share * 180.0 - 90.0, share * 360.0 - 180.0).unwrap();
+            let json = serde_json::to_string(&place).unwrap();
+            let back: Coordinates = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, place, "{json}");
+        }
+    }
+
     // Negative zero is zero, and numbers too small to measure are too: the
-    // same coordinates, hash and sunset.
+    // same coordinates and hash.
     #[test]
     fn negative_zero_and_tiny_numbers() {
         let zero = Coordinates::new(0.0, 0.0).unwrap();
-        let others = [
-            Coordinates::new(-0.0, -0.0).unwrap(),
-            Coordinates::new(f64::MIN_POSITIVE, -f64::MIN_POSITIVE).unwrap(),
-            Coordinates::new(5e-324, -5e-324).unwrap(),
-            Coordinates::new(-f64::MIN_POSITIVE, f64::MIN_POSITIVE).unwrap(),
-            Coordinates::new(0.000_4, -0.000_4).unwrap(),
-            Coordinates::new(-0.000_4, 0.000_4).unwrap(),
-        ];
-        let sunset = Location::new(zero, jiff::tz::TimeZone::UTC)
-            .sunset(evening())
-            .unwrap()
-            .timestamp();
-        for other in others {
+        for (latitude, longitude) in [
+            (-0.0, -0.0),
+            (-0.0, 0.0),
+            (f64::MIN_POSITIVE, -f64::MIN_POSITIVE),
+            (-5e-324, 5e-324),
+            (-0.000_004, 0.000_004),
+        ] {
+            let other = Coordinates::new(latitude, longitude).unwrap();
             assert_eq!(other, zero);
             let set: HashSet<Coordinates> = [zero, other].into_iter().collect();
             assert_eq!(set.len(), 1, "{other:?}");
-            let gap = (Location::new(other, jiff::tz::TimeZone::UTC)
-                .sunset(evening())
-                .unwrap()
-                .timestamp()
-                - sunset)
-                .abs();
-            assert!(gap < SignedDuration::from_millis(100), "{other:?}: {gap}");
         }
-        // A thousandth of a degree (about 111 m) apart is another place.
-        assert_ne!(Coordinates::new(0.001, 0.0).unwrap(), zero);
-        assert_ne!(Coordinates::new(0.0, -0.001).unwrap(), zero);
     }
 
-    // The 60th parallels belong to the sunset side; the next number beyond
+    // The 60th parallels belong to the sunset side; the next coordinate beyond
     // them, outside the regions, begins the day at 18:00.
     #[test]
-    fn the_60th_parallels_to_the_last_number() {
-        for (latitude, beyond) in [(60.0, 60.0_f64.next_up()), (-60.0, (-60.0_f64).next_down())] {
+    fn the_60th_parallels() {
+        for (latitude, beyond) in [(60.0, 60.000_01), (-60.0, -60.000_01)] {
             let on = location(latitude, -45.0, jiff::tz::TimeZone::UTC);
             let off = location(beyond, -45.0, jiff::tz::TimeZone::UTC);
             let start = on.sunset(evening()).unwrap();
@@ -330,9 +356,9 @@ mod tests {
         let moment = jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 3, 20, 16, 0, 0)
             .unwrap();
-        let tehran = BadiMoment::at(moment, Location::TEHRAN).unwrap();
+        let tehran = BadiMoment::at(moment, &Location::TEHRAN).unwrap();
         let null_island =
-            BadiMoment::at(moment, location(0.0, 0.0, jiff::tz::TimeZone::UTC)).unwrap();
+            BadiMoment::at(moment, &location(0.0, 0.0, jiff::tz::TimeZone::UTC)).unwrap();
         assert_eq!(tehran, null_island);
         assert_ne!(tehran.date(), null_island.date());
         let set: HashSet<BadiMoment> = [tehran.clone(), null_island].into_iter().collect();

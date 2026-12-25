@@ -7,7 +7,8 @@ use jiff::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location, badi_date_time::reject_second_60,
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location,
+    badi_date_time::reject_second_60, badi_year::last_day,
 };
 
 #[cfg(test)]
@@ -32,7 +33,7 @@ impl BadiMoment {
     /// The moment at `location`, on its clock, with the Badí‘ date in
     /// progress there. Outside the supported range,
     /// [`BadiDateError::DateNotSupported`].
-    pub fn at(moment: impl Into<Timestamp>, location: Location) -> Result<Self, BadiDateError> {
+    pub fn at(moment: impl Into<Timestamp>, location: &Location) -> Result<Self, BadiDateError> {
         let moment = moment
             .into()
             .to_zoned_datetime(location.time_zone().clone());
@@ -54,6 +55,9 @@ impl BadiMoment {
         if near.iter().all(|day| BadiDate::try_from(*day).is_err()) {
             return Err(BadiDateError::DateNotSupported);
         }
+        // Where the last supported evening's sunset is after midnight on the
+        // clock, the moment before it is already on the day after.
+        evening = evening.min(last_day()?);
         let mut end = location.sunset(evening)?;
         if end <= moment {
             // A moment at sunset belongs to the day that begins then.
@@ -66,13 +70,8 @@ impl BadiMoment {
             let before = location.previous_day_not_skipped(evening)?;
             let start = location.sunset(before)?;
             if start <= moment {
-                return Ok(Self {
-                    moment,
-                    location,
-                    date: BadiDate::try_from(evening)?,
-                    start,
-                    end,
-                });
+                let date = BadiDate::try_from(evening)?;
+                return Ok(Self::within(moment, location, date, start, end));
             }
             (evening, end) = (before, start);
         }
@@ -81,23 +80,32 @@ impl BadiMoment {
     /// The date time at `sunset`, the sunset of `evening` at `location`: the
     /// start of the date that ends on the next day the clock did not skip.
     fn at_sunset(
-        location: Location,
+        location: &Location,
         evening: Date,
         sunset: ZonedDateTime,
     ) -> Result<Self, BadiDateError> {
         let ends_on = location.next_day_not_skipped(evening)?;
-        Ok(Self {
-            moment: sunset.clone(),
-            location: location.clone(),
-            date: BadiDate::try_from(ends_on)?,
-            start: sunset,
-            end: location.sunset(ends_on)?,
-        })
+        let date = BadiDate::try_from(ends_on)?;
+        let end = location.sunset(ends_on)?;
+        Ok(Self::within(sunset.clone(), location, date, sunset, end))
+    }
+
+    /// `moment` at this location: on this date from its start to its end,
+    /// else on the date in progress then.
+    fn at_same_location(&self, moment: ZonedDateTime) -> Result<Self, BadiDateError> {
+        if self.start <= moment && moment < self.end {
+            Ok(Self {
+                moment,
+                ..self.clone()
+            })
+        } else {
+            Self::at(moment, &self.location)
+        }
     }
 
     /// The current moment at `location` ([`Self::at`] with
     /// [`Timestamp::now`]).
-    pub fn now(location: Location) -> Result<Self, BadiDateError> {
+    pub fn now(location: &Location) -> Result<Self, BadiDateError> {
         Self::at(Timestamp::now(), location)
     }
 
@@ -105,14 +113,14 @@ impl BadiMoment {
     /// sunset `start` to the sunset `end`.
     pub(crate) fn within(
         moment: ZonedDateTime,
-        location: Location,
+        location: &Location,
         date: BadiDate,
         start: ZonedDateTime,
         end: ZonedDateTime,
     ) -> Self {
         Self {
             moment,
-            location,
+            location: location.clone(),
             date,
             start,
             end,
@@ -172,33 +180,28 @@ impl BadiMoment {
     /// ([`Self::end`]). Close to 24 hours where the sun sets; where the day
     /// begins at a clock time, 23 or 25 hours across a daylight-saving
     /// change.
-    pub fn day_length(&self) -> SignedDuration {
+    pub fn day_duration(&self) -> SignedDuration {
         self.end.timestamp() - self.start.timestamp()
     }
 
     /// The sunset that ends its date at its location ([`BadiDate::end`]).
     pub fn end(&self) -> Result<BadiMoment, BadiDateError> {
-        Self::at_sunset(
-            self.location.clone(),
-            Date::from(self.date()),
-            self.end.clone(),
-        )
+        Self::at_sunset(&self.location, Date::from(self.date()), self.end.clone())
     }
 
-    /// The sunrise during its date at its location, as the Bahá’ís there keep
-    /// it ([`Location::sunrise`] on the Gregorian day its date ends on); the
-    /// real one is
-    /// [`Self::real_sunrise`]. For the next date's, call it on [`Self::end`].
+    /// The sunrise at its location, as the Bahá’ís there keep it, on the
+    /// Gregorian day its date ends on ([`Location::sunrise`]); the real one
+    /// is [`Self::real_sunrise`]. For the next date's, call it on
+    /// [`Self::end`]. At that moment, on the Badí‘ date in progress then: its
+    /// own date, except on a clock so far from the Sun's time that the date
+    /// ends before the clock time kept for sunrise.
     ///
     /// # Errors
     ///
     /// [`BadiDateError::CalculationFailed`] if the search for the sunrise
     /// fails.
     pub fn sunrise(&self) -> Result<BadiMoment, BadiDateError> {
-        Ok(Self {
-            moment: self.location.sunrise(Date::from(self.date))?,
-            ..self.clone()
-        })
+        self.at_same_location(self.location.sunrise(Date::from(self.date))?)
     }
 
     /// The real sunrise at its location in the morning of the Gregorian day
@@ -214,25 +217,22 @@ impl BadiMoment {
         let ends_on = Date::from(self.date());
         self.location
             .real_sunrise(ends_on)?
-            .map(|moment| Self::at(moment, self.location.clone()))
+            .map(|moment| self.at_same_location(moment))
             .transpose()
     }
 
-    /// The solar noon during its date at its location, as the Bahá’ís there
-    /// keep it ([`Location::solar_noon`] on the Gregorian day its date ends
-    /// on); the real one is
-    /// [`Self::real_solar_noon`]. For the next date's, call it on
-    /// [`Self::end`].
+    /// The solar noon at its location, as the Bahá’ís there keep it, on the
+    /// Gregorian day its date ends on ([`Location::solar_noon`]); the real
+    /// one is [`Self::real_solar_noon`]. For the next date's, call it on
+    /// [`Self::end`]. On the Badí‘ date in progress then, as
+    /// [`Self::sunrise`].
     ///
     /// # Errors
     ///
     /// [`BadiDateError::CalculationFailed`] if the search for the solar
     /// noon fails.
     pub fn solar_noon(&self) -> Result<BadiMoment, BadiDateError> {
-        Ok(Self {
-            moment: self.location.solar_noon(Date::from(self.date))?,
-            ..self.clone()
-        })
+        self.at_same_location(self.location.solar_noon(Date::from(self.date))?)
     }
 
     /// The real solar noon at its location on the Gregorian day its date
@@ -245,11 +245,7 @@ impl BadiMoment {
     /// [`BadiDateError::CalculationFailed`] if the search for the solar
     /// noon fails.
     pub fn real_solar_noon(&self) -> Result<BadiMoment, BadiDateError> {
-        let ends_on = Date::from(self.date());
-        Self::at(
-            self.location.real_solar_noon(ends_on)?,
-            self.location.clone(),
-        )
+        self.at_same_location(self.location.real_solar_noon(Date::from(self.date))?)
     }
 
     /// The real sunset at its location in the evening of the Gregorian day
@@ -266,7 +262,7 @@ impl BadiMoment {
         let ends_on = Date::from(self.date());
         self.location
             .real_sunset(ends_on)?
-            .map(|moment| Self::at(moment, self.location.clone()))
+            .map(|moment| self.at_same_location(moment))
             .transpose()
     }
 
@@ -279,7 +275,7 @@ impl BadiMoment {
     /// where the date in progress at that midnight is outside the supported
     /// years, as at 1 Bahá 1 BE on a clock far ahead of the sun.
     pub fn midnight(&self) -> Result<BadiMoment, BadiDateError> {
-        self.date.midnight(self.location.clone())
+        self.date.midnight(&self.location)
     }
 
     /// The moment `delta` later, at the same location.
@@ -290,7 +286,7 @@ impl BadiMoment {
             .checked_add(delta)
             // Jiff's overflow is not a range error to it, but is one here.
             .map_err(|_| BadiDateError::DateNotSupported)?;
-        Self::at(moment, self.location.clone())
+        Self::at(moment, &self.location)
     }
 
     /// The moment `delta` earlier, at the same location.
@@ -300,7 +296,7 @@ impl BadiMoment {
             .timestamp()
             .checked_sub(delta)
             .map_err(|_| BadiDateError::DateNotSupported)?;
-        Self::at(moment, self.location.clone())
+        Self::at(moment, &self.location)
     }
 }
 
@@ -315,7 +311,7 @@ impl BadiDate {
     ///
     /// [`BadiDateError::CalculationFailed`] if the search for its sunsets
     /// fails.
-    pub fn start(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
+    pub fn start(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         let begins_on = self.evening_before()?;
         let sunset = location.sunset(begins_on)?;
         BadiMoment::at_sunset(location, begins_on, sunset)
@@ -325,7 +321,7 @@ impl BadiDate {
     /// that happens there, on the location's clock.
     /// [`BadiDateError::DateNotSupported`] for the last supported date,
     /// since the next one is not.
-    pub fn end(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
+    pub fn end(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         let ends_on = Date::from(*self);
         let sunset = location.sunset(ends_on)?;
         BadiMoment::at_sunset(location, ends_on, sunset)
@@ -342,7 +338,7 @@ impl BadiDate {
     /// [`BadiDateError::DateNeverHappens`] if this date never happens at
     /// `location`. [`BadiDateError::CalculationFailed`] if the search for
     /// its sunsets or its sunrise fails.
-    pub fn sunrise(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
+    pub fn sunrise(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         self.at_start(location)?.sunrise()
     }
 
@@ -357,14 +353,14 @@ impl BadiDate {
     /// [`BadiDateError::DateNeverHappens`] if this date never happens at
     /// `location`. [`BadiDateError::CalculationFailed`] if the search for
     /// its sunsets or its solar noon fails.
-    pub fn solar_noon(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
+    pub fn solar_noon(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         self.at_start(location)?.solar_noon()
     }
 
     /// This date at `location`, at the moment it begins there.
     /// [`BadiDateError::DateNeverHappens`] if it never happens there.
-    fn at_start(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
-        let (start, end) = self.sunsets(location.clone())?;
+    fn at_start(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
+        let (start, end) = self.sunsets(location)?;
         if start == end {
             return Err(BadiDateError::DateNeverHappens(*self));
         }
@@ -381,7 +377,7 @@ impl BadiDate {
     /// ([`Location::sunset`]); the same moment if it never happens there.
     pub(crate) fn sunsets(
         &self,
-        location: Location,
+        location: &Location,
     ) -> Result<(ZonedDateTime, ZonedDateTime), BadiDateError> {
         Ok((
             location.sunset(self.evening_before()?)?,
@@ -402,7 +398,7 @@ impl BadiDate {
     /// first moment of that day. A date that never happens at the location
     /// (its clock skipped the day it ends on) has no midnight there:
     /// [`BadiDateError::DateNeverHappens`].
-    pub fn midnight(&self, location: Location) -> Result<BadiMoment, BadiDateError> {
+    pub fn midnight(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
         let ends_on = Date::from(*self);
         if location.clock_skipped(ends_on) {
             return Err(BadiDateError::DateNeverHappens(*self));
@@ -424,35 +420,19 @@ impl BadiDateLike for BadiMoment {
     }
 
     fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
-        let (start, end) = date.sunsets(self.location.clone())?;
-        let length = nanoseconds(end.timestamp() - start.timestamp());
-        if length == 0 {
-            // The date never happens at the location (`BadiDate::start`).
-            return Err(BadiDateError::DateNeverHappens(date));
-        }
-        let into = nanoseconds(self.moment.timestamp() - self.start.timestamp());
-        let own_length = nanoseconds(self.end.timestamp() - self.start.timestamp()).max(1);
-        // `into` < `own_length`, so the moment lands before `end`.
-        let offset = i64::try_from(into * length / own_length)
+        let day = date.at_start(&self.location)?;
+        // `after_sunset` is less than `day_duration`, so the moment lands
+        // before the new date's end.
+        let offset = self.after_sunset().as_nanos() * day.day_duration().as_nanos()
+            / self.day_duration().as_nanos();
+        let offset = i64::try_from(offset)
             .expect("a position within one Badí‘ day must fit in i64 nanoseconds");
-        let moment = start
-            .timestamp()
+        let moment = day
+            .start
             .checked_add(SignedDuration::from_nanos(offset))
-            .map_err(BadiDateError::from_jiff_range)?
-            .to_zoned_datetime(self.location.time_zone().clone());
-        Ok(Self::within(
-            moment,
-            self.location.clone(),
-            date,
-            start,
-            end,
-        ))
+            .map_err(BadiDateError::from_jiff_range)?;
+        Ok(Self { moment, ..day })
     }
-}
-
-/// `delta` in nanoseconds, widened so two can be multiplied.
-fn nanoseconds(delta: SignedDuration) -> i128 {
-    delta.as_nanos()
 }
 
 impl From<BadiMoment> for ZonedDateTime {
@@ -530,6 +510,6 @@ impl<'de> Deserialize<'de> for BadiMoment {
         let Fields { moment, location } = Fields::<String>::deserialize(deserializer)?;
         reject_second_60(&moment).map_err(serde::de::Error::custom)?;
         let moment: Timestamp = moment.parse().map_err(serde::de::Error::custom)?;
-        Self::at(moment, location).map_err(serde::de::Error::custom)
+        Self::at(moment, &location).map_err(serde::de::Error::custom)
     }
 }

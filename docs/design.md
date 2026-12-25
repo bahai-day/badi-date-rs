@@ -145,7 +145,9 @@ Which to use:
 ## Location and time zone
 
 A `Location` is a location: its coordinates, its Jiff `tz::TimeZone`, and
-whether it is known or approximate. `Coordinates` is just a point.
+whether it is known or approximate. `Coordinates` is just a point, equal to
+another when both numbers are the same. They are rounded to 0.00001°, about
+1 m, which moves sunset by a few milliseconds.
 
 - **The coordinates** decide when each Badí‘ day begins there.
 - **The time zone is the location's clock.** It reads clock times given there
@@ -268,7 +270,8 @@ Bouvetøya left out. The United Kingdom's is Shetland's land with its
 territorial sea, 12 nautical miles, north of 59.9° N.
 
 The times kept, as the Bahá’ís there keep them, are `sunrise()` and
-`solar_noon()`. The real ones everywhere are `real_sunrise()` and
+`solar_noon()`, each on the Badí‘ date in progress
+at that moment. The real ones everywhere are `real_sunrise()` and
 `real_sunset()`, measured as sunset is, `None` where the sun does not
 rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
 from `solar-positioning`, which happens every day ("Real sunrise and sunset
@@ -300,7 +303,7 @@ no Bahá’í institution has confirmed it:
 | `BadiDate` | start, end | a `Location` | the `BadiMoment` of the sunset that begins or ends it, on the location's clock |
 | `BadiDate` | midnight | a `Location` | the `BadiMoment` of the midnight that begins the Gregorian day it ends on, on the location's clock; if a daylight-saving change skips midnight, the first moment of that day |
 | `BadiMoment` | start, end, midnight | nothing | those of its date, at its `Location` |
-| `BadiMoment` | day_length | nothing | a `SignedDuration`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
+| `BadiMoment` | day_duration | nothing | a `SignedDuration`: close to 24 hours where the sun sets; where the day begins at a clock time, 23 or 25 hours across a daylight-saving change, 48 across a repeated day (Sitka, 1867) |
 | `BadiMoment` | after_sunset | nothing | a `SignedDuration`: the time elapsed since the sunset that began its date, "two hours and eleven minutes after sunset", as Shoghi Effendi renders the Báb's dating of His Declaration (Persian Bayán 2:7)[^bayan-declaration] |
 | `BadiDateTime` | `BadiMoment` | a `Location` | `LocalMoments`: one, two or no moments (below) |
 | `Timestamp` or `ZonedDateTime` | `BadiMoment` | a `Location` | the same moment, on the location's clock; its Badí‘ date is the one in progress there |
@@ -544,7 +547,8 @@ without the `unstable-format` feature: three numbers joined by `-`, each
     mark dropped (Unicode decomposition, NFD); apostrophes, hyphens and
     spaces inside a name dropped, with ʼ ʻ ʾ ʿ. "Masá’il", "Masāʼil",
     "Masa'íl" and "Masail" are the same, as are "S͟haraf" and "Sharaf",
-    and "Ayyám-i-Há" and "Ayyam i Ha". Arabic letters written several ways
+    and "Ayyám-i-Há" and "Ayyam i Ha". A hyphen after the
+    name belongs to the format. Arabic letters written several ways
     are one, as in Lucene: أ إ آ as ا, ة as ه, ى as ي, the Persian ی and
     ک as ي and ك, and the stretching mark ـ dropped.[^lucene-arabic]
   - Close enough: a letter changed, missing, added, or two letters
@@ -606,7 +610,8 @@ At several locations and seasons, every minute across sunset:
 
 - Nothing comes before 1 BE. The first moment is the sunset that begins
   1 Bahá 1 BE, on 20 March 1844; a date, sunset, sunrise or solar noon
-  before it is `DateNotSupported`. The real sunset, sunrise and solar noon
+  before it is `DateNotSupported`, and so is one after the last day, which
+  19 ‘Alá’ 1155 BE ends on. The real sunset, sunrise and solar noon
   are astronomy, and go back as far as it does.
 - Before 172 BE: the new rules began when year 171 ended, at sunset on
   20 March 2015,[^uhj] so the year table does not cover these years. These
@@ -660,7 +665,7 @@ handle. Deserializing checks a value the same way as creating it.
 | `TextIncomplete`       | text read with a format doesn't give a whole date or time |
 | `TextConflicting`      | parts of text read with a format disagree, such as a weekday that isn't the date's |
 | `TextTooLong`          | text is left over after the format, from a position (in bytes) |
-| `CalculationFailed`    | a sunset calculation fails (not expected; never replaced by a guess) |
+| `CalculationFailed`    | a sunset calculation fails, in the crate or in `solar-positioning`, with its message (not expected; never replaced by a guess) |
 
 ## Open questions
 

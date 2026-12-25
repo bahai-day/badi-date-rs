@@ -119,7 +119,7 @@ fn a_leap_second_is_rejected() {
     let leap = chrono::NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
     let day = chrono::NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
     assert!(matches!(
-        BadiMoment::at_chrono(day.and_time(leap).and_utc(), Location::TEHRAN),
+        BadiMoment::at_chrono(day.and_time(leap).and_utc(), &Location::TEHRAN),
         Err(crate::BadiDateError::LeapSecondNotSupported)
     ));
 }

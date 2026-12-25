@@ -20,7 +20,7 @@ use crate::{BadiDateError, BadiMoment, Location, location::named_time_zone};
 /// Chrono's `23:59:60` representation is rejected rather than clamped or
 /// normalized. Callers wanting a lossy conversion must choose that policy
 /// before calling this helper.
-pub fn time(time: NaiveTime) -> Result<Time, BadiDateError> {
+pub fn to_jiff_time(time: NaiveTime) -> Result<Time, BadiDateError> {
     reject_leap_second(time)?;
     Ok(Time::new(
         time.hour() as i8,
@@ -32,7 +32,7 @@ pub fn time(time: NaiveTime) -> Result<Time, BadiDateError> {
 }
 
 /// Converts a Jiff clock time to Chrono.
-pub fn chrono_time(time: Time) -> NaiveTime {
+pub fn to_chrono_time(time: Time) -> NaiveTime {
     NaiveTime::from_hms_nano_opt(
         time.hour() as u32,
         time.minute() as u32,
@@ -43,7 +43,7 @@ pub fn chrono_time(time: Time) -> NaiveTime {
 }
 
 /// Converts a Chrono duration to Jiff's signed, nanosecond-precise duration.
-pub fn duration(duration: TimeDelta) -> SignedDuration {
+pub fn to_jiff_duration(duration: TimeDelta) -> SignedDuration {
     SignedDuration::new(duration.num_seconds(), duration.subsec_nanos())
 }
 
@@ -51,7 +51,7 @@ pub fn duration(duration: TimeDelta) -> SignedDuration {
 ///
 /// Calculations with the result use Jiff's bundled rules, not Chrono-Tz's
 /// potentially stale rules.
-pub fn time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
+pub fn to_jiff_time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
     time_zone_by_name(time_zone.name())
 }
 
@@ -79,7 +79,7 @@ impl BadiMoment {
     /// coordinates and clock. Chrono leap seconds are rejected.
     pub fn at_chrono<T: TimeZone>(
         moment: DateTime<T>,
-        location: Location,
+        location: &Location,
     ) -> Result<Self, BadiDateError> {
         reject_leap_second(moment.naive_utc().time())?;
         let timestamp = Timestamp::new(moment.timestamp(), moment.timestamp_subsec_nanos() as i32)

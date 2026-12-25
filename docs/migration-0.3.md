@@ -29,7 +29,7 @@ let littleton = Location::new(
 );
 let civil = Date::new(2026, 3, 20)?.at(18, 0, 0, 0);
 let moment = zone.to_zoned_datetime(civil)?;
-let badi = BadiMoment::at(moment, littleton.clone())?;
+let badi = BadiMoment::at(moment, &littleton)?;
 assert_eq!(badi.date().to_string(), "182-19-19");
 
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
@@ -44,7 +44,7 @@ and output clock; the input value's original zone is not used as the Badí‘
 location.
 
 `BadiDate` and `BadiDateTime` remain `Copy`. `Location` and `BadiMoment`
-are cheap to clone, not `Copy`. Clone them when passing them by value.
+are cheap to clone, not `Copy`. Methods that need a location take `&Location`.
 `Location` implements `Hash` manually, using the same IANA names as its
 equality and a deterministic representation for other zones. `BadiMoment`
 still compares, orders and hashes only by its absolute timestamp.
@@ -70,16 +70,16 @@ use chrono_tz::{America::Denver, Tz};
 
 let littleton = Location::new(
     Coordinates::new(39.613319, -105.016647)?,
-    chrono_compat::time_zone(Denver)?,
+    chrono_compat::to_jiff_time_zone(Denver)?,
 );
 let moment = Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap();
-let badi = BadiMoment::at_chrono(moment, littleton)?;
+let badi = BadiMoment::at_chrono(moment, &littleton)?;
 let back = DateTime::<Tz>::try_from(badi)?;
 assert_eq!(back, moment.with_timezone(&Denver));
 
-let jiff_time = chrono_compat::time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap())?;
+let jiff_time = chrono_compat::to_jiff_time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap())?;
 let chrono_duration = chrono::TimeDelta::minutes(30);
-let jiff_duration = chrono_compat::duration(chrono_duration);
+let jiff_duration = chrono_compat::to_jiff_duration(chrono_duration);
 # }
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
@@ -105,12 +105,10 @@ and compare their domain fields instead of comparing whole errors or their
 display text.
 
 Expected Badí‘ outcomes keep their specific domain variants. Otherwise,
-`BadiDateError::Jiff` retains an unclassified Jiff failure,
-`BadiDateError::SolarPositioning` retains the `solar_positioning::Error`, and
-the timezone conversion variants retain both the zone name and their source.
-`CalculationFailed` remains for failures originating in this crate. Use
-`std::error::Error::source()` to inspect a wrapped source; the [`BadiDateError`]
-documentation includes a downcasting example.
+`BadiDateError::Jiff` retains an unclassified Jiff failure, and the timezone conversion variants retain both the zone name and their source.
+`CalculationFailed` holds the message of a failed astronomical calculation,
+whether from this crate or from `solar-positioning`. Use
+`std::error::Error::source()` to inspect a wrapped source.
 
 ## Renames
 

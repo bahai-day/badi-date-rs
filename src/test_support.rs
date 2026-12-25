@@ -494,8 +494,8 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
 /// The Badí‘ date that ends on `day`, and its start and end at `location`.
 pub fn day_at(location: Location, day: &str) -> (BadiDate, Timestamp, Timestamp) {
     let date = BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap();
-    let start = date.start(location.clone()).unwrap().zoned().timestamp();
-    let end = date.end(location.clone()).unwrap().zoned().timestamp();
+    let start = date.start(&location).unwrap().zoned().timestamp();
+    let end = date.end(&location).unwrap().zoned().timestamp();
     (date, start, end)
 }
 
@@ -510,8 +510,8 @@ pub fn assert_moved(
 ) {
     let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));
     let location = from.location();
-    let start = date.start(location.clone()).unwrap().zoned().timestamp();
-    let end = date.end(location.clone()).unwrap().zoned().timestamp();
+    let start = date.start(&location).unwrap().zoned().timestamp();
+    let end = date.end(&location).unwrap().zoned().timestamp();
     assert_eq!(moved.date(), *date, "{context}");
     assert!(
         start <= moved.zoned().timestamp() && moved.zoned().timestamp() < end,
@@ -524,18 +524,8 @@ pub fn assert_moved(
     // share, never after it (with a hundredth of a nanosecond for
     // floating-point rounding).
     let nanoseconds = |delta: SignedDuration| delta.as_nanos() as f64;
-    let from_start = from
-        .date()
-        .start(location.clone())
-        .unwrap()
-        .zoned()
-        .timestamp();
-    let from_end = from
-        .date()
-        .end(location.clone())
-        .unwrap()
-        .zoned()
-        .timestamp();
+    let from_start = from.date().start(&location).unwrap().zoned().timestamp();
+    let from_end = from.date().end(&location).unwrap().zoned().timestamp();
     let share =
         nanoseconds(from.zoned().timestamp() - from_start) / nanoseconds(from_end - from_start);
     let exact = share * nanoseconds(end - start);

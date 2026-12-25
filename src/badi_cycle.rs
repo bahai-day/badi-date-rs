@@ -57,8 +57,8 @@ impl BadiCycle {
         Self {
             kull_i_shay: (vahids_before / NINETEEN + 1) as u8,
             vahid: (vahids_before % NINETEEN + 1) as u8,
-            year_in_vahid: YearName::from_repr((years_before % NINETEEN + 1) as u8)
-                .expect("a year in a Váḥid is always numbered 1–19"),
+            // 0–18, so always one of the nineteen.
+            year_in_vahid: YearName::ALL[(years_before % NINETEEN) as usize],
         }
     }
 

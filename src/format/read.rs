@@ -118,28 +118,26 @@ fn is_dropped_letter(c: char) -> bool {
     matches!(c, '\u{640}' | '\u{2bb}' | '\u{2bc}' | '\u{2be}' | '\u{2bf}')
 }
 
-/// Whether a character can be part of a name as people type it: a letter,
-/// a mark, an apostrophe or a hyphen. Digits, spaces and other punctuation
-/// end it.
+/// Whether a character can be part of a word of a name as people type it: a
+/// letter, a mark or an apostrophe. Digits, spaces, hyphens and other
+/// punctuation end it.
 fn in_word(c: char) -> bool {
     c.is_alphabetic()
         || is_mark(c)
         || matches!(
             c,
-            '\'' | '`'
-                | '\u{b4}'
-                | '\u{2018}'
-                | '\u{2019}'
-                | '\u{2bb}'
-                | '\u{2bc}'
-                | '-'
-                | '\u{2010}'
-                | '\u{2011}'
+            '\'' | '`' | '\u{b4}' | '\u{2018}' | '\u{2019}' | '\u{2bb}' | '\u{2bc}'
         )
 }
 
+/// Whether a character can stand between two words of a name: a space, or a
+/// hyphen as in Ayyám-i-Há.
+fn between_words(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '-' | '\u{2010}' | '\u{2011}')
+}
+
 /// Where the first 1, 2, … `most` words at the start of `text` end, in
-/// bytes; the words are separated by spaces.
+/// bytes; the words are separated by spaces or hyphens.
 fn word_ends(text: &str, most: usize) -> Vec<usize> {
     let mut ends = Vec::new();
     let mut at = 0;
@@ -153,7 +151,7 @@ fn word_ends(text: &str, most: usize) -> Vec<usize> {
             break;
         }
         ends.push(at + length);
-        at = text.len() - text[at + length..].trim_start().len();
+        at = text.len() - text[at + length..].trim_start_matches(between_words).len();
     }
     ends
 }
@@ -206,7 +204,7 @@ fn read_name<N: Named>(
             // Its parts between spaces or hyphens: "Ayyám-i-Há" may be
             // typed "Ayyam i Ha".
             let words = name
-                .split(|c: char| c.is_whitespace() || c == '-')
+                .split(between_words)
                 .filter(|word| !word.is_empty())
                 .count();
             (value, fold(name), words)
@@ -282,25 +280,25 @@ fn to_u8_saturating(value: u16) -> u8 {
 }
 
 impl DateItem {
-    /// Reads this piece from the start of `text`. Returns the bytes taken,
-    /// or `None` if the text doesn't fit.
+    /// Reads this piece from the start of `text`, which is `at` this position
+    /// (in bytes) in the whole text. Returns the bytes taken.
     fn read(
         &self,
         text: &str,
+        at: usize,
         language: &LanguageIdentifier,
         fields: &mut Fields,
-    ) -> Result<Option<usize>, BadiDateError> {
+    ) -> Result<usize, BadiDateError> {
+        let no_match = || BadiDateError::TextNotMatching(at);
         match self {
-            DateItem::Text(fixed) => Ok(read_text(text, fixed)),
+            DateItem::Text(fixed) => read_text(text, fixed).ok_or_else(no_match),
             DateItem::Number(number, _) => {
                 // The year takes up to 4 digits; the rest their width.
                 let width = match number {
                     DateNumber::Year => 4,
                     number => number.width(),
                 };
-                let Some((value, length)) = read_number(text, width) else {
-                    return Ok(None);
-                };
+                let (value, length) = read_number(text, width).ok_or_else(no_match)?;
                 match number {
                     DateNumber::Year => set(&mut fields.year, value)?,
                     DateNumber::Month => set(
@@ -320,27 +318,43 @@ impl DateItem {
                         YearName::try_from(to_u8_saturating(value))?,
                     )?,
                 }
-                Ok(Some(length))
+                Ok(length)
             }
-            DateItem::Name(name, form) => {
-                let found = match name {
-                    DateName::Month => read_name(text, *form, language)
-                        .map(|(month, length)| set(&mut fields.month, month).map(|()| length)),
-                    DateName::Weekday => {
-                        read_name(text, *form, language).map(|(weekday, length)| {
-                            set(&mut fields.weekday, weekday).map(|()| length)
-                        })
-                    }
-                    DateName::YearInVahid => {
-                        read_name(text, *form, language).map(|(year, length)| {
-                            set(&mut fields.year_in_vahid, year).map(|()| length)
-                        })
-                    }
-                };
-                found.transpose()
-            }
+            DateItem::Name(name, form) => match name {
+                DateName::Month => {
+                    let (month, length) = read_name(text, *form, language).ok_or_else(no_match)?;
+                    set(&mut fields.month, month).map(|()| length)
+                }
+                DateName::Weekday => {
+                    let (weekday, length) =
+                        read_name(text, *form, language).ok_or_else(no_match)?;
+                    set(&mut fields.weekday, weekday).map(|()| length)
+                }
+                DateName::YearInVahid => {
+                    let (year, length) = read_name(text, *form, language).ok_or_else(no_match)?;
+                    set(&mut fields.year_in_vahid, year).map(|()| length)
+                }
+            },
         }
     }
+}
+
+/// Reads all of `text`, each of a format's `items` in turn. `read` takes an
+/// item, the text from there on and its position (in bytes), and returns
+/// the bytes taken.
+fn read_items<I>(
+    text: &str,
+    items: &[I],
+    mut read: impl FnMut(&I, &str, usize) -> Result<usize, BadiDateError>,
+) -> Result<(), BadiDateError> {
+    let mut at = 0;
+    for item in items {
+        at += read(item, &text[at..], at)?;
+    }
+    if at < text.len() {
+        return Err(BadiDateError::TextTooLong(at));
+    }
+    Ok(())
 }
 
 #[derive(Default)]
@@ -467,16 +481,9 @@ impl BadiDate {
         language: &LanguageIdentifier,
     ) -> Result<Self, BadiDateError> {
         let mut fields = Fields::default();
-        let mut at = 0;
-        for item in format.items() {
-            let length = item
-                .read(&text[at..], language, &mut fields)?
-                .ok_or(BadiDateError::TextNotMatching(at))?;
-            at += length;
-        }
-        if at < text.len() {
-            return Err(BadiDateError::TextTooLong(at));
-        }
+        read_items(text, format.items(), |item, text, at| {
+            item.read(text, at, language, &mut fields)
+        })?;
         fields.date()
     }
 }
@@ -500,19 +507,10 @@ impl BadiDateTime {
     ) -> Result<Self, BadiDateError> {
         let mut fields = Fields::default();
         let mut time_fields = TimeFields::default();
-        let mut at = 0;
-        for item in format.items() {
-            let length = match item {
-                DateTimeItem::Date(item) => item
-                    .read(&text[at..], language, &mut fields)?
-                    .ok_or(BadiDateError::TextNotMatching(at))?,
-                DateTimeItem::Time(item) => item.read(&text[at..], at, &mut time_fields)?,
-            };
-            at += length;
-        }
-        if at < text.len() {
-            return Err(BadiDateError::TextTooLong(at));
-        }
+        read_items(text, format.items(), |item, text, at| match item {
+            DateTimeItem::Date(item) => item.read(text, at, language, &mut fields),
+            DateTimeItem::Time(item) => item.read(text, at, &mut time_fields),
+        })?;
         let date = fields.date()?;
         let time = time_fields.time()?;
         Ok(date.and_time(time))
@@ -559,6 +557,34 @@ mod tests {
                 .unwrap(),
             qawl_5()
         );
+    }
+
+    // A hyphen after a name belongs to the format. Only Ayyám-i-Há has
+    // hyphens in its name. Written out, then every month there and back.
+    #[test]
+    fn names_between_hyphens() {
+        for (text, format) in [
+            ("05-Qawl-183", "%d-%B-%Y"),
+            ("Istiqlál-05-Qawl-183", "%A-%d-%B-%Y"),
+            ("183-Qawl-Istiqlál-05", "%Y-%B-%A-%d"),
+            ("Qawl--5 183", "%B--%d %Y"),
+        ] {
+            assert_eq!(read(text, format).unwrap(), qawl_5(), "{text}");
+        }
+        for text in ["2-Ayyám-i-Há-183", "2-Ayyam i Ha-183", "2-ayyamiha-183"] {
+            assert_eq!(
+                read(text, "%d-%B-%Y").unwrap(),
+                date(183, BadiMonth::AyyamIHa, 2),
+                "{text}"
+            );
+        }
+        for &month in BadiMonth::ALL {
+            let day = date(183, month, 1);
+            for format in ["%d-%B-%Y", "%B-%A-%d-%Y", "%A-%=B-%d-%Y", "%~B-%Y-%d"] {
+                let text = day.format(&DateFormat::parse(format).unwrap()).to_string();
+                assert_eq!(read(&text, format).unwrap(), day, "{text}");
+            }
+        }
     }
 
     // Numbers are read padded or not, from 1 digit up to their width.

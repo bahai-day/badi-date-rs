@@ -89,7 +89,7 @@ fn badi_weekday(day: Date) -> BadiWeekday {
 /// nanosecond (and one second) earlier it is `before`, whose end is that
 /// same moment; one nanosecond later it is `first` again.
 fn assert_rolls(name: &str, place: Location, first: &BadiDate, before: &BadiDate) {
-    let start = first.start(place.clone()).unwrap();
+    let start = first.start(&place).unwrap();
     assert_eq!(start.date(), *first, "{name} {first}");
     assert_eq!(start.after_sunset(), SignedDuration::ZERO, "{name} {first}");
 
@@ -106,10 +106,10 @@ fn assert_rolls(name: &str, place: Location, first: &BadiDate, before: &BadiDate
     assert_eq!(just_before.end().unwrap(), start, "{name} {first}");
     assert_eq!(
         just_before.after_sunset(),
-        just_before.day_length() - ns(1),
+        just_before.day_duration() - ns(1),
         "{name} {first}"
     );
-    let same = BadiMoment::at(start.zoned().timestamp() - ns(1), place.clone()).unwrap();
+    let same = BadiMoment::at(start.zoned().timestamp() - ns(1), &place).unwrap();
     assert_eq!(same.date(), *before, "{name} {first} − 1 ns");
 
     let second_before = start.checked_sub(SignedDuration::from_secs(1)).unwrap();
@@ -143,7 +143,7 @@ fn a_nanosecond_before_naw_ruz_is_the_year_before() {
         );
         for (name, place) in places() {
             assert_rolls(name, place.clone(), &naw_ruz, &last);
-            let start = naw_ruz.start(place.clone()).unwrap();
+            let start = naw_ruz.start(&place).unwrap();
             assert_eq!(
                 start.zoned().date(),
                 official.naw_ruz.yesterday().unwrap(),
@@ -228,7 +228,7 @@ fn the_ends_of_the_range() {
     let first = date(1, BadiMonth::Baha, 1);
     let last = date(1155, BadiMonth::Ala, 19);
     for (name, place) in places() {
-        let start = first.start(place.clone()).unwrap();
+        let start = first.start(&place).unwrap();
         assert_eq!(start.date(), first, "{name}");
         assert!(
             matches!(
@@ -243,7 +243,7 @@ fn the_ends_of_the_range() {
         ));
 
         let end = Date::from(last);
-        let at_end = BadiMoment::at(place.sunset(end).unwrap() - ns(1), place.clone()).unwrap();
+        let at_end = BadiMoment::at(place.sunset(end).unwrap() - ns(1), &place).unwrap();
         assert_eq!(at_end.date(), last, "{name}");
         assert!(
             matches!(
@@ -269,7 +269,7 @@ fn no_evening_before_the_first_year() {
     for (name, place) in places() {
         assert_eq!(
             place.sunset(first_evening).unwrap().timestamp(),
-            first.start(place.clone()).unwrap().zoned().timestamp(),
+            first.start(&place).unwrap().zoned().timestamp(),
             "{name}"
         );
         for (y, m, d) in [(1844, 3, 19), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
@@ -290,8 +290,8 @@ fn no_sunrise_or_solar_noon_before_the_first_year() {
     let first_day = Date::from_ymd_opt(1844, 3, 21).unwrap();
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
-        let start = first.start(place.clone()).unwrap().zoned().timestamp();
-        let end = first.end(place.clone()).unwrap().zoned().timestamp();
+        let start = first.start(&place).unwrap().zoned().timestamp();
+        let end = first.end(&place).unwrap().zoned().timestamp();
         for moment in [place.sunrise(first_day), place.solar_noon(first_day)] {
             let moment = moment.unwrap().timestamp();
             assert!(start < moment && moment < end, "{name} {moment}");
@@ -320,10 +320,7 @@ fn midnight_and_sunrise_do_not_change_the_date() {
             date(year, BadiMonth::Ala, 19),
         ] {
             for (name, place) in places() {
-                for moment in [
-                    day.midnight(place.clone()).unwrap(),
-                    day.sunrise(place.clone()).unwrap(),
-                ] {
+                for moment in [day.midnight(&place).unwrap(), day.sunrise(&place).unwrap()] {
                     for delta in [ns(-1), ns(0), ns(1), SignedDuration::from_secs(1)] {
                         let near = moment.checked_add(delta).unwrap();
                         assert_eq!(near.date(), day, "{name} {day} {delta}");
@@ -341,7 +338,7 @@ fn midnight_and_sunrise_do_not_change_the_date() {
 fn the_week_rolls_over_at_sunset() {
     let naw_ruz = date(183, BadiMonth::Baha, 1);
     for (name, place) in places() {
-        let start = naw_ruz.start(place.clone()).unwrap();
+        let start = naw_ruz.start(&place).unwrap();
         assert_eq!(start.weekday(), BadiWeekday::Jalal, "{name}");
         assert_eq!(
             start.checked_sub(ns(1)).unwrap().weekday(),
@@ -365,15 +362,11 @@ fn the_week_rolls_over_at_sunset() {
 fn every_nanosecond_step_near_sunset_changes_the_date_once() {
     let place = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
     let naw_ruz = date(183, BadiMonth::Baha, 1);
-    let sunset = naw_ruz.start(place.clone()).unwrap().zoned().timestamp();
+    let sunset = naw_ruz.start(&place).unwrap().zoned().timestamp();
     let mut changes = 0;
-    let mut previous = BadiMoment::at(sunset - ns(1_000), place.clone())
-        .unwrap()
-        .date();
+    let mut previous = BadiMoment::at(sunset - ns(1_000), &place).unwrap().date();
     for step in -999..1_000 {
-        let now = BadiMoment::at(sunset + ns(step), place.clone())
-            .unwrap()
-            .date();
+        let now = BadiMoment::at(sunset + ns(step), &place).unwrap().date();
         if now != previous {
             changes += 1;
             assert_eq!(step, 0);
@@ -393,19 +386,16 @@ fn day_moves_across_naw_ruz_near_sunset() {
         let naw_ruz = date(year, BadiMonth::Baha, 1);
         let last = date(year - 1, BadiMonth::Ala, 19);
         for (name, place) in places() {
-            let start = naw_ruz.start(place.clone()).unwrap();
+            let start = naw_ruz.start(&place).unwrap();
             let after = start.checked_add(ns(1)).unwrap();
             let back = after.previous_day().unwrap();
             assert_eq!(back.date(), last, "{name} {year}");
-            assert!(back >= last.start(place.clone()).unwrap(), "{name} {year}");
+            assert!(back >= last.start(&place).unwrap(), "{name} {year}");
 
             let before = start.checked_sub(ns(1)).unwrap();
             let forward = before.next_day().unwrap();
             assert_eq!(forward.date(), naw_ruz, "{name} {year}");
-            assert!(
-                forward < naw_ruz.end(place.clone()).unwrap(),
-                "{name} {year}"
-            );
+            assert!(forward < naw_ruz.end(&place).unwrap(), "{name} {year}");
         }
     }
 }

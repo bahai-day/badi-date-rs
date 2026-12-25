@@ -8,7 +8,7 @@ use strum::VariantArray;
 
 use crate::{
     BadiDate, BadiDateError,
-    badi_year::{FIRST_TABLE_YEAR, birth_of_bab},
+    badi_year::{LAST_YEAR_SUPPORTED, birth_of_bab, birth_of_bahaullah, check_year},
     names::in_language,
 };
 
@@ -59,31 +59,6 @@ impl BahaiHolyDay {
     /// All Holy Days, in the order they fall in the year.
     pub const ALL: &'static [BahaiHolyDay] = <Self as VariantArray>::VARIANTS;
 
-    /// The day of the year (Naw-Rúz is 1) on which the Holy Day falls, the
-    /// same every year except for the Twin Holy Birthdays from 172 BE.
-    /// Source for the nine others: The Bahá’í Calendar, bahai.org,
-    /// <https://www.bahai.org/action/devotional-life/calendar>; each year's
-    /// Holy Days there fall on these days counted from that year's Naw-Rúz
-    /// (183 BE in the test `all_holy_days_183`). The Twin Holy Birthdays'
-    /// 214 and 237 are 20 October and 12 November counted from Naw-Rúz on
-    /// 21 March, their Gregorian anniversaries before 172 BE (sources in
-    /// `docs/sources/README.md`).
-    const fn fixed_day_of_year(&self) -> u16 {
-        match self {
-            BahaiHolyDay::NawRuz => 1,
-            BahaiHolyDay::Ridvan1st => 32,
-            BahaiHolyDay::Ridvan9th => 40,
-            BahaiHolyDay::Ridvan12th => 43,
-            BahaiHolyDay::DeclarationOfTheBab => 65,
-            BahaiHolyDay::AscensionOfBahaullah => 70,
-            BahaiHolyDay::MartyrdomOfTheBab => 112,
-            BahaiHolyDay::BirthOfTheBab => 214,
-            BahaiHolyDay::BirthOfBahaullah => 237,
-            BahaiHolyDay::DayOfTheCovenant => 251,
-            BahaiHolyDay::AscensionOfAbdulBaha => 253,
-        }
-    }
-
     /// The names by language, a row each, English first, in the order of
     /// [`Self::ALL`]. Adding a language is adding a row, with its source;
     /// the languages accepted and their sources are in `TRANSLATIONS.md`.
@@ -113,16 +88,6 @@ impl BahaiHolyDay {
         *self as usize
     }
 
-    /// Whether this is one of the Twin Holy Birthdays in a year before
-    /// 172 BE, when they kept their Gregorian anniversaries (20 October and
-    /// 12 November) instead of following the moon.
-    fn keeps_gregorian_anniversary(&self, year: u16) -> bool {
-        matches!(
-            self,
-            BahaiHolyDay::BirthOfTheBab | BahaiHolyDay::BirthOfBahaullah
-        ) && year < FIRST_TABLE_YEAR
-    }
-
     /// The Holy Day's name in a language, by its language tag
     /// (`langid!("en")`), such as "Naw-Rúz" in English. Only English so
     /// far; a language the crate doesn't have falls back to it.
@@ -132,18 +97,27 @@ impl BahaiHolyDay {
     }
 
     /// The day of the Badí‘ `year` (Naw-Rúz is 1) on which the Holy Day
-    /// falls. [`BadiDateError::DateNotSupported`] for the Twin Holy
-    /// Birthdays outside the supported years.
+    /// falls, the same every year except for the Twin Holy Birthdays.
+    /// [`BadiDateError::DateNotSupported`] outside the supported years.
+    ///
+    /// Source for the nine others: The Bahá’í Calendar, bahai.org,
+    /// <https://www.bahai.org/action/devotional-life/calendar>; each year's
+    /// Holy Days there fall on these days counted from that year's Naw-Rúz.
     pub fn day_of_year(&self, year: u16) -> Result<u16, BadiDateError> {
-        match self {
-            BahaiHolyDay::BirthOfTheBab if !self.keeps_gregorian_anniversary(year) => {
-                birth_of_bab(year)
-            }
-            BahaiHolyDay::BirthOfBahaullah if !self.keeps_gregorian_anniversary(year) => {
-                Ok(birth_of_bab(year)? + 1)
-            }
-            _ => Ok(self.fixed_day_of_year()),
-        }
+        check_year(year, LAST_YEAR_SUPPORTED)?;
+        Ok(match self {
+            BahaiHolyDay::NawRuz => 1,
+            BahaiHolyDay::Ridvan1st => 32,
+            BahaiHolyDay::Ridvan9th => 40,
+            BahaiHolyDay::Ridvan12th => 43,
+            BahaiHolyDay::DeclarationOfTheBab => 65,
+            BahaiHolyDay::AscensionOfBahaullah => 70,
+            BahaiHolyDay::MartyrdomOfTheBab => 112,
+            BahaiHolyDay::BirthOfTheBab => birth_of_bab(year)?,
+            BahaiHolyDay::BirthOfBahaullah => birth_of_bahaullah(year)?,
+            BahaiHolyDay::DayOfTheCovenant => 251,
+            BahaiHolyDay::AscensionOfAbdulBaha => 253,
+        })
     }
 
     /// The Gregorian day on which the Holy Day ends in the Badí‘ `year`; it
@@ -190,6 +164,25 @@ mod tests {
 
     fn gregorian(text: &str) -> Date {
         text.parse().unwrap()
+    }
+
+    // Every Holy Day, not only the Twin Holy Birthdays, falls only in a
+    // supported year.
+    #[test]
+    fn day_of_year_checks_the_year() {
+        for holy_day in BahaiHolyDay::ALL {
+            for year in [0, 1156, u16::MAX] {
+                assert!(
+                    matches!(
+                        holy_day.day_of_year(year),
+                        Err(BadiDateError::DateNotSupported)
+                    ),
+                    "{holy_day:?} {year}"
+                );
+            }
+            assert!(holy_day.day_of_year(1).is_ok(), "{holy_day:?}");
+            assert!(holy_day.day_of_year(1155).is_ok(), "{holy_day:?}");
+        }
     }
 
     // All eleven in 183 B.E., from
@@ -258,26 +251,22 @@ mod tests {
     }
 
     // Before 172 BE the Twin Holy Birthdays kept their Gregorian anniversaries,
-    // 20 October and 12 November. No other Holy Day uses that fallback, and
-    // neither Twin Birthday does from 172 BE.
+    // 20 October and 12 November. From 172 BE: `world_centre_table`.
     #[test]
     fn twin_birthdays_before_172() {
-        let twins = [BahaiHolyDay::BirthOfTheBab, BahaiHolyDay::BirthOfBahaullah];
-        for &holy_day in BahaiHolyDay::ALL {
+        for (year, bab, bahaullah) in [
+            (1, "1844-10-20", "1844-11-12"),
+            (171, "2014-10-20", "2014-11-12"),
+        ] {
             assert_eq!(
-                holy_day.keeps_gregorian_anniversary(171),
-                twins.contains(&holy_day)
+                BahaiHolyDay::BirthOfTheBab.gregorian_date(year).unwrap(),
+                gregorian(bab)
             );
-            assert!(!holy_day.keeps_gregorian_anniversary(172), "{holy_day:?}");
+            assert_eq!(
+                BahaiHolyDay::BirthOfBahaullah.gregorian_date(year).unwrap(),
+                gregorian(bahaullah)
+            );
         }
-        assert_eq!(
-            BahaiHolyDay::BirthOfTheBab.gregorian_date(171).unwrap(),
-            gregorian("2014-10-20")
-        );
-        assert_eq!(
-            BahaiHolyDay::BirthOfBahaullah.gregorian_date(171).unwrap(),
-            gregorian("2014-11-12")
-        );
     }
 
     // Outside 1–1155 BE, `DateNotSupported`.

@@ -67,8 +67,8 @@ fn main() {
         println!("{name}: the clock skipped {skipped}, so {never} never happens there");
 
         // The date begins and ends at the same sunset: it has no moments.
-        let start = never.start(location.clone()).unwrap();
-        assert_eq!(start, never.end(location.clone()).unwrap());
+        let start = never.start(&location).unwrap();
+        assert_eq!(start, never.end(&location).unwrap());
         println!("  {never} begins and ends at {}", start.zoned());
 
         // Stepping through dates without a location never meets this.
@@ -80,7 +80,7 @@ fn main() {
         let noon_before = tz
             .to_zoned_datetime(Date::from(before).at(12, 0, 0, 0))
             .unwrap();
-        let moment = BadiMoment::at(noon_before, location.clone()).unwrap();
+        let moment = BadiMoment::at(noon_before, &location).unwrap();
         assert_eq!(moment.date(), before);
         let moved = moment.next_day();
         assert!(matches!(
@@ -99,7 +99,7 @@ fn main() {
 
         // A clock time on that date, at that place, never happens.
         let noon = Time::new(12, 0, 0, 0).unwrap();
-        let placed = never.and_time(noon).and_location(location.clone()).unwrap();
+        let placed = never.and_time(noon).and_location(&location).unwrap();
         assert!(matches!(placed, badi_date::LocalMoments::None));
         println!("  {noon} on {never} at {name}: none");
     }

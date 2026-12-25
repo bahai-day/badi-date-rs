@@ -57,7 +57,7 @@ fn null_island_and_the_date_line() {
     near_usno(null_island.sunset(evening).unwrap().timestamp(), 20, 18, 11);
     let date = BadiDate::try_from(evening).unwrap();
     near_usno(
-        date.sunrise(null_island).unwrap().zoned().timestamp(),
+        date.sunrise(&null_island).unwrap().zoned().timestamp(),
         20,
         6,
         4,
@@ -121,8 +121,8 @@ fn sunsets_on_the_grid() {
         for location in grid() {
             let coordinates = location.coordinates();
             for (start, precise) in full_search_sunsets(year, location.clone()) {
-                let from = julian_day(&start);
-                let precise = julian_day(&precise);
+                let from = julian_day(start);
+                let precise = julian_day(precise);
                 let guess = coordinates.estimated_sunset(from - GUESS_MARGIN).unwrap();
                 let minutes = (guess - precise).abs() * 1440.0;
                 assert!(minutes < 4.0, "{location:?} {start}: {minutes} min");
@@ -142,7 +142,7 @@ fn sunsets_on_the_grid() {
                     )
                     .unwrap()
                     .unwrap();
-                let sunset = julian_day(&sunset);
+                let sunset = julian_day(sunset.timestamp());
                 let before = coordinates.sun_above_horizon(sunset - margin, delta_t);
                 let after = coordinates.sun_above_horizon(sunset + margin, delta_t);
                 // Seconds off: the height over its rate of change.
@@ -161,7 +161,7 @@ fn sunsets_on_the_grid() {
 fn the_search_from_a_wrong_guess_gives_up() {
     let tehran = Coordinates::TEHRAN;
     let sunrise = julian_day(
-        &jiff::tz::TimeZone::UTC
+        jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 3, 20, 2, 38, 0)
             .unwrap(),
     );
@@ -170,10 +170,10 @@ fn the_search_from_a_wrong_guess_gives_up() {
     let noon = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 20, 8, 35, 0)
         .unwrap();
-    assert_eq!(tehran.sunset_near(julian_day(&noon), delta_t), None);
+    assert_eq!(tehran.sunset_near(julian_day(noon), delta_t), None);
     // Two hours after noon the Sun is setting, but slowly: the first line
     // crosses the horizon hours away.
-    let afternoon = julian_day(&(noon + SignedDuration::from_hours(2)));
+    let afternoon = julian_day(noon + SignedDuration::from_hours(2));
     assert_eq!(tehran.sunset_near(afternoon, delta_t), None);
     let noon = noon.with_timezone(&jiff::tz::get!("Asia/Tehran"));
     let early = noon + SignedDuration::from_hours(1);
@@ -193,7 +193,7 @@ fn the_search_from_a_wrong_guess_gives_up() {
 fn no_estimate_without_a_sunset() {
     let north_pole = Coordinates::new(89.0, 0.0).unwrap();
     let june = julian_day(
-        &jiff::tz::TimeZone::UTC
+        jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 6, 21, 12, 0, 0)
             .unwrap(),
     );
@@ -214,12 +214,7 @@ fn a_reversed_internal_search_interval_is_an_error() {
         noon.to_zoned_datetime(jiff::tz::TimeZone::UTC),
     );
     assert!(
-        matches!(
-            reversed,
-            Err(BadiDateError::SolarPositioning(
-                solar_positioning::Error::InvalidDateTime { .. }
-            ))
-        ),
+        matches!(&reversed, Err(BadiDateError::CalculationFailed(message)) if !message.is_empty()),
         "{reversed:?}"
     );
 }

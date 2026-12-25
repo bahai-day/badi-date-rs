@@ -5,7 +5,7 @@
 //! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>.
 
 use serde::{Deserialize, Serialize};
-use strum::{FromRepr, VariantArray};
+use strum::VariantArray;
 
 use icu_locale_core::subtags::{Language, language};
 
@@ -75,18 +75,7 @@ const LANGUAGES: [(Language, Names); 2] = [
 /// One of the 19 named years of a Váḥid, written in order, numbered 1–19.
 /// Saved by name, such as `"Javab"`.
 #[derive(
-    Clone,
-    Copy,
-    Debug,
-    Deserialize,
-    Eq,
-    FromRepr,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    Serialize,
-    VariantArray,
+    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
 )]
 #[repr(u8)]
 pub enum YearName {
@@ -136,7 +125,11 @@ impl TryFrom<u8> for YearName {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::from_repr(number).ok_or(BadiDateError::YearInVahidInvalid(number))
+        Self::ALL
+            .iter()
+            .find(|year| year.number() == number)
+            .copied()
+            .ok_or(BadiDateError::YearInVahidInvalid(number))
     }
 }
 

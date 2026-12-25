@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     BadiCycle, BadiDate, BadiDateError, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, YearName,
-    badi_year::{LAST_YEAR_CONFIRMED, LAST_YEAR_SUPPORTED, days_before_year, year_and_day_of_year},
+    badi_year::{LAST_YEAR_CONFIRMED, days_before_year, year_and_day_of_year},
 };
 
 #[cfg(test)]
@@ -220,10 +220,8 @@ pub trait BadiDateLike: Clone {
             month => i64::from(month.number()) - 1,
         };
         let count = i64::from(self.year()) * 19 + index + i64::from(months);
-        let year = u16::try_from(count.div_euclid(19))
-            .ok()
-            .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
-            .ok_or(BadiDateError::DateNotSupported)?;
+        let year =
+            u16::try_from(count.div_euclid(19)).map_err(|_| BadiDateError::DateNotSupported)?;
         let month = BadiMonth::try_from(count.rem_euclid(19) as u8 + 1)?;
         let length = month.number_of_days(year)?;
         let day = match day_change_action {
@@ -238,9 +236,7 @@ pub trait BadiDateLike: Clone {
     /// day. 5 Ayyám-i-Há becomes 4 Ayyám-i-Há in a year that has 4.
     fn add_years(&self, years: i32) -> Result<Self, BadiDateError> {
         let year = u16::try_from(i64::from(self.year()) + i64::from(years))
-            .ok()
-            .filter(|year| (1..=LAST_YEAR_SUPPORTED).contains(year))
-            .ok_or(BadiDateError::DateNotSupported)?;
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         let month = self.month();
         let day = self.day().min(month.number_of_days(year)?);
         self.with_year_month_day(year, month, day)
@@ -338,35 +334,33 @@ pub trait BadiDateLike: Clone {
         events
     }
 
-    /// The next day with Bahá’í events, and its events. There is always one
-    /// in the year of the day after this one: its last day, 19 ‘Alá’, is a
-    /// day of the Fast. [`BadiDateError::DateNotSupported`] from the last
-    /// supported day.
+    /// The next day with Bahá’í events, and its events.
+    /// [`BadiDateError::DateNotSupported`] from the last supported day,
+    /// itself a day of the Fast.
     fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
-        let next = self.date().add_days(1)?;
-        let year = next.year();
-        let events = BahaiEvent::events_for_year(year)?;
-        let (day_of_year, events) = events
-            .range(next.day_of_year()..)
-            .next()
-            .expect("19 ‘Alá’ is an event day later in the next day’s year");
-        Ok((self.with_day_of_year(year, *day_of_year)?, events.clone()))
+        let (date, events) = first_with_events(self.date().iter_days().skip(1))?;
+        Ok((self.with_date(date)?, events))
     }
 
-    /// The previous day with Bahá’í events, and its events. There is always
-    /// one in the year of the day before this one: its first day is
-    /// Naw-Rúz. [`BadiDateError::DateNotSupported`] from the first
-    /// supported day.
+    /// The previous day with Bahá’í events, and its events.
+    /// [`BadiDateError::DateNotSupported`] from the first supported day,
+    /// itself Naw-Rúz.
     fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
         // The search runs on the date alone; only the day found is moved to.
-        let previous = self.date().add_days(-1)?;
-        let year = previous.year();
-        let events = BahaiEvent::events_for_year(year)?;
-        let (day_of_year, events) = events
-            .range(..=previous.day_of_year())
-            .next_back()
-            .expect("Naw-Rúz is an event day earlier in the previous day’s year");
-        Ok((self.with_day_of_year(year, *day_of_year)?, events.clone()))
+        let (date, events) = first_with_events(self.date().iter_days().rev().skip(1))?;
+        Ok((self.with_date(date)?, events))
     }
+}
+
+/// The first of `days` with Bahá’í events, and its events;
+/// [`BadiDateError::DateNotSupported`] if the supported days end first.
+fn first_with_events(
+    mut days: impl Iterator<Item = BadiDate>,
+) -> Result<(BadiDate, BTreeSet<BahaiEvent>), BadiDateError> {
+    days.find_map(|day| {
+        let events = day.events();
+        (!events.is_empty()).then_some((day, events))
+    })
+    .ok_or(BadiDateError::DateNotSupported)
 }

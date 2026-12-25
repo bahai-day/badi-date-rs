@@ -42,6 +42,15 @@ use std::{
 use icu_locale_core::{LanguageIdentifier, langid};
 use jiff::civil::Time;
 
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, Named};
+use parse::FormatKind;
+
+mod parse;
+mod read;
+
+#[cfg(test)]
+mod tests;
+
 /// Padding for a number in a format.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Pad {
@@ -53,14 +62,16 @@ pub enum Pad {
     Space,
 }
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, Named};
-use parse::FormatKind;
-
-mod parse;
-mod read;
-
-#[cfg(test)]
-mod tests;
+impl Pad {
+    /// Writes `value`, padded to `width`.
+    fn write(self, value: u32, width: usize, out: &mut String) -> fmt::Result {
+        match self {
+            Pad::None => write!(out, "{value}"),
+            Pad::Zero => write!(out, "{value:0width$}"),
+            Pad::Space => write!(out, "{value:width$}"),
+        }
+    }
+}
 
 /// A number in a date.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -400,7 +411,7 @@ impl MomentFormat {
     /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
     /// formatting doesn't have.
     pub fn parse(format: &str) -> Result<Self, BadiDateError> {
-        Ok(Self::new(parse::parse(format, FormatKind::ZonedDateTime)?))
+        Ok(Self::new(parse::parse(format, FormatKind::Moment)?))
     }
 
     /// The pieces.
@@ -504,13 +515,7 @@ impl DateItem {
         match self {
             DateItem::Text(text) => out.write_str(text),
             DateItem::Number(number, pad) => {
-                let value = number.value(date);
-                let width = number.width();
-                match pad {
-                    Pad::None => write!(out, "{value}"),
-                    Pad::Zero => write!(out, "{value:0width$}"),
-                    Pad::Space => write!(out, "{value:width$}"),
-                }
+                pad.write(number.value(date).into(), number.width(), out)
             }
             DateItem::Name(name, form) => out.write_str(name.text(date, *form, language)),
         }
@@ -528,11 +533,7 @@ impl TimeItem {
                     TimeNumber::Second => (time.second() as u32, 2),
                     TimeNumber::Nanosecond => (time.subsec_nanosecond() as u32, 9),
                 };
-                match pad {
-                    Pad::None => write!(out, "{value}"),
-                    Pad::Zero => write!(out, "{value:0width$}"),
-                    Pad::Space => write!(out, "{value:width$}"),
-                }
+                pad.write(value, width, out)
             }
             TimeItem::LowerAmPm => out.write_str(if time.hour() < 12 { "am" } else { "pm" }),
             TimeItem::UpperAmPm => out.write_str(if time.hour() < 12 { "AM" } else { "PM" }),

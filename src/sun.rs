@@ -43,8 +43,7 @@ const MAX_STEPS: usize = 8;
 const GUESS_LATITUDE: f64 = 60.0;
 
 /// The moment as a Julian day, in UT (UTC standing in for UT1).
-fn julian_day<T: Into<Timestamp> + Clone>(moment: &T) -> f64 {
-    let timestamp = moment.clone().into();
+fn julian_day(timestamp: Timestamp) -> f64 {
     let seconds = timestamp.as_second() as f64 + f64::from(timestamp.subsec_nanosecond()) / 1e9;
     UNIX_EPOCH_JULIAN_DAY + seconds / DAY_SECONDS
 }
@@ -78,12 +77,12 @@ fn delta_t_seconds(julian_day: f64) -> Result<f64, BadiDateError> {
     delta_t::estimate(decimal_year).map_err(|_| BadiDateError::DateNotSupported)
 }
 
-impl From<Coordinates> for SolarLocation {
-    fn from(coordinates: Coordinates) -> Self {
-        SolarLocation {
-            latitude: coordinates.latitude(),
-            longitude: coordinates.longitude(),
-        }
+/// The coordinates as `solar-positioning` takes them. A function, not a
+/// `From`, which would make its type part of the crate's public API.
+fn solar_location(coordinates: Coordinates) -> SolarLocation {
+    SolarLocation {
+        latitude: coordinates.latitude(),
+        longitude: coordinates.longitude(),
     }
 }
 
@@ -106,11 +105,11 @@ impl SunEvent {
         start: ZonedDateTime,
         end: ZonedDateTime,
     ) -> Result<Option<ZonedDateTime>, BadiDateError> {
-        let start_day = julian_day(&start);
-        let end_day = julian_day(&end);
+        let start_day = julian_day(start.timestamp());
+        let end_day = julian_day(end.timestamp());
         let delta_t = delta_t_seconds(start_day)?;
         let events = SolarEvents::new();
-        let location = SolarLocation::from(coordinates);
+        let location = solar_location(coordinates);
         let horizon = Horizon::SunriseSunset;
         // Coordinates and ΔT are checked before this internal search; its
         // callers always pass a whole evening or morning in the right order.
@@ -126,8 +125,9 @@ impl SunEvent {
             SunEvent::Noon => {
                 events.next_transit_from_julian(start_day, end_day, location.longitude, delta_t)
             }
-        }?;
+        };
         found
+            .map_err(|error| BadiDateError::CalculationFailed(error.to_string()))?
             .map(|day| Ok(from_julian_day(day)?.to_zoned_datetime(start.time_zone().clone())))
             .transpose()
     }
@@ -162,7 +162,7 @@ impl Coordinates {
         start: ZonedDateTime,
         end: ZonedDateTime,
     ) -> Result<Option<ZonedDateTime>, BadiDateError> {
-        let from = julian_day(&start);
+        let from = julian_day(start.timestamp());
         if self.latitude().abs() <= GUESS_LATITUDE
             && let Some(guess) = self.estimated_sunset(from - GUESS_MARGIN)
             && let Some(sunset) = self.sunset_near(guess, delta_t_seconds(from)?)
@@ -188,7 +188,7 @@ impl Coordinates {
     ) -> Result<ZonedDateTime, BadiDateError> {
         // J2000 is noon at Greenwich; the meridian at `longitude` sees it
         // `longitude / 360` of a day earlier.
-        let days = (julian_day(&clock_noon) - J2000 + self.longitude() / 360.0).round();
+        let days = (julian_day(clock_noon.timestamp()) - J2000 + self.longitude() / 360.0).round();
         Ok(from_julian_day(J2000 + days - self.longitude() / 360.0)?
             .to_zoned_datetime(clock_noon.time_zone().clone()))
     }
@@ -201,7 +201,7 @@ impl Coordinates {
         let time = JulianDate::new(julian_day, delta_t)
             .expect("the solar search must use a valid Julian date and ΔT");
         let position = SolarPositions::new()
-            .at_from_julian(time, self.into(), 0.0, None)
+            .at_from_julian(time, solar_location(self), 0.0, None)
             .expect("the solar search must use valid coordinates and sea-level elevation");
         position.elevation_angle() - Horizon::SunriseSunset.elevation_angle()
     }

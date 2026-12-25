@@ -239,7 +239,7 @@ fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32) -> Timestamp {
 fn noon(location: Location, y: i32, m: u32, d: u32) -> Timestamp {
     BadiDate::try_from(Date::from_ymd_opt(y, m, d).unwrap())
         .unwrap()
-        .solar_noon(location.clone())
+        .solar_noon(&location)
         .unwrap()
         .zoned()
         .timestamp()
@@ -353,7 +353,7 @@ fn finland_around_the_fast() {
     );
     let ala_9 = BadiDate::try_from(Date::from_ymd_opt(2027, 3, 10).unwrap()).unwrap();
     assert_eq!(ala_9.month(), BadiMonth::Ala);
-    let sunrise = ala_9.sunrise(helsinki.clone()).unwrap().zoned().timestamp();
+    let sunrise = ala_9.sunrise(&helsinki).unwrap().zoned().timestamp();
     let usno = jiff::tz::get!("Europe/Helsinki")
         .at_ymd_hms(2027, 3, 10, 6, 53, 0)
         .unwrap();
@@ -376,7 +376,7 @@ fn finland_sunrise_and_noon_around_the_fast() {
         let date = ending(m, d);
         assert_ne!(date.month(), BadiMonth::Ala);
         assert_eq!(
-            date.sunrise(helsinki.clone()).unwrap().zoned().timestamp(),
+            date.sunrise(&helsinki).unwrap().zoned().timestamp(),
             clock(helsinki.clone(), 2027, m, d, 6)
         );
         assert_eq!(
@@ -387,7 +387,7 @@ fn finland_sunrise_and_noon_around_the_fast() {
     for (m, d) in [(3, 2), (3, 20)] {
         let date = ending(m, d);
         assert_eq!(date.month(), BadiMonth::Ala);
-        let sunrise = date.sunrise(helsinki.clone()).unwrap().zoned().timestamp();
+        let sunrise = date.sunrise(&helsinki).unwrap().zoned().timestamp();
         assert!(is_real(sunrise), "{sunrise}");
         assert!(is_real(noon(helsinki.clone(), 2027, m, d)), "{m}-{d}");
     }

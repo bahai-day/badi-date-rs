@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
@@ -46,50 +46,18 @@ impl BahaiEvent {
     /// by the Badí‘ date that ends on each day ("Conversions" in
     /// `docs/design.md`). The whole month must be in the supported range.
     pub fn in_gregorian_month(
-        year: i32,
-        month: u32,
+        year: i16,
+        month: i8,
     ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
         if !(1..=12).contains(&month) {
             return Err(BadiDateError::GregorianMonthInvalid(month));
         }
-        let year = i16::try_from(year).map_err(|_| BadiDateError::DateNotSupported)?;
-        let first = Date::new(year, month as i8, 1).map_err(BadiDateError::from_jiff_range)?;
+        let first = Date::new(year, month, 1).map_err(BadiDateError::from_jiff_range)?;
         let last = first.last_of_month();
         Ok(Self::between(
             BadiDate::try_from(first)?,
             BadiDate::try_from(last)?,
         ))
-    }
-
-    /// The events of a year, by day of the year.
-    pub(crate) fn events_for_year(
-        year: u16,
-    ) -> Result<BTreeMap<u16, BTreeSet<BahaiEvent>>, BadiDateError> {
-        let mut events: BTreeMap<u16, BTreeSet<BahaiEvent>> = BahaiHolyDay::days_of_year(year)?
-            .into_iter()
-            .map(|(day, holy_day)| (day, BTreeSet::from([BahaiEvent::HolyDay(holy_day)])))
-            .collect();
-        for &month in BadiMonth::ALL {
-            let first = BadiDate::new(year, month, 1)?.day_of_year();
-            let days = first..first + month.number_of_days(year)?;
-            match month {
-                BadiMonth::AyyamIHa => {
-                    for day in days {
-                        events.entry(day).or_default().insert(BahaiEvent::AyyamIHa);
-                    }
-                }
-                BadiMonth::Ala => {
-                    events.entry(first).or_default().insert(BahaiEvent::Feast);
-                    for day in days {
-                        events.entry(day).or_default().insert(BahaiEvent::Fast);
-                    }
-                }
-                _ => {
-                    events.entry(first).or_default().insert(BahaiEvent::Feast);
-                }
-            }
-        }
-        Ok(events)
     }
 }
 
@@ -255,28 +223,6 @@ mod tests {
             BahaiEvent::in_gregorian_month(1844, 3),
             Err(BadiDateError::DateNotSupported)
         ));
-    }
-
-    // The events of a year, by day of the year: Naw-Rúz is day 1 and a Feast;
-    // all 19 days of ‘Alá’ are the Fast; each day of Ayyám-i-Há has its event;
-    // nothing lies past the last day.
-    #[test]
-    fn events_for_year() {
-        let year = 181;
-        let events = BahaiEvent::events_for_year(year).unwrap();
-        assert_eq!(
-            events[&1],
-            set([BahaiEvent::Feast, BahaiEvent::HolyDay(BahaiHolyDay::NawRuz)])
-        );
-        let ala_1 = date(year, BadiMonth::Ala, 1).day_of_year();
-        for day in ala_1..ala_1 + 19 {
-            assert!(events[&day].contains(&BahaiEvent::Fast), "{day}");
-        }
-        let ayyamiha_1 = date(year, BadiMonth::AyyamIHa, 1).day_of_year();
-        for day in ayyamiha_1..ala_1 {
-            assert_eq!(events[&day], set([BahaiEvent::AyyamIHa]), "{day}");
-        }
-        assert!(!events.contains_key(&(ala_1 + 19)));
     }
 
     // The events of a day are a sorted set, so they always come in the same
