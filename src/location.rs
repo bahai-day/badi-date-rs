@@ -163,8 +163,19 @@ impl Location {
             .and_location(self)
     }
 
+    /// The current moment at this location
+    /// ([`BadiMoment::now`](crate::BadiMoment::now)).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunset calculation fails at this location, which
+    /// requires a bug in the sun-position library.
+    pub fn now(&self) -> BadiMoment {
+        BadiMoment::now(self)
+    }
+
     /// The sunset at this location in the evening of the Gregorian `day`, as
-    /// the Bahá’ís there keep it: it ends the Badí‘ date that ends on `day`
+    /// the Bahá’ís there keep it: it ends the Badí’ date that ends on `day`
     /// and begins the next ("When a day begins" in `docs/design.md`). The
     /// real one ([`Self::real_sunset`]) or the clock time kept there instead,
     /// in a [`ClockRegion`](crate::ClockRegion) or the fallback beyond it

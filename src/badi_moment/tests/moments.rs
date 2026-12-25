@@ -433,7 +433,8 @@ fn sunrise_and_noon_are_on_the_date_in_progress() {
     }
 }
 
-// The current moment at a location, on its clock, within its Badí‘ date.
+// The current moment at a location, on its clock, within its Badí’ date.
+// Both `BadiMoment::now` and `Location::now` are the same.
 #[test]
 fn now_at_a_place() {
     for (name, place) in world() {
@@ -444,6 +445,10 @@ fn now_at_a_place() {
         assert_eq!(now.zoned().time_zone(), place.time_zone(), "{name}");
         assert_eq!(now.location(), place, "{name}");
         assert!(now.start() <= now && now < now.end().unwrap(), "{name}");
+
+        let also = place.now();
+        assert_eq!(also.location(), place, "{name}");
+        assert_eq!(also.date(), now.date(), "{name}");
     }
 }
 
