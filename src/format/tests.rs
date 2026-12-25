@@ -418,6 +418,50 @@ fn zone_codes() {
     }
 }
 
+// Offsets that are not whole hours, as chrono 0.4.46 prints them: minutes
+// rounded to the nearest, `%:::z` the hours alone. Ṭihrán was at
+// UTC+3:25:44 in 1900 and Denver at UTC−6:59:56 in 1850 (IANA, `asia` and
+// `northamerica`); Kolkata is at UTC+5:30.
+#[test]
+fn zone_codes_of_offsets_with_minutes_and_seconds() {
+    for (name, moment, expected) in [
+        (
+            "Asia/Tehran",
+            "1900-01-01T12:00:00Z",
+            ["+0326", "+03:26", "+03:25:44", "+03"],
+        ),
+        (
+            "America/Denver",
+            "1850-01-01T12:00:00Z",
+            ["-0700", "-07:00", "-06:59:56", "-06"],
+        ),
+        (
+            "Asia/Kolkata",
+            "2026-01-01T12:00:00Z",
+            ["+0530", "+05:30", "+05:30:00", "+05"],
+        ),
+        (
+            "Africa/Nairobi",
+            "2026-01-01T12:00:00Z",
+            ["+0300", "+03:00", "+03:00:00", "+03"],
+        ),
+        (
+            "America/St_Johns",
+            "2026-01-01T12:00:00Z",
+            ["-0330", "-03:30", "-03:30:00", "-03"],
+        ),
+    ] {
+        let zone = jiff::tz::TimeZone::get(name).unwrap();
+        let location = Location::approximate_from_time_zone(zone).unwrap();
+        let moment: jiff::Timestamp = moment.parse().unwrap();
+        let badi = BadiMoment::at(moment, location).unwrap();
+        for (code, expected) in ["%z", "%:z", "%::z", "%:::z"].into_iter().zip(expected) {
+            let format = MomentFormat::parse(code).unwrap();
+            assert_eq!(badi.format(&format).to_string(), expected, "{name} {code}");
+        }
+    }
+}
+
 // Formatting at the edges ("Formatting" and "Reading dates from text" in
 // `docs/design.md`, codes in `docs/format.md`): every day of the World
 // Centre table and the year after printed and read back, the first and

@@ -12,7 +12,7 @@ use std::cmp::Ordering;
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location,
-    test_support::location,
+    test_support::{location, world},
 };
 
 mod any_clock;
@@ -70,20 +70,50 @@ fn the_day_after_a_clock_change() {
         BadiMoment::at(moment, littleton()).unwrap().date(),
         BadiDate::new(181, BadiMonth::Qudrat, 2).unwrap(),
     );
+    // Berlin's clocks went forward on 31 March 2024, Sydney's back on
+    // 7 April, and Cairo's forward at midnight on 26 April. Naw-Rúz 181
+    // ended on 20 March, so 1 April is its 13th day, 8 April its 20th and
+    // 27 April its 39th.
+    for (place, (month, day, hour), expected) in [
+        (
+            location(52.52, 13.405, jiff::tz::get!("Europe/Berlin")),
+            (4, 1, 2),
+            (BadiMonth::Baha, 13),
+        ),
+        (
+            location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney")),
+            (4, 8, 2),
+            (BadiMonth::Jalal, 1),
+        ),
+        (
+            location(30.0444, 31.2357, jiff::tz::get!("Africa/Cairo")),
+            (4, 27, 0),
+            (BadiMonth::Jamal, 1),
+        ),
+    ] {
+        let moment = place
+            .time_zone()
+            .at_ymd_hms(2024, month, day, hour, 30, 0)
+            .unwrap();
+        assert_eq!(
+            BadiMoment::at(moment, place).unwrap().date(),
+            BadiDate::new(181, expected.0, expected.1).unwrap(),
+        );
+    }
 }
 
-// The same moment in America/Denver and Edmonton, which share a UTC offset: equal,
-// and ordered as equal.
+// The same moment everywhere: equal, and ordered as equal.
 #[test]
 fn equality_agrees_with_ordering() {
-    let moment = jiff::tz::get!("America/Denver")
+    let moment = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2024, 3, 20, 12, 0, 0)
         .unwrap();
-    let edmonton = location(53.5461, -113.4938, jiff::tz::get!("America/Edmonton"));
-    let here = BadiMoment::at(moment, littleton()).unwrap();
-    let there = BadiMoment::at(moment, edmonton).unwrap();
-    assert_eq!(here, there);
-    assert_eq!(here.cmp(&there), Ordering::Equal);
+    let here = BadiMoment::at(moment, Location::TEHRAN).unwrap();
+    for (name, place) in world() {
+        let there = BadiMoment::at(moment, place).unwrap();
+        assert_eq!(here, there, "{name}");
+        assert_eq!(here.cmp(&there), Ordering::Equal, "{name}");
+    }
 }
 
 // Chrono can hold a leap second, 23:59:60. It is rejected explicitly.

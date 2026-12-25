@@ -15,6 +15,27 @@ fn littleton() -> Location {
     )
 }
 
+fn kathmandu() -> Location {
+    Location::new(
+        Coordinates::new(27.7172, 85.324).unwrap(),
+        tz::get!("Asia/Kathmandu"),
+    )
+}
+
+fn auckland() -> Location {
+    Location::new(
+        Coordinates::new(-36.8485, 174.7633).unwrap(),
+        tz::get!("Pacific/Auckland"),
+    )
+}
+
+fn sao_paulo() -> Location {
+    Location::new(
+        Coordinates::new(-23.5505, -46.6333).unwrap(),
+        tz::get!("America/Sao_Paulo"),
+    )
+}
+
 fn denver(text: &str) -> ZonedDateTime {
     let timestamp: Timestamp = text.parse().unwrap();
     timestamp.to_zoned_datetime(tz::get!("America/Denver"))
@@ -83,35 +104,37 @@ fn a_moment_accepts_timestamps_and_owned_or_borrowed_zoned_values() {
 
 #[test]
 fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
-    let start = BadiDate::new(183, BadiMonth::Jamal, 1)
-        .unwrap()
-        .start(littleton())
-        .unwrap();
-    let hour = SignedDuration::from_hours(1);
-    let forward = start.checked_add(hour).unwrap();
-    let backward = start.checked_add(-hour).unwrap();
-    assert_eq!(
-        forward.zoned().timestamp(),
-        start.zoned().timestamp() + hour
-    );
-    assert_eq!(
-        backward.zoned().timestamp(),
-        start.zoned().timestamp() - hour
-    );
-    assert_eq!(forward.checked_sub(hour).unwrap(), start);
-    assert_eq!(start.checked_sub(-hour).unwrap(), forward);
-    let first = BadiDate::new(1, BadiMonth::Baha, 1)
-        .unwrap()
-        .start(littleton())
-        .unwrap();
-    assert!(matches!(
-        first.checked_sub(SignedDuration::from_nanos(1)),
-        Err(BadiDateError::DateNotSupported)
-    ));
-    assert!(matches!(
-        first.checked_add(SignedDuration::MAX),
-        Err(BadiDateError::DateNotSupported)
-    ));
+    for place in [littleton(), kathmandu(), auckland(), sao_paulo()] {
+        let start = BadiDate::new(183, BadiMonth::Jamal, 1)
+            .unwrap()
+            .start(place.clone())
+            .unwrap();
+        let hour = SignedDuration::from_hours(1);
+        let forward = start.checked_add(hour).unwrap();
+        let backward = start.checked_add(-hour).unwrap();
+        assert_eq!(
+            forward.zoned().timestamp(),
+            start.zoned().timestamp() + hour
+        );
+        assert_eq!(
+            backward.zoned().timestamp(),
+            start.zoned().timestamp() - hour
+        );
+        assert_eq!(forward.checked_sub(hour).unwrap(), start);
+        assert_eq!(start.checked_sub(-hour).unwrap(), forward);
+        let first = BadiDate::new(1, BadiMonth::Baha, 1)
+            .unwrap()
+            .start(place)
+            .unwrap();
+        assert!(matches!(
+            first.checked_sub(SignedDuration::from_nanos(1)),
+            Err(BadiDateError::DateNotSupported)
+        ));
+        assert!(matches!(
+            first.checked_add(SignedDuration::MAX),
+            Err(BadiDateError::DateNotSupported)
+        ));
+    }
 }
 
 #[test]
@@ -217,4 +240,149 @@ fn json_shapes_are_unchanged() {
     );
     let back: BadiMoment = serde_json::from_str(&serde_json::to_string(&moment).unwrap()).unwrap();
     assert_eq!(back, moment);
+    // The same moment on clocks ahead of UTC, one a quarter hour off.
+    for (place, written) in [
+        (kathmandu(), "2026-03-21T05:45:00+05:45"),
+        (auckland(), "2026-03-21T13:00:00+13:00"),
+        (sao_paulo(), "2026-03-20T21:00:00-03:00"),
+    ] {
+        let there = BadiMoment::at(moment.zoned(), place).unwrap();
+        let json = serde_json::to_string(&there).unwrap();
+        assert!(
+            json.starts_with(&format!(r#"{{"moment":"{written}""#)),
+            "{json}"
+        );
+        assert_eq!(serde_json::from_str::<BadiMoment>(&json).unwrap(), moment);
+    }
+}
+
+// Ṭihrán's clock was UTC+3:25:44 in 1844 (IANA, `asia`). RFC 3339 offsets
+// have no seconds, so the offset is rounded and the moment must not move.
+#[test]
+fn a_moment_on_a_clock_with_offset_seconds_survives_json() {
+    let timestamp: Timestamp = "1844-05-23T12:00:00Z".parse().unwrap();
+    let moment = BadiMoment::at(timestamp, Location::TEHRAN).unwrap();
+    let json = serde_json::to_string(&moment).unwrap();
+    assert!(
+        json.starts_with(r#"{"moment":"1844-05-23T15:26:00+03:26""#),
+        "{json}"
+    );
+    let back: BadiMoment = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, moment);
+}
+
+// Jiff's own parser reads second 60 as 59; the crate rejects it ("Jiff by
+// default, Chrono by opt-in" in `DECISIONS.md`).
+#[test]
+fn second_60_in_json_is_rejected() {
+    let location = serde_json::to_string(&Location::TEHRAN).unwrap();
+    for (second, accepted) in [("59", true), ("60", false)] {
+        for text in [
+            format!("2016-12-31T23:59:{second}Z"),
+            format!("20161231T2359{second}Z"),
+        ] {
+            let json = format!(r#"{{"moment":"{text}","location":{location}}}"#);
+            let read = serde_json::from_str::<BadiMoment>(&json);
+            assert_eq!(read.is_ok(), accepted, "{text}: {read:?}");
+        }
+        for text in [format!("23:59:{second}"), format!("T2359{second}")] {
+            let json =
+                format!(r#"{{"date":{{"year":173,"month":"Sharaf","day":2}},"time":"{text}"}}"#);
+            let read = serde_json::from_str::<BadiDateTime>(&json);
+            assert_eq!(read.is_ok(), accepted, "{text}: {read:?}");
+        }
+    }
+}
+
+#[test]
+fn malformed_fixed_offsets_are_rejected() {
+    for zone in [
+        "+05:xx",
+        "+05:30:zz",
+        "+05:99",
+        "+05:30:60",
+        "++5",
+        "+-5",
+        "--5",
+    ] {
+        let json = format!(
+            r#"{{"coordinates":{{"latitude":10.0,"longitude":70.0}},"time_zone":"{zone}","approximate":false}}"#
+        );
+        assert!(
+            serde_json::from_str::<Location>(&json).is_err(),
+            "{zone} was accepted"
+        );
+    }
+}
+
+// Longer than Jiff can add at all, from a moment well inside the range.
+#[test]
+fn a_move_too_long_for_jiff_is_out_of_range() {
+    let moment = BadiMoment::at(denver("2026-03-21T00:00:00Z"), littleton()).unwrap();
+    for result in [
+        moment.checked_add(SignedDuration::MAX),
+        moment.checked_add(SignedDuration::MIN),
+        moment.checked_sub(SignedDuration::MAX),
+        moment.checked_sub(SignedDuration::MIN),
+    ] {
+        assert!(
+            matches!(result, Err(BadiDateError::DateNotSupported)),
+            "{result:?}"
+        );
+    }
+}
+
+// The Sun's times end where the estimate of the Earth's rotation does, at
+// the year 3000 and before the year −500 ("Supported range" in
+// `docs/design.md`).
+#[test]
+fn sun_times_beyond_the_astronomy_are_out_of_range() {
+    let years = [3001, 9000, -600, -9000];
+    for (place, year) in [auckland(), sao_paulo(), Location::TEHRAN]
+        .into_iter()
+        .flat_map(|place| years.map(|year| (place.clone(), year)))
+    {
+        let day = Date::new(year, 6, 1).unwrap();
+        for result in [
+            place.sunset(day).map(Some),
+            place.sunrise(day).map(Some),
+            place.solar_noon(day).map(Some),
+            place.real_solar_noon(day).map(Some),
+            place.real_sunset(day),
+            place.real_sunrise(day),
+        ] {
+            assert!(
+                matches!(result, Err(BadiDateError::DateNotSupported)),
+                "{day}: {result:?}"
+            );
+        }
+    }
+}
+
+// Khartoum's clock went from 12:00 to 13:00 on 15 January 2000 (IANA,
+// `africa`). It lost an hour, not the day.
+#[test]
+fn a_clock_change_at_noon_does_not_skip_the_day() {
+    let khartoum = Location::approximate_from_time_zone(tz::get!("Africa/Khartoum")).unwrap();
+    let date = BadiDate::try_from(Date::new(2000, 1, 15).unwrap()).unwrap();
+    let midnight = date.midnight(khartoum.clone()).unwrap();
+    assert_eq!(
+        midnight.zoned().timestamp().to_string(),
+        "2000-01-14T22:00:00Z"
+    );
+    let morning: Timestamp = "2000-01-15T06:00:00Z".parse().unwrap();
+    assert_eq!(BadiMoment::at(morning, khartoum).unwrap().date(), date);
+}
+
+// Abidjan's clock went from 00:00:00 to 00:16:08 on 1 January 1912 (IANA,
+// `africa`), to UTC+0: the day's first moment is 00:16:08.
+#[test]
+fn midnight_in_a_gap_is_the_first_moment_after_it() {
+    let abidjan = Location::approximate_from_time_zone(tz::get!("Africa/Abidjan")).unwrap();
+    let date = BadiDate::try_from(Date::new(1912, 1, 1).unwrap()).unwrap();
+    let midnight = date.midnight(abidjan).unwrap();
+    assert_eq!(
+        midnight.zoned().timestamp().to_string(),
+        "1912-01-01T00:16:08Z"
+    );
 }

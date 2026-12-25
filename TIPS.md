@@ -54,6 +54,18 @@
   `tools/clock-regions/TIPS.md`.
 - **Time zone rules:** chrono-tz 0.10.4 bundles tzdata 2025b; the source files are
   in `~/.cargo/registry/src/*/chrono-tz-0.10.4/tz/` (`africa`, `asia`, …).
+- **Jiff's time zone rules:** the bundled release is `VERSION` in
+  `~/.cargo/registry/src/*/jiff-tzdb-1.0.0/tzname.rs`. Cargo joins features, so
+  `TimeZone::get` reads host files once any crate in the program turns on
+  Jiff's defaults; `TimeZoneDatabase::bundled()` never does. To test it, point
+  the variable `TZDIR` at a folder of wrong zone files.
+- **Jiff text and errors:** its parser reads second 60 as 59.
+  `display_with_offset` rounds an offset's seconds but not the clock time, so
+  parsing it back moves the moment: round the offset first. An overflow is
+  not `is_range()`.
+- **Clock changes at noon:** Khartoum 15 January 2000, Casablanca 3 June 1967,
+  and many first moves to standard time (Puerto Rico 28 March 1899).
+- **Places for tests:** `cities()` and `world()` in `src/test_support.rs`.
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
   fails with "detected conflict: libLLVM.dylib", delete the old link
   `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.

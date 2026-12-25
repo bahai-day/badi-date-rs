@@ -1,9 +1,12 @@
-use std::hash::{Hash, Hasher};
+use std::{
+    hash::{Hash, Hasher},
+    sync::LazyLock,
+};
 
 use jiff::{
     SignedDuration, ZonedDateTime,
-    civil::{Date, Time},
-    tz::{self, AmbiguousOffset, TimeZone},
+    civil::{Date, DateTime, Time},
+    tz::{self, AmbiguousOffset, TimeZone, TimeZoneDatabase},
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -310,44 +313,47 @@ impl Location {
         }
     }
 
+    /// The moment this location's clock shows `civil`, at `offset` from UTC.
+    fn at_offset(
+        &self,
+        civil: DateTime,
+        offset: tz::Offset,
+    ) -> Result<ZonedDateTime, BadiDateError> {
+        offset
+            .to_timestamp(civil)
+            .map(|timestamp| timestamp.to_zoned_datetime(self.time_zone.clone()))
+            .map_err(BadiDateError::from_jiff_range)
+    }
+
     /// Resolves one civil date-time without applying a gap correction.
     pub(crate) fn resolve(
         &self,
         date: Date,
         time: Time,
     ) -> Result<LocalMoments<ZonedDateTime>, BadiDateError> {
-        let civil = date.at(
-            time.hour(),
-            time.minute(),
-            time.second(),
-            time.subsec_nanosecond(),
-        );
-        let ambiguous = self.time_zone.to_ambiguous_timestamp(civil);
-        let at = |offset: tz::Offset| {
-            offset
-                .to_timestamp(civil)
-                .map(|timestamp| timestamp.to_zoned_datetime(self.time_zone.clone()))
-                .map_err(BadiDateError::from_jiff_range)
-        };
-        Ok(match ambiguous.offset() {
-            AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
-            AmbiguousOffset::Gap { .. } => LocalMoments::None,
-            AmbiguousOffset::Fold { before, after } => {
-                let first = at(before)?;
-                let second = at(after)?;
-                if first.timestamp() <= second.timestamp() {
-                    LocalMoments::Two {
-                        earlier: first,
-                        later: second,
-                    }
-                } else {
-                    LocalMoments::Two {
-                        earlier: second,
-                        later: first,
+        let civil = date.to_datetime(time);
+        let at = |offset| self.at_offset(civil, offset);
+        Ok(
+            match self.time_zone.to_ambiguous_timestamp(civil).offset() {
+                AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
+                AmbiguousOffset::Gap { .. } => LocalMoments::None,
+                AmbiguousOffset::Fold { before, after } => {
+                    let first = at(before)?;
+                    let second = at(after)?;
+                    if first.timestamp() <= second.timestamp() {
+                        LocalMoments::Two {
+                            earlier: first,
+                            later: second,
+                        }
+                    } else {
+                        LocalMoments::Two {
+                            earlier: second,
+                            later: first,
+                        }
                     }
                 }
-            }
-        })
+            },
+        )
     }
 
     /// The moment `time` on `date` on this location's clock. If a
@@ -356,30 +362,39 @@ impl Location {
     /// ([`Self::clock_skipped`]). [`BadiDateError::DateNotSupported`] past
     /// the end of Jiff's range.
     pub(crate) fn on_clock(&self, date: Date, time: Time) -> Result<ZonedDateTime, BadiDateError> {
-        let civil = date.at(
-            time.hour(),
-            time.minute(),
-            time.second(),
-            time.subsec_nanosecond(),
-        );
-        // This post-gap search belongs only to clock-based sunrise, noon and
+        // Moving past a gap belongs only to clock-based sunrise, noon and
         // midnight. Ordinary local resolution returns `LocalMoments::None`.
-        for quarter_hours in 0..=96_i64 {
-            let shifted = civil
-                .checked_add(SignedDuration::from_mins(15 * quarter_hours))
-                .map_err(BadiDateError::from_jiff_range)?;
-            if let Some(moment) = self.resolve(shifted.date(), shifted.time())?.earliest() {
-                return Ok(moment);
+        let civil = date.to_datetime(time);
+        let after = match self.time_zone.to_ambiguous_timestamp(civil).offset() {
+            AmbiguousOffset::Unambiguous { offset }
+            | AmbiguousOffset::Fold { before: offset, .. } => {
+                return self.at_offset(civil, offset);
             }
-        }
-        Err(BadiDateError::DateNotSupported)
+            AmbiguousOffset::Gap { after, .. } => after,
+        };
+        // Read with the offset kept after the gap, a skipped time falls just
+        // before the clock change, so the next change is the gap's end.
+        let before_change = self.at_offset(civil, after)?.timestamp();
+        self.time_zone
+            .following(before_change)
+            .next()
+            .map(|change| change.timestamp().to_zoned_datetime(self.time_zone.clone()))
+            .ok_or(BadiDateError::DateNotSupported)
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
     /// across the date line skipped a whole day: Samoa's clocks went from
-    /// Thursday 29 December 2011 to Saturday 31 December.
+    /// Thursday 29 December 2011 to Saturday 31 December. A shorter change
+    /// at noon, as Khartoum's hour on 15 January 2000, skips no day.
     pub(crate) fn clock_skipped(&self, date: Date) -> bool {
-        matches!(self.resolve(date, NOON), Ok(LocalMoments::None))
+        match self
+            .time_zone
+            .to_ambiguous_timestamp(date.to_datetime(NOON))
+            .offset()
+        {
+            AmbiguousOffset::Gap { before, after } => after.seconds() - before.seconds() >= 86_400,
+            _ => false,
+        }
     }
 
     /// The first day after `date` that this location's clock did not skip.
@@ -403,19 +418,39 @@ impl Location {
     }
 }
 
+/// The time zone with this IANA name, from Jiff's bundled database.
+/// `TimeZone::get` would read the host's files in a program that turns on
+/// Jiff's default features, as Cargo joins the features of every user of a
+/// crate.
+pub(crate) fn named_time_zone(name: &str) -> Result<TimeZone, jiff::Error> {
+    static BUNDLED: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
+    BUNDLED.get(name)
+}
+
+/// The fixed offset that [`Location`] saves as `±HH[:MM[:SS]]`; `None` for
+/// any other text.
 fn fixed_time_zone(text: &str) -> Option<TimeZone> {
-    let (sign, rest) = match text.as_bytes().first()? {
-        b'+' => (1, &text[1..]),
-        b'-' => (-1, &text[1..]),
-        _ => return None,
+    let (sign, rest) = match text.strip_prefix('+') {
+        Some(rest) => (1, rest),
+        None => (-1, text.strip_prefix('-')?),
     };
-    let parts: Vec<&str> = rest.split(':').collect();
-    if parts.is_empty() || parts.len() > 3 || parts.iter().any(|part| part.len() != 2) {
+    let mut seconds = 0;
+    let mut parts = rest.split(':');
+    for (unit, most) in [(3600, 99), (60, 59), (1, 59)] {
+        let Some(part) = parts.next() else { break };
+        if part.len() != 2 || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        let number = part.parse::<i32>().ok().filter(|&number| number <= most)?;
+        seconds += number * unit;
+    }
+    if parts.next().is_some() {
         return None;
     }
-    let number = |index: usize| parts.get(index)?.parse::<i32>().ok();
-    let seconds = sign * (number(0)? * 3600 + number(1).unwrap_or(0) * 60 + number(2).unwrap_or(0));
-    tz::Offset::from_seconds(seconds).ok().map(TimeZone::fixed)
+    // Hours past Jiff's range are refused here.
+    tz::Offset::from_seconds(sign * seconds)
+        .ok()
+        .map(TimeZone::fixed)
 }
 
 #[derive(Deserialize, Serialize)]
@@ -456,7 +491,7 @@ impl<'de> Deserialize<'de> for Location {
             approximate,
         } = Fields::deserialize(deserializer)?;
         let zone =
-            TimeZone::get(&time_zone).or_else(|error| fixed_time_zone(&time_zone).ok_or(error));
+            named_time_zone(&time_zone).or_else(|error| fixed_time_zone(&time_zone).ok_or(error));
         let time_zone = zone.map_err(serde::de::Error::custom)?;
         Ok(Self {
             coordinates,

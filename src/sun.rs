@@ -71,10 +71,11 @@ fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.
-/// An error from the start of the year 3000, where its estimate ends.
+/// [`BadiDateError::DateNotSupported`] before the year −500 and from the
+/// start of the year 3000, where its estimate ends: its only errors.
 fn delta_t_seconds(julian_day: f64) -> Result<f64, BadiDateError> {
     let decimal_year = 2000.0 + (julian_day - J2000) / 365.25;
-    Ok(delta_t::estimate(decimal_year)?)
+    delta_t::estimate(decimal_year).map_err(|_| BadiDateError::DateNotSupported)
 }
 
 impl From<Coordinates> for SolarLocation {

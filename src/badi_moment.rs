@@ -1,12 +1,14 @@
 use std::{cmp::Ordering, hash::Hash};
 
 use jiff::{
-    SignedDuration, Timestamp, ZonedDateTime,
+    SignedDuration, Timestamp, Unit, ZonedDateTime,
     civil::{Date, Time},
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location};
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location, badi_date_time::reject_second_60,
+};
 
 #[cfg(test)]
 mod tests;
@@ -286,7 +288,8 @@ impl BadiMoment {
             .moment
             .timestamp()
             .checked_add(delta)
-            .map_err(BadiDateError::from_jiff_range)?;
+            // Jiff's overflow is not a range error to it, but is one here.
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         Self::at(moment, self.location.clone())
     }
 
@@ -296,7 +299,7 @@ impl BadiMoment {
             .moment
             .timestamp()
             .checked_sub(delta)
-            .map_err(BadiDateError::from_jiff_range)?;
+            .map_err(|_| BadiDateError::DateNotSupported)?;
         Self::at(moment, self.location.clone())
     }
 }
@@ -498,14 +501,21 @@ struct Fields<M> {
     location: Location,
 }
 
-/// The moment (RFC 3339, with its offset) and the location.
+/// The moment (RFC 3339, with its offset) and the location. RFC 3339
+/// offsets have no seconds, so the clock time is written at the offset's
+/// nearest minute: the moment stays exact.
 impl Serialize for BadiMoment {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let offset = self
+            .moment
+            .offset()
+            .round(Unit::Minute)
+            .map_err(serde::ser::Error::custom)?;
         Fields {
             moment: self
                 .moment
                 .timestamp()
-                .display_with_offset(self.moment.offset())
+                .display_with_offset(offset)
                 .to_string(),
             location: self.location.clone(),
         }
@@ -518,6 +528,7 @@ impl Serialize for BadiMoment {
 impl<'de> Deserialize<'de> for BadiMoment {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let Fields { moment, location } = Fields::<String>::deserialize(deserializer)?;
+        reject_second_60(&moment).map_err(serde::de::Error::custom)?;
         let moment: Timestamp = moment.parse().map_err(serde::de::Error::custom)?;
         Self::at(moment, location).map_err(serde::de::Error::custom)
     }

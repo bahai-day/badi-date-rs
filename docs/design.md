@@ -156,8 +156,11 @@ whether it is known or approximate. `Coordinates` is just a point.
   coordinate-free mode and no special value such as 0, 0 (a real location in the
   Gulf of Guinea).
 - A Gregorian calendar day needs no location: it maps to a `BadiDate`.
-- Jiff's bundled IANA database is always used, never the host's files, so the
-  same rules apply on every platform. Updates come through Jiff releases.
+- Every zone the crate loads by name comes from Jiff's bundled IANA database,
+  never the host's files, so the same rules apply on every platform. Updates
+  come through Jiff releases. A `TimeZone` the program loads itself keeps the
+  rules it was loaded with: `jiff::tz::get!` is bundled, and `TimeZone::get`
+  reads the host's files if Jiff's default features are on.
 
 | Constructor                              | Gives | Errors |
 |------------------------------------------|-------|--------|
@@ -561,8 +564,10 @@ without the `unstable-format` feature: three numbers joined by `-`, each
   with the date: a weekday, a month name and a month number, or a year and
   its cycle that don't match are an error, as chrono's `Impossible`.
   A missing part, and text left over after the format, are errors too.
-- **Clock times** are read by Jiff or explicit local logic, from the same time
-  pieces.
+- **Clock times** are read by chrono's rules, from the same time pieces: the
+  minute is always needed, a 12-hour clock needs am or pm, and either must
+  agree with a 24-hour hour. `%.f`, which prints nothing on a whole second,
+  reads nothing there. Second 60 is `LeapSecondNotSupported`.
 
 ## Names a program supplies
 

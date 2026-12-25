@@ -1,6 +1,6 @@
-use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
+use crate::test_support::{TimeTestExt as _, cities, location};
 use jiff::{
-    Timestamp,
+    SignedDuration, Timestamp,
     civil::{Date, Time},
 };
 // Rules: "Types", "A clock time on a Badí‘ date, at a location" and
@@ -145,10 +145,13 @@ fn wall_clock_date_time_matches_its_date() {
 // and keeps the share of the day and the `Location`.
 #[test]
 fn badi_moment_matches_its_date() {
-    for date in dates() {
+    for ((city, place), date) in cities()
+        .into_iter()
+        .flat_map(|city| dates().into_iter().map(move |date| (city.clone(), date)))
+    {
         let value = date
             .and_time(noon())
-            .and_location(littleton())
+            .and_location(place)
             .unwrap()
             .one()
             .unwrap();
@@ -160,42 +163,41 @@ fn badi_moment_matches_its_date() {
             assert_eq!(
                 moved.as_ref().ok().map(BadiMoment::date),
                 on_date(&date).ok(),
-                "{name} on {date}"
+                "{name} on {date} in {city}"
             );
             if let Ok(target) = on_date(&date) {
-                assert_moved(&format!("{name} on {date}"), &value, moved, &target);
+                let context = format!("{name} on {date} in {city}");
+                assert_moved(&context, &value, moved, &target);
             }
         }
     }
 }
 
-fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
-    jiff::tz::get!("America/Denver")
-        .at_ymd_hms(y, mo, d, h, mi, 0)
-        .unwrap()
-}
-
-// Just after sunset on 29 April 2026 in Littleton (2 Jamál 183 has begun)
-// a day back lands just after the sunset a day earlier, on 1 Jamál, though
-// 19:51 happens twice that date (sunsets getting later).
+// Five seconds after the sunset that begins 2 Jamál or 2 Mas͟híyyat 183
+// (April and September 2026), a day back lands just after the sunset a day
+// earlier, on the 1st, though that clock time can come twice on the 1st
+// (sunsets getting later) or never (getting earlier). April is one in the
+// north and the other in the south; September the reverse.
 #[test]
-fn a_day_back_just_after_sunset_as_days_lengthen() {
-    let from = BadiMoment::at(denver(2026, 4, 29, 19, 51), littleton()).unwrap();
-    assert_eq!(from.date(), month(183, 3, 2));
-    for moved in [from.previous_day(), from.with_day(1), from.add_days(-1)] {
-        assert_moved("1 Jamál", &from, moved, &month(183, 3, 1));
-    }
-}
-
-// Just after sunset on 27 September 2026 (2 Mas͟híyyat 183 has begun), a
-// day back lands just after the earlier sunset, on 1 Mas͟híyyat, though
-// 18:50 never happens that date (sunsets getting earlier).
-#[test]
-fn a_day_back_just_after_sunset_as_days_shorten() {
-    let from = BadiMoment::at(denver(2026, 9, 27, 18, 50), littleton()).unwrap();
-    assert_eq!(from.date(), month(183, 11, 2));
-    for moved in [from.previous_day(), from.with_day(1), from.previous_feast()] {
-        assert_moved("1 Mas͟híyyat", &from, moved, &month(183, 11, 1));
+fn a_day_back_just_after_sunset() {
+    for (city, place) in cities() {
+        for number in [3, 11] {
+            let first = month(183, number, 1);
+            let from = month(183, number, 2)
+                .start(place.clone())
+                .unwrap()
+                .checked_add(SignedDuration::from_secs(5))
+                .unwrap();
+            assert_eq!(from.date(), month(183, number, 2), "{city}");
+            for moved in [
+                from.previous_day(),
+                from.with_day(1),
+                from.add_days(-1),
+                from.previous_feast(),
+            ] {
+                assert_moved(&format!("{first} in {city}"), &from, moved, &first);
+            }
+        }
     }
 }
 
@@ -213,6 +215,22 @@ fn midnight_matches_0_2_7() {
             "2025-02-28T00:00:00-07:00",
         ),
         (month(182, 1, 1), tehran(), "2025-03-20T00:00:00+03:30"),
+        // Not from 0.2.7: the clock's own midnight on the same days.
+        (
+            month(182, 1, 1),
+            location(27.7172, 85.324, jiff::tz::get!("Asia/Kathmandu")),
+            "2025-03-20T00:00:00+05:45",
+        ),
+        (
+            month(183, 4, 1),
+            location(-36.8485, 174.7633, jiff::tz::get!("Pacific/Auckland")),
+            "2026-05-17T00:00:00+12:00",
+        ),
+        (
+            month(183, 11, 1),
+            location(-23.5505, -46.6333, jiff::tz::get!("America/Sao_Paulo")),
+            "2026-09-27T00:00:00-03:00",
+        ),
     ];
     for (date, location, expected) in cases {
         let midnight = date.midnight(location.clone()).unwrap();
@@ -229,24 +247,28 @@ fn midnight_matches_0_2_7() {
 // date at its location.
 #[test]
 fn start_end_and_midnight_of_a_badi_moment() {
-    for date in dates() {
-        let value = date
-            .and_time(noon())
-            .and_location(littleton())
-            .unwrap()
-            .one()
-            .unwrap();
-        let start: BadiMoment = value.start();
-        let sunrise = value.sunrise().unwrap();
-        let midnight = value.midnight().unwrap();
-        assert_eq!(start, date.start(littleton()).unwrap());
-        assert_eq!(sunrise, date.sunrise(littleton()).unwrap());
-        assert_eq!(value.end().unwrap(), date.end(littleton()).unwrap());
-        assert_eq!(midnight, date.midnight(littleton()).unwrap());
-
-        let mapped: crate::LocalMoments<BadiMoment> =
-            date.and_time(noon()).and_location(littleton()).unwrap();
-        assert_eq!(mapped.one().unwrap().start(), start);
+    for (city, place) in cities() {
+        for date in dates() {
+            let value = date
+                .and_time(noon())
+                .and_location(place.clone())
+                .unwrap()
+                .one()
+                .unwrap();
+            let place = || place.clone();
+            assert_eq!(value.start(), date.start(place()).unwrap(), "{city}");
+            assert_eq!(
+                value.sunrise().unwrap(),
+                date.sunrise(place()).unwrap(),
+                "{city}"
+            );
+            assert_eq!(value.end().unwrap(), date.end(place()).unwrap(), "{city}");
+            assert_eq!(
+                value.midnight().unwrap(),
+                date.midnight(place()).unwrap(),
+                "{city}"
+            );
+        }
     }
 }
 

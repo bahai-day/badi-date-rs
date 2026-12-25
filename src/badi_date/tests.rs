@@ -415,13 +415,22 @@ fn backward_to_the_first_day() {
     );
 }
 
-// Forward, the walk ends with the last supported day, 19 ‘Alá’ 1155 BE, and
-// knows how many days are left.
+// The walk does not know which way it will go, so it never promises more
+// days than either way has.
+#[test]
+fn a_walk_promises_no_more_days_than_it_has() {
+    for start in [date(1, BadiMonth::Baha, 2), date(1155, BadiMonth::Ala, 18)] {
+        let walk = start.iter_days();
+        let (least, _) = walk.size_hint();
+        assert!(least <= walk.clone().count(), "{start} forward");
+        assert!(least <= walk.rev().count(), "{start} backward");
+    }
+}
+
+// Forward, the walk ends with the last supported day, 19 ‘Alá’ 1155 BE.
 #[test]
 fn forward_to_the_last_day() {
-    let walk = date(1155, BadiMonth::Ala, 1).iter_days();
-    assert_eq!(walk.len(), 19);
-    let days: Vec<BadiDate> = walk.collect();
+    let days: Vec<BadiDate> = date(1155, BadiMonth::Ala, 1).iter_days().collect();
     assert_eq!(days.len(), 19);
     assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }

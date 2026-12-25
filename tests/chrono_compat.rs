@@ -75,6 +75,32 @@ fn at_chrono_accepts_utc_fixed_offset_and_chrono_tz_values() {
     assert_eq!(round_trip.timezone(), Denver);
 }
 
+// 18:00 on 20 March 2026 on clocks around the world, whole hours from UTC
+// and not, in daylight saving and not.
+#[test]
+fn at_chrono_and_back_around_the_world() {
+    use chrono_tz::{Africa, America, Asia, Pacific};
+
+    for (zone, utc) in [
+        (Africa::Lagos, "2026-03-20T17:00:00Z"),
+        (Asia::Kolkata, "2026-03-20T12:30:00Z"),
+        (Asia::Kathmandu, "2026-03-20T12:15:00Z"),
+        (Pacific::Auckland, "2026-03-20T05:00:00Z"),
+        (Pacific::Kiritimati, "2026-03-20T04:00:00Z"),
+        (America::Sao_Paulo, "2026-03-20T21:00:00Z"),
+        (America::St_Johns, "2026-03-20T20:30:00Z"),
+    ] {
+        let place =
+            Location::approximate_from_time_zone(chrono_compat::time_zone(zone).unwrap()).unwrap();
+        let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
+        let badi = BadiMoment::at_chrono(clock, place).unwrap();
+        assert_eq!(badi.zoned().timestamp().to_string(), utc, "{zone}");
+        assert_eq!(badi.time(), Time::new(18, 0, 0, 0).unwrap(), "{zone}");
+        let back = DateTime::<Tz>::try_from(badi).unwrap();
+        assert_eq!((back, back.timezone()), (clock, zone));
+    }
+}
+
 #[test]
 fn foreign_helpers_convert_time_duration_and_zone() {
     let chrono_time = NaiveTime::from_hms_nano_opt(14, 5, 9, 26_490_000).unwrap();
@@ -83,10 +109,10 @@ fn foreign_helpers_convert_time_duration_and_zone() {
     assert_eq!(chrono_compat::chrono_time(jiff_time), chrono_time);
 
     let delta = TimeDelta::new(-91, 123_456_789).unwrap();
-    let signed = chrono_compat::duration(delta).unwrap();
+    let signed = chrono_compat::duration(delta);
     assert_eq!(signed, SignedDuration::new(-91, 123_456_789));
     assert_eq!(
-        chrono_compat::duration(TimeDelta::MAX).unwrap(),
+        chrono_compat::duration(TimeDelta::MAX),
         SignedDuration::new(TimeDelta::MAX.num_seconds(), TimeDelta::MAX.subsec_nanos())
     );
 
@@ -190,6 +216,30 @@ fn nanoseconds_and_supported_range_edges_survive() {
 #[test]
 fn every_chrono_leap_second_is_rejected() {
     let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
+    assert!(matches!(
+        chrono_compat::time(leap),
+        Err(BadiDateError::LeapSecondNotSupported)
+    ));
+    let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
+        .unwrap()
+        .and_time(leap)
+        .and_utc();
+    assert!(matches!(
+        BadiMoment::at_chrono(moment, Location::TEHRAN),
+        Err(BadiDateError::LeapSecondNotSupported)
+    ));
+}
+
+// Chrono lets a leap second sit on any second, not only :59: through
+// `with_nanosecond`, or on a clock whose offset has seconds.
+#[test]
+fn a_chrono_leap_second_on_any_second_is_rejected() {
+    use chrono::Timelike as _;
+
+    let leap = NaiveTime::from_hms_opt(12, 0, 30)
+        .unwrap()
+        .with_nanosecond(1_500_000_000)
+        .unwrap();
     assert!(matches!(
         chrono_compat::time(leap),
         Err(BadiDateError::LeapSecondNotSupported)

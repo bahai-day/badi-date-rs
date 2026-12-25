@@ -1,5 +1,5 @@
 use jiff::{ZonedDateTime, civil::Time};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location};
 
@@ -12,7 +12,29 @@ use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Loc
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct BadiDateTime {
     date: BadiDate,
+    #[serde(deserialize_with = "deserialize_time")]
     time: Time,
+}
+
+/// A clock time from its text, second 60 refused ([`reject_second_60`]).
+fn deserialize_time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Time, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    reject_second_60(&text).map_err(serde::de::Error::custom)?;
+    text.parse().map_err(serde::de::Error::custom)
+}
+
+/// [`BadiDateError::LeapSecondNotSupported`] for ISO 8601 text, a clock
+/// time alone or after its date, at second 60: Jiff would read it as 59.
+pub(crate) fn reject_second_60(text: &str) -> Result<(), BadiDateError> {
+    let clock = text
+        .split_once(['T', 't', ' '])
+        .map_or(text, |(_, clock)| clock);
+    let second = clock.bytes().filter(|&byte| byte != b':').skip(4).take(2);
+    if second.eq(*b"60") {
+        Err(BadiDateError::LeapSecondNotSupported)
+    } else {
+        Ok(())
+    }
 }
 
 impl BadiDateTime {
@@ -109,9 +131,9 @@ impl BadiDate {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _};
+    use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, cities, location, world};
     use jiff::{
-        Timestamp,
+        SignedDuration, Timestamp,
         civil::{Date, Time},
     };
     // Rules: "A clock time on a Badí‘ date, at a location", "Equality and order"
@@ -238,27 +260,86 @@ mod tests {
         );
     }
 
-    // Daylight-saving changes in America/Denver, 2026: 02:30 on 8 March never happens;
-    // 01:30 on 1 November happens twice.
+    // Daylight-saving changes in 2026: a clock time the change skips never
+    // happens, and one it repeats happens twice. Lord Howe Island's clock
+    // moves by only 30 minutes.
     #[test]
     fn daylight_saving() {
-        assert_eq!(
-            moments(ending("2026-03-08"), time(2, 30)),
-            crate::LocalMoments::None
-        );
-        let early = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 11, 1, 7, 30, 0)
-            .unwrap();
-        let late = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 11, 1, 8, 30, 0)
-            .unwrap();
-        assert_eq!(
-            moments(ending("2026-11-01"), time(1, 30)),
-            crate::LocalMoments::Two {
-                earlier: early.with_timezone(&jiff::tz::get!("America/Denver")),
-                later: late.with_timezone(&jiff::tz::get!("America/Denver")),
+        let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
+        let lord_howe = location(-31.5553, 159.0821, jiff::tz::get!("Australia/Lord_Howe"));
+        let berlin = location(52.52, 13.405, jiff::tz::get!("Europe/Berlin"));
+        // The place, the skipped time, the repeated time and its two moments.
+        let cases = [
+            (
+                littleton(),
+                ("2026-03-08", time(2, 30)),
+                ("2026-11-01", time(1, 30)),
+                ["2026-11-01T07:30:00Z", "2026-11-01T08:30:00Z"],
+            ),
+            (
+                berlin,
+                ("2026-03-29", time(2, 30)),
+                ("2026-10-25", time(2, 30)),
+                ["2026-10-25T00:30:00Z", "2026-10-25T01:30:00Z"],
+            ),
+            (
+                sydney,
+                ("2026-10-04", time(2, 30)),
+                ("2026-04-05", time(2, 30)),
+                ["2026-04-04T15:30:00Z", "2026-04-04T16:30:00Z"],
+            ),
+            (
+                lord_howe,
+                ("2026-10-04", time(2, 15)),
+                ("2026-04-05", time(1, 45)),
+                ["2026-04-04T14:45:00Z", "2026-04-04T15:15:00Z"],
+            ),
+        ];
+        for (place, (skipped_on, skipped), (repeated_on, repeated), [early, late]) in cases {
+            let at = |day, clock| {
+                ending(day)
+                    .and_time(clock)
+                    .and_location(place.clone())
+                    .unwrap()
+                    .map(|moment| moment.zoned().timestamp())
+            };
+            assert_eq!(
+                at(skipped_on, skipped),
+                crate::LocalMoments::None,
+                "{place:?}"
+            );
+            assert_eq!(
+                at(repeated_on, repeated),
+                crate::LocalMoments::Two {
+                    earlier: early.parse().unwrap(),
+                    later: late.parse().unwrap(),
+                },
+                "{place:?}"
+            );
+        }
+    }
+
+    // "A clock time on a Badí‘ date, at a location", everywhere: when the
+    // sun sets later than the evening before, the clock times between the
+    // two sunsets happen twice on the date; when it sets earlier, never.
+    #[test]
+    fn between_the_two_sunsets_twice_or_never() {
+        for (city, place) in cities() {
+            for day in ["2026-04-28", "2026-09-27"] {
+                let date = ending(day);
+                let start = date.start(place.clone()).unwrap().time();
+                let end = date.end(place.clone()).unwrap().time();
+                let halfway = start + start.duration_until(end) / 2;
+                let found = date.and_time(halfway).and_location(place.clone()).unwrap();
+                let expected = if start < end { 2 } else { 0 };
+                let count = match found {
+                    crate::LocalMoments::None => 0,
+                    crate::LocalMoments::One(_) => 1,
+                    crate::LocalMoments::Two { .. } => 2,
+                };
+                assert_eq!(count, expected, "{city} {day}: {start} to {end}");
             }
-        );
+        }
     }
 
     // In Norway the day begins at 18:00 on the clock.
@@ -311,6 +392,20 @@ mod tests {
             naive.and_location(littleton()).unwrap(),
             crate::LocalMoments::One(badi)
         );
+        // Everywhere, every three hours through a day: the moment is the
+        // one, or one of the two.
+        for (name, place) in world() {
+            for hour in (0..24).step_by(3) {
+                let moment = moment + SignedDuration::from_hours(hour);
+                let badi = BadiMoment::at(moment, place.clone()).unwrap();
+                let back = badi.local().and_location(place.clone()).unwrap();
+                assert!(
+                    back.clone().earliest().as_ref() == Some(&badi)
+                        || back.latest().as_ref() == Some(&badi),
+                    "{name} {moment}"
+                );
+            }
+        }
     }
 
     // "Arithmetic": whole days, keeping the clock time.

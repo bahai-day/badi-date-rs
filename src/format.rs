@@ -559,29 +559,24 @@ impl ZoneItem {
     fn write(self, date_time: &BadiMoment, out: &mut String) -> fmt::Result {
         let moment = date_time.zoned();
         let info = moment.time_zone().to_offset_info(moment.timestamp());
-        if self == ZoneItem::Name {
-            return out.write_str(info.abbreviation());
-        }
-        let seconds = info.offset().seconds();
-        let sign = if seconds < 0 { '-' } else { '+' };
-        let seconds = seconds.unsigned_abs();
-        let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+        let offset = info.offset().seconds();
+        let sign = if offset < 0 { '-' } else { '+' };
+        let seconds = offset.unsigned_abs();
+        // As chrono: without seconds, the nearest minute; the hour alone is
+        // not rounded.
+        let minutes = (seconds + 30) / 60;
         match self {
-            ZoneItem::Name => unreachable!("zone names returned above"),
-            ZoneItem::Offset => write!(out, "{sign}{hours:02}{minutes:02}"),
-            ZoneItem::OffsetColon => write!(out, "{sign}{hours:02}:{minutes:02}"),
-            ZoneItem::OffsetDoubleColon => {
-                write!(out, "{sign}{hours:02}:{minutes:02}:{seconds:02}")
-            }
-            ZoneItem::OffsetTripleColon if minutes == 0 && seconds == 0 => {
-                write!(out, "{sign}{hours:02}")
-            }
-            ZoneItem::OffsetTripleColon if seconds == 0 => {
-                write!(out, "{sign}{hours:02}:{minutes:02}")
-            }
-            ZoneItem::OffsetTripleColon => {
-                write!(out, "{sign}{hours:02}:{minutes:02}:{seconds:02}")
-            }
+            ZoneItem::Name => out.write_str(info.abbreviation()),
+            ZoneItem::Offset => write!(out, "{sign}{:02}{:02}", minutes / 60, minutes % 60),
+            ZoneItem::OffsetColon => write!(out, "{sign}{:02}:{:02}", minutes / 60, minutes % 60),
+            ZoneItem::OffsetDoubleColon => write!(
+                out,
+                "{sign}{:02}:{:02}:{:02}",
+                seconds / 3600,
+                seconds / 60 % 60,
+                seconds % 60
+            ),
+            ZoneItem::OffsetTripleColon => write!(out, "{sign}{:02}", seconds / 3600),
         }
     }
 }

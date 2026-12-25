@@ -14,7 +14,7 @@ use jiff::{
 // docs/design.md). USNO rounds to the minute, so each time is within half
 // a minute of it, and a few seconds. Data: tests/data/usno-sun-times.tsv.
 
-use crate::BadiDate;
+use crate::{BadiDate, BadiMoment, LocalMoments};
 
 use crate::test_support::location;
 
@@ -58,11 +58,15 @@ fn allowed() -> SignedDuration {
     SignedDuration::from_secs(40)
 }
 
-/// How far `moment` is from the USNO time `time` on `date`, on the city's
+/// The moment of the USNO time `time` on the row's date, on the city's
 /// standard time.
+fn published(row: &Row, time: Time) -> Timestamp {
+    row.offset.resolve_local(&row.date.and_time(time)).unwrap()
+}
+
+/// How far `moment` is from the USNO time `time` ([`published`]).
 fn gap(moment: Timestamp, row: &Row, time: Time) -> SignedDuration {
-    let published = row.offset.resolve_local(&row.date.and_time(time)).unwrap();
-    (moment - published).abs()
+    (moment - published(row, time)).abs()
 }
 
 #[test]
@@ -83,6 +87,43 @@ fn sunsets_match_the_naval_observatory() {
         );
     }
     println!("largest gap: {worst}");
+}
+
+// The Badí‘ date that ends on the day is in progress two minutes before the
+// published sunset, and the next one two minutes after it.
+#[test]
+fn the_date_changes_at_the_published_sunset() {
+    let margin = SignedDuration::from_mins(2);
+    for row in &rows() {
+        let place = location(row.latitude, row.longitude, row.time_zone.clone());
+        let ends = BadiDate::try_from(row.date).unwrap();
+        let begins = BadiDate::try_from(row.date.tomorrow().unwrap()).unwrap();
+        let sunset = published(row, row.sunset);
+        for (moment, expected) in [(sunset - margin, ends), (sunset + margin, begins)] {
+            let badi = BadiMoment::at(moment, place.clone()).unwrap();
+            assert_eq!(badi.date(), expected, "{} {moment}", row.city);
+        }
+    }
+}
+
+// The clock time two hours before the published sunset comes once on the
+// date that ends then, and the clock time two hours after it once on the
+// next: two, so an hour's clock change cannot bring it twice.
+#[test]
+fn clock_times_two_hours_from_the_published_sunset_come_once() {
+    let hours = SignedDuration::from_hours(2);
+    for row in &rows() {
+        let place = location(row.latitude, row.longitude, row.time_zone.clone());
+        let ends = BadiDate::try_from(row.date).unwrap();
+        let begins = BadiDate::try_from(row.date.tomorrow().unwrap()).unwrap();
+        let sunset = published(row, row.sunset);
+        for (moment, date) in [(sunset - hours, ends), (sunset + hours, begins)] {
+            let clock = moment.to_zoned_datetime(row.time_zone.clone()).time();
+            let found = date.and_time(clock).and_location(place.clone()).unwrap();
+            let found = found.map(|badi| badi.zoned().timestamp());
+            assert_eq!(found, LocalMoments::One(moment), "{} {date}", row.city);
+        }
+    }
 }
 
 #[test]

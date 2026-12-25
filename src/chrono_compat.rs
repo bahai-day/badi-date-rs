@@ -13,7 +13,7 @@ use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
 use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone};
 
-use crate::{BadiDateError, BadiMoment, Location};
+use crate::{BadiDateError, BadiMoment, Location, location::named_time_zone};
 
 /// Converts a Chrono clock time to Jiff.
 ///
@@ -43,11 +43,8 @@ pub fn chrono_time(time: Time) -> NaiveTime {
 }
 
 /// Converts a Chrono duration to Jiff's signed, nanosecond-precise duration.
-pub fn duration(duration: TimeDelta) -> Result<SignedDuration, BadiDateError> {
-    Ok(SignedDuration::new(
-        duration.num_seconds(),
-        duration.subsec_nanos(),
-    ))
+pub fn duration(duration: TimeDelta) -> SignedDuration {
+    SignedDuration::new(duration.num_seconds(), duration.subsec_nanos())
 }
 
 /// Converts a Chrono-Tz zone to Jiff by its IANA name.
@@ -59,14 +56,16 @@ pub fn time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
 }
 
 fn time_zone_by_name(name: &str) -> Result<JiffTimeZone, BadiDateError> {
-    JiffTimeZone::get(name).map_err(|source| BadiDateError::TimeZoneConversion {
+    named_time_zone(name).map_err(|source| BadiDateError::TimeZoneConversion {
         name: name.to_string(),
         source,
     })
 }
 
+/// Chrono writes a leap second as 1,000,000,000 nanoseconds or more, on any
+/// second: `with_nanosecond` and offsets with seconds move it off :59.
 pub(crate) fn reject_leap_second(time: NaiveTime) -> Result<(), BadiDateError> {
-    if time.second() == 59 && time.nanosecond() >= 1_000_000_000 {
+    if time.nanosecond() >= 1_000_000_000 {
         Err(BadiDateError::LeapSecondNotSupported)
     } else {
         Ok(())

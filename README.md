@@ -140,8 +140,9 @@ assert!(moment.one().is_some());
   conversion uses Jiff's rules, while the instant survives unchanged.
 - **`unstable-format`**: formatting and reading text with the format types.
 
-The default dependency tree contains neither Chrono nor Chrono-Tz. Jiff's
-bundled IANA database is always used, never host zoneinfo files.
+The default dependency tree contains neither Chrono nor Chrono-Tz. Zones
+the crate loads by name come from Jiff's bundled IANA database, never host
+zoneinfo files.
 
 See the [0.3 migration guide](https://docs.rs/badi-date/latest/badi_date/migration_0_3/) for all renames, `Clone`
 versus `Copy`, `LocalMoments`, compatibility examples and the distinction

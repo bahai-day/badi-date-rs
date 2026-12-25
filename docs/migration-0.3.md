@@ -79,7 +79,7 @@ assert_eq!(back, moment.with_timezone(&Denver));
 
 let jiff_time = chrono_compat::time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap())?;
 let chrono_duration = chrono::TimeDelta::minutes(30);
-let jiff_duration = chrono_compat::duration(chrono_duration)?;
+let jiff_duration = chrono_compat::duration(chrono_duration);
 # }
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
@@ -145,9 +145,9 @@ The format types use our own `Pad` enum rather than Chrono's.
 
 ## Timezone and serialization behavior
 
-Jiff always uses its bundled IANA database, never host zoneinfo files, so
-results are reproducible across hosts. Update Jiff to receive timezone-rule
-updates. Existing JSON shapes, including offset-form `moment` values and
+Zones the crate loads by name come from Jiff's bundled IANA database, never
+host zoneinfo files; for zones your program loads, see "Location and time
+zone" in `docs/design.md`. Update Jiff to receive timezone-rule updates. Existing JSON shapes, including offset-form `moment` values and
 IANA zone names in locations, are unchanged.
 
 `Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.

@@ -1,8 +1,14 @@
 //! The main city of each time zone, for
 //! [`Location::approximate_from_time_zone`][crate::Location::approximate_from_time_zone]
 //! ("Location and time zone" in `docs/design.md`). The files in `tzdata/` are
-//! IANA's, from release 2025b (the release in chrono-tz 0.10.4), copied
-//! unchanged: <https://data.iana.org/time-zones/releases/tzdata2025b.tar.gz>.
+//! IANA's, from release 2025b, copied unchanged:
+//! <https://data.iana.org/time-zones/releases/tzdata2025b.tar.gz>.
+//!
+//! Release 2026f has the same cities at the same coordinates, but its
+//! `backward` no longer links `EST5EDT`, `CST6CDT`, `MST7MDT` and `PST8PDT`
+//! to their cities
+//! (<https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz>, retrieved
+//! 2026-12-24).
 
 use std::{collections::HashMap, sync::LazyLock};
 

@@ -1,6 +1,8 @@
 //! Reading dates from text with a format ("Reading dates from text" in
 //! `docs/design.md`).
 
+use std::{ops::RangeInclusive, str::FromStr};
+
 use icu_locale_core::{LanguageIdentifier, langid};
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use icu_properties::{CodePointMapData, CodePointMapDataBorrowed, props::GeneralCategory};
@@ -245,7 +247,7 @@ fn read_name<N: Named>(
 
 /// A number of 1 digit up to `width`, after any leading spaces: its value
 /// and the bytes taken.
-fn read_number(text: &str, width: usize) -> Option<(u16, usize)> {
+fn read_number<T: FromStr>(text: &str, width: usize) -> Option<(T, usize)> {
     let spaces = text.len() - text.trim_start().len();
     let digits = text[spaces..]
         .bytes()
@@ -271,18 +273,6 @@ fn read_text(text: &str, fixed: &str) -> Option<usize> {
         }
     }
     Some(at)
-}
-
-/// A number of 1 digit up to `width`, after any leading spaces, as `u32`.
-fn read_wide_number(text: &str, width: usize) -> Option<(u32, usize)> {
-    let spaces = text.len() - text.trim_start().len();
-    let digits = text[spaces..]
-        .bytes()
-        .take(width)
-        .take_while(u8::is_ascii_digit)
-        .count();
-    let value = text[spaces..spaces + digits].parse().ok()?;
-    Some((value, spaces + digits))
 }
 
 /// Converts a parsed number to `u8`, saturating larger input at 255 so later
@@ -355,115 +345,107 @@ impl DateItem {
 
 #[derive(Default)]
 struct TimeFields {
-    hour: Option<u16>,
-    hour12: Option<u16>,
-    minute: Option<u16>,
-    second: Option<u16>,
-    nanosecond: Option<u32>,
+    hour: Option<i8>,
+    hour12: Option<i8>,
+    minute: Option<i8>,
+    second: Option<i8>,
+    nanosecond: Option<i32>,
     pm: Option<bool>,
 }
 
 impl TimeFields {
+    /// The clock time the parts give, by chrono's rules: a 12-hour clock
+    /// needs am or pm, the minute is always needed, and a fraction needs
+    /// its second. Parts that disagree are an error.
     fn time(&self) -> Result<Time, BadiDateError> {
-        let hour12 = match (self.hour12, self.pm) {
-            (Some(hour), pm) => {
-                if !(1..=12).contains(&hour) {
+        let hour = match (self.hour, self.hour12, self.pm) {
+            (Some(hour), hour12, pm) => {
+                if hour12.is_some_and(|hour12| hour12 % 12 != hour % 12)
+                    || pm.is_some_and(|pm| pm != (hour >= 12))
+                {
                     return Err(BadiDateError::TextConflicting);
                 }
-                Some(match (hour, pm.unwrap_or(false)) {
-                    (12, false) => 0,
-                    (12, true) => 12,
-                    (hour, false) => hour,
-                    (hour, true) => hour + 12,
-                })
+                hour
             }
-            (None, _) => None,
+            (None, Some(hour12), Some(pm)) => hour12 % 12 + if pm { 12 } else { 0 },
+            _ => return Err(BadiDateError::TextIncomplete),
         };
-        let hour = match (self.hour, hour12) {
-            (Some(hour), Some(from12)) if hour != from12 => {
-                return Err(BadiDateError::TextConflicting);
-            }
-            (Some(hour), _) => hour,
-            (None, Some(hour)) => hour,
-            (None, None) => return Err(BadiDateError::TextIncomplete),
-        };
-        if self.second == Some(60) {
-            return Err(BadiDateError::LeapSecondNotSupported);
+        let minute = self.minute.ok_or(BadiDateError::TextIncomplete)?;
+        if self.second.is_none() && self.nanosecond.is_some() {
+            return Err(BadiDateError::TextIncomplete);
         }
-        Time::new(
-            hour as i8,
-            self.minute.unwrap_or(0) as i8,
-            self.second.unwrap_or(0) as i8,
-            self.nanosecond.unwrap_or(0) as i32,
-        )
-        .map_err(|_| BadiDateError::TextConflicting)
+        Ok(Time::new(
+            hour,
+            minute,
+            self.second.unwrap_or(0),
+            self.nanosecond.unwrap_or(0),
+        )?)
     }
 }
 
-fn read_fraction(text: &str, digits: Option<usize>) -> Option<(u32, usize)> {
+/// The nanoseconds in a fraction of a second after its dot, and the bytes
+/// taken: exactly `digits` digits, or any number, cut at nanoseconds.
+fn read_fraction(text: &str, digits: Option<usize>) -> Option<(i32, usize)> {
     let rest = text.strip_prefix('.')?;
-    let count = rest.bytes().take_while(u8::is_ascii_digit).count();
-    if count == 0 || count > 9 || digits.is_some_and(|expected| expected != count) {
+    let found = rest.bytes().take_while(u8::is_ascii_digit).count();
+    let count = digits.unwrap_or(found);
+    if found == 0 || found < count {
         return None;
     }
-    let mut nanos = rest[..count].parse::<u32>().ok()?;
-    nanos *= 10_u32.pow(9 - count as u32);
-    Some((nanos, count + 1))
+    let used = count.min(9);
+    let value = rest[..used].parse::<i32>().ok()?;
+    Some((value * 10_i32.pow(9 - used as u32), count + 1))
 }
 
 impl TimeItem {
     /// Reads this piece from the start of `text`. Returns the bytes taken.
     fn read(self, text: &str, at: usize, fields: &mut TimeFields) -> Result<usize, BadiDateError> {
-        match self {
-            TimeItem::Number(number, _) => {
-                let width = match number {
-                    TimeNumber::Nanosecond => 9,
-                    _ => 2,
-                };
-                let Some((value, length)) = read_wide_number(text, width) else {
-                    return Err(BadiDateError::TextNotMatching(at));
-                };
-                let small = value as u16;
-                match number {
-                    TimeNumber::Hour => set(&mut fields.hour, small)?,
-                    TimeNumber::Hour12 => set(&mut fields.hour12, small)?,
-                    TimeNumber::Minute => set(&mut fields.minute, small)?,
-                    TimeNumber::Second => {
-                        if value == 60 {
-                            return Err(BadiDateError::LeapSecondNotSupported);
-                        }
-                        set(&mut fields.second, small)?;
-                    }
-                    TimeNumber::Nanosecond => set(&mut fields.nanosecond, value)?,
-                }
-                Ok(length)
+        let no_match = || BadiDateError::TextNotMatching(at);
+        // A two-digit part of the clock time, within its range.
+        let two_digits = |slot: &mut Option<i8>, range: RangeInclusive<i8>| {
+            let (value, length) = read_number(text, 2)
+                .filter(|(value, _)| range.contains(value))
+                .ok_or_else(no_match)?;
+            set(slot, value).map(|()| length)
+        };
+        // A fraction prints nothing on a whole second, so without its dot it
+        // reads nothing.
+        let fraction = |slot: &mut Option<i32>, digits| {
+            if !text.starts_with('.') {
+                return Ok(0);
             }
+            let (nanos, length) = read_fraction(text, digits).ok_or_else(no_match)?;
+            set(slot, nanos).map(|()| length)
+        };
+        match self {
+            TimeItem::Number(number, _) => match number {
+                TimeNumber::Hour => two_digits(&mut fields.hour, 0..=23),
+                TimeNumber::Hour12 => two_digits(&mut fields.hour12, 1..=12),
+                TimeNumber::Minute => two_digits(&mut fields.minute, 0..=59),
+                TimeNumber::Second if matches!(read_number(text, 2), Some((60, _))) => {
+                    Err(BadiDateError::LeapSecondNotSupported)
+                }
+                TimeNumber::Second => two_digits(&mut fields.second, 0..=59),
+                TimeNumber::Nanosecond => {
+                    let (value, length) = read_number(text, 9).ok_or_else(no_match)?;
+                    set(&mut fields.nanosecond, value)?;
+                    Ok(length)
+                }
+            },
             TimeItem::LowerAmPm | TimeItem::UpperAmPm => {
                 let lower = text.get(..2).map(str::to_ascii_lowercase);
                 let pm = match lower.as_deref() {
                     Some("am") => false,
                     Some("pm") => true,
-                    _ => return Err(BadiDateError::TextNotMatching(at)),
+                    _ => return Err(no_match()),
                 };
                 set(&mut fields.pm, pm)?;
                 Ok(2)
             }
-            TimeItem::Fraction
-            | TimeItem::Fraction3
-            | TimeItem::Fraction6
-            | TimeItem::Fraction9 => {
-                let digits = match self {
-                    TimeItem::Fraction => None,
-                    TimeItem::Fraction3 => Some(3),
-                    TimeItem::Fraction6 => Some(6),
-                    TimeItem::Fraction9 => Some(9),
-                    _ => unreachable!("only fraction items reach this arm"),
-                };
-                let (nanos, length) =
-                    read_fraction(text, digits).ok_or(BadiDateError::TextNotMatching(at))?;
-                set(&mut fields.nanosecond, nanos)?;
-                Ok(length)
-            }
+            TimeItem::Fraction => fraction(&mut fields.nanosecond, None),
+            TimeItem::Fraction3 => fraction(&mut fields.nanosecond, Some(3)),
+            TimeItem::Fraction6 => fraction(&mut fields.nanosecond, Some(6)),
+            TimeItem::Fraction9 => fraction(&mut fields.nanosecond, Some(9)),
         }
     }
 }
@@ -503,7 +485,8 @@ impl BadiDateTime {
     /// Reads a date and clock time from text with a format, names in
     /// English: `"5 Qawl 183 14:05"` with
     /// [`DateTimeFormat::DAY_MONTH_YEAR_TIME`]. The clock time is read
-    /// by chrono.
+    /// by chrono's rules, except that second 60 is
+    /// [`BadiDateError::LeapSecondNotSupported`].
     pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
@@ -967,6 +950,90 @@ mod tests {
             .unwrap(),
             qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap())
         );
+    }
+
+    /// Reads "5 Qawl 183 " and `time` with "%-d %B %Y " and `format`.
+    fn read_time(format: &str, time: &str) -> Result<Time, BadiDateError> {
+        let format = DateTimeFormat::parse(&format!("%-d %B %Y {format}")).unwrap();
+        crate::BadiDateTime::parse_from_str(&format!("5 Qawl 183 {time}"), &format)
+            .map(|date_time| date_time.time())
+    }
+
+    // The outcomes are chrono 0.4.46's for the same formats and texts: a
+    // 12-hour clock needs am or pm, minutes are never guessed, and a
+    // fraction needs its seconds.
+    #[test]
+    fn a_clock_time_with_a_part_missing_is_incomplete() {
+        for (format, time) in [
+            ("%I:%M", "07:30"),
+            ("%H", "14"),
+            ("%I %p", "07 PM"),
+            ("%H %S", "14 09"),
+            ("%H:%M %f", "14:05 5"),
+            ("%H:%M%.f", "14:05.5"),
+            ("%M", "30"),
+        ] {
+            let read = read_time(format, time);
+            assert!(
+                matches!(read, Err(BadiDateError::TextIncomplete)),
+                "{format} {time}: {read:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn am_and_pm_are_checked_against_the_hour() {
+        let at = |hour, minute| Time::new(hour, minute, 0, 0).unwrap();
+        assert_eq!(read_time("%H:%M %p", "14:05 PM").unwrap(), at(14, 5));
+        assert_eq!(read_time("%I:%M %p", "12:30 AM").unwrap(), at(0, 30));
+        assert_eq!(read_time("%I:%M %p", "12:30 PM").unwrap(), at(12, 30));
+        assert_eq!(read_time("%H %I:%M", "14 02:05").unwrap(), at(14, 5));
+        for (format, time) in [("%H:%M %p", "14:05 AM"), ("%H:%M %p", "00:05 PM")] {
+            let read = read_time(format, time);
+            assert!(
+                matches!(read, Err(BadiDateError::TextConflicting)),
+                "{format} {time}: {read:?}"
+            );
+        }
+    }
+
+    // `%.f` prints nothing on a whole second, so it reads nothing there too.
+    #[test]
+    fn a_fraction_is_optional_and_cut_at_nanoseconds() {
+        let at = |nanosecond| Time::new(14, 5, 9, nanosecond).unwrap();
+        for format in ["%T%.f", "%T%.3f", "%T%.6f", "%T%.9f"] {
+            assert_eq!(read_time(format, "14:05:09").unwrap(), at(0), "{format}");
+        }
+        assert_eq!(read_time("%T%.f", "14:05:09.5").unwrap(), at(500_000_000));
+        assert_eq!(
+            read_time("%T%.f", "14:05:09.1234567891").unwrap(),
+            at(123_456_789)
+        );
+        for (format, time) in [("%T%.3f", "14:05:09.5"), ("%T%.f", "14:05:09.")] {
+            let read = read_time(format, time);
+            assert!(
+                matches!(read, Err(BadiDateError::TextNotMatching(19))),
+                "{format} {time}: {read:?}"
+            );
+        }
+    }
+
+    // A number no clock shows doesn't fit the text, at the number's place.
+    #[test]
+    fn clock_numbers_out_of_range_do_not_match() {
+        for (format, time, position) in [
+            ("%T", "24:00:00", 11),
+            ("%T", "23:60:00", 14),
+            ("%T", "23:59:61", 17),
+            ("%I:%M %p", "13:30 PM", 11),
+            ("%I:%M %p", "00:30 PM", 11),
+        ] {
+            let read = read_time(format, time);
+            assert!(
+                matches!(read, Err(BadiDateError::TextNotMatching(at)) if at == position),
+                "{format} {time}: {read:?}"
+            );
+        }
     }
 
     // Each pair is the same once normalized. Latin: accents, the underline

@@ -120,7 +120,8 @@ impl BadiDate {
     }
 }
 
-/// The days from a date, one at a time ([`BadiDate::iter_days`]).
+/// The days from a date, one at a time ([`BadiDate::iter_days`]). It has no
+/// `len()`: the count depends on the direction, which only `rev()` decides.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct BadiDateDaysIterator {
     value: Option<BadiDate>,
@@ -140,20 +141,7 @@ impl Iterator for BadiDateDaysIterator {
         };
         Some(current)
     }
-
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        // The days up to the Naw-Rúz after the last supported year.
-        let days = self.value.map_or(0, |date| {
-            let end = naw_ruz(LAST_YEAR_SUPPORTED + 1)
-                .expect("Naw-Rúz after the last supported year must be in the year table");
-            i64::from((end - Date::from(date)).get_days())
-        });
-        let days = usize::try_from(days).expect("the supported day count must fit in usize");
-        (days, Some(days))
-    }
 }
-
-impl ExactSizeIterator for BadiDateDaysIterator {}
 
 impl DoubleEndedIterator for BadiDateDaysIterator {
     fn next_back(&mut self) -> Option<Self::Item> {

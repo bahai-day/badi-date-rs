@@ -218,6 +218,59 @@ pub fn location(latitude: f64, longitude: f64, tz: jiff::tz::TimeZone) -> Locati
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
+/// Large cities on every inhabited continent, where the day begins at an
+/// ordinary evening sunset.
+pub fn cities() -> Vec<(&'static str, Location)> {
+    use jiff::tz::get;
+    vec![
+        ("Lagos", location(6.5244, 3.3792, get!("Africa/Lagos"))),
+        (
+            "Nairobi",
+            location(-1.2921, 36.8219, get!("Africa/Nairobi")),
+        ),
+        (
+            "Johannesburg",
+            location(-26.2041, 28.0473, get!("Africa/Johannesburg")),
+        ),
+        ("Mumbai", location(19.0760, 72.8777, get!("Asia/Kolkata"))),
+        (
+            "Singapore",
+            location(1.3521, 103.8198, get!("Asia/Singapore")),
+        ),
+        ("Tokyo", location(35.6895, 139.6917, get!("Asia/Tokyo"))),
+        ("London", location(51.5074, -0.1278, get!("Europe/London"))),
+        ("Berlin", location(52.5200, 13.4050, get!("Europe/Berlin"))),
+        (
+            "Mexico City",
+            location(19.4326, -99.1332, get!("America/Mexico_City")),
+        ),
+        (
+            "São Paulo",
+            location(-23.5505, -46.6333, get!("America/Sao_Paulo")),
+        ),
+        (
+            "Vancouver",
+            location(49.2827, -123.1207, get!("America/Vancouver")),
+        ),
+        (
+            "Auckland",
+            location(-36.8485, 174.7633, get!("Pacific/Auckland")),
+        ),
+    ]
+}
+
+/// [`cities`], and every place in [`cases`]: the far north and south, odd
+/// clocks, and places far from their zone.
+pub fn world() -> Vec<(&'static str, Location)> {
+    let mut places = cities();
+    for (name, place, _) in cases() {
+        if places.iter().all(|(_, seen)| *seen != place) {
+            places.push((name, place));
+        }
+    }
+    places
+}
+
 /// Locations and the Gregorian days whose Badí‘ dates are swept.
 pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
     let littleton = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
