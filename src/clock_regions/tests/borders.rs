@@ -699,12 +699,12 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         jiff::tz::TimeZone::UTC,
         Clock,
     ),
-    ("60° S", -60.0, -45.0, jiff::tz::TimeZone::UTC, Sunset),
+    ("60° S", -60.0, -45.0, jiff::tz::get!("Etc/GMT+3"), Sunset),
     (
         "just beyond 60° S",
         -60.01,
         -45.0,
-        jiff::tz::TimeZone::UTC,
+        jiff::tz::get!("Etc/GMT+3"),
         Clock,
     ),
     // The sea on the 180th meridian between the Aleutians: outside.
@@ -790,13 +790,7 @@ fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
         let date = BadiDate::try_from(evening).unwrap();
         let sunrise = date.sunrise(&place);
         let noon = date.solar_noon(&place);
-        // A sunset just after midnight on the clock belongs to the evening
-        // before (western Alaska in June, on a clock 3 hours ahead of the sun).
-        let after_midnight = rule == Sunset && start_zoned.date() == evening.tomorrow().unwrap();
-        assert!(
-            start_zoned.date() == evening || after_midnight,
-            "{name} {evening}: {start}"
-        );
+        assert_eq!(start_zoned.date(), evening, "{name}: {start}");
         assert_eq!(sunrise.zoned().date(), evening, "{name} {evening}");
         // Each clock time, or `None` for the real sun.
         let (begins, rises, noon_at) = match rule {

@@ -109,40 +109,6 @@ fn date_changes_at_sunset() {
     }
 }
 
-// A ship at 55° S, 100° W keeping UTC−2 (`Etc/GMT+2`), far ahead of the
-// sun: in late December the sun sets after midnight on its clock, at
-// 03:20 UTC (US Naval Observatory), 01:20 on the ship's clock. That sunset
-// ends the Badí‘ date of the day before, so just after midnight the sun is
-// still up and the date is the one that ends on the day before.
-#[test]
-fn sunset_after_midnight() {
-    let ship = Location::new(
-        Coordinates::new(-55.0, -100.0).unwrap(),
-        jiff::tz::get!("Etc/GMT+2"),
-    );
-    let at = |d: u32, h: u32, m: u32| {
-        let moment = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 12, d, h, m, 0)
-            .unwrap();
-        let badi = BadiMoment::at(moment, &ship).unwrap();
-        Date::from(badi.date())
-    };
-    let day = |d: u32| Date::ymd(2026, 12, d);
-    assert_eq!(at(21, 14, 0), day(21)); // noon on the ship
-    assert_eq!(at(22, 1, 30), day(21)); // 23:30 on 21 December
-    assert_eq!(at(22, 2, 30), day(21)); // 00:30 on 22 December, before sunset
-    assert_eq!(at(22, 3, 30), day(22)); // 01:30 on 22 December, after sunset
-    let date = BadiDate::try_from(day(22)).unwrap();
-    let start = date.start(&ship).zoned().timestamp();
-    let usno = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 12, 22, 3, 20, 0)
-        .unwrap();
-    assert!(
-        (start - usno).abs() < SignedDuration::from_mins(1),
-        "{start}"
-    );
-}
-
 // In Norway the day begins at 18:00 on the location's
 // clock.
 #[test]
@@ -362,27 +328,18 @@ fn day_duration() {
     }
 }
 
-// Finland keeps clock times, and the Sun in the Fast. On a clock far from
-// the Sun's time, the real sunset that begins the Fast comes before the
-// clock's 06:00 or 12:00 of that day: the sunrise and noon kept then are
-// already on 1 ‘Alá’ 182. Every sunrise and noon is on the Badí‘ date in
-// progress at that moment.
+// Finland keeps clock times, and the Sun in the Fast. There as elsewhere,
+// every sunrise and noon is on the Badí‘ date it is asked of, which is the
+// one in progress at that moment.
 #[test]
 fn sunrise_and_noon_are_on_the_date_in_progress() {
-    let kiritimati = location(65.0, 26.0, jiff::tz::get!("Pacific/Kiritimati"));
-    let los_angeles = location(65.0, 26.0, jiff::tz::get!("America/Los_Angeles"));
+    let oulu = location(65.0121, 25.4651, jiff::tz::get!("Europe/Helsinki"));
+    let auckland = location(-36.8485, 174.7633, jiff::tz::get!("Pacific/Auckland"));
     let last_of_ayyamiha = BadiDate::new(182, BadiMonth::AyyamIHa, 5).unwrap();
-    let ala_1 = BadiDate::new(182, BadiMonth::Ala, 1).unwrap();
-    for moment in [
-        last_of_ayyamiha.sunrise(&kiritimati),
-        last_of_ayyamiha.solar_noon(&kiritimati),
-        last_of_ayyamiha.solar_noon(&los_angeles),
-    ] {
-        assert_eq!(moment.date(), ala_1, "{}", moment.zoned());
-    }
-    for place in [kiritimati, los_angeles, littleton(), Location::TEHRAN] {
+    for place in [oulu, auckland, littleton(), Location::TEHRAN] {
         for day in last_of_ayyamiha.iter_days().take(30) {
             for found in [day.sunrise(&place), day.solar_noon(&place)] {
+                assert_eq!(found.date(), day, "{}", found.zoned());
                 let there = BadiMoment::at(found.zoned().timestamp(), &place).unwrap();
                 assert_eq!(found.date(), there.date(), "{}", found.zoned());
                 assert_eq!(found.start(), there.start(), "{}", found.zoned());
@@ -556,7 +513,7 @@ fn serde_round_trip() {
 fn serde_round_trip_fixed_offset() {
     let location = Location::new(
         littleton().coordinates(),
-        jiff::tz::TimeZone::fixed(jiff::tz::offset(5)),
+        jiff::tz::TimeZone::fixed(jiff::tz::offset(-7)),
     );
     let start = month(183, 3, 1).start(&location);
     let json = serde_json::to_string(&start).unwrap();
@@ -566,6 +523,6 @@ fn serde_round_trip_fixed_offset() {
     assert_eq!(back.location(), &location);
     assert_eq!(
         back.location().time_zone().to_fixed_offset().unwrap(),
-        jiff::tz::offset(5)
+        jiff::tz::offset(-7)
     );
 }

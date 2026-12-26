@@ -369,8 +369,8 @@ mod tests {
     #[test]
     fn the_60th_parallels() {
         for (latitude, beyond) in [(60.0, 60.000_01), (-60.0, -60.000_01)] {
-            let on = location(latitude, -45.0, jiff::tz::TimeZone::UTC);
-            let off = location(beyond, -45.0, jiff::tz::TimeZone::UTC);
+            let on = location(latitude, -45.0, jiff::tz::get!("Etc/GMT+3"));
+            let off = location(beyond, -45.0, jiff::tz::get!("Etc/GMT+3"));
             let start = on.sunset(evening()).unwrap();
             assert!(
                 start.second() != 0 || start.nanosecond() != 0,

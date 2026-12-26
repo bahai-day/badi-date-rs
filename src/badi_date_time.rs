@@ -52,8 +52,7 @@ impl BadiDateTime {
     ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
         let (start, end) = self.date.sunsets(location)?;
         // The clock time on each day the clock did not skip, from the start to the
-        // end: usually two days, three when the sun sets after midnight
-        // (Fairbanks in June), and across a day the clock skipped.
+        // end: two days, or three across a day the clock skipped.
         let mut moments = Vec::new();
         let mut day = start.date();
         loop {

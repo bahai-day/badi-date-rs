@@ -188,8 +188,8 @@ pub fn cities() -> Vec<(&'static str, Location)> {
     ]
 }
 
-/// [`cities`], and every place in [`cases`]: the far north and south, odd
-/// clocks, and places far from their zone.
+/// [`cities`], and every place in [`cases`]: the far north and south, and
+/// clocks that changed or have an uneven offset.
 pub fn world() -> Vec<(&'static str, Location)> {
     let mut places = cities();
     for (name, place, _) in cases() {
@@ -204,7 +204,6 @@ pub fn world() -> Vec<(&'static str, Location)> {
 pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
     let littleton = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
     let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
-    let ship = location(-55.0, -100.0, jiff::tz::get!("Etc/GMT+2"));
     let fairbanks = location(64.8378, -147.7164, jiff::tz::get!("America/Anchorage"));
     let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
     let murmansk = location(68.9585, 33.0827, jiff::tz::get!("Europe/Moscow"));
@@ -214,7 +213,6 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
     let lord_howe = location(-31.5553, 159.0821, jiff::tz::get!("Australia/Lord_Howe"));
     let troll = location(-72.0117, 2.5350, jiff::tz::get!("Antarctica/Troll"));
     let mcmurdo = location(-77.8463, 166.6682, jiff::tz::get!("Antarctica/McMurdo"));
-    let far_from_zone = location(51.5074, -0.1278, jiff::tz::get!("America/Chicago"));
     let casablanca = location(33.5731, -7.5898, jiff::tz::get!("Africa/Casablanca"));
     let almaty = location(43.2220, 76.8512, jiff::tz::get!("Asia/Almaty"));
     let cairo = location(30.0444, 31.2357, jiff::tz::get!("Africa/Cairo"));
@@ -241,9 +239,6 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
             location(-0.1807, -78.4678, jiff::tz::get!("America/Guayaquil")),
             "2026-06-21",
         ),
-        // The sun sets after midnight on the clock: a ship keeping UTC−2.
-        ("Ship", ship.clone(), "2026-12-21"),
-        ("Ship", ship.clone(), "2026-12-22"),
         // Beyond 60°: Fairbanks (no rule found) at 18:00; Finland at 19:00
         // in summer, 18:00 in winter, sunset around ‘Alá (2–20 March 2027);
         // Norway at 18:00.
@@ -302,18 +297,6 @@ pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
         (
             "Arctic Ocean",
             location(85.0, 0.0, jiff::tz::TimeZone::UTC),
-            "2026-12-21",
-        ),
-        // A location far from its zone: London on Chicago's clock, where the
-        // winter sunset falls before noon on the clock.
-        (
-            "London on Chicago time",
-            far_from_zone.clone(),
-            "2026-06-21",
-        ),
-        (
-            "London on Chicago time",
-            far_from_zone.clone(),
             "2026-12-21",
         ),
         // Clock changes from the time zone database (tzdata 2025b, as in

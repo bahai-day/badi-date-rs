@@ -24,7 +24,7 @@ use jiff::{
 
 use crate::{BadiDate, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
 
-use crate::test_support::assert_moved;
+use crate::test_support::{assert_moved, location};
 
 fn apia() -> Location {
     Location::new(
@@ -159,6 +159,24 @@ fn moves_onto_and_off_a_date_of_two_days() {
     );
     assert_moved("off", &onto, onto.next_day(), &ends_on("1867-10-20"));
     assert_eq!(onto.previous_day().unwrap().zoned().timestamp(), middle);
+}
+
+// The 180th meridian with a clock on each side of the date line: the same
+// sunsets, and the date on the UTC+12 side one day ahead.
+#[test]
+fn the_date_line_names_the_same_sunset_twice() {
+    let east = location(0.0, 180.0, jiff::tz::get!("Etc/GMT-12"));
+    let west = location(0.0, -180.0, jiff::tz::get!("Etc/GMT+12"));
+    let first = jiff::tz::TimeZone::UTC
+        .at_ymd_hms(2026, 1, 1, 0, 0, 0)
+        .unwrap();
+    for step in 0..400 {
+        let moment = first + SignedDuration::from_mins(1_301 * step);
+        let ahead = BadiMoment::at(moment, &east).unwrap();
+        let behind = BadiMoment::at(moment, &west).unwrap();
+        assert_eq!(ahead.start(), behind.start(), "{moment}");
+        assert_eq!(ahead.date(), behind.date().next_day().unwrap(), "{moment}");
+    }
 }
 
 #[test]

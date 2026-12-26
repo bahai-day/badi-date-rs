@@ -186,6 +186,10 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
   end on that day never happens at that location. A [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) moved
   onto that date goes to the next date that does happen there.
 - **Leap seconds:** As in Jiff, second `60` becomes `59`.
+- **Sunset after midnight:** By design, this crate does not represent it: a
+  Badí‘ day begins in the evening, before midnight. Where people live, the
+  Sun sets after midnight only in the far north and south, and there the
+  day begins at a clock time instead (see **Clock regions** above).
 
 ### Error handling
 

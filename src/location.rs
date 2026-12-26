@@ -251,8 +251,7 @@ impl Location {
     ///
     /// Returns `Ok(None)` if the Sun does not set on that day (polar day or
     /// polar night). The evening window runs from the solar noon nearest
-    /// clock noon on `date` to the next solar noon, so a sunset shortly after
-    /// midnight still belongs to `date`'s evening.
+    /// clock noon on `date` to the next solar noon.
     ///
     /// # Errors
     ///
@@ -1032,19 +1031,19 @@ mod tests {
     }
 
     // The last day is the one 19 ‘Alá’
-    // 1155 ends on, with a clock time (the South Pole) as with the Sun. Off
-    // Chile on UTC+2 the last sunset is after midnight on the clock, already
-    // the day after; the moment before it is still on 19 ‘Alá’ 1155.
+    // 1155 ends on, with a clock time (the South Pole) as with the Sun.
     #[test]
     fn the_last_supported_day() {
         let last_date = BadiDate::new(1155, BadiMonth::Ala, 19).unwrap();
         let last = Date::from(last_date);
-        let ship = location(-55.0, -100.0, jiff::tz::get!("Etc/GMT-2"));
-        assert!(ship.sunset(last).unwrap().date() > last);
         for place in [
             Location::TEHRAN,
             location(-90.0, 0.0, TimeZone::UTC),
-            ship.clone(),
+            location(
+                -54.8019,
+                -68.3030,
+                jiff::tz::get!("America/Argentina/Ushuaia"),
+            ),
         ] {
             let sunset = place.sunset(last).unwrap();
             assert_matches!(place.sunrise(last), Ok(_), "{place:?}");

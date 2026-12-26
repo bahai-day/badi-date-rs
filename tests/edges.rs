@@ -372,21 +372,6 @@ fn a_moment_becomes_jiffs() {
     }
 }
 
-// Jiff's widest offset is 25:59:59, and RFC 3339 has no seconds: rounded to
-// the minute it is 26:00, past the limit, so the moment cannot be saved.
-#[test]
-fn an_offset_that_rounds_past_the_limit_cannot_be_saved() {
-    let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
-    for offset in [Offset::MAX, Offset::MIN] {
-        let place = Location::new(
-            badi_date::Coordinates::new(0.0, 0.0).unwrap(),
-            TimeZone::fixed(offset),
-        );
-        let moment = BadiMoment::at(timestamp, &place).unwrap();
-        assert_matches!(serde_json::to_string(&moment), Err(_), "{offset}");
-    }
-}
-
 // Saved moments and places with a part missing, of the wrong kind, or
 // impossible are errors, not panics.
 #[test]

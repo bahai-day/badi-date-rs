@@ -54,13 +54,7 @@ impl BadiMoment {
             .into()
             .to_zoned_datetime(location.time_zone().clone());
         // The evening whose sunset began the date in progress: the clock's
-        // day, or one or two days before where the sunset is near midnight
-        // or far from evening on the clock (`Location::sunset`). An
-        // evening's sunset follows the solar noon nearest noon on the clock
-        // that day, so it is never before the day's midnight: the moment is
-        // never past the end of the date that begins at its own day's
-        // sunset, and the sunset that began its date is at most two evenings
-        // back.
+        // day once its sunset has come, else the one before.
         let mut evening = moment.date();
         // Check the range before any sunset is computed.
         let near = [
@@ -71,8 +65,7 @@ impl BadiMoment {
         if near.iter().all(|day| BadiDate::try_from(*day).is_err()) {
             return Err(BadiDateError::DateNotSupported);
         }
-        // Where the last supported evening's sunset is after midnight on the
-        // clock, the moment before it is already on the day after.
+        // Sunsets are computed up to the last supported evening.
         evening = evening.min(last_day()?);
         let mut end = location.sunset(evening)?;
         if end <= moment {
@@ -378,13 +371,11 @@ impl BadiDate {
     ///
     /// # Panics
     ///
-    /// Panics on 1 Bahá 1 BE if the location's clock shows the sunset that
-    /// begins it after midnight. That happens nowhere people live. Beyond 60°
-    /// and in the [`ClockRegion`](crate::ClockRegion)s the day begins at a
-    /// clock time in the evening. Elsewhere, of all the time zones, only
-    /// `Pacific/Kanton` before 31 August 1937 has it: nobody lived there, so
-    /// the [time zone database](https://github.com/eggert/tz/blob/main/australasia)
-    /// gives it no local time and puts it on UTC.
+    /// Panics on 1 Bahá 1 BE if the date begins after midnight, which this
+    /// crate [does not represent](crate#edge-cases). In the time zone data only
+    /// `Pacific/Kanton` before 31 August 1937 does this: nobody lived there, so
+    /// the [database](https://github.com/eggert/tz/blob/main/australasia) gives
+    /// it no local time and puts it on UTC.
     pub fn midnight(&self, location: &Location) -> BadiMoment {
         location
             .this_or_next_day_not_skipped(Date::from(*self))

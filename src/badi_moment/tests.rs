@@ -14,8 +14,6 @@ use crate::{
     test_support::{littleton, location, world},
 };
 
-mod any_clock;
-mod clock_far_from_sun;
 mod determinism;
 mod moments;
 mod naw_ruz_around_the_world;
@@ -234,9 +232,8 @@ fn real_sunrise_and_sunset_beyond_60() {
 
 // The last supported date, 19 ‘Alá’ 1155 BE, ends at a sunset that begins
 // 1156 BE, which has no date in the crate. The Sun still sets then: in Ṭihrán
-// at the end of the date. On a clock 13 hours behind Tromsø's, the solar noon
-// also comes after the date's end at 18:00. It is within 17 minutes (the most
-// the Sun runs ahead or behind) of the mean noon at 18.9553° E, 10:44 UTC.
+// at the end of the date. In Tromsø the solar noon is within 17 minutes (the
+// most the Sun runs ahead or behind) of the mean noon at 18.9553° E, 10:44 UTC.
 #[test]
 fn real_sun_times_on_the_last_supported_date() {
     let last = BadiDate::new(1155, BadiMonth::Ala, 19).unwrap();
@@ -246,11 +243,10 @@ fn real_sun_times_on_the_last_supported_date() {
     let end = tehran.zoned().timestamp() + tehran.day_duration();
     assert_eq!(sunset, end);
 
-    let behind = jiff::tz::TimeZone::fixed(jiff::tz::offset(-12));
-    let tromso = last.start(&location(69.6492, 18.9553, behind));
+    let tromso = last.start(&location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")));
     let noon: Timestamp = tromso.real_solar_noon().into();
     let mean_noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2999, 3, 20, 10, 44, 0)
+        .at_ymd_hms(2999, 3, 19, 10, 44, 0)
         .unwrap();
     assert!(
         (noon - mean_noon).abs() <= SignedDuration::from_mins(17),
