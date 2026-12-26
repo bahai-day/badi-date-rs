@@ -1,7 +1,7 @@
 # Format codes
 
 The codes for formatting a Badí‘ date as text, such as `%-d %B %Y` →
-"5 Qawl 183". How formatting works is in `docs/design.md` ("Formatting").
+"5 Qawl 183".
 
 Each code is taken from strftime as chrono has it,[^chrono] or from
 Python's badidatetime[^badidatetime], wherever the meaning is the same.

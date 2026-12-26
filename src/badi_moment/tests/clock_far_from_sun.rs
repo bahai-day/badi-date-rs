@@ -4,9 +4,9 @@ use jiff::SignedDuration;
 // might, or a traveller's home clock. At Dhaka (90° E) on UTC the sunset
 // comes between 11:15 and 12:50 on the clock, so through the year it
 // crosses noon on the clock. Every Badí‘ date there still runs from one
-// sunset to the next, about a day, and every moment has a date ("When a
-// day begins" in docs/design.md: sunset at the coordinates; the clock only
-// shows the time).
+// sunset to the next, about a day, and every moment has a date:
+// the day begins at sunset at the coordinates; the clock only shows the
+// time.
 
 use crate::{BadiMoment, Location};
 

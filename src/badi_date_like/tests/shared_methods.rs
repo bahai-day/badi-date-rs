@@ -3,8 +3,6 @@ use jiff::{
     SignedDuration, Timestamp, ToSpan,
     civil::{Date, Time},
 };
-// Rules: "Types", "A clock time on a Badí‘ date, at a location" and
-// "Arithmetic" in docs/design.md.
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,

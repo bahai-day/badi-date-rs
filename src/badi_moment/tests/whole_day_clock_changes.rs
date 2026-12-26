@@ -6,8 +6,7 @@ use jiff::{
     SignedDuration, Timestamp, ToSpan,
     civil::{Date, Time},
 };
-// Days a location's clock skipped or repeated ("When a day begins" in
-// docs/design.md).
+// Days a location's clock skipped or repeated.
 //
 // Samoa moved across the International Date Line at midnight on Thursday
 // 29 December 2011 (International Date Line Act 2011, quoted in the time
@@ -19,7 +18,7 @@ use jiff::{
 // Alaska went the other way in 1867: America/Anchorage's clocks went from 14:31:37
 // on 19 October back to 14:31:37 on 18 October (time zone database,
 // `northamerica`, America/Anchorage), so that day happened twice. Beyond
-// 60° the day begins at 18:00 ("Clock times in the far north and south"),
+// 60° the day begins at 18:00,
 // so the date that ends on 19 October runs from the first 18:00 on
 // 18 October to 18:00 on 19 October: two whole days, as the clock repeated
 // one.

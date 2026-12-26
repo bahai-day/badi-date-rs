@@ -1,4 +1,4 @@
-//! Adding and subtracting Jiff's units ("Arithmetic" in `docs/design.md`):
+//! Adding and subtracting Jiff's units:
 //! what the arithmetic methods of [`BadiDateLike`] take, the moves on the
 //! calendar, and the `+` and `-` operators.
 

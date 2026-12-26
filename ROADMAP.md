@@ -17,13 +17,10 @@ What is left to do.
   - how the dates are computed and checked;
   - formatting and reading text, with `docs/format.md` folded in;
   - the changelog.
-- Move how each type behaves (equality, order, arithmetic, conversions, JSON
-  form, errors) from `docs/design.md` and `src/lib.rs` onto that type's docs.
+- Each type's docs say how it behaves: equality, order, arithmetic,
+  conversions, JSON form and errors.
 - `ARCHITECTURE.md`: why the crate is shaped as it is, its modules, the data
   built by tools, when code may panic, and the tests.
-- When those hold everything in `docs/design.md`, delete it, and point the
-  code comments, `src/lib.rs`, `AGENTS.md` and the tools' READMEs to the new
-  places.
 - Shorten the front page (`src/lib.rs`) to about half, with links to the
   guide pages.
 - README, outside the generated part: add badges, and remove the repeated
@@ -34,9 +31,15 @@ What is left to do.
 - Holy Day commemoration times, in the events API.
 - More languages: Persian, Chinese and Russian, from the official sources in
   `TRANSLATIONS.md`.
-- Names a program supplies: `Names`, with `format_with_names` and
-  `parse_from_str_with_names` ("Names a program supplies" in
-  `docs/design.md`).
+- Names a program supplies, as ICU4X's formatters take a program's own data:
+  - `Names`: one slot for each month, weekday, year in the Váḥid and Holy Day,
+    for the name and for the meaning, each filled or empty:
+    `Names::new().month(BadiMonth::Jalal, "Gloria")`. A slot holds fixed text
+    or text loaded at runtime (`Cow<'static, str>`).
+  - `format_with_names(&format, &language, &names)` and
+    `parse_from_str_with_names`. An empty slot falls back to the crate's name
+    in that language. The existing methods stay as they are.
+  - No new dependency.
 - Settle the format codes, then remove the `unstable-format` feature so
   formatting is always on.
 

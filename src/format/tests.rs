@@ -1,7 +1,6 @@
 use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::civil::Time;
-// Formatting dates and date-times as text (`docs/format.md`; "Formatting"
-// in `docs/design.md`).
+// Formatting dates and date-times as text (`docs/format.md`).
 //
 // The examples are for 5 Qawl 183: bahai.org gives the Day of the Covenant
 // (4 Qawl) in 183 B.E. as 26 November 2026, so 5 Qawl ends on Friday
@@ -462,8 +461,7 @@ fn zone_codes_of_offsets_with_minutes_and_seconds() {
     }
 }
 
-// Formatting at the edges ("Formatting" and "Reading dates from text" in
-// `docs/design.md`, codes in `docs/format.md`): every day of the World
+// Formatting at the edges (codes in `docs/format.md`): every day of the World
 // Centre table and the year after printed and read back, the first and
 // last supported years, a leap second, and text around the codes.
 //

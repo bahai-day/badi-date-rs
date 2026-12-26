@@ -1,5 +1,4 @@
-//! Reading dates from text with a format ("Reading dates from text" in
-//! `docs/design.md`).
+//! Reading dates from text with a format.
 
 use std::{ops::RangeInclusive, str::FromStr};
 
@@ -536,7 +535,7 @@ impl BadiDateTime {
 mod tests {
     use crate::test_support::TimeTestExt as _;
     use jiff::civil::Time;
-    // Reading dates from text ("Reading dates from text" in `docs/design.md`).
+    // Reading dates from text.
     //
     // 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
     // the Day of the Covenant (4 Qawl) in 183 B.E. as 26 November 2026. It is

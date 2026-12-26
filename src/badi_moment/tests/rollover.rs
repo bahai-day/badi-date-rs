@@ -8,8 +8,7 @@ use jiff::{
 // Naw-Rúz (into the year before), at 1 ‘Alá (back into Ayyám-i-Há, 4 or 5
 // days by the World Centre table), at 1 Ayyám-i-Há (back into Mulk), at
 // each month, and at the ends of the supported range. Midnight and sunrise
-// never change the date. Rules: "When a day begins", "Types" and
-// "Supported range" in docs/design.md.
+// never change the date.
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location};
 

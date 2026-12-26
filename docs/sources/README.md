@@ -21,8 +21,7 @@
 - **Chrono-Tz rules:** <https://docs.rs/chrono-tz/0.10.4/chrono_tz/>,
   retrieved 2026-12-24. Named conversion uses Jiff's current bundled rules;
   converting back preserves the instant but may show Chrono-Tz's older offset.
-- **Migration decisions and guide:** `docs/design.md` and
-  `docs/migration-0.3.md`, including final type names, `LocalMoments`,
+- **Migration guide:** `docs/migration-0.3.md`, including final type names, `LocalMoments`,
   `SignedDuration`, cloning, leap seconds and serialization.
 
 ## Files in this folder

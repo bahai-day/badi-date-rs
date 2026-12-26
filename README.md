@@ -139,8 +139,9 @@ assert!(moments.one().is_some());
 
 ## How it works
 
-Full algorithms, proofs, and edge-case specifications are in the
-[`design`](https://docs.rs/badi-date/latest/badi_date/design/) module (`docs/design.md`). Here is a summary of the design:
+The full method, its sources and how it was checked:
+[the year table](https://github.com/bahai-day/badi-date-rs/blob/main/tools/year-table/README.md)
+and [the clock regions](https://github.com/bahai-day/badi-date-rs/blob/main/tools/clock-regions/README.md).
 
 ### Algorithms and performance
 
@@ -266,9 +267,7 @@ Upgrading from 0.2? See the [0.3 migration guide](https://docs.rs/badi-date/late
 The last supported year is 1155 BE, which ends in March 2999. The Earth's
 rotation varies slightly, so finding the Sun's position needs a small
 correction in seconds, called ΔT. The `solar-positioning` crate estimates
-ΔT only up to the start of the year 3000, and 1156 BE ends in March 3000
-("Supported range" in
-[docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)).
+ΔT only up to the start of the year 3000, and 1156 BE ends in March 3000.
 
 Fixed clock times in the far north and south follow national rules where
 known. Several countries near 60° north or south have no rule known to this

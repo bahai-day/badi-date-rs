@@ -5,8 +5,7 @@ use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
 };
-// One moment at a location and the Badí‘ date in progress there ("Types",
-// "When a day begins", "Conversions" and "Arithmetic" in `docs/design.md`).
+// One moment at a location and the Badí‘ date in progress there.
 
 use std::cmp::Ordering;
 

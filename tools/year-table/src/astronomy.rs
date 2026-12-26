@@ -1,5 +1,5 @@
-//! The March equinox and new moons ("How the crate computes them" in
-//! `docs/design.md`): VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
+//! The March equinox and new moons:
+//! VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
 //! the apparent location from SOFA (`sofars`). Ported from `tools/verify/src/lib.rs`.
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
@@ -278,7 +278,7 @@ mod tests {
         );
     }
 
-    // "The rule" in docs/design.md: in 2026 the equinox is at 14:45:57 UT on
+    // In 2026 the equinox is at 14:45:57 UT on
     // 20 March.
     #[test]
     fn march_equinox_2026() {
@@ -293,15 +293,15 @@ mod tests {
         (ut + delta_t_days(ut).unwrap() - de440_tt) * 86_400.0
     }
 
-    // "How it was checked" in docs/design.md: within 0.14 s of DE440.
+    // Within 0.14 s of DE440.
     #[test]
     fn march_equinox_2026_matches_de440() {
         let off = seconds_from_de440(march_equinox(2026).unwrap(), 2_461_120.116_048_968);
         assert!(off.abs() < 0.2, "{off} s");
     }
 
-    // "The rule" in docs/design.md: a new moon at 10:15 UT on 20 March 2034
-    // (rounded to the minute). "How it was checked": within 0.06 s of DE440.
+    // A new moon at 10:15 UT on 20 March 2034
+    // (rounded to the minute), within 0.06 s of DE440.
     #[test]
     fn new_moon_20_march_2034() {
         let start = utc(2034, 3, 19, 0, 0, 0);
@@ -346,7 +346,7 @@ mod tests {
         }
     }
 
-    // "Supported range" in docs/design.md: the astronomy stops at the start
+    // The astronomy stops at the start
     // of the year 3000.
     #[test]
     fn equinox_in_3000_is_err() {

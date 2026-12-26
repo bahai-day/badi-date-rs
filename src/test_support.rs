@@ -1,5 +1,5 @@
 //! Shared by the tests: the World Centre table, locations, the sweep cases,
-//! and minutes around sunset ("Sweep tests" in docs/design.md).
+//! and minutes around sunset.
 
 use jiff::{
     SignedDuration, Span, Timestamp,
@@ -499,7 +499,7 @@ pub fn day_at(location: Location, day: &str) -> (BadiDate, Timestamp, Timestamp)
     (date, start, end)
 }
 
-/// A move of `from` gave `moved` ("Arithmetic" in docs/design.md): on
+/// A move of `from` gave `moved`: on
 /// `date`, between its sunsets, as far through it as `from` is through its
 /// own date (rounded down to the nanosecond), at the same location.
 pub fn assert_moved(

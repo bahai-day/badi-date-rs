@@ -1,7 +1,6 @@
 use crate::test_support::{DateTestExt as _, TimeZoneTestExt as _, TimestampTestExt as _};
 use jiff::{SignedDuration, Timestamp, civil::Date};
-// The clock regions and their rules ("Clock times in the far north and
-// south" in `docs/design.md`).
+// The clock regions and their rules.
 
 use super::{ClockRegion, REGIONS};
 use crate::{BadiDate, BadiDateLike, BadiMonth, Coordinates, Location, test_support::location};

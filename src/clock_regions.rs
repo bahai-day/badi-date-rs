@@ -1,6 +1,6 @@
 //! Regions where the Bahá’ís keep clock times instead of the sun, the
-//! fallback beyond them, and the times each keeps ("Clock times in the far
-//! north and south" in `docs/design.md`). `tools/clock-regions` writes
+//! fallback beyond them, and the times each keeps.
+//! `tools/clock-regions` writes
 //! them all into `generated.rs`, the enum [`ClockRegion`] with its docs,
 //! the regions' shapes from national boundary data and the times from
 //! `docs/clock-regions.toml`; nothing about a region is set here. Which

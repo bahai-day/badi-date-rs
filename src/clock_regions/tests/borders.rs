@@ -7,9 +7,8 @@ use jiff::{
     civil::{Date, Time},
 };
 // Places near the edges of the clock regions: border towns, lighthouses
-// and islands, the 60th parallel, and both sides of the 180th meridian
-// ("When a day begins" and "Clock times in the far north and south" in
-// docs/design.md). Each place's rule follows from the official borders
+// and islands, the 60th parallel, and both sides of the 180th meridian.
+// Each place's rule follows from the official borders
 // (sources in tools/clock-regions/README.md).
 //
 // What each rule means on the clock, three evenings in 2026: 10 March
@@ -362,8 +361,8 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         jiff::tz::get!("America/Anchorage"),
         Clock,
     ),
-    // Shetland keeps the real sun beyond 60° ("Why 60°" in
-    // docs/design.md), within the United Kingdom's
+    // Shetland keeps the real sun beyond 60°,
+    // within the United Kingdom's
     // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act
     // 1987, section 1); the open sea beyond it does not.
     (
@@ -559,7 +558,7 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         Sunset,
     ),
     // The 60th parallel at 100° W: Canada's rule applies "at and north of
-    // 60 degrees latitude" (docs/design.md).
+    // 60 degrees latitude".
     (
         "60° N",
         60.0,

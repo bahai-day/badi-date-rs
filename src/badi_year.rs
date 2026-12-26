@@ -1,7 +1,5 @@
 //! What changes from one Badí‘ year to the next: the Gregorian day of
-//! Naw-Rúz, the days of Ayyám-i-Há, and the day of the Birth of the Báb
-//! ("Naw-Rúz and the Twin Holy Birthdays" and "Supported range" in
-//! `docs/design.md`).
+//! Naw-Rúz, the days of Ayyám-i-Há, and the day of the Birth of the Báb.
 //!
 //! Read from the year table (`src/year_table.rs`), generated from the
 //! astronomy by `tools/year-table/`.
@@ -23,10 +21,10 @@ type Result<T> = std::result::Result<T, BadiDateError>;
 /// plus the year.
 const YEAR_ZERO_IN_GREGORIAN: i32 = 1843;
 
-/// The last year in the World Centre table ("Supported range" in `docs/design.md`).
+/// The last year in the World Centre table.
 pub(crate) const LAST_YEAR_CONFIRMED: u16 = 221;
 
-/// The last whole year the astronomy reaches ("Supported range" in `docs/design.md`).
+/// The last whole year the astronomy reaches.
 pub(crate) const LAST_YEAR_SUPPORTED: u16 = 1155;
 
 /// Day of the year of 20 October, counted from 21 March: before 172 BE the
@@ -187,7 +185,7 @@ mod tests {
         Date::from_ymd_opt(year, month, day).unwrap()
     }
 
-    // "The rule" in docs/design.md: the 2026 equinox comes 1 s after
+    // The 2026 equinox comes 1 s after
     // sunset in Ṭihrán, so Naw-Rúz 183 is 21 March.
     #[test]
     fn naw_ruz_183_is_21_march_2026() {
@@ -200,14 +198,14 @@ mod tests {
         assert_eq!(naw_ruz(173).unwrap(), day(2016, 3, 20));
     }
 
-    // "Supported range": before 172 BE, Naw-Rúz is 21 March.
+    // Before 172 BE, Naw-Rúz is 21 March.
     #[test]
     fn naw_ruz_before_172_is_21_march() {
         assert_eq!(naw_ruz(1).unwrap(), day(1844, 3, 21));
         assert_eq!(naw_ruz(171).unwrap(), day(2014, 3, 21));
     }
 
-    // "Supported range": Naw-Rúz 1156 ends 1155 BE and still computes;
+    // Naw-Rúz 1156 ends 1155 BE and still computes;
     // nothing after it does.
     #[test]
     fn naw_ruz_range() {
@@ -253,13 +251,13 @@ mod tests {
         );
     }
 
-    // "Supported range": before 172 BE, 20 October.
+    // Before 172 BE, 20 October.
     #[test]
     fn birth_of_bab_before_172_is_20_october() {
         assert_eq!(birth_of_bab(171).unwrap(), 214);
     }
 
-    // "How the crate computes them": one entry per year for 172–1155 BE,
+    // One entry per year for 172–1155 BE,
     // and Naw-Rúz 1156 too.
     #[test]
     fn year_table_covers_the_supported_range() {

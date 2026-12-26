@@ -1,6 +1,6 @@
 //! Where the Sun is: its rising, setting and solar noon at a point on Earth,
-//! and the mean solar noon, from `solar-positioning` ("When a day begins" in
-//! `docs/design.md`). [`Location`](crate::Location) decides which evening
+//! and the mean solar noon, from `solar-positioning`.
+//! [`Location`](crate::Location) decides which evening
 //! or morning is wanted; this module finds the crossing in it.
 
 use jiff::{Timestamp, ZonedDateTime};

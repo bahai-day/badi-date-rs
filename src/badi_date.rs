@@ -270,7 +270,7 @@ impl BadiDateLike for BadiDate {
 }
 
 /// The Gregorian day on which the Badí‘ date ends; it begins at sunset the
-/// evening before ("Conversions" in `docs/design.md`).
+/// evening before.
 impl From<BadiDate> for Date {
     fn from(date: BadiDate) -> Self {
         ends_on(date.year, date.day_of_year)

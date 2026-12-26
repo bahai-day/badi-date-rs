@@ -162,7 +162,7 @@ mod tests {
         ToSpan,
         civil::{Date, Time, Weekday},
     };
-    // The weekday ("Weekday and Váḥid" in `docs/design.md`). Names, order and
+    // The weekday. Names, order and
     // Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
     // <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
     // Baháʼí week starts on Saturday, and ends on Friday", Jalál Saturday …

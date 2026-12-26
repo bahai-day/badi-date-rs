@@ -3,8 +3,7 @@
 Builds badi-date's clock regions, `src/clock_regions/generated.rs`: the
 enum `ClockRegion` with its docs, the times kept, and the shapes of the
 regions where the Badí‘ day begins at a clock time ("Clock times in the
-far north and south" in [`docs/design.md`](../../docs/design.md)), from
-national boundary data. Also writes the places that test them,
+far north and south" below), from national boundary data. Also writes the places that test them,
 `tests/data/clock-region-places.tsv`.
 
 A Rust program of its own (not part of the crate, not published), since
@@ -188,8 +187,7 @@ Every region, added or updated, follows these rules, in this order:
    States defines. Disputed territory is not handled.
 2. **The National Spiritual Assembly's rule.** Within that territory, the
    clock times, and any line such as Canada's 60°, are the National
-   Spiritual Assembly's ("Clock times in the far north and south" in
-   [`docs/design.md`](../../docs/design.md)).
+   Spiritual Assembly's ("Clock times in the far north and south" below).
 3. **Simplified, for space only.** The official outline is changed only to
    keep the crate small, and only where it affects no one: kept to 20 m
    along land borders, and more loosely at sea, kilometres from land
@@ -207,8 +205,8 @@ In this order:
    government and law that define it, and its official data. From the
    data's own documentation, find how far out to sea its outline reaches.
    Cite each in the ruling (`boundary` and `data` sources). Bring the
-   source to Tom; a choice he makes goes in
-   [`docs/design.md`](../../docs/design.md).
+   source to Tom; a choice he makes goes beside the region in
+   `clock-regions.toml`.
 3. **The method.** An outline that reaches the territorial sea is used as
    it is, as Finland's and Norway's are; an outline of land only gets the
    territorial sea its country's law sets, as Canada's and Shetland's get
@@ -225,8 +223,8 @@ In this order:
    Never download anything by hand, not even to see a file name: if the
    tool fails, fix the tool.
 7. **Docs.** The build writes the region's docs from its ruling, on its
-   variant; update "Clock times in the far north and south" in
-   `docs/design.md` where its text changes.
+   variant; update "Clock times in the far north and south" below
+   where its text changes.
 8. **Finish.** Run the tests, mark the item done in the roadmap, and
    commit.
 
@@ -238,8 +236,8 @@ this order, as strictly as adding one:
 1. **The problem.** Write down what is wrong and its source: a changed
    national Bahá’í rule, a changed civil boundary, a new edition of the
    data, or a mistake in the tool. Cite each source in the country's
-   ruling. Bring it to Tom; a choice he makes goes in
-   [`docs/design.md`](../../docs/design.md).
+   ruling. Bring it to Tom; a choice he makes goes beside the region in
+   `clock-regions.toml`.
 2. **The fix.** A newer official source or a fix to the tool (its
    `clock-regions.toml` or its code), under
    "Which boundary"; never a hand edit of the data or the shapes.
@@ -257,3 +255,188 @@ border, leaving out 1,685 km² of Finland and its waters and taking in
 county's rule: among them Tornio, Finland (20,932 people), on Sweden's 18:00,
 and Högsäter, Sweden, at 59.9° N, on Norway's. The shapes built here differ
 from the official borders for none of them, apart from gazetteer errors.
+
+## Clock times in the far north and south
+
+The Kitáb-i-Aqdas says that "in regions where the days and nights grow long",
+times are "gauged by clocks".[^aqdas-10] This means "territories situated in
+the extreme north or south", and "applies also to
+fasting".[^aqdas-note-17][^synopsis] The Universal House of Justice leaves
+the line to each National Spiritual Assembly in "the high latitudes", and
+the clock may also fix "the ending of each day in the Bahá’í
+calendar".[^uhj-1976-1978] No official source gives a latitude.
+
+Where a national rule sets clock times, they are kept: when the day
+begins, sunrise and noon. Where no rule is found, the fallback beyond 60°
+north or south, and the real sun closer to the equator. All three are found
+the same way: the time kept for the place, then either that clock time on
+the Gregorian day the date ends on (for when the day begins, in its
+evening) or the real sunset, sunrise or solar noon of that day.
+
+Every region's times and the fallback's are settings in
+`docs/clock-regions.toml`, beside the rules they come from;
+`tools/clock-regions` writes them, with the enum `ClockRegion`, its docs
+and the regions' shapes, into Rust source, `src/clock_regions/generated.rs`,
+which the crate compiles: nothing is read or can fail at run time.
+The crate checks that data as it compiles (`src/clock_regions.rs`): every
+region has an entry with at least one polygon, and every point and bound
+is within ±90° and ±180°. A mistake in it stops the build, so finding a
+location's region, and `ClockRegion::polygons()` and `bounds()`, which give
+each region's shape to draw on a map, cannot panic.
+`Location::clock_region()` gives the region a location lies in. Every
+country's rule found, the times kept, and the sources: "Every country's
+rule" on `ClockRegion`.
+
+The times kept, as the Bahá’ís there keep them, are `sunrise()` and
+`solar_noon()`, each on the Badí‘ date in progress
+at that moment, as badiDate's `sunrise` and `solarNoon` are. The real ones everywhere are `real_sunrise()` and
+`real_sunset()`, measured as sunset is, `None` where the sun does not
+rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
+from `solar-positioning`, which happens every day. They are times on the location's clock,
+without a Badí‘ date: the sunset that ends the last supported date begins a
+date the crate does not have.
+
+Prayer and daily devotion follow the sun: the short obligatory prayer
+"between noon and sunset", the medium one "in the morning, at noon, and in
+the evening"[^prayer]; gatherings for the Holy Word "between dawn and two
+hours after sunrise".[^uhj-1974]
+
+### Why 60°
+
+60° is a fallback where no national rule is known, chosen from the data. It is
+the line Canada's National Assembly set for Canada. No Bahá’í institution has
+confirmed it for anywhere else:
+
+- The clock rule is confirmed from 59.8° N, Finland's southern
+  edge (`ClockRegion::Finland`).
+- Every location with a confirmed sunset rule lies closer to the equator,
+  apart from Shetland, to 60.86° N (`ClockRegion::UnitedKingdom`):
+  Dublin, 53.3° N, is "too far south for the application of this
+  law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
+- No Bahá’í source was found for any location beyond 55° S; no town lies
+  there.
+- At the June solstice the day lasts 17 hours at Dublin, 19 at 60°, 21 at
+  64°; the sun stops setting at 65.7°. Computed as sunset is above.
+- 66°, which the crate used before, has no source: it comes from Soroosh's
+  Dart library,[^soroosh] where it marks "the poles".
+
+Countries with land on both
+sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
+(<https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip>):
+
+| Line | Countries split, besides Russia, the United States (Alaska), Sweden, Canada and Norway |
+|---|---|
+| 57.8–58.0° N | Latvia, Estonia, United Kingdom |
+| 58.1–59.6° N | Estonia, United Kingdom |
+| 60.0° N | Finland, Greenland, United Kingdom (Shetland, to 60.85° N) |
+| 60.9–61.3° N | Finland, Greenland |
+| 61.4–62.3° N | Finland, Greenland, Faroe Islands |
+| 62.4–63.3° N | Finland, Greenland |
+| 59.5–60.5° S | none |
+| 60.6–64° S | Antarctica |
+
+- Every line from 57° to 64° N splits Russia, the United States (Alaska) and
+  Sweden.
+- Canada, Norway and Finland have their own rules, so a split there
+  changes nothing: Canada's line is 60°, and Norway (from 57.96° N, Pysen)
+  and Finland (from 59.50° N, Bogskär) keep clock times across the
+  country.[^extreme]
+- 60° is also where badiDate draws Canada and Sweden (60.0° and 60.2° N,
+  `src/clockLocations.ts`, <https://github.com/janrg/badiDate>).
+- Every line runs through some city. 60° runs through northern Saint
+  Petersburg (centre 59.94° N). 61° would run through Khanty-Mansiysk
+  (61.00° N), Mora (61.01° N) and the Municipality of Anchorage, between
+  Girdwood (60.94° N) and the city (61.22° N).[^geonames]
+- No rule was found for the Faroe Islands. The National Spiritual Assembly
+  of Denmark gives the day as beginning at sunset and names no exception
+  for the Faroe Islands or Greenland.[^denmark]
+
+The United Kingdom, the only country lying south of 60° that crosses it, keeps
+the real sun in Shetland: its National Assembly gives the Holy Days and the Fast
+by sunset, with no exception for the north.[^uk]
+
+### No switch, and no line or times set by the user
+
+Clock times cannot be turned off, and users cannot set their own latitude line
+or clock times. A rule the crate does not know is fixed in the crate's regions,
+from its source, as the time zone database is fixed when a country changes its
+clocks. No other Badí‘ library found lets users set a latitude. The real sunrise
+and sunset stay available everywhere.
+
+- Time libraries offer no switch to override a zone's rules: chrono,
+  chrono-tz, java.time, Noda Time, Python's zoneinfo, Temporal and ICU have
+  none to turn off daylight saving; a fixed offset is a separate zone.
+  java.time: "A provider cannot be registered if it supplies a zone ID that
+  has already been registered."[^java] Temporal removed user-defined time
+  zones: "Large increase in complexity of proposal for relatively little
+  gain."[^temporal]
+- Sunset-based religious libraries give no time where the sun does not set,
+  and have no switch. KosherJava returns `null`: "the lack of a rise/set or
+  twilight is not an exception, but an expected condition in many parts of
+  the world."[^kosherjava]
+
+### Regions follow the civil boundary
+
+The rules for a region's boundary are "Which boundary" above. The reason: Bahá’ís obey the civil government,
+so each region rests on law, not on the crate's opinion. Where no Bahá’í source
+gives a time, the crate keeps badiDate's and cites it. Each region's choices and
+their reasons are beside it in `docs/clock-regions.toml`.
+
+[^aqdas-10]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶10,
+    <https://www.bahai.org/r/474608985>.
+
+[^aqdas-note-17]: *The Kitáb-i-Aqdas*, Notes, note 17,
+    <https://www.bahai.org/r/896863119>.
+
+[^synopsis]: *The Kitáb-i-Aqdas*, Synopsis and Codification,
+    <https://www.bahai.org/r/195359824>.
+
+[^uhj-1976-1978]: Letters written on behalf of the Universal House of
+    Justice, 27 July 1976 and 13 June 1978, in *Notes on Obligatory Prayers
+    and Ablutions*, quoted in *Lights of Guidance*, "In High Latitudes the
+    National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
+    Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
+
+[^prayer]: "Prayer", <https://www.bahai.org/beliefs/life-spirit/devotion/prayer>.
+
+[^uhj-1974]: The Universal House of Justice, Naw-Rúz 1974, to all National
+    Spiritual Assemblies,
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>.
+
+[^uhj-1969]: The Universal House of Justice, letter to the National
+    Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
+    Guidance*, "Fasting in High Latitudes",
+    <https://oceanoflights.org/lights-of-guidance-016-en/>.
+
+[^nz]: The National Spiritual Assembly of the Bahá’ís of New Zealand,
+    guidelines for Local Spiritual Assemblies, "Holy Days", revised 2022:
+    "The Bahá’í day ends and a new one begins at sunset",
+    <https://guidelines.bahai.org.nz/wp-content/uploads/2022/07/GLSA-08-Holy-Days.pdf>.
+
+[^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
+    90c40b8, <https://github.com/Soroosh/badi_date>.
+
+[^extreme]: Wikipedia, "Extreme points of Norway",
+    <https://en.wikipedia.org/wiki/Extreme_points_of_Norway>; "Extreme points
+    of Finland", <https://en.wikipedia.org/wiki/Extreme_points_of_Finland>.
+
+[^geonames]: GeoNames, populated places by country,
+    <https://download.geonames.org/export/dump/>.
+
+[^denmark]: Bahá’í-samfundet i Danmark, "Helligdage",
+    <https://www.bahai.dk/deltag/helligdage/>: "i Badi kalenderen
+    (bahá’íernes kalender) begynder dagen ved solnedgang" (in the Badí‘
+    calendar the day begins at sunset).
+
+[^uk]: The National Spiritual Assembly of the Bahá’ís of the United
+    Kingdom; quote and link on `ClockRegion::UnitedKingdom`
+    (`src/clock_regions.rs`).
+
+[^java]: `ZoneRulesProvider.registerProvider`,
+    <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>.
+
+[^temporal]: "Remove time zone and calendar protocols and classes",
+    <https://github.com/tc39/proposal-temporal/issues/2826>.
+
+[^kosherjava]: `AstronomicalCalendar.java`, class documentation,
+    <https://github.com/KosherJava/zmanim>.

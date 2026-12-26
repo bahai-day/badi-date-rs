@@ -134,8 +134,6 @@ mod tests {
         SignedDuration, Timestamp, ToSpan,
         civil::{Date, Time},
     };
-    // Rules: "A clock time on a Badí‘ date, at a location", "Equality and order"
-    // and "Arithmetic" in docs/design.md.
 
     use crate::{
         BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
@@ -376,7 +374,7 @@ mod tests {
         );
     }
 
-    // "Conversions": a moment drops its location to give a date and clock time,
+    // A moment drops its location to give a date and clock time,
     // and comes back.
     #[test]
     fn from_a_moment_and_back() {
@@ -405,7 +403,7 @@ mod tests {
         }
     }
 
-    // "Arithmetic": whole days, keeping the clock time.
+    // Whole days, keeping the clock time.
     #[test]
     fn add_days_keeps_the_clock_time() {
         let start = month(183, 3, 1).and_time(time(19, 0));
@@ -425,7 +423,7 @@ mod tests {
         );
     }
 
-    // "Equality and order": equal when the date and the clock time match.
+    // Equal when the date and the clock time match.
     #[test]
     fn equality() {
         let a = BadiDateTime::new(month(183, 3, 1), time(19, 0));

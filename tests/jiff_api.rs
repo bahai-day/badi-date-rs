@@ -312,8 +312,7 @@ fn a_move_too_long_for_jiff_is_out_of_range() {
 }
 
 // The Sun's times end where the estimate of the Earth's rotation does, at
-// the year 3000 and before the year −500 ("Supported range" in
-// `docs/design.md`).
+// the year 3000 and before the year −500.
 #[test]
 fn sun_times_beyond_the_astronomy_are_out_of_range() {
     let years = [3001, 9000, -600, -9000];

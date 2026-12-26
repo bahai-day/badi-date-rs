@@ -1,5 +1,5 @@
-// The methods every date type shares ("Types" and "Arithmetic" in
-// `docs/design.md`), and their edges.
+// The methods every date type shares,
+// and their edges.
 
 use jiff::ToSpan;
 
@@ -18,7 +18,7 @@ fn first_day() -> BadiDate {
     date(1, 1, 1)
 }
 
-// "Supported range" in docs/design.md: the last day of 1155 BE.
+// The last day of 1155 BE.
 fn last_day() -> BadiDate {
     date(1155, 19, 19)
 }
@@ -73,8 +73,8 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
     Ok(())
 }
 
-// A month move goes through the nineteen months only ("Arithmetic" in
-// docs/design.md): from Ayyám-i-Há it counts as the end of Mulk
+// A month move goes through the nineteen months only:
+// from Ayyám-i-Há it counts as the end of Mulk
 // going forward and the start of ‘Alá’ going back, and never lands in it.
 #[test]
 fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {

@@ -1,7 +1,7 @@
 //! Names of the months, weekdays and years of a Váḥid, from fixed lists in
 //! the code: each type keeps one table, a row per language.
 //!
-//! Each name has three forms ("Formatting" in `docs/design.md`): the name as
+//! Each name has three forms: the name as
 //! the language writes it, Shoghi Effendi's transliteration, and the
 //! meaning in the language. Only the language counts, not the region.
 

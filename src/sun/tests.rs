@@ -7,7 +7,7 @@ use jiff::{
     civil::{Date, Time},
 };
 // The Sun's rising and setting against the US Naval Observatory and against
-// the full search ("When a day begins" in `docs/design.md`).
+// the full search.
 
 use super::{
     DAY_SECONDS, GUESS_MARGIN, SunEvent, UNIX_EPOCH_JULIAN_DAY, delta_t_seconds, from_julian_day,
@@ -17,8 +17,7 @@ use crate::{BadiDate, BadiDateError, Coordinates, Location, test_support::locati
 
 mod published;
 
-// "When a day begins" in docs/design.md: Ṭihrán, 20 March 2026,
-// sunset at 14:45:56 Universal Time, not rounded.
+// Ṭihrán, 20 March 2026, sunset at 14:45:56 Universal Time, not rounded.
 #[test]
 fn tehran_sunset_20_march_2026() {
     let date = Date::from_ymd_opt(2026, 3, 20).unwrap();

@@ -131,8 +131,7 @@ Converting a zone by name uses Jiff's rules. Converting the resulting instant
 back preserves that instant, but Chrono-Tz may render an older offset. The
 compatibility layer does not repair Chrono-Tz's rules.
 
-A leap second, `23:59:60`, becomes `23:59:59`, as in Jiff ("Conversions" in
-`docs/design.md`).
+A leap second, `23:59:60`, becomes `23:59:59`, as in Jiff.
 
 ## Error sources and equality
 
@@ -181,8 +180,8 @@ The format types use our own `Pad` enum rather than Chrono's.
 ## Timezone and serialization behavior
 
 Zones the crate loads by name come from Jiff's bundled IANA database, never
-host zoneinfo files; for zones your program loads, see "Location and time
-zone" in `docs/design.md`. Update Jiff to receive timezone-rule updates. Existing JSON shapes, including offset-form `moment` values and
+host zoneinfo files. A zone your program loads itself keeps the rules it was
+loaded with. Update Jiff to receive timezone-rule updates. Existing JSON shapes, including offset-form `moment` values and
 IANA zone names in locations, are unchanged.
 
 `Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.

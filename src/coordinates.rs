@@ -149,8 +149,7 @@ mod tests {
         SignedDuration, Timestamp,
         civil::{Date, Time},
     };
-    // Rules: "Location and time zone" in docs/design.md. Range checks for finite
-    // values are in `the_limits_are_inside`.
+    // Range checks for finite values are in `the_limits_are_inside`.
 
     use std::collections::HashSet;
 
@@ -205,9 +204,8 @@ mod tests {
 
     // The edges of WGS-84 coordinates: the poles, the 180th meridian, the 60th
     // parallels and just beyond, negative zero, numbers too
-    // small to matter, and equal coordinates hashing alike ("Location and time
-    // zone", "When a day begins" and "Clock times in the far north and south"
-    // in docs/design.md). Sun times from the US Naval Observatory, rounded to
+    // small to matter, and equal coordinates hashing alike.
+    // Sun times from the US Naval Observatory, rounded to
     // the minute: https://aa.usno.navy.mil/api/rstt/oneday
 
     fn evening() -> Date {

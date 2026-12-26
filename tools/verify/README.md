@@ -1,8 +1,8 @@
 # Verify the astronomy
 
 Code to repeat the checks behind badi-date's dates for Naw-Rúz and the Twin
-Holy Birthdays. The method and the results are in "Naw-Rúz and the Twin Holy
-Birthdays" in [`docs/design.md`](../../docs/design.md).
+Holy Birthdays. The method and the results are in
+[`tools/year-table/README.md`](../year-table/README.md).
 
 Two checks:
 

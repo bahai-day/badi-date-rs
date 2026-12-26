@@ -1,8 +1,8 @@
 # Official translations of the calendar words
 
 What official Bahá’í sources give, by language. Which ones the crate
-accepts: "Names in other languages only from official sources" in
-`docs/design.md`. All retrieved 2026-12-23.
+accepts: "Names in other languages only from official sources" below.
+All retrieved 2026-12-23.
 
 ## What each language has
 
@@ -150,3 +150,33 @@ Monat ‘Alá; Naw-Rúz; das Riḍván-Fest; die Verkündigung des Báb; die
 Geburtstage Bahá’u’lláhs und des Báb; der Märtyrertod des Báb; das
 Hinscheiden Bahá’u’lláhs; der Tag des Bundes; das Hinscheiden
 ‘Abdu’l-Bahás.
+
+## Names in other languages only from official sources
+
+A language gets the crate's names only from an official Bahá’í source.
+Bahá’í names carry a spiritual meaning: the literal translation may not be
+the one used, and one name can have more than one accepted translation, so
+the crate makes none of its own. A language with no source is left out.
+The other libraries' translations are not sources: badiDate and Glen
+Little's badi-chrome-ext state none, and some of badi-chrome-ext's were
+made with an AI tool (<https://github.com/glittle/badi-chrome-ext>, pull
+request #25).
+
+Accepted:
+
+- Persian and Chinese, from bahai.org's calendar pages: the month names,
+  Ayyám-i-Há, the Holy Days and the era. Neither page has weekday or year
+  names.[^bahai-org-calendars]
+- Russian month names, from the Russian edition of J. E. Esslemont's
+  *Bahá’u’lláh and the New Era*, published by the Bahá’í community of
+  Russia.[^esslemont-ru]
+
+[^bahai-org-calendars]: "تقویم بهائی",
+    <https://www.bahai.org/fa/action/devotional-life/calendar>; "巴哈伊历法",
+    <https://www.bahai.org/zh/action/devotional-life/calendar>; both
+    retrieved 2026-12-23.
+
+[^esslemont-ru]: «Бахаулла и Новая Эра», ch. 11 «Календарь бахай»,
+    pp. 172–173,
+    <https://www.bahai.ru/public/uploads/books/bahaulla-i-novaja-jera.pdf>,
+    retrieved 2026-12-23.

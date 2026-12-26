@@ -1,5 +1,4 @@
-// One import is enough for every shared method on all three date types
-// ("Types" in docs/design.md).
+// One import is enough for every shared method on all three date types.
 
 use jiff::ToSpan;
 

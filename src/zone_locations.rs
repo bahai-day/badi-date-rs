@@ -1,6 +1,6 @@
 //! The main city of each time zone, for
-//! [`Location::approximate_from_time_zone`][crate::Location::approximate_from_time_zone]
-//! ("Location and time zone" in `docs/design.md`). The files in `tzdata/` are
+//! [`Location::approximate_from_time_zone`][crate::Location::approximate_from_time_zone].
+//! The files in `tzdata/` are
 //! IANA's, from release 2025b, copied unchanged:
 //! <https://data.iana.org/time-zones/releases/tzdata2025b.tar.gz>.
 //!

@@ -1,5 +1,5 @@
-// Adding and subtracting Jiff's units, as Jiff does ("Arithmetic" in
-// docs/design.md). Every answer is written out: from the World Centre table,
+// Adding and subtracting Jiff's units, as Jiff does.
+// Every answer is written out: from the World Centre table,
 // from Jiff's own answer on the Gregorian calendar, or counted by hand.
 
 use badi_date::{

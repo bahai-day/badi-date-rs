@@ -201,8 +201,7 @@ fn add_days_matches_the_reference_on_every_day() {
     }
 }
 
-// Months. With `Keep`, the day is lowered only in the month landed in
-// ("Arithmetic" in docs/design.md).
+// Months. With `Keep`, the day is lowered only in the month landed in.
 
 fn check_months(start: BadiDate, months: i32, end: BadiDate) {
     assert_eq!(
@@ -332,7 +331,7 @@ fn long_jumps_are_fast() {
     assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
 }
 
-// Years: the same month and day ("Arithmetic" in docs/design.md).
+// Years: the same month and day.
 
 #[test]
 fn add_years_keeps_month_and_day() {

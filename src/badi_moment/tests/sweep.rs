@@ -3,7 +3,7 @@ use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
 };
-// "Sweep tests" in docs/design.md: at several locations and seasons, every
+// At several locations and seasons, every
 // minute across sunset.
 
 use std::collections::BTreeSet;

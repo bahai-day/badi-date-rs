@@ -1,6 +1,5 @@
 use crate::test_support::DateTestExt as _;
 use jiff::{SignedDuration, ToSpan, civil::Date};
-// Rules: "Types" and "Equality and order" in docs/design.md.
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday, test_support::official_years,
@@ -10,7 +9,7 @@ fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
     BadiDate::new(year, month, day).unwrap()
 }
 
-// "Supported range" in docs/design.md: no last supported year, so years go
+// No last supported year, so years go
 // past 255.
 #[test]
 fn year_is_u16() {
@@ -18,7 +17,7 @@ fn year_is_u16() {
     assert_eq!(year, 183);
 }
 
-// "Supported range": confirmed by the World Centre table up to 221 BE;
+// Confirmed by the World Centre table up to 221 BE;
 // later years are calculated and unconfirmed.
 #[test]
 fn confirmed_up_to_221() {
@@ -28,7 +27,7 @@ fn confirmed_up_to_221() {
     assert!(!date(1155, BadiMonth::Ala, 19).is_confirmed());
 }
 
-// "Supported range": 1155 BE is the last year; nothing after it.
+// 1155 BE is the last year; nothing after it.
 #[test]
 fn last_supported_year_is_1155() {
     assert!(BadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
@@ -123,8 +122,8 @@ fn with_fields_at_their_edges() {
     assert!(d.with_day_of_year(182, u16::MAX).is_err());
 }
 
-// `BadiDate` to and from a Gregorian `Date` ("Conversions" in
-// docs/design.md): a Badí‘ date maps to the Gregorian day it ends on.
+// `BadiDate` to and from a Gregorian `Date`:
+// a Badí‘ date maps to the Gregorian day it ends on.
 
 fn gregorian(text: &str) -> Date {
     text.parse().unwrap()
@@ -136,7 +135,7 @@ fn check(badi: BadiDate, day: Date) {
     assert_eq!(BadiDate::try_from(day).unwrap(), badi, "{day}");
 }
 
-// "The rule": Naw-Rúz 183 is 21 March 2026. Before 172 BE, 21 March.
+// Naw-Rúz 183 is 21 March 2026. Before 172 BE, 21 March.
 #[test]
 fn naw_ruz() {
     check(date(183, BadiMonth::Baha, 1), gregorian("2026-03-21"));
@@ -162,7 +161,7 @@ fn matches_the_world_centre_table() {
 
 // Naw-Rúz of a year as a Gregorian date: the World Centre table for
 // 172–221 BE, 21 March before 172 BE, and 20 March 2999 for 1156 BE, which
-// ends the last supported year ("Supported range").
+// ends the last supported year.
 #[test]
 fn naw_ruz_of_a_year() {
     use crate::badi_year::naw_ruz;
@@ -194,7 +193,7 @@ fn month(year: u16, month: u8, day: u16) -> BadiDate {
 
 // Edge cases, each answer written out. World Centre table for 172–221 BE;
 // before 172 BE, Naw-Rúz on 21 March and 5 days of Ayyám-i-Há when that
-// February has 29 days ("Supported range").
+// February has 29 days.
 
 // A Gregorian leap day in a 4-day Ayyám-i-Há: Ayyám-i-Há ends on 29 February.
 #[test]
@@ -258,7 +257,7 @@ fn month_boundaries() {
     check(ayyamiha(183, 1), gregorian("2027-02-26"));
 }
 
-// The first and last supported days ("Supported range"): Naw-Rúz 1156 is
+// The first and last supported days: Naw-Rúz 1156 is
 // 20 March 2999 in the year table.
 #[test]
 fn first_and_last_supported_days() {
@@ -333,7 +332,7 @@ fn every_day_both_ways() {
     assert_eq!(badi, date(1155, BadiMonth::Ala, 19));
 }
 
-// "Supported range": outside 1–1155 BE, `DateNotSupported`.
+// Outside 1–1155 BE, `DateNotSupported`.
 #[test]
 fn outside_the_range_is_err() {
     let last = Date::from(date(1155, BadiMonth::Ala, 19));
@@ -439,8 +438,8 @@ fn forward_to_the_last_day() {
     assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }
 
-// The plain text form, as Display writes it ("Reading dates from text" in
-// docs/design.md). Numbers are read padded or not, from 1 digit up to
+// The plain text form, as Display writes it.
+// Numbers are read padded or not, from 1 digit up to
 // their width. 5 Qawl is month 14, day 5; Ayyám-i-Há is month 0.
 #[test]
 fn plain_text_form() {

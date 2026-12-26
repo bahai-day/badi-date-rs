@@ -430,8 +430,8 @@ impl BadiDate {
     }
 }
 
-/// Moves keep the `Location` and the share of the day ("Arithmetic" in
-/// `docs/design.md`): the moment lands as far through the new date, from
+/// Moves keep the `Location` and the share of the day:
+/// the moment lands as far through the new date, from
 /// its starting sunset to its ending one, as it was through its own,
 /// rounded down to the nanosecond. So it always lands on the new date,
 /// whatever the clock shows. A date that never happens at the location

@@ -4,7 +4,7 @@ use jiff::SignedDuration;
 // coordinates, the sunsets that begin and end the Badí‘ date in progress
 // are the same moments, to the nanosecond, on the place's own clock as on
 // UTC, through every daylight-saving change, odd offset and zone change of
-// a year ("When a day begins" in docs/design.md). Only the dates' names may
+// a year. Only the dates' names may
 // differ, where the two clocks are on different sides of the date line.
 
 use crate::{BadiDateLike, BadiMoment, Location};

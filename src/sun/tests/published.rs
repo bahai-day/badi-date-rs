@@ -10,8 +10,8 @@ use jiff::{
 // countries, and places with odd clocks (St. John's, Kathmandu, Chatham,
 // Kiritimati), on days of the Fast (2015, 2026, 2045, 2064), the solstices,
 // and the days US clocks change in 2026. The day begins at sunset there,
-// and the Fast is kept from sunrise to sunset ("When a day begins" in
-// docs/design.md). USNO rounds to the minute, so each time is within half
+// and the Fast is kept from sunrise to sunset.
+// USNO rounds to the minute, so each time is within half
 // a minute of it, and a few seconds. Data: tests/data/usno-sun-times.tsv.
 
 use crate::{BadiDate, BadiMoment, LocalMoments};

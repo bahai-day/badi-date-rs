@@ -2,8 +2,6 @@ use crate::test_support::{
     DateTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _, cities, location, world,
 };
 use jiff::{SignedDuration, Timestamp, civil::Date};
-// Rules: "Types", "Location and time zone", "When a day begins",
-// "Conversions", "Equality and order" and "Arithmetic" in docs/design.md.
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
 
@@ -157,7 +155,7 @@ fn sunset_after_midnight() {
     );
 }
 
-// "When a day begins": in Norway the day begins at 18:00 on the location's
+// In Norway the day begins at 18:00 on the location's
 // clock.
 #[test]
 fn far_north_begins_at_18_00() {
@@ -175,7 +173,7 @@ fn far_north_begins_at_18_00() {
     );
 }
 
-// "Location and time zone": a moment on any clock is put on the location's clock.
+// A moment on any clock is put on the location's clock.
 #[test]
 fn moment_on_the_places_clock() {
     let utc = jiff::tz::TimeZone::UTC
@@ -227,7 +225,7 @@ fn same_at_littleton(moment: Timestamp, expected: &BadiMoment) {
     assert_eq!(badi.location(), littleton(), "{moment:?}");
 }
 
-// "Location and time zone": the location's clock wins. 18:00 on 19 March 2024 in
+// The location's clock wins. 18:00 on 19 March 2024 in
 // Littleton is 09:00 on 20 March in Asia/Tokyo, the next calendar day there, and
 // 05:30 on 20 March at UTC+05:30. Written on any of these clocks, it is
 // 18:00 in Littleton, before sunset, on 19 Mulk 180.
@@ -337,8 +335,8 @@ fn after_sunset() {
 }
 
 // The length of the date, from the sunset that begins it to the one that
-// ends it. Known answers where the day begins at 18:00 on the clock
-// ("Clock times in the far north and south" in docs/design.md): 24 hours
+// ends it. Known answers where the day begins at 18:00 on the clock:
+// 24 hours
 // in Tromsø, 23 when Norway's clocks go forward (29 March 2026) and 25
 // when they go back (25 October 2026); 48 for the date that held
 // America/Anchorage's repeated day in 1867 ("whole_day_clock_changes.rs"). Where the sun sets,
@@ -485,7 +483,7 @@ fn start_and_end_are_the_dates() {
     }
 }
 
-// "Equality and order": by the moment. The same moment at two locations is
+// By the moment. The same moment at two locations is
 // equal, even when their Badí‘ dates differ: noon in Littleton is 21:30 in
 // Ṭihrán, after its sunset.
 #[test]
@@ -515,7 +513,7 @@ fn is_approximate_asks_the_location() {
     }
 }
 
-// "Arithmetic": exact elapsed time; the date is worked out again. In April
+// Exact elapsed time; the date is worked out again. In April
 // sunsets get later each day in the north, so 24 hours after a sunset is
 // still the same Badí‘ date; in the south they get earlier, so it is the
 // next. 25 hours after is the next in both.
@@ -542,7 +540,7 @@ fn add_time() {
     }
 }
 
-// "Supported range": before the first Badí‘ day and after the last, an
+// Before the first Badí‘ day and after the last, an
 // error.
 #[test]
 fn outside_the_range_is_err() {

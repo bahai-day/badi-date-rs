@@ -137,8 +137,9 @@
 //!
 //! # How it works
 //!
-//! Full algorithms, proofs, and edge-case specifications are in the
-//! [`design`] module (`docs/design.md`). Here is a summary of the design:
+//! The full method, its sources and how it was checked:
+//! [the year table](https://github.com/bahai-day/badi-date-rs/blob/main/tools/year-table/README.md)
+//! and [the clock regions](https://github.com/bahai-day/badi-date-rs/blob/main/tools/clock-regions/README.md).
 //!
 //! ## Algorithms and performance
 //!
@@ -265,9 +266,7 @@
 //! The last supported year is 1155 BE, which ends in March 2999. The Earth's
 //! rotation varies slightly, so finding the Sun's position needs a small
 //! correction in seconds, called ΔT. The `solar-positioning` crate estimates
-//! ΔT only up to the start of the year 3000, and 1156 BE ends in March 3000
-//! ("Supported range" in
-//! [docs/design.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/design.md)).
+//! ΔT only up to the start of the year 3000, and 1156 BE ends in March 3000.
 //!
 //! Fixed clock times in the far north and south follow national rules where
 //! known. Several countries near 60° north or south have no rule known to this
@@ -342,11 +341,6 @@ mod test_support;
 mod year_name;
 mod year_table;
 mod zone_locations;
-
-/// The design: how the crate computes Badí‘ dates and times, and why.
-/// The same text as `docs/design.md`.
-#[doc = include_str!("../docs/design.md")]
-pub mod design {}
 
 /// Migrating an application from Chrono to Jiff and the 0.3.0 API.
 #[doc = include_str!("../docs/migration-0.3.md")]

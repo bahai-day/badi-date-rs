@@ -568,7 +568,6 @@ mod tests {
         civil::Date,
         tz::{self, TimeZone},
     };
-    // Rules: "Location and time zone" in docs/design.md.
 
     use crate::{
         BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, Location,
@@ -1039,7 +1038,7 @@ mod tests {
         assert_eq!(pole.sunset(day(30)).unwrap().timestamp(), at(29, 18));
     }
 
-    // "Supported range" in docs/design.md: the last day is the one 19 ‘Alá’
+    // The last day is the one 19 ‘Alá’
     // 1155 ends on, with a clock time (the South Pole) as with the Sun. Off
     // Chile on UTC+2 the last sunset is after midnight on the clock, already
     // the day after; the moment before it is still on 19 ‘Alá’ 1155.

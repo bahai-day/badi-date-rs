@@ -1,5 +1,5 @@
 use jiff::{SignedDuration, Timestamp, ToSpan};
-// Moves of a `BadiMoment` ("Arithmetic" in docs/design.md), at the
+// Moves of a `BadiMoment`, at the
 // locations and seasons of the sunset sweep. A move keeps the share of the
 // day: it lands on the date moved to, between its sunsets, as far through
 // it as the moment was through its own date.

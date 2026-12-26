@@ -1,8 +1,8 @@
 use crate::test_support::DateTestExt as _;
 use jiff::{ToSpan, civil::Date};
 // Rules any calendar's arithmetic must keep, on every day from 172 BE to
-// 222 BE, the World Centre table and the year after it ("Arithmetic" in
-// docs/design.md). A move there and back returns; two moves make one; a
+// 222 BE, the World Centre table and the year after it.
+// A move there and back returns; two moves make one; a
 // move of n days is n days on the Gregorian calendar; 19 months make a
 // year. Then Feasts on Holy Days.
 
