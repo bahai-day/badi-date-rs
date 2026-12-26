@@ -10,6 +10,10 @@ checked are below.
 - `src/lib.rs`: the dates for each year, and the table as Rust source.
 - `noda-time.txt`: Noda Time's Badí‘ table, copied from its source, for the
   comparison below.
+- `de440.tsv`: March equinoxes and new moons from NASA JPL's DE440, for the
+  comparison below. `de440.py` writes it with Skyfield, a separate astronomy
+  library.
+- `src/de440.rs`: the tests that use it.
 
 ## Run
 
@@ -22,9 +26,18 @@ cargo test     # checks it
 
 `cargo test` checks that the committed table is exactly what the astronomy
 gives for every year, and that its Naw-Rúz dates, and so Ayyám-i-Há, agree
-with Noda Time's table for 172–1000 BE. The World Centre table is checked by
-the library's own tests (`matches_official_dates_172_to_221` in
+with Noda Time's table for 172–1000 BE. It checks the astronomy against
+DE440, and that DE440's own times give the World Centre's dates, with the
+crate's ΔT and with Skyfield's. The library's own tests check the year table
+against the World Centre table (`matches_official_dates_172_to_221` in
 `src/bahai_holy_day.rs`).
+
+To write `de440.tsv` again (needs [uv](https://docs.astral.sh/uv/); downloads
+DE440, 31 MB, the first time):
+
+```sh
+uv run de440.py
+```
 
 ## The rule
 
@@ -42,8 +55,7 @@ sunset."[^uhj]
 Example: in 2026 the equinox is at 14:45:57 Universal Time on 20 March, and
 the sun sets in Ṭihrán at 14:45:56. The equinox comes after sunset, so
 Naw-Rúz 183 is the day that begins at that sunset, listed as 21 March 2026.
-The World Centre table gives the same date. `tools/verify/check_table.sh`
-reproduces this.
+The World Centre table gives the same date.
 
 **The Twin Holy Birthdays** are the two days that follow the Badí‘ day, in
 Ṭihrán, in which the eighth new moon after Naw-Rúz occurs.[^uhj] The new moon
@@ -57,8 +69,7 @@ falls at 10:15 Universal Time on 20 March, during Naw-Rúz 191. Counting from
 the end of Naw-Rúz gives the World Centre's 12 and 13 November; counting that
 new moon would give dates a month earlier. 2053 is the same: a new moon at
 07:12 on 20 March, during Naw-Rúz 210, and the World Centre's 11 and
-12 November. New-moon times are from JPL's DE440, as `tools/verify/`
-computes them.
+12 November. New-moon times are from JPL's DE440 (`de440.tsv`).
 
 ## How the crate computes them
 
@@ -94,7 +105,7 @@ updates its forecast, the table is generated again.
 - Against the World Centre table: Naw-Rúz, the Birth of the Báb and the Birth
   of Bahá’u’lláh for 172–221 BE, 150 dates. All agree.
 - Against NASA JPL's DE440 ephemeris,[^de440] for every year 1850–2149:
-  equinoxes within 0.14 s, new moons within 0.06 s.
+  equinoxes within 0.14 s, new moons within 0.07 s.
 - Against other libraries, 172–1000 BE: Naw-Rúz agrees in every year with
   Noda Time's Badí‘ table.[^noda] Its Naw-Rúz dates are the same as in Glen
   Little's Badí‘ calendar tools,[^glittle] whose code says they came from the
@@ -104,9 +115,6 @@ updates its forecast, the table is generated again.
   769 and 841 BE: there the eighth new moon falls about a minute before
   sunset in Ṭihrán, and the two forecasts of ΔT differ by 4–6 minutes,
   which puts it on either side.
-
-The first two checks are in [`tools/verify/`](https://github.com/bahai-day/badi-date-rs/blob/main/tools/verify/README.md); the
-Naw-Rúz comparison with Noda Time is in `tools/year-table/`.
 
 ## Independence
 

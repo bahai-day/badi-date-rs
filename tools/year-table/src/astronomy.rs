@@ -1,6 +1,6 @@
 //! The March equinox and new moons:
 //! VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
-//! the apparent location from SOFA (`sofars`). `tools/verify` checks it.
+//! the apparent location from SOFA (`sofars`). `de440.rs` checks it.
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
 use std::{f64::consts::TAU, fmt::Display};
@@ -104,14 +104,8 @@ pub(crate) fn new_moon_after(start: Timestamp, count: u32) -> Result<Timestamp> 
 }
 
 /// The Sun's and Moon's positions, from the published formulas.
-pub struct Eph {
+struct Eph {
     moon: ElpMpp02Moon,
-}
-
-impl Default for Eph {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 /// The Earth's heliocentric position and velocity, as
@@ -167,7 +161,7 @@ fn wrap(angle: f64) -> f64 {
 }
 
 impl Eph {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Eph {
             moon: ElpMpp02Moon::new(),
         }
@@ -209,14 +203,14 @@ impl Eph {
     }
 
     /// Apparent longitude of the Sun, wrapped to (−π, π].
-    pub fn sun_longitude(&self, tt: f64) -> Result<f64> {
+    fn sun_longitude(&self, tt: f64) -> Result<f64> {
         let earth = self.earth_state(&tdb(tt))?;
         let sun = Self::sun_direction(earth.position, earth.velocity);
         Ok(wrap(longitude(&true_ecliptic(tt), &sun)))
     }
 
     /// Moon minus Sun apparent longitude, wrapped to (−π, π].
-    pub fn elongation(&self, tt: f64) -> Result<f64> {
+    fn elongation(&self, tt: f64) -> Result<f64> {
         let earth = self.earth_state(&tdb(tt))?;
         let rotation = true_ecliptic(tt);
         let moon = longitude(&rotation, &self.moon_direction(tt, &earth)?);
@@ -231,7 +225,7 @@ impl Eph {
 /// Root of an increasing function in [low, high] by the Illinois method (a
 /// bracketed secant method): converges in a few steps and never leaves the
 /// bracket. Stops when an estimate moves less than 1e-9 day (0.09 ms).
-pub fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Result<f64> {
+fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Result<f64> {
     let (mut f_low, mut f_high) = (f(low)?, f(high)?);
     if !(f_low < 0.0 && f_high >= 0.0) {
         return Err(failed(format!(
@@ -272,7 +266,8 @@ mod tests {
 
     use jiff::{SignedDuration, Timestamp, civil::Date, tz::TimeZone};
 
-    use super::{delta_t_days, julian_day, march_equinox, new_moon_after};
+    use super::{march_equinox, new_moon_after};
+    use crate::de440::seconds_from_de440;
 
     fn utc(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Timestamp {
         let civil = Date::new(year as i16, month as i8, day as i8).unwrap().at(
@@ -299,22 +294,8 @@ mod tests {
         within_second(march_equinox(2026).unwrap(), second);
     }
 
-    /// Seconds from JPL DE440's moment (a Julian day in TT, from
-    /// `tools/verify/`) to ours, converted to TT with the crate's ΔT.
-    fn seconds_from_de440(ours: Timestamp, de440_tt: f64) -> f64 {
-        let ut = julian_day(&ours);
-        (ut + delta_t_days(ut).unwrap() - de440_tt) * 86_400.0
-    }
-
-    // Within 0.14 s of DE440.
-    #[test]
-    fn march_equinox_2026_matches_de440() {
-        let off = seconds_from_de440(march_equinox(2026).unwrap(), 2_461_120.116_048_968);
-        assert!(off.abs() < 0.2, "{off} s");
-    }
-
     // A new moon at 10:15 UT on 20 March 2034
-    // (rounded to the minute), within 0.06 s of DE440.
+    // (rounded to the minute).
     #[test]
     fn new_moon_20_march_2034() {
         let start = utc(2034, 3, 19, 0, 0, 0);
@@ -325,14 +306,12 @@ mod tests {
                 .to_string(),
             "2034-03-20 10"
         );
-        let off = seconds_from_de440(moon, 2_464_041.927_608_359);
-        assert!(off.abs() < 0.1, "{off} s");
     }
 
     // The eighth new moon after Naw-Rúz 191 ends (sunset in Ṭihrán about
     // 14:52 UT, 20 March 2034) is the one before the Birth of the Báb on
     // 12 November in the World Centre table: 11 November 2034, 01:16 UT in
-    // DE440 (`tools/verify/`).
+    // DE440 (`de440.tsv`).
     #[test]
     fn eighth_new_moon_after_naw_ruz_191() {
         let start = utc(2034, 3, 20, 15, 0, 0);

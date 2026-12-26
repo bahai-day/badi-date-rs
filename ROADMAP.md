@@ -10,6 +10,7 @@ What is left to do.
   test helpers; rewrite the changelog as changes since 0.2.7.
 - Done: `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and
   `BahaiHolyDay::badi_date(year)`.
+- Done: move the checks against DE440 into `tools/year-table`, as tests.
 - Read through the README, examples and `CHANGELOG.md` once more.
 - Full test coverage (`just coverage`).
 
