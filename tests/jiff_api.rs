@@ -282,8 +282,9 @@ fn malformed_fixed_offsets_are_rejected() {
         let json = format!(
             r#"{{"coordinates":{{"latitude":10.0,"longitude":70.0}},"time_zone":"{zone}","approximate":false}}"#
         );
-        assert!(
-            serde_json::from_str::<Location>(&json).is_err(),
+        assert_matches!(
+            serde_json::from_str::<Location>(&json),
+            Err(_),
             "{zone} was accepted"
         );
     }

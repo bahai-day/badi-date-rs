@@ -203,8 +203,8 @@ mod tests {
                     "{holy_day:?} {year}"
                 );
             }
-            assert!(holy_day.day_of_year(1).is_ok(), "{holy_day:?}");
-            assert!(holy_day.day_of_year(1155).is_ok(), "{holy_day:?}");
+            assert_matches!(holy_day.day_of_year(1), Ok(_), "{holy_day:?}");
+            assert_matches!(holy_day.day_of_year(1155), Ok(_), "{holy_day:?}");
         }
     }
 

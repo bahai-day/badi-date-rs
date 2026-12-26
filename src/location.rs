@@ -767,9 +767,9 @@ mod tests {
         let json = serde_json::to_string(&location).unwrap();
         assert_eq!(serde_json::from_str::<Location>(&json).unwrap(), location);
         let bad_latitude = json.replace("39.61332", "91.0");
-        assert!(serde_json::from_str::<Location>(&bad_latitude).is_err());
+        assert_matches!(serde_json::from_str::<Location>(&bad_latitude), Err(_));
         let bad_longitude = r#"{"latitude":0.0,"longitude":-181.0}"#;
-        assert!(serde_json::from_str::<Coordinates>(bad_longitude).is_err());
+        assert_matches!(serde_json::from_str::<Coordinates>(bad_longitude), Err(_));
     }
 
     // Jiff writes only the components a fixed offset needs: hours, then
@@ -815,7 +815,7 @@ mod tests {
             TimeZone::unknown(),
         ] {
             let location = Location::new(littleton(), zone.clone());
-            assert!(serde_json::to_string(&location).is_err(), "{zone:?}");
+            assert_matches!(serde_json::to_string(&location), Err(_), "{zone:?}");
         }
     }
 
@@ -1004,11 +1004,11 @@ mod tests {
         let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
         let day = |d| Date::ymd(2011, 12, d);
         let thursday = apia.real_sunset(day(29)).unwrap();
-        assert!(thursday.is_some());
+        assert_matches!(thursday, Some(_));
         assert_eq!(apia.real_sunset(day(30)).unwrap(), thursday);
         assert_ne!(apia.real_sunset(day(31)).unwrap(), thursday);
         let saturday = apia.real_sunrise(day(31)).unwrap();
-        assert!(saturday.is_some());
+        assert_matches!(saturday, Some(_));
         assert_eq!(apia.real_sunrise(day(30)).unwrap(), saturday);
         assert_ne!(apia.real_sunrise(day(29)).unwrap(), saturday);
     }
@@ -1047,8 +1047,8 @@ mod tests {
             ship.clone(),
         ] {
             let sunset = place.sunset(last).unwrap();
-            assert!(place.sunrise(last).is_ok(), "{place:?}");
-            assert!(place.solar_noon(last).is_ok(), "{place:?}");
+            assert_matches!(place.sunrise(last), Ok(_), "{place:?}");
+            assert_matches!(place.solar_noon(last), Ok(_), "{place:?}");
             for after in [last.tomorrow().unwrap(), "3500-06-01".parse().unwrap()] {
                 for found in [
                     place.sunset(after),
@@ -1076,9 +1076,10 @@ mod tests {
     #[test]
     fn an_unknown_time_zone_is_not_read() {
         let json = r#"{"coordinates":{"latitude":39.6,"longitude":-105.0},"time_zone":"Etc/Unknown","approximate":false}"#;
-        assert!(serde_json::from_str::<Location>(json).is_err());
-        assert!(
-            serde_json::from_str::<Location>(&json.replace("Etc/Unknown", "Asia/Tehran")).is_ok()
+        assert_matches!(serde_json::from_str::<Location>(json), Err(_));
+        assert_matches!(
+            serde_json::from_str::<Location>(&json.replace("Etc/Unknown", "Asia/Tehran")),
+            Ok(_)
         );
     }
 

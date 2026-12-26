@@ -231,5 +231,8 @@ fn bad_astronomy_inputs_are_errors() {
 #[test]
 fn sunset_outside_the_astronomy_range_is_err() {
     let date = Date::ymd(7000, 3, 20);
-    assert!(Location::TEHRAN.sunset(date).is_err());
+    assert_matches!(
+        Location::TEHRAN.real_sunset(date),
+        Err(BadiDateError::DateNotSupported)
+    );
 }

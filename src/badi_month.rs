@@ -269,8 +269,8 @@ mod tests {
                     "{month:?} {year}"
                 );
             }
-            assert!(month.number_of_days(1).is_ok(), "{month:?}");
-            assert!(month.number_of_days(1155).is_ok(), "{month:?}");
+            assert_matches!(month.number_of_days(1), Ok(_), "{month:?}");
+            assert_matches!(month.number_of_days(1155), Ok(_), "{month:?}");
         }
     }
 

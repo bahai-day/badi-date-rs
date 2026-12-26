@@ -162,7 +162,10 @@ fn a_nanosecond_before_ala_is_the_last_day_of_ayyamiha() {
         let year = official.year;
         let ala = date(year, BadiMonth::Ala, 1);
         let last = date(year, BadiMonth::AyyamIHa, days);
-        assert!(BadiDate::new(year, BadiMonth::AyyamIHa, days + 1).is_err());
+        assert_matches!(
+            BadiDate::new(year, BadiMonth::AyyamIHa, days + 1),
+            Err(BadiDateError::DayInvalid { .. })
+        );
         let first = date(year, BadiMonth::AyyamIHa, 1);
         let mulk = date(year, BadiMonth::Mulk, 19);
         assert_eq!(Date::from(first), official.ayyamiha_start);

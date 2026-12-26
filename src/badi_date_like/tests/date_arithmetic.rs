@@ -1,10 +1,12 @@
+use std::assert_matches;
+
 use jiff::{ToSpan, civil::Date};
 // Adding days and months: exact cases around Ayyám-i-Há in 4-day and 5-day
 // years, before 172 BE and in the World Centre years, long jumps checked
 // against the World Centre table, and every day of several years checked
 // against a simple reference.
 
-use crate::{BadiDate, BadiDateLike, BadiMonth};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth};
 
 use crate::test_support::{date_numbered as date, official_years};
 
@@ -155,12 +157,14 @@ fn add_days_far_ahead_and_back() {
 fn add_days_to_the_last_supported_day() {
     let length = 361 + BadiMonth::AyyamIHa.number_of_days(1155).unwrap();
     check_days(date(1155, 1, 1), i32::from(length) - 1, date(1155, 19, 19));
-    assert!(
-        date(1155, 1, 1)
-            .checked_add((i32::from(length)).days())
-            .is_err()
+    assert_matches!(
+        date(1155, 1, 1).checked_add((i32::from(length)).days()),
+        Err(BadiDateError::DateNotSupported)
     );
-    assert!(date(1, 1, 1).checked_sub(1.day()).is_err());
+    assert_matches!(
+        date(1, 1, 1).checked_sub(1.day()),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 // Days: every day of several years against a reference.
@@ -394,10 +398,22 @@ fn add_years_from_the_fifth_day_of_ayyamiha() {
 
 #[test]
 fn add_years_outside_the_range_is_err() {
-    assert!(date(1155, 1, 1).checked_add(1.year()).is_err());
-    assert!(date(1, 1, 1).checked_sub(1.year()).is_err());
-    assert!(date(1, 1, 1).checked_add(19_998.years()).is_err());
-    assert!(date(1155, 1, 1).checked_add((-19_998).years()).is_err());
+    assert_matches!(
+        date(1155, 1, 1).checked_add(1.year()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        date(1, 1, 1).checked_sub(1.year()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        date(1, 1, 1).checked_add(19_998.years()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        date(1155, 1, 1).checked_add((-19_998).years()),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 // Edge cases, each answer written out. Days of Ayyám-i-Há: 56 BE 4 (1900 is
@@ -455,8 +471,14 @@ fn add_months_from_the_fifth_day_of_ayyamiha() {
 #[test]
 fn add_months_at_the_ends_of_the_range() {
     check_months(date(1155, 18, 1), 1, date(1155, 19, 1));
-    assert!(date(1155, 19, 1).checked_add(1.month()).is_err());
-    assert!(date(1, 1, 1).checked_sub(1.month()).is_err());
+    assert_matches!(
+        date(1155, 19, 1).checked_add(1.month()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        date(1, 1, 1).checked_sub(1.month()),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 #[test]

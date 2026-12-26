@@ -1,6 +1,8 @@
 // The methods every date type shares,
 // and their edges.
 
+use std::assert_matches;
+
 use jiff::ToSpan;
 
 use crate::{
@@ -137,38 +139,74 @@ fn next_and_previous_holy_day() {
 // a panic.
 #[test]
 fn events_and_holy_days_at_the_ends_of_the_range() {
-    assert!(last_day().next_day_with_events().is_err());
-    assert!(first_day().previous_day_with_events().is_err());
+    assert_matches!(
+        last_day().next_day_with_events(),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        first_day().previous_day_with_events(),
+        Err(BadiDateError::DateNotSupported)
+    );
     let ascension = date(1155, 14, 6);
     assert_eq!(
         ascension.holy_day(),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
     );
-    assert!(ascension.next_holy_day().is_err());
-    assert!(first_day().previous_holy_day().is_err());
+    assert_matches!(
+        ascension.next_holy_day(),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        first_day().previous_holy_day(),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 // Naw-Rúz and Feast moves at the ends of the range.
 #[test]
 fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
-    assert!(last_day().next_naw_ruz().is_err());
+    assert_matches!(
+        last_day().next_naw_ruz(),
+        Err(BadiDateError::DateNotSupported)
+    );
     assert_eq!(date(1154, 5, 5).next_naw_ruz().unwrap(), date(1155, 1, 1));
     assert_eq!(date(221, 5, 5).next_naw_ruz().unwrap(), date(222, 1, 1));
-    assert!(first_day().previous_naw_ruz().is_err());
+    assert_matches!(
+        first_day().previous_naw_ruz(),
+        Err(BadiDateError::DateNotSupported)
+    );
     assert_eq!(date(2, 1, 1).previous_naw_ruz().unwrap(), first_day());
     assert_eq!(
         first_day().previous_or_current_feast().unwrap(),
         first_day()
     );
-    assert!(first_day().previous_feast().is_err());
-    assert!(last_day().next_feast().is_err());
+    assert_matches!(
+        first_day().previous_feast(),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        last_day().next_feast(),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 // The largest moves there are fail cleanly.
 #[test]
 fn extreme_moves_are_err() {
-    assert!(first_day().checked_add(7_304_484.days()).is_err());
-    assert!(last_day().checked_add((-7_304_484).days()).is_err());
-    assert!(first_day().checked_add(239_976.months()).is_err());
-    assert!(last_day().checked_add((-239_976).months()).is_err());
+    assert_matches!(
+        first_day().checked_add(7_304_484.days()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        last_day().checked_add((-7_304_484).days()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        first_day().checked_add(239_976.months()),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        last_day().checked_add((-239_976).months()),
+        Err(BadiDateError::DateNotSupported)
+    );
 }

@@ -2,6 +2,8 @@
 //! the other libraries write for the same two dates, or what their own tests
 //! expect; each form's source is in `src/serde.rs`.
 
+use std::assert_matches;
+
 use badi_date::{BadiDate, BadiDateLike, BadiMonth};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
@@ -58,9 +60,9 @@ where
     assert!(days >= 5 * 365);
 }
 
-fn refuses<T: DeserializeOwned>(texts: &[&str]) {
+fn refuses<T: DeserializeOwned + std::fmt::Debug>(texts: &[&str]) {
     for json in texts {
-        assert!(serde_json::from_str::<T>(json).is_err(), "{json}");
+        assert_matches!(serde_json::from_str::<T>(json), Err(_), "{json}");
     }
 }
 

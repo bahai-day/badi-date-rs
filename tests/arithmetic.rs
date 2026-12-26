@@ -114,11 +114,23 @@ fn the_ends_of_the_calendar_are_errors() {
         }
     }
     for duration in [SignedDuration::MAX, SignedDuration::MIN] {
-        assert!(first.checked_add(duration).is_err());
-        assert!(first.checked_sub(duration).is_err());
+        assert_matches!(
+            first.checked_add(duration),
+            Err(BadiDateError::DateNotSupported)
+        );
+        assert_matches!(
+            first.checked_sub(duration),
+            Err(BadiDateError::DateNotSupported)
+        );
     }
-    assert!(first.checked_add(std::time::Duration::MAX).is_err());
-    assert!(last.checked_sub(std::time::Duration::MAX).is_err());
+    assert_matches!(
+        first.checked_add(std::time::Duration::MAX),
+        Err(BadiDateError::DateNotSupported)
+    );
+    assert_matches!(
+        last.checked_sub(std::time::Duration::MAX),
+        Err(BadiDateError::DateNotSupported)
+    );
 }
 
 #[test]

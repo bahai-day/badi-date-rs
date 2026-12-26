@@ -236,7 +236,7 @@ mod tests {
             (90.0, -180.0),
             (-90.0, 180.0),
         ] {
-            assert!(Coordinates::new(latitude, longitude).is_ok());
+            assert_matches!(Coordinates::new(latitude, longitude), Ok(_));
         }
         assert_matches!(
             Coordinates::new(90.0_f64.next_up(), 0.0),

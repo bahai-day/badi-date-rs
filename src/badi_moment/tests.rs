@@ -31,7 +31,7 @@ fn after_the_last_supported_year_is_err() {
     let last_evening = jiff::tz::get!("Asia/Tehran")
         .at_ymd_hms(2999, 3, 1, 12, 0, 0)
         .unwrap();
-    assert!(BadiMoment::at(last_evening, &Location::TEHRAN).is_ok());
+    assert_matches!(BadiMoment::at(last_evening, &Location::TEHRAN), Ok(_));
     for (year, month) in [(2999, 6), (3001, 6)] {
         let date = jiff::tz::get!("Asia/Tehran")
             .at_ymd_hms(year, month, 1, 12, 0, 0)

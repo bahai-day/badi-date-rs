@@ -213,7 +213,7 @@ mod tests {
     // nothing after it does.
     #[test]
     fn naw_ruz_range() {
-        assert!(naw_ruz(1156).is_ok());
+        assert_matches!(naw_ruz(1156), Ok(_));
         assert_matches!(naw_ruz(1157), Err(BadiDateError::DateNotSupported));
         assert_matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported));
     }
@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(ayyamiha_days(171).unwrap(), 4);
         assert_eq!(ayyamiha_days(170).unwrap(), 4);
         assert_eq!(ayyamiha_days(168).unwrap(), 5);
-        assert!(ayyamiha_days(1155).is_ok());
+        assert_matches!(ayyamiha_days(1155), Ok(_));
         assert_matches!(ayyamiha_days(1156), Err(BadiDateError::DateNotSupported));
     }
 
@@ -296,7 +296,7 @@ mod tests {
         let start = std::time::Instant::now();
         for year in 1..=super::LAST_YEAR_SUPPORTED {
             assert_matches!(ayyamiha_days(year), Ok(4 | 5), "{year}");
-            assert!(birth_of_bab(year).is_ok(), "{year}");
+            assert_matches!(birth_of_bab(year), Ok(_), "{year}");
         }
         assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
     }

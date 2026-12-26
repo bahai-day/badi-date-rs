@@ -204,7 +204,7 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc();
-    assert!(BadiMoment::at_chrono(early, &Location::TEHRAN).is_ok());
+    assert_matches!(BadiMoment::at_chrono(early, &Location::TEHRAN), Ok(_));
     let late = NaiveDate::from_ymd_opt(3000, 3, 21)
         .unwrap()
         .and_hms_opt(0, 0, 0)
@@ -279,11 +279,11 @@ fn chrono_tz_conversion_retains_optional_source() {
     match &error {
         BadiDateError::ChronoTzConversion { name, source } => {
             assert!(!name.is_empty());
-            assert!(source.is_none());
+            assert_matches!(source, None);
         }
         other => panic!("expected an unnamed-zone conversion error, got {other:?}"),
     }
-    assert!(error.source().is_none());
+    assert_matches!(error.source(), None);
 }
 
 #[test]

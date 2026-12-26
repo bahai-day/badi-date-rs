@@ -268,6 +268,8 @@ pub fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) ->
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
+
     use jiff::{SignedDuration, Timestamp, civil::Date, tz::TimeZone};
 
     use super::{delta_t_days, julian_day, march_equinox, new_moon_after};
@@ -366,7 +368,7 @@ mod tests {
     // of the year 3000.
     #[test]
     fn equinox_in_3000_is_err() {
-        assert!(march_equinox(2999).is_ok());
-        assert!(march_equinox(3000).is_err());
+        assert_matches!(march_equinox(2999), Ok(_));
+        assert_matches!(march_equinox(3000), Err(_));
     }
 }

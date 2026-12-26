@@ -257,8 +257,8 @@ fn time_code_in_a_date_format() {
                 DateFormat::parse(&format!("%d {code}")),
                 Err(BadiDateError::FormatTimeCodeInDate(actual)) if actual == code,
             "{code}");
-        assert!(DateTimeFormat::parse(code).is_ok(), "{code}");
-        assert!(MomentFormat::parse(code).is_ok(), "{code}");
+        assert_matches!(DateTimeFormat::parse(code), Ok(_), "{code}");
+        assert_matches!(MomentFormat::parse(code), Ok(_), "{code}");
     }
 }
 
@@ -274,7 +274,7 @@ fn zone_code_without_a_zone() {
             assert_matches!(parsed, Err(BadiDateError::FormatZoneCodeWithoutZone(actual)) if actual == code,
                 "{code}");
         }
-        assert!(MomentFormat::parse(code).is_ok(), "{code}");
+        assert_matches!(MomentFormat::parse(code), Ok(_), "{code}");
     }
 }
 
@@ -533,7 +533,10 @@ fn a_leap_second() {
         read("183-01-01 23:59:60.500").unwrap(),
         read("183-01-01 23:59:59.500").unwrap()
     );
-    assert!(read("183-01-01 23:59:61.500").is_err());
+    assert_matches!(
+        read("183-01-01 23:59:61.500"),
+        Err(BadiDateError::TextNotMatching(_))
+    );
 }
 
 // Text around the codes is kept as it is: emoji, right-to-left marks,

@@ -1,7 +1,7 @@
 //! The tool's parts on small, made-up shapes whose answers are known by
 //! hand, by formula, or from pyproj (PROJ, a separate implementation).
 
-use std::path::Path;
+use std::{assert_matches, path::Path};
 
 use clock_regions::config::{
     Bounds, Clock, Config, Fallback, Minutes, Places, Region, Rule, Ruling, Select, Source,
@@ -91,7 +91,10 @@ fn generates_and_reads_back() {
         shape::rect([0.0, 0.0, 1.0, 1.0]).exterior().clone(),
         vec![shape::rect([0.2, 0.2, 0.4, 0.4]).exterior().clone()],
     )]);
-    assert!(generate::generate(&config, &[("Ruri Tania", &holed)]).is_err());
+    assert_matches!(
+        generate::generate(&config, &[("Ruri Tania", &holed)]),
+        Err(_)
+    );
 }
 
 // The enum's variants are in alphabetical order; the regions' data stays
@@ -186,7 +189,7 @@ fn reads_clock_times() {
     assert_eq!(times.noon, SUN);
     for bad in ["24:00", "6:30", "06:60", "noon"] {
         let text = format!("sunset = {{ clock = \"{bad}\" }}\nsunrise = \"sun\"\nnoon = \"sun\"");
-        assert!(read(&text).is_err(), "{bad}");
+        assert_matches!(read(&text), Err(_), "{bad}");
     }
 }
 
@@ -503,7 +506,7 @@ fn every_region_takes_out_without() {
     );
     // B: its land less A's part east of 3.07°, which overhangs it.
     near_bounds(shape::bounds(&built[1].1.degrees), [3.0, 0.02, 3.07, 0.08]);
-    assert!(built[1].1.official.is_none());
+    assert_matches!(built[1].1.official, None);
 }
 
 // `sea` and `near` together: the official outline is the land with its
@@ -575,7 +578,7 @@ fn polygons_stay_on_one_side_of_180() {
     let across = MultiPolygon(vec![
         polygon![(x: 179.0, y: 51.0), (x: -179.0, y: 51.0), (x: -179.0, y: 52.0)],
     ]);
-    assert!(shape::on_one_side(&across).is_err());
+    assert_matches!(shape::on_one_side(&across), Err(_));
 }
 
 #[test]
@@ -594,16 +597,18 @@ fn reads_gml_by_name() {
     assert_eq!(shetland.0[0].exterior().0[1], c(200.0, 100.0));
     assert_eq!(shetland.0[0].interiors()[0].0[2], c(130.0, 130.0));
     assert_eq!(shetland.0[1].exterior().0[0], c(300.0, 300.0));
-    assert!(
-        read(&path, &select, "EPSG:4326").is_err(),
+    assert_matches!(
+        read(&path, &select, "EPSG:4326"),
+        Err(_),
         "a CRS the file does not name"
     );
     let nowhere = Select {
         is: Some("Nowhere".into()),
         ..select
     };
-    assert!(
-        read(&path, &nowhere, "EPSG:27700").is_err(),
+    assert_matches!(
+        read(&path, &nowhere, "EPSG:27700"),
+        Err(_),
         "nothing selected"
     );
 }
@@ -921,8 +926,9 @@ fn regions_file_is_complete() {
         text.replace("region = \"Finland\"", "region = \"Nowhere\""),
     )
     .unwrap();
-    assert!(
-        Config::read(&path).is_err(),
+    assert_matches!(
+        Config::read(&path),
+        Err(_),
         "a ruling for no region, and a region with no ruling"
     );
     // A region's ruling needs its times and area.
@@ -932,7 +938,7 @@ fn regions_file_is_complete() {
         let end = at + 1 + text[at + 1..].find('\n').unwrap();
         let path = std::env::temp_dir().join("clock-regions-no-field.toml");
         std::fs::write(&path, format!("{}{}", &text[..at], &text[end..])).unwrap();
-        assert!(Config::read(&path).is_err(), "Finland without {field}");
+        assert_matches!(Config::read(&path), Err(_), "Finland without {field}");
     }
 
     let bad = std::fs::read_to_string(
@@ -942,8 +948,9 @@ fn regions_file_is_complete() {
     .replace("{ region = \"Alaska\",", "{ region = \"Nowhere\",");
     let path = std::env::temp_dir().join("clock-regions-bad.toml");
     std::fs::write(&path, bad).unwrap();
-    assert!(
-        Config::read(&path).is_err(),
+    assert_matches!(
+        Config::read(&path),
+        Err(_),
         "a region it needs that is not built before it"
     );
 }

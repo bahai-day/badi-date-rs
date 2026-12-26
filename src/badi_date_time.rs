@@ -408,11 +408,11 @@ mod tests {
             start.checked_sub(39.days()).unwrap(),
             month(182, 19, 19).and_time(time(19, 0))
         );
-        assert!(
+        assert_matches!(
             month(1155, 19, 19)
                 .and_time(time(19, 0))
-                .checked_add(1.day())
-                .is_err()
+                .checked_add(1.day()),
+            Err(_)
         );
     }
 
@@ -433,6 +433,6 @@ mod tests {
         assert_eq!(serde_json::from_str::<BadiDateTime>(&json).unwrap(), a);
         let bad = json.replace("183-03-01", "183-03-20");
         assert_ne!(bad, json);
-        assert!(serde_json::from_str::<BadiDateTime>(&bad).is_err());
+        assert_matches!(serde_json::from_str::<BadiDateTime>(&bad), Err(_));
     }
 }
