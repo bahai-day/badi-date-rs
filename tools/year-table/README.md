@@ -6,7 +6,7 @@ of the Báb, and Naw-Rúz 1156. The rule, the method and how the results were
 checked are below.
 
 - `src/astronomy.rs`: the March equinox and new moons.
-- Sunset in Ṭihrán: the library's own `Location::sunset`.
+- Sunset in Ṭihrán: the library's own `Location::real_sunset`.
 - `src/lib.rs`: the dates for each year, and the table as Rust source.
 - `noda-time.txt`: Noda Time's Badí‘ table, copied from its source, for the
   comparison below.
@@ -82,7 +82,7 @@ crates:
 | Position of the Moon | ELP/MPP02, Paris Observatory[^elpmpp02] | `celestial-ephemeris` |
 | Earth's axis (precession, nutation) and aberration | IAU 2006/2000A, from the IAU's SOFA library[^sofa] | `sofars` |
 | Earth's slowing spin (ΔT) | measured values to mid-2026, then Agnew's forecast[^agnew] | `solar-positioning` |
-| Sunset in Ṭihrán | the Sun's centre 50′ below a sea-level horizon, as the US Naval Observatory defines it (<https://aa.usno.navy.mil/faq/RST_defs>) | `solar-positioning` |
+| Sunset in Ṭihrán | as `Location::real_sunset` | `solar-positioning` |
 
 The theories run on steady atomic time. Sunset follows the turning of the
 Earth, which is slowing: in 2026 it is 69 s behind atomic time, and the gap

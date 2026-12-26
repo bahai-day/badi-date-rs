@@ -273,12 +273,8 @@ the same way: the time kept for the place, then either that clock time on
 the Gregorian day the date ends on (for when the day begins, in its
 evening) or the real sunset, sunrise or solar noon of that day.
 
-Every region's times and the fallback's are settings in
-`docs/clock-regions.toml`, beside the rules they come from;
-`tools/clock-regions` writes them, with the enum `ClockRegion`, its docs
-and the regions' shapes, into Rust source, `src/clock_regions/generated.rs`,
-which the crate compiles: nothing is read or can fail at run time.
-The crate checks that data as it compiles (`src/clock_regions.rs`): every
+The generated file is Rust source, which the crate compiles: nothing is read
+or can fail at run time. The crate checks that data as it compiles (`src/clock_regions.rs`): every
 region has an entry with at least one polygon, and every point and bound
 is within ±90° and ±180°. A mistake in it stops the build, so finding a
 location's region, and `ClockRegion::polygons()` and `bounds()`, which give

@@ -7,6 +7,10 @@
 //! itself is infallible. Choose English with `.format(...)`, or another
 //! language with `.format_localized(..., &langid!("ar"))`.
 //!
+//! If a format string has a mistake, `parse` returns an error right away. In
+//! chrono 0.4.46, the program panics later, when it prints the date
+//! (`src/format/formatting.rs`).
+//!
 //! ```
 //! use badi_date::format::{DateFormat, DateTimeFormat};
 //! use badi_date::{BadiMonth, BadiDate, langid};

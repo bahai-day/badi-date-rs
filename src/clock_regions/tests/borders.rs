@@ -361,8 +361,8 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         jiff::tz::get!("America/Anchorage"),
         Clock,
     ),
-    // Shetland keeps the real sun beyond 60°,
-    // within the United Kingdom's
+    // Shetland keeps the real sun beyond 60° ("Why 60°" in
+    // tools/clock-regions/README.md), within the United Kingdom's
     // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act
     // 1987, section 1); the open sea beyond it does not.
     (
@@ -558,7 +558,8 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         Sunset,
     ),
     // The 60th parallel at 100° W: Canada's rule applies "at and north of
-    // 60 degrees latitude".
+    // 60 degrees latitude" (source: Canada's ruling in
+    // docs/clock-regions.toml).
     (
         "60° N",
         60.0,

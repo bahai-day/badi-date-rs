@@ -12,11 +12,13 @@ use astronomy::{march_equinox, new_moon_after};
 
 pub type Result<T> = std::result::Result<T, String>;
 
-/// The sunset in Ṭihrán on its local `date`, from the library.
+/// The sunset in Ṭihrán on its local `date`, from the library: the real one,
+/// since Naw-Rúz 1156 needs the evening after the last supported day.
 fn tehran_sunset(date: Date) -> Result<Timestamp> {
     Ok(Location::TEHRAN
-        .sunset(date)
+        .real_sunset(date)
         .map_err(|error| error.to_string())?
+        .ok_or_else(|| format!("no sunset in Ṭihrán on {date}"))?
         .timestamp())
 }
 

@@ -430,12 +430,13 @@ impl BadiDate {
     }
 }
 
-/// Moves keep the `Location` and the share of the day:
-/// the moment lands as far through the new date, from
-/// its starting sunset to its ending one, as it was through its own,
-/// rounded down to the nanosecond. So it always lands on the new date,
-/// whatever the clock shows. A date that never happens at the location
-/// (its clock skipped the day it ends on) gives the next date that does.
+/// Moves keep the `Location` and the share of the day: the moment lands as
+/// far through the new date, from its starting sunset to its ending one, as
+/// it was through its own, rounded down to the nanosecond. Sunset moves from
+/// day to day, so a clock time near sunset can fall on the new date twice or
+/// never; the share falls on it exactly once. A date that never happens at
+/// the location (its clock skipped the day it ends on) gives the next date
+/// that does, as Jiff moves a skipped day to the day after it.
 impl BadiDateLike for BadiMoment {
     fn date(&self) -> BadiDate {
         BadiMoment::date(self)

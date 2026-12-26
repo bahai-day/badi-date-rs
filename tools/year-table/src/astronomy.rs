@@ -33,8 +33,7 @@ const J2000: f64 = 2_451_545.0;
 /// The moment as a Julian day, in UT (UTC standing in for UT1).
 pub(crate) fn julian_day<T: Into<Timestamp> + Clone>(moment: &T) -> f64 {
     let timestamp = moment.clone().into();
-    let seconds = timestamp.as_second() as f64
-        + f64::from(timestamp.subsec_nanosecond()) / 1e9;
+    let seconds = timestamp.as_second() as f64 + f64::from(timestamp.subsec_nanosecond()) / 1e9;
     UNIX_EPOCH_JULIAN_DAY + seconds / DAYSEC
 }
 
@@ -59,9 +58,11 @@ pub(crate) fn delta_t_days(julian_day: f64) -> Result<f64> {
 pub(crate) fn march_equinox(gregorian_year: i32) -> Result<Timestamp> {
     let march_17 = Date::new(gregorian_year as i16, 3, 17)
         .map_err(|_| failed(format!("no 17 March in {gregorian_year}")))?;
-    let start = julian_day(&TimeZone::UTC
-        .to_timestamp(march_17.at(0, 0, 0, 0))
-        .map_err(|_| failed(format!("no midnight UTC on {march_17}")))?);
+    let start = julian_day(
+        &TimeZone::UTC
+            .to_timestamp(march_17.at(0, 0, 0, 0))
+            .map_err(|_| failed(format!("no midnight UTC on {march_17}")))?,
+    );
     let delta_t = delta_t_days(start)?;
     let eph = Eph::new();
     let tt = start + delta_t;
@@ -265,9 +266,12 @@ mod tests {
     use super::{delta_t_days, julian_day, march_equinox, new_moon_after};
 
     fn utc(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Timestamp {
-        let civil = Date::new(year as i16, month as i8, day as i8)
-            .unwrap()
-            .at(hour as i8, minute as i8, second as i8, 0);
+        let civil = Date::new(year as i16, month as i8, day as i8).unwrap().at(
+            hour as i8,
+            minute as i8,
+            second as i8,
+            0,
+        );
         TimeZone::UTC.to_timestamp(civil).unwrap()
     }
 
@@ -306,7 +310,12 @@ mod tests {
     fn new_moon_20_march_2034() {
         let start = utc(2034, 3, 19, 0, 0, 0);
         let moon = new_moon_after(start, 1).unwrap();
-        assert_eq!(moon.to_zoned_datetime(TimeZone::UTC).strftime("%Y-%m-%d %H").to_string(), "2034-03-20 10");
+        assert_eq!(
+            moon.to_zoned_datetime(TimeZone::UTC)
+                .strftime("%Y-%m-%d %H")
+                .to_string(),
+            "2034-03-20 10"
+        );
         let off = seconds_from_de440(moon, 2_464_041.927_608_359);
         assert!(off.abs() < 0.1, "{off} s");
     }

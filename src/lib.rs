@@ -137,9 +137,9 @@
 //!
 //! # How it works
 //!
-//! The full method, its sources and how it was checked:
-//! [the year table](https://github.com/bahai-day/badi-date-rs/blob/main/tools/year-table/README.md)
-//! and [the clock regions](https://github.com/bahai-day/badi-date-rs/blob/main/tools/clock-regions/README.md).
+//! This is a short summary. You can also read
+//! [how the dates are calculated and checked](https://github.com/bahai-day/badi-date-rs/blob/main/tools/year-table/README.md)
+//! and [how days work in the far north and south](https://github.com/bahai-day/badi-date-rs/blob/main/tools/clock-regions/README.md).
 //!
 //! ## Algorithms and performance
 //!

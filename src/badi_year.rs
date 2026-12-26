@@ -2,7 +2,8 @@
 //! Naw-Rúz, the days of Ayyám-i-Há, and the day of the Birth of the Báb.
 //!
 //! Read from the year table (`src/year_table.rs`), generated from the
-//! astronomy by `tools/year-table/`.
+//! astronomy by `tools/year-table/`; the rule and the method are in its
+//! `README.md`.
 
 use jiff::civil::Date;
 
@@ -24,7 +25,9 @@ const YEAR_ZERO_IN_GREGORIAN: i32 = 1843;
 /// The last year in the World Centre table.
 pub(crate) const LAST_YEAR_CONFIRMED: u16 = 221;
 
-/// The last whole year the astronomy reaches.
+/// The last whole year the astronomy reaches: ΔT in `solar-positioning` and
+/// ELP/MPP02 in `celestial-ephemeris` both stop at the start of the year
+/// 3000, and 1156 BE ends in March 3000.
 pub(crate) const LAST_YEAR_SUPPORTED: u16 = 1155;
 
 /// Day of the year of 20 October, counted from 21 March: before 172 BE the

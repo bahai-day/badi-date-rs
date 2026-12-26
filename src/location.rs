@@ -245,8 +245,9 @@ impl Location {
     }
 
     /// Returns the astronomical sunset in the evening of Gregorian `date`
-    /// (Sun's center 50′ below a sea-level horizon), ignoring any fixed
-    /// clock-time rule.
+    /// (Sun's center 50′ below a sea-level horizon, as the
+    /// [US Naval Observatory](https://aa.usno.navy.mil/faq/RST_defs) defines
+    /// it), ignoring any fixed clock-time rule.
     ///
     /// Returns `Ok(None)` if the Sun does not set on that day (polar day or
     /// polar night). The evening window runs from the solar noon nearest

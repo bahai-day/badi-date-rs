@@ -44,6 +44,11 @@ mod tests;
 /// - **Year:** the same day of the next year. 5 Ayyám-i-Há becomes
 ///   4 Ayyám-i-Há in a year that has only 4.
 ///
+/// Adding months works the same way in
+/// [Noda Time](https://github.com/nodatime/nodatime). It is slightly different
+/// in [Time4J](https://github.com/MenoData/Time4J), where a month back from
+/// Ayyám-i-Há is 19 S͟haraf instead of Mulk.
+///
 /// `+` and `-` panic if the result is outside 1–1155 BE;
 /// [`checked_add`](Self::checked_add) and [`checked_sub`](Self::checked_sub)
 /// return an error instead.
