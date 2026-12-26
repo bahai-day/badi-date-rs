@@ -4,7 +4,7 @@ What is left to do.
 
 ## 0.3.0
 
-- Migration guide (`docs/migration-0.3.md`): add the move from 0.2's
+- Done: migration guide (`docs/migration-0.3.md`): add the move from 0.2's
   `LocalBadiDate`, for the apps that use the crate (listed in `TIPS.md`).
 - Read through the README, examples and `CHANGELOG.md` once more.
 - Full test coverage (`just coverage`).

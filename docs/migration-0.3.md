@@ -73,6 +73,94 @@ For values you know are good, `BadiDate::constant` and
 Both work in a `const`, where an invalid value does not compile. `new` still
 returns a `Result`.
 
+## From `LocalBadiDate`
+
+`LocalBadiDate` in 0.2 held a date, a time zone and optional coordinates. In
+0.3.0 these are separate:
+
+- `Location`: the coordinates and time zone. Make it once and pass it as
+  `&location`.
+- `BadiDate`: the date alone. Use it for calendar work, such as the next Feast.
+- `BadiMoment`: an exact moment at a location, with its Badí‘ date.
+
+In 0.2:
+
+```rust,ignore
+let badi = LocalBadiDate::from_datetime(now, Some(coordinates))?;
+let feast = badi.next_feast();
+let begins = feast.start();
+```
+
+In 0.3.0:
+
+```rust
+use badi_date::{BadiDate, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
+use jiff::{civil::Date, tz};
+
+let zone = tz::get!("America/Denver");
+let location = Location::new(Coordinates::new(39.613319, -105.016647)?, zone.clone());
+let now = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
+
+let badi = BadiMoment::at(now, &location)?;
+let feast = badi.date().next_feast()?;
+let begins = feast.start(&location);
+
+assert_eq!(feast, BadiDate::new(183, BadiMonth::Baha, 1)?);
+assert_eq!(begins.zoned().date(), Date::new(2026, 3, 20)?);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Call `next_feast` and the like on the `BadiDate`, then `start`. On a
+`BadiMoment` they keep the moment's place in the day, so they don't land on
+the sunset that begins it.
+
+| 0.2 | 0.3.0 |
+|-----|-------|
+| `LocalBadiDate::from_datetime(now, Some(coordinates))` | `BadiMoment::at(now, &location)` |
+| `LocalBadiDate::from_datetime(now, None)` | the same, with `Location::approximate_from_time_zone(zone)?` |
+| `LocalBadiDate::new(year, month, day, zone, coordinates)` | `BadiDate::new(year, month, day)`, with the `Location` kept beside it |
+| `date.start()`, `date.midnight()` | `date.start(&location)`, `date.midnight(&location)` |
+| `date.end()` | `date.end(&location)?` |
+| `date.timezone()`, `date.coordinates()` | `location.time_zone()`, `location.coordinates()` |
+| `BadiDateOps`, `HolyDayProviding` | `BadiDateLike` |
+| `FromDateTime`, `ToDateTime`, `LocalBadiDateLike` | removed: no import needed |
+| `with_year_and_doy` | `with_day_of_year` |
+| `BadiMonth::Month(14)` | `BadiMonth::Qawl`, or `BadiMonth::try_from(14)?` |
+| `BadiMonth::first()`, `BadiMonth::last()` | `BadiMonth::Baha`, `BadiMonth::Ala` |
+| `month.english()` | `month.meaning(&langid!("en"))` |
+| `month.arabic()` | `month.name(&langid!("ar"))` |
+| `month.translit_english()` (`feature/events` branch) | `format!("{} ({})", month.transliteration(), month.meaning(&langid!("en")))` |
+| `holy_day.english()` | `holy_day.name(&langid!("en"))` |
+| `coordinates.latitude`, `coordinates.longitude` | `coordinates.latitude()`, `coordinates.longitude()` |
+| `const` with `Coordinates { latitude, longitude }` | `Coordinates::constant(latitude, longitude)` |
+| `CoordinatesError` | `BadiDateError::LatitudeInvalid`, `LongitudeInvalid` |
+| `error.message()` | `error.to_string()` |
+
+Import `badi_date::Named` for the month names and `badi_date::langid` for the
+language.
+
+What behaves differently:
+
+- **Results.** `next_feast`, `previous_feast`, `next_naw_ruz`, `next_day` and
+  the others like them return a `Result`; in 0.2 they panicked past the
+  supported years. So do `number_of_days` and `BahaiHolyDay::day_of_year`.
+- **Years** are `u16`, not `u8`, and run to 1155 BE, not 221.
+- **No coordinates.** In 0.2, the day then began at 18:00.
+  `approximate_from_time_zone` uses sunset at the time zone's main city.
+- **Coordinates are checked.** `Coordinates::new` refuses values out of range;
+  0.2 accepted any.
+- **Clock times instead of sunset** apply beyond 60° north or south, and in
+  the regions listed by `ClockRegion`. In 0.2 they applied beyond 66°.
+- **Equality.** Two `LocalBadiDate`s were equal on the same date in the same
+  time zone. Two `BadiMoment`s are equal only at the same instant. To compare
+  dates, or keep them in a `HashSet`, use `BadiDate`.
+- **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
+  `Display`: print its `date()` and `zoned()`.
+  `Coordinates` print latitude first.
+- **Saved JSON.** A month is saved by name, `"Qawl"`, not `{"Month":14}`, so
+  0.3.0 doesn't read dates saved by 0.2. Read the old numbers with your own
+  type and pass them to `BadiDate::new`.
+
 ## Adding and subtracting
 
 All three date types take Jiff's own units, with `+` and `-` or with
@@ -148,6 +236,9 @@ whether from this crate or from `solar-positioning`. Use
 
 ## Renames
 
+For programs that used a git version of the crate with `NaiveBadiDate`. From
+0.2, see [From `LocalBadiDate`](#from-localbadidate).
+
 | Before | 0.3.0 |
 |--------|-------|
 | `NaiveBadiDate` | `BadiDate` |
@@ -181,7 +272,7 @@ The format types use our own `Pad` enum rather than Chrono's.
 
 Zones the crate loads by name come from Jiff's bundled IANA database, never
 host zoneinfo files. A zone your program loads itself keeps the rules it was
-loaded with. Update Jiff to receive timezone-rule updates. Existing JSON shapes, including offset-form `moment` values and
-IANA zone names in locations, are unchanged.
+loaded with. Update Jiff to receive timezone-rule updates. JSON saved by the git versions that had `NaiveBadiDate`, including offset-form `moment` values and
+IANA zone names in locations, still reads the same.
 
 `Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.
