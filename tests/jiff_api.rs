@@ -224,16 +224,13 @@ fn tehran_uses_the_bundled_zone() {
 }
 
 #[test]
-fn json_shapes_are_unchanged() {
+fn json_shapes() {
     let date = BadiDate::new(183, BadiMonth::AyyamIHa, 2).unwrap();
-    assert_eq!(
-        serde_json::to_string(&date).unwrap(),
-        r#"{"year":183,"month":"AyyamIHa","day":2}"#
-    );
+    assert_eq!(serde_json::to_string(&date).unwrap(), r#""183-00-02""#);
     let date_time = date.and_time(Time::new(19, 0, 0, 0).unwrap());
     assert_eq!(
         serde_json::to_string(&date_time).unwrap(),
-        r#"{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}"#
+        r#"{"date":"183-00-02","time":"19:00:00"}"#
     );
     let moment = BadiMoment::at(denver("2026-03-21T00:00:00Z"), &littleton()).unwrap();
     assert_eq!(

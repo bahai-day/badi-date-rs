@@ -306,7 +306,7 @@ fn second_60_becomes_59() {
         assert_eq!(read.zoned().timestamp().to_string(), "2016-12-31T23:59:59Z");
     }
     for text in ["23:59:60", "T235960"] {
-        let json = format!(r#"{{"date":{{"year":173,"month":"Sharaf","day":2}},"time":"{text}"}}"#);
+        let json = format!(r#"{{"date":"173-16-02","time":"{text}"}}"#);
         let read: BadiDateTime = serde_json::from_str(&json).unwrap();
         assert_eq!(read.time(), Time::constant(23, 59, 59, 0));
     }

@@ -157,9 +157,10 @@ What behaves differently:
 - **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
   `Display`: print its `date()` and `zoned()`.
   `Coordinates` print latitude first.
-- **Saved JSON.** A month is saved by name, `"Qawl"`, not `{"Month":14}`, so
-  0.3.0 doesn't read dates saved by 0.2. Read the old numbers with your own
-  type and pass them to `BadiDate::new`.
+- **Saved JSON.** A `BadiDate` is saved as text, `"183-14-05"`, not
+  `{"year":183,"month":{"Month":14},"day":5}`, so 0.3.0 doesn't read dates
+  saved by 0.2. Read the old numbers with your own type and pass them to
+  `BadiDate::new`. For other saved forms, see `badi_date::serde`.
 
 ## Adding and subtracting
 
@@ -272,7 +273,9 @@ The format types use our own `Pad` enum rather than Chrono's.
 
 Zones the crate loads by name come from Jiff's bundled IANA database, never
 host zoneinfo files. A zone your program loads itself keeps the rules it was
-loaded with. Update Jiff to receive timezone-rule updates. JSON saved by the git versions that had `NaiveBadiDate`, including offset-form `moment` values and
-IANA zone names in locations, still reads the same.
+loaded with. Update Jiff to receive timezone-rule updates. Moments and
+locations saved as JSON by the git versions that had `NaiveBadiDate` still read
+the same. Dates don't: `{"year":183,"month":"Qawl","day":5}` is now
+`"183-14-05"`.
 
 `Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.

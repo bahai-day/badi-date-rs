@@ -207,8 +207,8 @@ Core types implement serde's `Serialize` and `Deserialize`:
 
 | Type | JSON shape |
 |---|---|
-| [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) | `{"year":183,"month":"AyyamIHa","day":2}` |
-| [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
+| [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) | `"183-14-05"` |
+| [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | `{"date":"183-14-05","time":"19:00:00"}` |
 | [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) | `{"latitude":39.61332,"longitude":-105.01665}` |
 | [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) | `{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}` |
 | [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}` |
@@ -217,6 +217,10 @@ Core types implement serde's `Serialize` and `Deserialize`:
 | [`YearName`](https://docs.rs/badi-date/latest/badi_date/enum.YearName.html) | `"Javab"` |
 | [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"NawRuz"` |
 | [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
+
+To share a [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) with a Badí‘ library in JavaScript, Swift, Python,
+C#, Java or Ruby, save it in that library's form: see the table in
+[`badi_date::serde`](https://docs.rs/badi-date/latest/badi_date/serde/).
 
 A [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html)'s time zone is serialized as an IANA name or a fixed offset
 (`±HH[:MM[:SS]]`). POSIX and unknown time zones have no stable serialized

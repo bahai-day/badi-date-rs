@@ -7,7 +7,7 @@
 use std::{fmt, str::FromStr};
 
 use jiff::{Span, civil::Date};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiArithmetic, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
@@ -34,15 +34,14 @@ const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 /// # Formatting and parsing
 ///
 /// `Display` formats a date as `YYY-MM-DD` (zero-padded, with `00` for
-/// Ayyám-i-Há), such as `"183-14-05"`. `FromStr` parses the same format.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq, Serialize)]
+/// Ayyám-i-Há), such as `"183-14-05"`. `FromStr` parses the same format, and
+/// serde saves and reads it. For other saved forms, see [`crate::serde`].
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq)]
 pub struct BadiDate {
     year: u16,
     month: BadiMonth,
     day: u16,
-    #[serde(skip)]
     day_of_year: u16,
-    #[serde(skip)]
     weekday: BadiWeekday,
 }
 
@@ -54,17 +53,17 @@ fn ends_on(year: u16, day_of_year: u16) -> Date {
         .expect("a validated Badí‘ date must fit in Jiff's date range")
 }
 
-/// Deserializes through [`BadiDate::new`], so the date is checked and `day_of_year` is set
+/// Saved as [`text`](crate::serde::text).
+impl Serialize for BadiDate {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        crate::serde::text::serialize(self, serializer)
+    }
+}
+
+/// Read as [`text`](crate::serde::text).
 impl<'de> Deserialize<'de> for BadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        struct Fields {
-            year: u16,
-            month: BadiMonth,
-            day: u16,
-        }
-        let Fields { year, month, day } = Fields::deserialize(deserializer)?;
-        Self::new(year, month, day).map_err(serde::de::Error::custom)
+        crate::serde::text::deserialize(deserializer)
     }
 }
 
@@ -325,7 +324,7 @@ impl fmt::Display for BadiDate {
 }
 
 /// The number in `part` if it is 1 digit up to `width` digits.
-fn digits<T: FromStr>(part: Option<&str>, width: usize) -> Option<T> {
+pub(crate) fn digits<T: FromStr>(part: Option<&str>, width: usize) -> Option<T> {
     part.filter(|part| {
         (1..=width).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit())
     })

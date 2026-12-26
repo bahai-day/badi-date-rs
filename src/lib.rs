@@ -205,8 +205,8 @@
 //!
 //! | Type | JSON shape |
 //! |---|---|
-//! | [`BadiDate`] | `{"year":183,"month":"AyyamIHa","day":2}` |
-//! | [`BadiDateTime`] | `{"date":{"year":183,"month":"AyyamIHa","day":2},"time":"19:00:00"}` |
+//! | [`BadiDate`] | `"183-14-05"` |
+//! | [`BadiDateTime`] | `{"date":"183-14-05","time":"19:00:00"}` |
 //! | [`Coordinates`] | `{"latitude":39.61332,"longitude":-105.01665}` |
 //! | [`Location`] | `{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}` |
 //! | [`BadiMoment`] | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}` |
@@ -215,6 +215,10 @@
 //! | [`YearName`] | `"Javab"` |
 //! | [`BahaiHolyDay`] | `"NawRuz"` |
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
+//!
+//! To share a [`BadiDate`] with a Badí‘ library in JavaScript, Swift, Python,
+//! C#, Java or Ruby, save it in that library's form: see the table in
+//! [`badi_date::serde`](crate::serde).
 //!
 //! A [`Location`]'s time zone is serialized as an IANA name or a fixed offset
 //! (`±HH[:MM[:SS]]`). POSIX and unknown time zones have no stable serialized
@@ -335,6 +339,7 @@ mod local_moments;
 mod location;
 mod names;
 pub mod prelude;
+pub mod serde;
 mod sun;
 #[cfg(test)]
 mod test_support;

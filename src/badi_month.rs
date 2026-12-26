@@ -259,7 +259,7 @@ mod tests {
     //! <https://www.bahai.org/action/devotional-life/calendar>: "1.1 Bahá" to
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
-    use crate::{BadiDate, BadiDateError, BadiMonth, Named};
+    use crate::{BadiDateError, BadiMonth, Named};
 
     // Every month, not only Ayyám-i-Há, has days only in a supported year.
     #[test]
@@ -342,10 +342,12 @@ mod tests {
             serde_json::to_string(&BadiMonth::Jalal).unwrap(),
             "\"Jalal\""
         );
-        let date = BadiDate::new(183, BadiMonth::AyyamIHa, 2).unwrap();
-        let json = serde_json::to_string(&date).unwrap();
-        assert_eq!(json, r#"{"year":183,"month":"AyyamIHa","day":2}"#);
-        assert_eq!(serde_json::from_str::<BadiDate>(&json).unwrap(), date);
+        let json = serde_json::to_string(&BadiMonth::AyyamIHa).unwrap();
+        assert_eq!(json, "\"AyyamIHa\"");
+        assert_eq!(
+            serde_json::from_str::<BadiMonth>(&json).unwrap(),
+            BadiMonth::AyyamIHa
+        );
     }
 
     // Sorting follows the year: Ayyám-i-Há after Mulk and before ‘Alá’.

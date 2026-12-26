@@ -438,7 +438,7 @@ mod tests {
         let a = month(183, 3, 1).and_time(time(19, 0));
         let json = serde_json::to_string(&a).unwrap();
         assert_eq!(serde_json::from_str::<BadiDateTime>(&json).unwrap(), a);
-        let bad = json.replace("\"day\":1", "\"day\":20");
+        let bad = json.replace("183-03-01", "183-03-20");
         assert_ne!(bad, json);
         assert!(serde_json::from_str::<BadiDateTime>(&bad).is_err());
     }

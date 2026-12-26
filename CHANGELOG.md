@@ -17,6 +17,8 @@
 - BREAKING: `Location::at` takes a Jiff `Time`, so a clock time that does not exist, such as 24:00, cannot be passed; `BahaiEvent::in_gregorian_month` takes Jiff's `i16` year and `i8` month.
 - BREAKING: `BadiMoment::now`, `sunrise` and `solar_noon` return a `BadiMoment`, not a `Result`.
 - BREAKING: `BadiMoment::real_sunrise` and `real_sunset` return `Option<ZonedDateTime>`, `None` on a day the Sun does not rise or set, and `real_solar_noon` returns a `ZonedDateTime`: the time on the location's clock, without a Badí‘ date.
+- BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`, as Jiff saves its dates.
+- ADD: `badi_date::serde`, forms for sharing saved dates with Badí‘ libraries in JavaScript, Swift, Python, C#, Java and Ruby.
 - FIX: `BahaiHolyDay::day_of_year` and `BadiMonth::number_of_days` return `DateNotSupported` outside the supported years; so do `Location::sunset`, `sunrise` and `solar_noon` after the last supported day, also where clock times are kept.
 - FIX: a location saved with the time zone `Etc/Unknown` is an error when read.
 - FIX: `BadiMoment::sunrise` and `solar_noon` are on the Badí‘ date in progress at that moment, also on a clock far from the Sun's time.
@@ -26,7 +28,7 @@
 - ADD: `checked_add_gregorian` and `checked_sub_gregorian`, which read the same units in the Gregorian calendar; `first_of_month` and `last_of_month`.
 - ADD: hours added to a `BadiDateTime` are the error `TimeNeedsLocation`.
 - FIX: a leap second, 60, becomes 59, as in Jiff.
-- ADD: bundled-only IANA timezone behavior through Jiff; JSON shapes remain unchanged.
+- ADD: bundled-only IANA timezone behavior through Jiff.
 - DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.
 
 ## 0.2.7
