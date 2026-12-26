@@ -4,33 +4,12 @@ use jiff::{
     civil::{Date, Time},
 };
 
-use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
-    Location,
-};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location};
 
-use crate::test_support::assert_moved;
-
-fn littleton() -> Location {
-    Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        jiff::tz::get!("America/Denver"),
-    )
-}
-
-fn tehran() -> Location {
-    Location::new(
-        Coordinates::new(35.6892, 51.389).unwrap(),
-        jiff::tz::get!("Asia/Tehran"),
-    )
-}
-
-fn month(year: u16, month: u8, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
+use crate::test_support::{assert_moved, date_numbered as month, littleton};
 
 fn noon() -> Time {
-    Time::from_hms_opt(12, 0, 0).unwrap()
+    Time::hms(12, 0, 0)
 }
 
 /// Dates to start from: Naw-Rúz, a plain day, Ayyám-i-Há, the last day of
@@ -216,7 +195,11 @@ fn midnight_matches_0_2_7() {
             littleton(),
             "2025-02-28T00:00:00-07:00",
         ),
-        (month(182, 1, 1), tehran(), "2025-03-20T00:00:00+03:30"),
+        (
+            month(182, 1, 1),
+            Location::TEHRAN,
+            "2025-03-20T00:00:00+03:30",
+        ),
         // Not from 0.2.7: the clock's own midnight on the same days.
         (
             month(182, 1, 1),
@@ -241,7 +224,7 @@ fn midnight_matches_0_2_7() {
             expected.parse::<Timestamp>().unwrap(),
             "{date}"
         );
-        assert_eq!(midnight.location(), location);
+        assert_eq!(midnight.location(), &location);
     }
 }
 

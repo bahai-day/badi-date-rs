@@ -1,6 +1,4 @@
-use crate::test_support::{
-    DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _,
-};
+use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
@@ -10,8 +8,8 @@ use jiff::{
 use std::cmp::Ordering;
 
 use crate::{
-    BadiDate, BadiDateError, BadiMoment, BadiMonth, Coordinates, Location,
-    test_support::{location, world},
+    BadiDate, BadiDateError, BadiMoment, BadiMonth, Location,
+    test_support::{littleton, location, world},
 };
 
 mod any_clock;
@@ -23,13 +21,6 @@ mod rollover;
 mod sweep;
 mod sweep_moves;
 mod whole_day_clock_changes;
-
-fn littleton() -> Location {
-    Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        jiff::tz::get!("America/Denver"),
-    )
-}
 
 // Gregorian moments past the end of 1155 BE (Naw-Rúz 1156, March 2999) are
 // an error, never a panic.
@@ -124,12 +115,7 @@ fn sunrise_of_a_badi_date_time() {
         let usno = jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 3, 20, h, m, 0)
             .unwrap();
-        let off = (moment
-            .zoned()
-            .timestamp()
-            .with_timezone(&jiff::tz::TimeZone::UTC)
-            - usno)
-            .abs();
+        let off = (moment.zoned().timestamp() - usno).abs();
         assert!(
             off <= SignedDuration::from_mins(1),
             "{}",
@@ -148,15 +134,7 @@ fn sunrise_of_a_badi_date_time() {
     let usno = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 21, 2, 37, 0)
         .unwrap();
-    assert!(
-        (tomorrow
-            .zoned()
-            .timestamp()
-            .with_timezone(&jiff::tz::TimeZone::UTC)
-            - usno)
-            .abs()
-            <= SignedDuration::from_mins(1)
-    );
+    assert!((tomorrow.zoned().timestamp() - usno).abs() <= SignedDuration::from_mins(1));
 }
 
 // The real solar noon against the US Naval Observatory's upper transit
@@ -176,7 +154,7 @@ fn real_solar_noon() {
         );
     };
     let at = |tz: jiff::tz::TimeZone, y, m, d, h, min| tz.at_ymd_hms(y, m, d, h, min, 0).unwrap();
-    let day = |y, m, d| Date::from_ymd_opt(y, m, d).unwrap();
+    let day = |y, m, d| Date::ymd(y, m, d);
 
     let moment = BadiMoment::at(
         at(jiff::tz::TimeZone::UTC, 2026, 3, 20, 12, 0),
@@ -197,8 +175,7 @@ fn real_solar_noon() {
     let littleton = littleton().real_solar_noon(day(2026, 4, 27)).unwrap();
     near(
         littleton.timestamp(),
-        at(jiff::tz::get!("Etc/GMT+7"), 2026, 4, 27, 11, 58)
-            .with_timezone(&jiff::tz::get!("America/Denver")),
+        at(jiff::tz::get!("Etc/GMT+7"), 2026, 4, 27, 11, 58),
     );
     let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
     near(
@@ -232,12 +209,7 @@ fn real_sunrise_and_sunset_beyond_60() {
         let usno = jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 3, 20, h, m, 0)
             .unwrap();
-        let off = (moment
-            .zoned()
-            .timestamp()
-            .with_timezone(&jiff::tz::TimeZone::UTC)
-            - usno)
-            .abs();
+        let off = (moment.zoned().timestamp() - usno).abs();
         assert!(
             off <= SignedDuration::from_mins(1),
             "{}",
@@ -249,10 +221,7 @@ fn real_sunrise_and_sunset_beyond_60() {
         .at_ymd_hms(2026, 3, 20, 12, 0, 0)
         .unwrap();
     let moment = BadiMoment::at(noon, &tromso).unwrap();
-    assert_eq!(
-        moment.sunrise().zoned().time(),
-        Time::from_hms_opt(6, 0, 0).unwrap()
-    );
+    assert_eq!(moment.sunrise().zoned().time(), Time::hms(6, 0, 0));
     let sunrise = BadiMoment::at(moment.real_sunrise().unwrap(), &tromso).unwrap();
     near(&sunrise, 4, 44);
     assert_eq!(sunrise.date(), moment.date());

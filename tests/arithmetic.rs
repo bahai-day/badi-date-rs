@@ -12,16 +12,12 @@ use jiff::{
     tz,
 };
 
+mod common;
+use common::littleton;
+
 /// Month 0 is Ayyám-i-Há.
 fn badi(year: u16, month: u8, day: u16) -> BadiDate {
     BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
-
-fn littleton() -> Location {
-    Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        tz::get!("America/Denver"),
-    )
 }
 
 fn apia() -> Location {
@@ -242,7 +238,7 @@ fn a_moment_keeps_its_place_and_its_share_by_months_and_years() {
     let start = badi(183, 18, 5).start(&place);
     assert_eq!(&start + 1.month(), badi(183, 19, 5).start(&place));
     assert_eq!(&start + 1.year(), badi(184, 18, 5).start(&place));
-    assert_eq!((&start + 1.month()).location(), place);
+    assert_eq!((&start + 1.month()).location(), &place);
 }
 
 #[test]

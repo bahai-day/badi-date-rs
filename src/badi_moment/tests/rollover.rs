@@ -12,14 +12,10 @@ use jiff::{
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location};
 
-use crate::test_support::{location, official_years};
+use crate::test_support::{date, location, official_years};
 
 fn ns(n: i64) -> SignedDuration {
     SignedDuration::from_nanos(n)
-}
-
-fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-    BadiDate::new(year, month, day).unwrap()
 }
 
 /// The places: sunsets east and west, north and south, the first and last
@@ -210,7 +206,7 @@ fn a_nanosecond_before_naw_ruz_in_early_years() {
         let naw_ruz = date(year, BadiMonth::Baha, 1);
         assert_eq!(
             Date::from(naw_ruz),
-            Date::from_ymd_opt(1843 + i32::from(year), 3, 21).unwrap()
+            Date::ymd(1843 + i32::from(year), 3, 21)
         );
         let last = date(year - 1, BadiMonth::Ala, 19);
         for (name, place) in places() {
@@ -263,7 +259,7 @@ fn the_ends_of_the_range() {
 // supported, in every kind of place.
 #[test]
 fn no_evening_before_the_first_year() {
-    let first_evening = Date::from_ymd_opt(1844, 3, 20).unwrap();
+    let first_evening = Date::ymd(1844, 3, 20);
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
         assert_eq!(
@@ -272,7 +268,7 @@ fn no_evening_before_the_first_year() {
             "{name}"
         );
         for (y, m, d) in [(1844, 3, 19), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
-            let evening = Date::from_ymd_opt(y, m, d).unwrap();
+            let evening = Date::ymd(y, m, d);
             assert!(
                 matches!(place.sunset(evening), Err(BadiDateError::DateNotSupported)),
                 "{name} {evening}"
@@ -286,7 +282,7 @@ fn no_evening_before_the_first_year() {
 // of place.
 #[test]
 fn no_sunrise_or_solar_noon_before_the_first_year() {
-    let first_day = Date::from_ymd_opt(1844, 3, 21).unwrap();
+    let first_day = Date::ymd(1844, 3, 21);
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
         let start = first.start(&place).zoned().timestamp();
@@ -296,7 +292,7 @@ fn no_sunrise_or_solar_noon_before_the_first_year() {
             assert!(start < moment && moment < end, "{name} {moment}");
         }
         for (y, m, d) in [(1844, 3, 20), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
-            let day = Date::from_ymd_opt(y, m, d).unwrap();
+            let day = Date::ymd(y, m, d);
             for result in [place.sunrise(day), place.solar_noon(day)] {
                 assert!(
                     matches!(result, Err(BadiDateError::DateNotSupported)),

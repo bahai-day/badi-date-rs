@@ -6,7 +6,7 @@ use icu_locale_core::subtags::{Language, language};
 use crate::{
     BadiDateError, Named,
     badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days_in, check_year},
-    names::{Names, private::Sealed},
+    names::{Names, private::Sealed, with_number},
 };
 
 // The names by month number: Ayyám-i-Há (0), then Bahá (1) to ‘Alá’ (19).
@@ -187,11 +187,7 @@ impl TryFrom<u8> for BadiMonth {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::ALL
-            .iter()
-            .find(|month| month.number() == number)
-            .copied()
-            .ok_or(BadiDateError::MonthInvalid(number))
+        with_number(Self::ALL, number, Self::number).ok_or(BadiDateError::MonthInvalid(number))
     }
 }
 

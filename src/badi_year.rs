@@ -185,7 +185,7 @@ mod tests {
     use crate::BadiDateError;
 
     fn day(year: i32, month: u32, day: u32) -> Date {
-        Date::from_ymd_opt(year, month, day).unwrap()
+        Date::ymd(year, month, day)
     }
 
     // The 2026 equinox comes 1 s after

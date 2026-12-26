@@ -1,6 +1,5 @@
 use crate::test_support::{
     DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, TimestampTestExt as _,
-    ZonedTestExt as _,
 };
 use jiff::{
     SignedDuration, Timestamp,
@@ -20,11 +19,8 @@ mod published;
 // Ṭihrán, 20 March 2026, sunset at 14:45:56 Universal Time, not rounded.
 #[test]
 fn tehran_sunset_20_march_2026() {
-    let date = Date::from_ymd_opt(2026, 3, 20).unwrap();
-    let sunset = Location::TEHRAN
-        .sunset(date)
-        .unwrap()
-        .with_timezone(&jiff::tz::TimeZone::UTC);
+    let date = Date::ymd(2026, 3, 20);
+    let sunset = Location::TEHRAN.sunset(date).unwrap().timestamp();
     let second = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, 20, 14, 45, 56)
         .unwrap();
@@ -40,7 +36,7 @@ fn near_usno(moment: Timestamp, day: u32, h: u32, m: u32) {
     let usno = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 3, day, h, m, 0)
         .unwrap();
-    let gap = (moment.with_timezone(&jiff::tz::TimeZone::UTC) - usno).abs();
+    let gap = (moment - usno).abs();
     assert!(
         gap <= SignedDuration::from_secs(60),
         "{moment} vs USNO {usno}"
@@ -51,7 +47,7 @@ fn near_usno(moment: Timestamp, day: u32, h: u32, m: u32) {
 // from each side, at the equinox: the USNO times.
 #[test]
 fn null_island_and_the_date_line() {
-    let evening = Date::from_ymd_opt(2026, 3, 20).unwrap();
+    let evening = Date::ymd(2026, 3, 20);
     let null_island = location(0.0, 0.0, jiff::tz::TimeZone::UTC);
     near_usno(null_island.sunset(evening).unwrap().timestamp(), 20, 18, 11);
     let date = BadiDate::try_from(evening).unwrap();
@@ -69,8 +65,8 @@ fn full_search_sunsets(
     year: i32,
     location: Location,
 ) -> impl Iterator<Item = (Timestamp, Timestamp)> {
-    let first = Date::from_ymd_opt(year, 1, 1).unwrap();
-    let noon = Time::from_hms_opt(12, 0, 0).unwrap();
+    let first = Date::ymd(year, 1, 1);
+    let noon = Time::hms(12, 0, 0);
     (0..365).step_by(7).map(move |day| {
         let date = first + SignedDuration::from_hours(24 * (day));
         let coordinates = location.coordinates();
@@ -169,7 +165,6 @@ fn the_search_from_a_wrong_guess_gives_up() {
     // crosses the horizon hours away.
     let afternoon = julian_day(noon + SignedDuration::from_hours(2));
     assert_eq!(tehran.sunset_near(afternoon, delta_t), None);
-    let noon = noon.with_timezone(&jiff::tz::get!("Asia/Tehran"));
     let early = noon + SignedDuration::from_hours(1);
     assert_eq!(
         tehran
@@ -237,6 +232,6 @@ fn bad_astronomy_inputs_are_errors() {
 // A failure in the astronomy is an error, never a silent 18:00.
 #[test]
 fn sunset_outside_the_astronomy_range_is_err() {
-    let date = Date::from_ymd_opt(7000, 3, 20).unwrap();
+    let date = Date::ymd(7000, 3, 20);
     assert!(Location::TEHRAN.sunset(date).is_err());
 }

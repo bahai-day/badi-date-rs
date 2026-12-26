@@ -1,7 +1,4 @@
-use crate::test_support::{
-    DateTestExt as _, LocalMomentsTestExt as _, TimeTestExt as _, TimeZoneTestExt as _,
-    ZonedTestExt as _,
-};
+use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::{
     SignedDuration, Timestamp, ToSpan,
     civil::{Date, Time},
@@ -56,7 +53,7 @@ fn the_skipped_date_never_happens() {
     assert_eq!(start.sunrise(), sharaf_1().sunrise(&apia()));
     assert_eq!(start.midnight(), sharaf_1().midnight(&apia()));
     for hour in [0, 6, 12, 18, 21] {
-        let time = Time::from_hms_opt(hour, 0, 0).unwrap();
+        let time = Time::hms(hour, 0, 0);
         let moments = date.and_time(time).and_location(&apia()).unwrap();
         assert!(
             matches!(moments, crate::LocalMoments::None),
@@ -143,9 +140,7 @@ fn anchorage_six(day: &str, before_change: bool) -> Timestamp {
         )
     };
     let day: Date = day.parse().unwrap();
-    offset
-        .resolve_local(&day.and_hms_opt(18, 0, 0).unwrap())
-        .unwrap()
+    offset.only(day.at(18, 0, 0, 0))
 }
 
 // A day onto the two-day date, and off it, keeps the share: the middle of
@@ -180,22 +175,22 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     assert_eq!(
         span("1867-10-18"),
         (
-            anchorage_six("1867-10-17", true).with_timezone(&jiff::tz::get!("America/Anchorage")),
-            anchorage_six("1867-10-18", true).with_timezone(&jiff::tz::get!("America/Anchorage"))
+            anchorage_six("1867-10-17", true),
+            anchorage_six("1867-10-18", true)
         )
     );
     assert_eq!(
         span("1867-10-19"),
         (
-            anchorage_six("1867-10-18", true).with_timezone(&jiff::tz::get!("America/Anchorage")),
-            anchorage_six("1867-10-19", false).with_timezone(&jiff::tz::get!("America/Anchorage"))
+            anchorage_six("1867-10-18", true),
+            anchorage_six("1867-10-19", false)
         )
     );
     assert_eq!(
         span("1867-10-20"),
         (
-            anchorage_six("1867-10-19", false).with_timezone(&jiff::tz::get!("America/Anchorage")),
-            anchorage_six("1867-10-20", false).with_timezone(&jiff::tz::get!("America/Anchorage"))
+            anchorage_six("1867-10-19", false),
+            anchorage_six("1867-10-20", false)
         )
     );
     // 20:00 on 18 October, the first time and the second, is the same date.

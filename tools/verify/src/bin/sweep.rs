@@ -28,8 +28,10 @@ fn main() -> R<()> {
     // One block of years per CPU core, each with its own copy of the formulas.
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get()) as i32;
     let per = ((last - first + 1) + cores - 1) / cores;
-    let blocks: Vec<(i32, i32)> =
-        (first..=last).step_by(per.max(1) as usize).map(|a| (a, (a + per - 1).min(last))).collect();
+    let blocks: Vec<(i32, i32)> = (first..=last)
+        .step_by(per.max(1) as usize)
+        .map(|a| (a, (a + per - 1).min(last)))
+        .collect();
     let parts: Vec<R<String>> = std::thread::scope(|s| {
         let handles: Vec<_> = blocks
             .iter()
@@ -59,7 +61,11 @@ fn block(first: i32, last: i32) -> R<String> {
 
     for y in first..=last {
         let t = jd(y, 3, 17)?;
-        writeln!(s, "equinox\t{:.9}", find_root(t, t + 6.0, |x| eph.sun_lon(x))?)?;
+        writeln!(
+            s,
+            "equinox\t{:.9}",
+            find_root(t, t + 6.0, |x| eph.sun_longitude(x))?
+        )?;
     }
 
     // New moons: the Moon-minus-Sun longitude crosses from - to +.
@@ -67,11 +73,11 @@ fn block(first: i32, last: i32) -> R<String> {
     let start = jd(first, 1, 1)?;
     let end = jd(last + 1, 1, 1)?;
     let mut t = start;
-    let mut prev = eph.elong(t)?;
+    let mut prev = eph.elongation(t)?;
     let mut m = loop {
-        let cur = eph.elong(t + 1.0)?;
+        let cur = eph.elongation(t + 1.0)?;
         if prev < 0.0 && cur >= 0.0 && cur - prev < 1.0 {
-            break find_root(t, t + 1.0, |x| eph.elong(x))?;
+            break find_root(t, t + 1.0, |x| eph.elongation(x))?;
         }
         if t > start + 31.0 {
             return Err("no new moon in the first month".into());
@@ -82,7 +88,7 @@ fn block(first: i32, last: i32) -> R<String> {
     while m < end {
         writeln!(s, "newmoon\t{m:.9}")?;
         let est = m + SYNODIC_MONTH;
-        m = find_root(est - 1.0, est + 1.0, |x| eph.elong(x))?;
+        m = find_root(est - 1.0, est + 1.0, |x| eph.elongation(x))?;
     }
     Ok(s)
 }

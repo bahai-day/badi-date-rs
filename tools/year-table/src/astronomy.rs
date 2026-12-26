@@ -1,6 +1,6 @@
 //! The March equinox and new moons:
 //! VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
-//! the apparent location from SOFA (`sofars`). Ported from `tools/verify/src/lib.rs`.
+//! the apparent location from SOFA (`sofars`). `tools/verify` checks it.
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
 use std::{f64::consts::TAU, fmt::Display};
@@ -103,8 +103,15 @@ pub(crate) fn new_moon_after(start: Timestamp, count: u32) -> Result<Timestamp> 
     from_julian_day(new_moon - delta_t_days(new_moon - delta_t)?)
 }
 
-struct Eph {
+/// The Sun's and Moon's positions, from the published formulas.
+pub struct Eph {
     moon: ElpMpp02Moon,
+}
+
+impl Default for Eph {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// The Earth's heliocentric position and velocity, as
@@ -160,7 +167,7 @@ fn wrap(angle: f64) -> f64 {
 }
 
 impl Eph {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Eph {
             moon: ElpMpp02Moon::new(),
         }
@@ -202,14 +209,14 @@ impl Eph {
     }
 
     /// Apparent longitude of the Sun, wrapped to (−π, π].
-    fn sun_longitude(&self, tt: f64) -> Result<f64> {
+    pub fn sun_longitude(&self, tt: f64) -> Result<f64> {
         let earth = self.earth_state(&tdb(tt))?;
         let sun = Self::sun_direction(earth.position, earth.velocity);
         Ok(wrap(longitude(&true_ecliptic(tt), &sun)))
     }
 
     /// Moon minus Sun apparent longitude, wrapped to (−π, π].
-    fn elongation(&self, tt: f64) -> Result<f64> {
+    pub fn elongation(&self, tt: f64) -> Result<f64> {
         let earth = self.earth_state(&tdb(tt))?;
         let rotation = true_ecliptic(tt);
         let moon = longitude(&rotation, &self.moon_direction(tt, &earth)?);
@@ -224,7 +231,7 @@ impl Eph {
 /// Root of an increasing function in [low, high] by the Illinois method (a
 /// bracketed secant method): converges in a few steps and never leaves the
 /// bracket. Stops when an estimate moves less than 1e-9 day (0.09 ms).
-fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Result<f64> {
+pub fn find_root(mut low: f64, mut high: f64, f: impl Fn(f64) -> Result<f64>) -> Result<f64> {
     let (mut f_low, mut f_high) = (f(low)?, f(high)?);
     if !(f_low < 0.0 && f_high >= 0.0) {
         return Err(failed(format!(

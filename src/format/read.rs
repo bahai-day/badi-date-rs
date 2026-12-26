@@ -533,7 +533,7 @@ impl BadiDateTime {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::TimeTestExt as _;
+    use crate::test_support::{TimeTestExt as _, date};
     use jiff::civil::Time;
     // Reading dates from text.
     //
@@ -546,10 +546,6 @@ mod tests {
 
     use crate::format::{DateFormat, DateTimeFormat};
     use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, langid};
-
-    fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-        BadiDate::new(year, month, day).unwrap()
-    }
 
     fn qawl_5() -> BadiDate {
         date(183, BadiMonth::Qawl, 5)
@@ -955,12 +951,12 @@ mod tests {
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format).unwrap(),
-            qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap())
+            qawl_5().and_time(Time::hms(14, 5, 0))
         );
         let format = DateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
         assert_eq!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format).unwrap(),
-            qawl_5().and_time(Time::from_hms_milli_opt(14, 5, 9, 26).unwrap())
+            qawl_5().and_time(Time::new(14, 5, 9, 26_000_000).unwrap())
         );
         // No clock time in the text.
         let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
@@ -988,7 +984,7 @@ mod tests {
                 &langid!("ar")
             )
             .unwrap(),
-            qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap())
+            qawl_5().and_time(Time::hms(14, 5, 0))
         );
     }
 

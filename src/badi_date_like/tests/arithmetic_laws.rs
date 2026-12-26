@@ -41,7 +41,7 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
         count += 1;
     }
     // 51 years of the table and the year after: 18,627 days.
-    let first = Date::from_ymd_opt(2015, 3, 21).unwrap();
+    let first = Date::ymd(2015, 3, 21);
     let last = Date::from(BadiDate::new(222, BadiMonth::Ala, 19).unwrap());
     assert_eq!(count, (last - first).get_days() + 1);
 }

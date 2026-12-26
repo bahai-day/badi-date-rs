@@ -6,16 +6,12 @@ use jiff::{ToSpan, civil::Date};
 
 use crate::{BadiDate, BadiDateLike, BadiMonth};
 
-use crate::test_support::official_years;
+use crate::test_support::{date_numbered as date, official_years};
 
 /// Years with their days of Ayyám-i-Há. 168 and 171 BE: 5 when that February
 /// has 29 days (2012), else 4 (2015). 182 and 183 BE: World Centre table
 /// (25 February–1 March 2026; 26 February–1 March 2027).
 const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
-
-fn date(year: u16, month: u8, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
 
 fn ayyamiha(year: u16, day: u16) -> BadiDate {
     BadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap()
@@ -328,7 +324,9 @@ fn long_jumps_are_fast() {
         date(1, 1, 1).checked_add(20_000.months()).unwrap();
         date(1155, 19, 19).checked_sub(20_000.months()).unwrap();
     }
-    assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
+    // Counting coverage slows the code.
+    let most = if cfg!(coverage) { 1000 } else { 100 };
+    assert!(start.elapsed().as_millis() < most, "{:?}", start.elapsed());
 }
 
 // Years: the same month and day.

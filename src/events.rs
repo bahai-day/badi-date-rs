@@ -46,8 +46,7 @@ impl BahaiEvent {
         month: BadiMonth,
     ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
         let first = BadiDate::new(year, month, 1)?;
-        let last = BadiDate::new(year, month, month.number_of_days(year)?)?;
-        Ok(Self::between(first, last))
+        Ok(Self::between(first, first.last_of_month()))
     }
 
     /// Returns every date in a Gregorian `year` and `month` (`1..=12`) that
@@ -84,11 +83,9 @@ mod tests {
 
     use std::collections::BTreeSet;
 
-    use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay};
-
-    fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-        BadiDate::new(year, month, day).unwrap()
-    }
+    use crate::{
+        BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay, test_support::date,
+    };
 
     fn set<const N: usize>(events: [BahaiEvent; N]) -> BTreeSet<BahaiEvent> {
         BTreeSet::from(events)

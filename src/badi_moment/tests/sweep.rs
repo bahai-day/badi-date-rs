@@ -1,4 +1,3 @@
-use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
@@ -18,8 +17,8 @@ use crate::test_support::{cases, day_at, minutes_around};
 fn neighbour(location: Location, day: &str, days: i64) -> BadiDate {
     let tz = location.time_zone();
     let mut day = day.parse::<Date>().unwrap() + SignedDuration::from_hours(24 * (days));
-    let noon = Time::from_hms_opt(12, 0, 0).unwrap();
-    while let crate::LocalMoments::None = tz.resolve_local(&day.and_time(noon)) {
+    // Jiff moves a time the clock skipped past the change, here to the next day.
+    while tz.to_zoned_datetime(day.at(12, 0, 0, 0)).unwrap().date() != day {
         day += SignedDuration::from_hours(24 * (days));
     }
     BadiDate::try_from(day).unwrap()

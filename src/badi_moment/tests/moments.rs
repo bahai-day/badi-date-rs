@@ -1,20 +1,10 @@
 use crate::test_support::{
-    DateTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _, cities, location, world,
+    DateTestExt as _, TimeZoneTestExt as _, cities, date_numbered as month, littleton, location,
+    world,
 };
-use jiff::{SignedDuration, Timestamp, civil::Date};
+use jiff::{SignedDuration, Timestamp, ZonedDateTime, civil::Date};
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
-
-fn littleton() -> Location {
-    Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        jiff::tz::get!("America/Denver"),
-    )
-}
-
-fn month(year: u16, month: u8, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
 
 fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32) -> Timestamp {
     jiff::tz::get!("America/Denver")
@@ -73,7 +63,7 @@ fn date_in_progress() {
                     )
                     .unwrap()
             };
-            let day = Date::from_ymd_opt(y, m, d).unwrap();
+            let day = Date::ymd(y, m, d);
             for moment in [
                 clock(day.yesterday().unwrap(), 23, 0),
                 clock(day, 0, 15),
@@ -135,17 +125,13 @@ fn sunset_after_midnight() {
         let badi = BadiMoment::at(moment, &ship).unwrap();
         Date::from(badi.date())
     };
-    let day = |d: u32| Date::from_ymd_opt(2026, 12, d).unwrap();
+    let day = |d: u32| Date::ymd(2026, 12, d);
     assert_eq!(at(21, 14, 0), day(21)); // noon on the ship
     assert_eq!(at(22, 1, 30), day(21)); // 23:30 on 21 December
     assert_eq!(at(22, 2, 30), day(21)); // 00:30 on 22 December, before sunset
     assert_eq!(at(22, 3, 30), day(22)); // 01:30 on 22 December, after sunset
     let date = BadiDate::try_from(day(22)).unwrap();
-    let start = date
-        .start(&ship)
-        .zoned()
-        .timestamp()
-        .with_timezone(&jiff::tz::TimeZone::UTC);
+    let start = date.start(&ship).zoned().timestamp();
     let usno = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2026, 12, 22, 3, 20, 0)
         .unwrap();
@@ -184,7 +170,7 @@ fn moment_on_the_places_clock() {
         assert_eq!(badi.zoned().time_zone(), place.time_zone(), "{name}");
         assert_eq!(badi.zoned().timestamp(), utc, "{name}");
         assert_eq!(Timestamp::from(badi.clone()), utc, "{name}");
-        assert_eq!(badi.location(), place, "{name}");
+        assert_eq!(badi.location(), &place, "{name}");
     }
     // 02:00 UTC is evening on 27 April in the Americas, morning on the 28th
     // in Asia: 1 Jamál in all, begun at sunset on the 27th.
@@ -209,7 +195,7 @@ fn tokyo_place() -> Location {
 
 /// `moment`, written on any clock, gives `expected` at Littleton: the same
 /// moment, on Littleton's clock, with Littleton's Badí‘ date.
-fn same_at_littleton(moment: Timestamp, expected: &BadiMoment) {
+fn same_at_littleton(moment: &ZonedDateTime, expected: &BadiMoment) {
     let badi = BadiMoment::at(moment, &littleton()).unwrap();
     assert_eq!(
         badi.zoned().timestamp(),
@@ -222,7 +208,7 @@ fn same_at_littleton(moment: Timestamp, expected: &BadiMoment) {
         "{moment:?}"
     );
     assert_eq!(badi.date(), expected.date(), "{moment:?}");
-    assert_eq!(badi.location(), littleton(), "{moment:?}");
+    assert_eq!(badi.location(), &littleton(), "{moment:?}");
 }
 
 // The location's clock wins. 18:00 on 19 March 2024 in
@@ -235,23 +221,17 @@ fn moment_from_another_time_zone() {
     let expected = BadiMoment::at(here, &littleton()).unwrap();
     assert_eq!(expected.date(), month(180, 19, 19));
 
-    let tokyo = here.with_timezone(&jiff::tz::get!("Asia/Tokyo"));
-    assert_eq!(
-        tokyo,
-        jiff::tz::get!("Asia/Tokyo")
-            .at_ymd_hms(2024, 3, 20, 9, 0, 0)
-            .unwrap()
-    );
-    same_at_littleton(tokyo, &expected);
-
-    let utc = here.with_timezone(&jiff::tz::TimeZone::UTC);
-    same_at_littleton(utc, &expected);
-
     let india =
         jiff::tz::TimeZone::fixed(jiff::tz::Offset::from_seconds(5 * 3600 + 30 * 60).unwrap());
-    let fixed = here.with_timezone(&india);
-    assert_eq!(fixed, india.at_ymd_hms(2024, 3, 20, 5, 30, 0).unwrap());
-    same_at_littleton(fixed, &expected);
+    for (clock, shows) in [
+        (jiff::tz::get!("Asia/Tokyo"), "2024-03-20T09:00:00"),
+        (jiff::tz::TimeZone::UTC, "2024-03-20T00:00:00"),
+        (india, "2024-03-20T05:30:00"),
+    ] {
+        let there = here.to_zoned_datetime(clock);
+        assert_eq!(there.datetime().to_string(), shows);
+        same_at_littleton(&there, &expected);
+    }
 }
 
 // The same moment at Asia/Tokyo gives Asia/Tokyo's date: 09:00 on 20 March 2024 is
@@ -263,7 +243,7 @@ fn place_not_clock_picks_the_date() {
     let at_tokyo = BadiMoment::at(moment, &tokyo_place()).unwrap();
     assert_eq!(at_tokyo.date(), month(181, 1, 1));
     assert_eq!(at_tokyo.zoned().time_zone(), &jiff::tz::get!("Asia/Tokyo"));
-    let tokyo_clock = moment.with_timezone(&jiff::tz::get!("Asia/Tokyo"));
+    let tokyo_clock = moment.to_zoned_datetime(jiff::tz::get!("Asia/Tokyo"));
     let at_littleton = BadiMoment::at(tokyo_clock, &littleton()).unwrap();
     assert_eq!(at_littleton.date(), month(180, 19, 19));
 }
@@ -274,20 +254,12 @@ fn place_not_clock_picks_the_date() {
 fn sunset_from_another_time_zone() {
     let start = month(183, 3, 1).start(&littleton());
     let second = SignedDuration::from_secs(1);
-    let tokyo = start
-        .zoned()
-        .timestamp()
-        .with_timezone(&jiff::tz::get!("Asia/Tokyo"));
-    same_at_littleton(tokyo, &start);
-    let before = BadiMoment::at(tokyo - second, &littleton()).unwrap();
-    assert_eq!(before.date(), month(183, 2, 19));
-    let utc = start
-        .zoned()
-        .timestamp()
-        .with_timezone(&jiff::tz::TimeZone::UTC);
-    same_at_littleton(utc, &start);
-    let before = BadiMoment::at(utc - second, &littleton()).unwrap();
-    assert_eq!(before.date(), month(183, 2, 19));
+    for clock in [jiff::tz::get!("Asia/Tokyo"), jiff::tz::TimeZone::UTC] {
+        let sunset = start.zoned().with_time_zone(clock);
+        same_at_littleton(&sunset, &start);
+        let before = BadiMoment::at(&sunset - second, &littleton()).unwrap();
+        assert_eq!(before.date(), month(183, 2, 19));
+    }
 }
 
 // The time after the sunset that began the date, as the Báb dates His
@@ -302,7 +274,7 @@ fn sunset_from_another_time_zone() {
 fn after_sunset() {
     let declaration = SignedDuration::from_hours(2) + SignedDuration::from_mins(11);
     let ten_hours = SignedDuration::from_hours(10);
-    let clock_change = BadiDate::try_from(Date::from_ymd_opt(2026, 11, 1).unwrap()).unwrap();
+    let clock_change = BadiDate::try_from(Date::ymd(2026, 11, 1)).unwrap();
     let mut cases = vec![
         (Location::TEHRAN, month(183, 4, 8)),
         (littleton(), clock_change),
@@ -352,7 +324,7 @@ fn day_duration() {
         Coordinates::new(61.2181, -149.9003).unwrap(),
         jiff::tz::get!("America/Anchorage"),
     );
-    let ends_on = |y, m, d| BadiDate::try_from(Date::from_ymd_opt(y, m, d).unwrap()).unwrap();
+    let ends_on = |y, m, d| BadiDate::try_from(Date::ymd(y, m, d)).unwrap();
     let cases = [
         (tromso.clone(), ends_on(2026, 6, 21), 24),
         (tromso.clone(), ends_on(2026, 3, 29), 23),
@@ -433,11 +405,11 @@ fn now_at_a_place() {
         let after = jiff::Timestamp::now();
         assert!(before <= now.zoned().timestamp() && now.zoned().timestamp() <= after);
         assert_eq!(now.zoned().time_zone(), place.time_zone(), "{name}");
-        assert_eq!(now.location(), place, "{name}");
+        assert_eq!(now.location(), &place, "{name}");
         assert!(now.start() <= now && now < now.end().unwrap(), "{name}");
 
         let also = place.now();
-        assert_eq!(also.location(), place, "{name}");
+        assert_eq!(also.location(), &place, "{name}");
         assert_eq!(also.date(), now.date(), "{name}");
     }
 }
@@ -571,7 +543,7 @@ fn serde_round_trip() {
             let back: BadiMoment = serde_json::from_str(&json).unwrap();
             assert_eq!(back, start, "{name} {date}");
             assert_eq!(back.date(), start.date(), "{name} {date}");
-            assert_eq!(back.location(), place, "{name} {date}");
+            assert_eq!(back.location(), &place, "{name} {date}");
         }
     }
 }
@@ -588,7 +560,7 @@ fn serde_round_trip_fixed_offset() {
     let back: BadiMoment = serde_json::from_str(&json).unwrap();
     assert_eq!(back, start);
     assert_eq!(back.date(), start.date());
-    assert_eq!(back.location(), location);
+    assert_eq!(back.location(), &location);
     assert_eq!(
         back.location().time_zone().to_fixed_offset().unwrap(),
         jiff::tz::offset(5)

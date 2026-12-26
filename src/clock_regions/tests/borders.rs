@@ -1,6 +1,5 @@
 use crate::test_support::{
-    DateTestExt as _, LocalMomentsTestExt as _, TimeTestExt as _, TimeZoneTestExt as _,
-    TimestampTestExt as _,
+    DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, TimestampTestExt as _,
 };
 use jiff::{
     Timestamp,
@@ -733,7 +732,7 @@ const EVENINGS: [(i32, u32, u32, bool); 3] = [
 ];
 
 fn at(hour: u32, minute: u32) -> Time {
-    Time::from_hms_opt(hour, minute, 0).unwrap()
+    Time::hms(hour, minute, 0)
 }
 
 /// A real sunset or sunrise is never on the exact minute.
@@ -782,12 +781,9 @@ fn places_near_the_borders() {
 /// says on each of the three evenings.
 fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
     for (y, m, d, in_ala) in EVENINGS {
-        let evening = Date::from_ymd_opt(y, m, d).unwrap();
+        let evening = Date::ymd(y, m, d);
         // Whether the place's own clock keeps summer time at noon that day.
-        let noon = place
-            .time_zone()
-            .resolve_local(&evening.and_time(at(12, 0)))
-            .unwrap();
+        let noon = place.time_zone().only(evening.at(12, 0, 0, 0));
         let dst = place.time_zone().to_offset_info(noon).dst().is_dst();
         let start_zoned = place.sunset(evening).unwrap();
         let start = start_zoned.timestamp();
@@ -845,7 +841,7 @@ fn both_sides_of_the_180th_meridian_agree() {
             let east = location(latitude, 180.0, tz.clone());
             let west = location(latitude, -180.0, tz.clone());
             for day in [(2026, 3, 10), (2026, 6, 21), (2045, 12, 21)] {
-                let evening = Date::from_ymd_opt(day.0, day.1, day.2).unwrap();
+                let evening = Date::ymd(day.0, day.1, day.2);
                 assert_eq!(
                     east.sunset(evening).unwrap(),
                     west.sunset(evening).unwrap(),

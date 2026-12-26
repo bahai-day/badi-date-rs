@@ -4,38 +4,23 @@
 use jiff::{
     SignedDuration, Span, Timestamp,
     civil::{Date, DateTime, Time},
-    tz::{AmbiguousOffset, TimeZone},
+    tz::TimeZone,
 };
 
-use crate::{BadiDate, BadiDateError, BadiMoment, Coordinates, LocalMoments, Location};
+use crate::{BadiDate, BadiDateError, BadiMoment, BadiMonth, Coordinates, Location};
 
 pub fn days(days: u64) -> Span {
     Span::new().days(days as i64)
 }
 
 pub trait DateTestExt {
-    fn from_ymd_opt(year: i32, month: u32, day: u32) -> Option<Date>;
-    fn and_time(self, time: Time) -> DateTime;
-    fn and_hms_opt(self, hour: u32, minute: u32, second: u32) -> Option<DateTime>;
+    fn ymd(year: i32, month: u32, day: u32) -> Date;
     fn iter_days(self) -> Box<dyn Iterator<Item = Date>>;
 }
 
 impl DateTestExt for Date {
-    fn from_ymd_opt(year: i32, month: u32, day: u32) -> Option<Date> {
-        Date::new(year as i16, month as i8, day as i8).ok()
-    }
-
-    fn and_time(self, time: Time) -> DateTime {
-        self.at(
-            time.hour(),
-            time.minute(),
-            time.second(),
-            time.subsec_nanosecond(),
-        )
-    }
-
-    fn and_hms_opt(self, hour: u32, minute: u32, second: u32) -> Option<DateTime> {
-        Some(self.and_time(Time::from_hms_opt(hour, minute, second)?))
+    fn ymd(year: i32, month: u32, day: u32) -> Date {
+        Date::new(year as i16, month as i8, day as i8).unwrap()
     }
 
     fn iter_days(self) -> Box<dyn Iterator<Item = Date>> {
@@ -44,31 +29,12 @@ impl DateTestExt for Date {
 }
 
 pub trait TimeTestExt {
-    fn from_hms_opt(hour: u32, minute: u32, second: u32) -> Option<Time>;
-    fn from_hms_nano_opt(hour: u32, minute: u32, second: u32, nano: u32) -> Option<Time>;
-    #[cfg(feature = "unstable-format")]
-    fn from_hms_milli_opt(hour: u32, minute: u32, second: u32, milli: u32) -> Option<Time>;
-    fn parse_from_str(text: &str, format: &str) -> Option<Time>;
+    fn hms(hour: u32, minute: u32, second: u32) -> Time;
 }
 
 impl TimeTestExt for Time {
-    fn from_hms_opt(hour: u32, minute: u32, second: u32) -> Option<Time> {
-        Self::from_hms_nano_opt(hour, minute, second, 0)
-    }
-
-    fn from_hms_nano_opt(hour: u32, minute: u32, second: u32, nano: u32) -> Option<Time> {
-        Time::new(hour as i8, minute as i8, second as i8, nano as i32).ok()
-    }
-
-    #[cfg(feature = "unstable-format")]
-    fn from_hms_milli_opt(hour: u32, minute: u32, second: u32, milli: u32) -> Option<Time> {
-        Self::from_hms_nano_opt(hour, minute, second, milli * 1_000_000)
-    }
-
-    fn parse_from_str(text: &str, format: &str) -> Option<Time> {
-        assert_eq!(format, "%H:%M");
-        let (hour, minute) = text.split_once(':')?;
-        Self::from_hms_opt(hour.parse().ok()?, minute.parse().ok()?, 0)
+    fn hms(hour: u32, minute: u32, second: u32) -> Time {
+        Time::new(hour as i8, minute as i8, second as i8, 0).unwrap()
     }
 }
 
@@ -83,7 +49,8 @@ pub trait TimeZoneTestExt {
         second: u32,
     ) -> Result<Timestamp, BadiDateError>;
 
-    fn resolve_local(&self, civil: &DateTime) -> LocalMoments<Timestamp>;
+    /// The one moment this clock shows `civil`, as Jiff finds it.
+    fn only(&self, civil: DateTime) -> Timestamp;
 }
 
 impl TimeZoneTestExt for TimeZone {
@@ -96,38 +63,15 @@ impl TimeZoneTestExt for TimeZone {
         minute: u32,
         second: u32,
     ) -> Result<Timestamp, BadiDateError> {
-        let date = Date::from_ymd_opt(year, month, day).ok_or(BadiDateError::DateNotSupported)?;
-        let time =
-            Time::from_hms_opt(hour, minute, second).ok_or(BadiDateError::DateNotSupported)?;
-        self.to_timestamp(date.and_time(time))
+        let civil = Date::ymd(year, month, day).to_datetime(Time::hms(hour, minute, second));
+        self.to_timestamp(civil)
             .map_err(|_| BadiDateError::DateNotSupported)
     }
 
-    fn resolve_local(&self, civil: &DateTime) -> LocalMoments<Timestamp> {
-        let at = |offset: jiff::tz::Offset| {
-            offset
-                .to_timestamp(*civil)
-                .expect("test local times must fit Jiff's timestamp range")
-        };
-        match self.to_ambiguous_timestamp(*civil).offset() {
-            AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)),
-            AmbiguousOffset::Gap { .. } => LocalMoments::None,
-            AmbiguousOffset::Fold { before, after } => {
-                let first = at(before);
-                let second = at(after);
-                if first <= second {
-                    LocalMoments::Two {
-                        earlier: first,
-                        later: second,
-                    }
-                } else {
-                    LocalMoments::Two {
-                        earlier: second,
-                        later: first,
-                    }
-                }
-            }
-        }
+    fn only(&self, civil: DateTime) -> Timestamp {
+        self.to_ambiguous_timestamp(civil)
+            .unambiguous()
+            .expect("the clock must show this time exactly once")
     }
 }
 
@@ -151,33 +95,18 @@ impl TimestampTestExt for Timestamp {
     }
 }
 
-pub trait LocalMomentsTestExt<T> {
-    fn unwrap(self) -> T;
+pub fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
+    BadiDate::new(year, month, day).unwrap()
 }
 
-impl<T> LocalMomentsTestExt<T> for LocalMoments<T> {
-    fn unwrap(self) -> T {
-        match self {
-            Self::One(moment) => moment,
-            _ => panic!("expected one local moment"),
-        }
-    }
+/// [`date`], with the month's number.
+pub fn date_numbered(year: u16, month: u8, day: u16) -> BadiDate {
+    date(year, BadiMonth::try_from(month).unwrap(), day)
 }
 
-pub trait ZonedTestExt {
-    fn with_timezone(&self, time_zone: &TimeZone) -> Timestamp;
-}
-
-impl ZonedTestExt for Timestamp {
-    fn with_timezone(&self, _time_zone: &TimeZone) -> Timestamp {
-        *self
-    }
-}
-
-impl ZonedTestExt for jiff::ZonedDateTime {
-    fn with_timezone(&self, _time_zone: &TimeZone) -> Timestamp {
-        self.timestamp()
-    }
+/// Littleton, Colorado.
+pub fn littleton() -> Location {
+    location(39.613319, -105.016647, jiff::tz::get!("America/Denver"))
 }
 
 /// One year of the World Centre table (`docs/sources/README.md`): the Gregorian
@@ -510,8 +439,8 @@ pub fn assert_moved(
 ) {
     let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));
     let location = from.location();
-    let start = date.start(&location).zoned().timestamp();
-    let end = date.end(&location).unwrap().zoned().timestamp();
+    let start = date.start(location).zoned().timestamp();
+    let end = date.end(location).unwrap().zoned().timestamp();
     assert_eq!(moved.date(), *date, "{context}");
     assert!(
         start <= moved.zoned().timestamp() && moved.zoned().timestamp() < end,
@@ -524,8 +453,8 @@ pub fn assert_moved(
     // share, never after it (with a hundredth of a nanosecond for
     // floating-point rounding).
     let nanoseconds = |delta: SignedDuration| delta.as_nanos() as f64;
-    let from_start = from.date().start(&location).zoned().timestamp();
-    let from_end = from.date().end(&location).unwrap().zoned().timestamp();
+    let from_start = from.date().start(location).zoned().timestamp();
+    let from_end = from.date().end(location).unwrap().zoned().timestamp();
     let share =
         nanoseconds(from.zoned().timestamp() - from_start) / nanoseconds(from_end - from_start);
     let exact = share * nanoseconds(end - start);

@@ -8,6 +8,23 @@ repository = "https://github.com/bahai-day/badi-date-rs"
 license = "MIT"
 keywords = ["bahai", "badi", "calendar", "date"]
 categories = ["date-and-time", "internationalization", "localization"]
+# Only these files are published.
+include = [
+    "/src/**",
+    "/tests/**",
+    "/benches/**",
+    "/examples/**",
+    "!/examples/daylength.rs",
+    "/docs/clock-regions.toml",
+    "/docs/format.md",
+    "/docs/migration-0.3.md",
+    "/docs/sources/README.md",
+    "/docs/sources/bahai-org-dates-172-221.tsv",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/README.md",
+    "/TRANSLATIONS.md",
+]
 
 [dependencies]
 chrono = { version = "0.4", optional = true, features = ["serde"] }
@@ -41,6 +58,10 @@ unstable-format = ["dep:icu_normalizer", "dep:icu_properties"]
 
 [package.metadata.docs.rs]
 features = ["chrono-compat", "unstable-format"]
+
+# `cargo llvm-cov` sets `coverage`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
 
 [profile.dev.package.solar-positioning]
 opt-level = 3

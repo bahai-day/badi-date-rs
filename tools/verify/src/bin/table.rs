@@ -1,7 +1,7 @@
 //! March equinoxes and new moons 2015-2064 from VSOP2013 + ELP/MPP02
 //! (celestial-ephemeris) with the apparent location from SOFA (sofars), plus
 //! Ṭihrán sunsets from solar-positioning. All astronomy is crate calls; only
-//! vector sums and bisection are ours.
+//! vector sums and root finding are ours.
 //!
 //! Usage: cargo run --bin table -- <out dir>
 //! Reads <out dir>/deltat.tsv (from python/de440_extra.py or the deltat_sp
@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 use std::fs;
 
 use solar_positioning::{Horizon, Location, SolarEvents};
-use verify::{Eph, R, bisect};
+use verify::{Eph, R, find_root};
 
 fn main() -> R<()> {
     let out = std::env::args().nth(1).ok_or("usage: table <out dir>")?;
@@ -25,27 +25,37 @@ fn main() -> R<()> {
             let mut it = l.split('\t').map(|x| x.parse::<f64>());
             Ok((it.next().ok_or("col")??, it.next().ok_or("col")??))
         })
-        .filter(|r: &R<(f64, f64)>| r.as_ref().map_or(true, |r| r.0 >= 2457023.5 && r.0 <= 2475317.5))
+        .filter(|r: &R<(f64, f64)>| {
+            r.as_ref()
+                .map_or(true, |r| r.0 >= 2457023.5 && r.0 <= 2475317.5)
+        })
         .collect::<R<_>>()?;
 
     let mut eq = String::from("year\ttt\n");
     let mut nm = String::from("tt\n");
     let mut ss = String::from("date\tut_jd\n");
     let ev = SolarEvents::new();
-    let loc = Location { latitude: 35.6892, longitude: 51.3890 };
-    let mut prev = eph.elong(dt[0].0)?;
+    let loc = Location {
+        latitude: 35.6892,
+        longitude: 51.3890,
+    };
+    let mut prev = eph.elongation(dt[0].0)?;
     for (i, row) in dt.iter().enumerate() {
         let t = row.0;
         let (y, m, d, _) = sofars::cal::jd2cal(t, 0.0).map_err(|e| format!("jd2cal {e}"))?;
         // Equinox: bracket 17-23 March.
         if m == 3 && d == 17 {
-            writeln!(eq, "{y}\t{:.9}", bisect(t, t + 6.0, |x| eph.sun_lon(x))?)?;
+            writeln!(
+                eq,
+                "{y}\t{:.9}",
+                find_root(t, t + 6.0, |x| eph.sun_longitude(x))?
+            )?;
         }
         // New moon: elongation crosses - to + during the next day.
         if i + 1 < dt.len() {
-            let cur = eph.elong(t + 1.0)?;
+            let cur = eph.elongation(t + 1.0)?;
             if prev < 0.0 && cur >= 0.0 && cur - prev < 1.0 {
-                writeln!(nm, "{:.9}", bisect(t, t + 1.0, |x| eph.elong(x))?)?;
+                writeln!(nm, "{:.9}", find_root(t, t + 1.0, |x| eph.elongation(x))?)?;
             }
             prev = cur;
         }

@@ -169,9 +169,9 @@ impl BadiMoment {
         &self.moment
     }
 
-    /// Returns a clone of this moment's [`Location`].
-    pub fn location(&self) -> Location {
-        self.location.clone()
+    /// Returns this moment's [`Location`].
+    pub fn location(&self) -> &Location {
+        &self.location
     }
 
     /// Returns `true` if this moment's [`Location`] is approximate.

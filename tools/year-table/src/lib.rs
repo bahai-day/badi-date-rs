@@ -1,7 +1,7 @@
 //! Computes badi-date's year table from the astronomy (the method and how to
 //! run it: `README.md`).
 
-mod astronomy;
+pub mod astronomy;
 
 use std::fmt::Write;
 

@@ -28,6 +28,15 @@ pub(crate) fn in_language<T>(
         .map(|(_, row)| row)
 }
 
+/// The value in `all` whose number, from `number_of`, is `number`.
+pub(crate) fn with_number<T: Copy>(
+    all: &[T],
+    number: u8,
+    number_of: impl Fn(&T) -> u8,
+) -> Option<T> {
+    all.iter().find(|value| number_of(value) == number).copied()
+}
+
 /// The part of [`Named`] only the crate can implement, so every name list
 /// is the crate's own and checked by its tests.
 pub(crate) mod private {

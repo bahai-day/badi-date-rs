@@ -1,6 +1,4 @@
-use crate::test_support::{
-    DateTestExt as _, LocalMomentsTestExt as _, TimeTestExt as _, TimeZoneTestExt as _,
-};
+use crate::test_support::TimeZoneTestExt as _;
 use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
@@ -36,7 +34,7 @@ fn rows() -> Vec<Row> {
         .map(|line| {
             let cols: Vec<&str> = line.split('\t').collect();
             let hours: f64 = cols[4].parse().unwrap();
-            let time = |col: usize| Time::parse_from_str(cols[col], "%H:%M").unwrap();
+            let time = |col: usize| cols[col].parse::<Time>().unwrap();
             Row {
                 city: cols[0].to_string(),
                 latitude: cols[1].parse().unwrap(),
@@ -61,7 +59,7 @@ fn allowed() -> SignedDuration {
 /// The moment of the USNO time `time` on the row's date, on the city's
 /// standard time.
 fn published(row: &Row, time: Time) -> Timestamp {
-    row.offset.resolve_local(&row.date.and_time(time)).unwrap()
+    row.offset.only(row.date.to_datetime(time))
 }
 
 /// How far `moment` is from the USNO time `time` ([`published`]).

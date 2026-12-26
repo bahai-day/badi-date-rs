@@ -16,7 +16,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for line in fs::read_to_string(input)?.lines().skip(1) {
         let jd: f64 = line.split('\t').next().ok_or("empty line")?.parse()?;
         let year = 2000.0 + (jd - 2451545.0) / 365.25;
-        writeln!(s, "{jd:.1}\t{:.6}", solar_positioning::delta_t::estimate(year)?)?;
+        writeln!(
+            s,
+            "{jd:.1}\t{:.6}",
+            solar_positioning::delta_t::estimate(year)?
+        )?;
     }
     fs::write(output, s)?;
     Ok(())

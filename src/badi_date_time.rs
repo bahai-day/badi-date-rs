@@ -129,7 +129,10 @@ impl BadiDate {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, cities, location, world};
+    use crate::test_support::{
+        TimeTestExt as _, TimeZoneTestExt as _, cities, date_numbered as month, littleton,
+        location, world,
+    };
     use jiff::{
         SignedDuration, Timestamp, ToSpan,
         civil::{Date, Time},
@@ -140,24 +143,13 @@ mod tests {
         Location,
     };
 
-    fn littleton() -> Location {
-        Location::new(
-            Coordinates::new(39.613319, -105.016647).unwrap(),
-            jiff::tz::get!("America/Denver"),
-        )
-    }
-
-    fn month(year: u16, month: u8, day: u16) -> BadiDate {
-        BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-    }
-
     /// The Badí‘ date that ends on a Gregorian day.
     fn ending(day: &str) -> BadiDate {
         BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap()
     }
 
     fn time(h: u32, m: u32) -> Time {
-        Time::from_hms_opt(h, m, 0).unwrap()
+        Time::hms(h, m, 0)
     }
 
     fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {

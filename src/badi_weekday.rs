@@ -11,7 +11,7 @@ use icu_locale_core::subtags::{Language, language};
 
 use crate::{
     BadiDateError, Named,
-    names::{Names, private::Sealed},
+    names::{Names, private::Sealed, with_number},
 };
 
 // The names in week order. Spelled as in Shoghi Effendi's transliteration
@@ -93,11 +93,7 @@ impl TryFrom<u8> for BadiWeekday {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::ALL
-            .iter()
-            .find(|weekday| weekday.number() == number)
-            .copied()
-            .ok_or(BadiDateError::WeekdayInvalid(number))
+        with_number(Self::ALL, number, Self::number).ok_or(BadiDateError::WeekdayInvalid(number))
     }
 }
 
@@ -157,7 +153,7 @@ impl Sealed for BadiWeekday {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{DateTestExt as _, TimeTestExt as _};
+    use crate::test_support::{DateTestExt as _, TimeTestExt as _, date};
     use jiff::{
         ToSpan,
         civil::{Date, Time, Weekday},
@@ -188,10 +184,6 @@ mod tests {
             .find(|(_, gregorian)| *gregorian == weekday)
             .map(|(badi, _)| *badi)
             .unwrap()
-    }
-
-    fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-        BadiDate::new(year, month, day).unwrap()
     }
 
     #[test]
@@ -256,8 +248,8 @@ mod tests {
     // that day's weekday, by Wikipedia's table.
     #[test]
     fn every_day_matches_its_gregorian_day() {
-        let mut day = Date::from_ymd_opt(2014, 1, 1).unwrap();
-        let last = Date::from_ymd_opt(2065, 3, 19).unwrap();
+        let mut day = Date::ymd(2014, 1, 1);
+        let last = Date::ymd(2065, 3, 19);
         assert_eq!(
             BadiDate::try_from(last).unwrap(),
             date(221, BadiMonth::Ala, 19)
@@ -271,7 +263,7 @@ mod tests {
 
     #[test]
     fn a_date_time_has_its_dates_weekday() {
-        let noon = Time::from_hms_opt(12, 0, 0).unwrap();
+        let noon = Time::hms(12, 0, 0);
         let date_time = BadiDateTime::new(date(183, BadiMonth::Baha, 1), noon);
         assert_eq!(date_time.weekday(), BadiWeekday::Jalal);
     }

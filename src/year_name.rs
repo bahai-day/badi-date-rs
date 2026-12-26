@@ -11,7 +11,7 @@ use icu_locale_core::subtags::{Language, language};
 
 use crate::{
     BadiDateError, Named,
-    names::{Names, private::Sealed},
+    names::{Names, private::Sealed, with_number},
 };
 
 // The names in order. Spelled as in Shoghi
@@ -128,10 +128,7 @@ impl TryFrom<u8> for YearName {
     type Error = BadiDateError;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        Self::ALL
-            .iter()
-            .find(|year| year.number() == number)
-            .copied()
+        with_number(Self::ALL, number, Self::number)
             .ok_or(BadiDateError::YearInVahidInvalid(number))
     }
 }

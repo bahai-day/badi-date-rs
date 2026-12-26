@@ -2,34 +2,29 @@
 
 ## 0.3.0
 
-- BREAKING: use Jiff 1.1.1 internally and in the default public API; Chrono and Chrono-Tz are optional behind the new `chrono-compat` feature. See [`docs/migration-0.3.md`](docs/migration-0.3.md).
-- BREAKING: rename the domain types to `BadiDate`, `BadiDateTime` and `BadiMoment`, with corresponding iterator and format names.
-- BREAKING: replace `chrono::MappedLocalTime` with `LocalMoments::{None, One, Two { earlier, later }}`.
-- BREAKING: `+`, `-`, `checked_add` and `checked_sub` on `BadiDate`, `BadiDateTime` and `BadiMoment` take Jiff's units (`1.day()`, `1.month()`, `1.year()`) and durations, read in the Badí‘ calendar. They replace `add_days`, `add_months`, `add_years` and `DayChangeAction`.
-- BREAKING: `start`, `sunrise`, `solar_noon` and `midnight` of a `BadiDate`, and `midnight` of a `BadiMoment`, return a `BadiMoment`, not a `Result`.
-- BREAKING: a `BadiMoment` moved onto a date its location's clock skipped lands on the next date that happens there.
-- BREAKING: `Location` and `BadiMoment` are `Clone`, not `Copy`. `Location` implements `Hash` manually to match its timezone-name equality; `BadiMoment` still compares, orders and hashes only by timestamp.
-- BREAKING: rename date/month methods (`next`, `previous`, `from_day_of_year`, `with_day_of_year`, `with_year_month_day`, `Location::at`, `local`, and `zoned`).
-- BREAKING: methods that need a location take `&Location`.
-- BREAKING: `Coordinates` are rounded to 0.00001° (about 1 m) and equal when both rounded numbers are the same, no longer to the nearest 0.001°.
-- BREAKING: `BadiMoment::day_length` is `day_duration`; the `chrono_compat` functions are `to_jiff_time`, `to_chrono_time`, `to_jiff_duration` and `to_jiff_time_zone`.
-- BREAKING: a `solar-positioning` failure is `CalculationFailed` with its message; `from_repr` on months, weekdays and year names is private (use `try_from`).
-- BREAKING: `Location::at` takes a Jiff `Time`, so a clock time that does not exist, such as 24:00, cannot be passed; `BahaiEvent::in_gregorian_month` takes Jiff's `i16` year and `i8` month.
-- BREAKING: `BadiMoment::now`, `sunrise` and `solar_noon` return a `BadiMoment`, not a `Result`.
-- BREAKING: `BadiMoment::real_sunrise` and `real_sunset` return `Option<ZonedDateTime>`, `None` on a day the Sun does not rise or set, and `real_solar_noon` returns a `ZonedDateTime`: the time on the location's clock, without a Badí‘ date.
-- BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`, as Jiff saves its dates.
+What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
+
+- BREAKING: Jiff replaces Chrono. Chrono and Chrono-Tz conversions are behind the new `chrono-compat` feature.
+- BREAKING: `LocalBadiDate` is replaced by `Location` (coordinates and time zone) and `BadiMoment` (an exact moment at a location).
+- BREAKING: `BadiDateLike` holds the methods of `BadiDateOps`, `HolyDayProviding` and `LocalBadiDateLike`; `FromDateTime` and `ToDateTime` are gone.
+- BREAKING: `+`, `-`, `checked_add` and `checked_sub` with Jiff's units (`1.day()`, `1.month()`, `1.year()`) replace `add_days`, `add_months` and `DayChangeAction`.
+- BREAKING: months are named, `BadiMonth::Qawl`, not numbered, `BadiMonth::Month(14)`.
+- BREAKING: moves such as `next_feast` and `next_day` return a `Result` instead of panicking past the last supported year.
+- BREAKING: a year is a `u16`, not a `u8`.
+- BREAKING: `Coordinates` are checked, and rounded to 0.00001° (about 1 m).
+- BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`.
+- BREAKING: `BadiDateError` holds every error, `CoordinatesError` included.
+- ADD: years to 1155 BE (2999 CE), from published astronomy. 0.2 stopped at 221 BE.
+- ADD: `ClockRegion`: where the Bahá’ís keep clock times instead of sunset, by each country's rule. Outside them, clock times begin beyond 60° north and south, not 66°.
+- ADD: `BadiDateTime`, a date with a clock time, and `LocalMoments`, for a clock time that happens once, twice or never on a date.
+- ADD: sunrise, solar noon and sunset, as observed and as the real Sun.
+- ADD: `BahaiEvent`: the Feasts, Holy Days, Fast and Ayyám-i-Há in a month or between two dates.
+- ADD: weekdays (`BadiWeekday`), and the Váḥid, Kull-i-S͟hay’ and year names (`BadiCycle`, `YearName`).
+- ADD: approximate locations from a time zone, `Location::approximate_from_time_zone`.
+- ADD: formatting and reading dates as text, in English and Arabic, behind the `unstable-format` feature.
 - ADD: `badi_date::serde`, forms for sharing saved dates with Badí‘ libraries in JavaScript, Swift, Python, C#, Java and Ruby.
-- FIX: `BahaiHolyDay::day_of_year` and `BadiMonth::number_of_days` return `DateNotSupported` outside the supported years; so do `Location::sunset`, `sunrise` and `solar_noon` after the last supported day, also where clock times are kept.
-- FIX: a location saved with the time zone `Etc/Unknown` is an error when read.
-- FIX: `BadiMoment::sunrise` and `solar_noon` are on the Badí‘ date in progress at that moment, also on a clock far from the Sun's time.
-- FIX: a format with a hyphen after a name, such as `%d-%B-%Y`, reads back what it writes.
-- ADD: standard Jiff conversions and optional Chrono conversions, `at_chrono`, and the `chrono_compat` helpers for time, duration and zones.
-- ADD: `BadiDate::constant` and `Coordinates::constant`, `const` functions for values known to be good, which panic on invalid values (in a `const`, an invalid value does not compile); `Location::now`.
-- ADD: `checked_add_gregorian` and `checked_sub_gregorian`, which read the same units in the Gregorian calendar; `first_of_month` and `last_of_month`.
-- ADD: hours added to a `BadiDateTime` are the error `TimeNeedsLocation`.
-- FIX: a leap second, 60, becomes 59, as in Jiff.
-- ADD: bundled-only IANA timezone behavior through Jiff.
-- DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.
+- ADD: `checked_add_gregorian` and `checked_sub_gregorian`, for Gregorian months and years.
+- ADD: `BadiDate::constant` and `Coordinates::constant`, for fixed values in your code: an invalid one does not compile in a `const`.
 
 ## 0.2.7
 

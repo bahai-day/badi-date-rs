@@ -6,6 +6,10 @@ What is left to do.
 
 - Done: migration guide (`docs/migration-0.3.md`): add the move from 0.2's
   `LocalBadiDate`, for the apps that use the crate (listed in `TIPS.md`).
+- Done: list the published files in `Cargo.toml`; remove duplicated code and
+  test helpers; rewrite the changelog as changes since 0.2.7.
+- `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and a function
+  for the date of a Holy Day in a year, each returning a `Result`.
 - Read through the README, examples and `CHANGELOG.md` once more.
 - Full test coverage (`just coverage`).
 

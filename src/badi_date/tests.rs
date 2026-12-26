@@ -2,12 +2,9 @@ use crate::test_support::DateTestExt as _;
 use jiff::{SignedDuration, ToSpan, civil::Date};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday, test_support::official_years,
+    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
+    test_support::{date, date_numbered as month, official_years},
 };
-
-fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-    BadiDate::new(year, month, day).unwrap()
-}
 
 // No last supported year, so years go
 // past 255.
@@ -185,10 +182,6 @@ fn naw_ruz_of_a_year() {
 
 fn ayyamiha(year: u16, day: u16) -> BadiDate {
     date(year, BadiMonth::AyyamIHa, day)
-}
-
-fn month(year: u16, month: u8, day: u16) -> BadiDate {
-    date(year, BadiMonth::try_from(month).unwrap(), day)
 }
 
 // Edge cases, each answer written out. World Centre table for 172–221 BE;

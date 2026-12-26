@@ -1,4 +1,4 @@
-use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
+use crate::test_support::TimeZoneTestExt as _;
 use jiff::{SignedDuration, Timestamp, civil::Time};
 // Naw-Rúz 183 at locations on very different clocks. The World Centre table
 // gives Naw-Rúz 183 as 21 March 2026, so it begins at sunset on 20 March at
@@ -63,9 +63,7 @@ fn naw_ruz_begins_at_each_places_sunset() {
         let start = naw_ruz().start(&location).zoned().timestamp();
         let zoned = start.to_zoned_datetime(location.time_zone().clone());
         assert_eq!(zoned.date().to_string(), "2026-03-20", "{name}");
-        let usno = zoned
-            .date()
-            .and_time(Time::parse_from_str(usno, "%H:%M").unwrap());
+        let usno = zoned.date().to_datetime(usno.parse::<Time>().unwrap());
         let off = zoned.datetime().duration_since(usno).abs();
         assert!(
             off <= SignedDuration::from_secs(60),

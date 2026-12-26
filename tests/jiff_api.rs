@@ -8,12 +8,8 @@ use jiff::{
     tz,
 };
 
-fn littleton() -> Location {
-    Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        tz::get!("America/Denver"),
-    )
-}
+mod common;
+use common::littleton;
 
 fn kathmandu() -> Location {
     Location::new(

@@ -142,9 +142,7 @@ const fn rounded(degrees: f64, limit: f64) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{
-        DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, ZonedTestExt as _,
-    };
+    use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
     use jiff::{
         SignedDuration, Timestamp,
         civil::{Date, Time},
@@ -209,11 +207,11 @@ mod tests {
     // the minute: https://aa.usno.navy.mil/api/rstt/oneday
 
     fn evening() -> Date {
-        Date::from_ymd_opt(2026, 3, 20).unwrap()
+        Date::ymd(2026, 3, 20)
     }
 
     fn at(hour: u32) -> Time {
-        Time::from_hms_opt(hour, 0, 0).unwrap()
+        Time::hms(hour, 0, 0)
     }
 
     /// `moment` is within a minute of the USNO time `h:m` UT on `day`.
@@ -221,7 +219,7 @@ mod tests {
         let usno = jiff::tz::TimeZone::UTC
             .at_ymd_hms(2026, 3, day, h, m, 0)
             .unwrap();
-        let gap = (moment.with_timezone(&jiff::tz::TimeZone::UTC) - usno).abs();
+        let gap = (moment - usno).abs();
         assert!(
             gap <= SignedDuration::from_secs(60),
             "{moment} vs USNO {usno}"
@@ -266,13 +264,13 @@ mod tests {
                 for tz in [jiff::tz::TimeZone::UTC, jiff::tz::get!("America/Anchorage")] {
                     let pole = location(latitude, longitude, tz);
                     for day in [(2026, 3, 20), (2026, 6, 21), (2026, 12, 21)] {
-                        let day = Date::from_ymd_opt(day.0, day.1, day.2).unwrap();
+                        let day = Date::ymd(day.0, day.1, day.2);
                         let start = pole.sunset(day).unwrap();
-                        assert_eq!(start.datetime(), day.and_time(at(18)), "{pole:?} {day}");
+                        assert_eq!(start.datetime(), day.to_datetime(at(18)), "{pole:?} {day}");
                         let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole);
                         assert_eq!(
                             sunrise.zoned().datetime(),
-                            day.and_time(at(6)),
+                            day.to_datetime(at(6)),
                             "{pole:?} {day}"
                         );
                     }
@@ -379,7 +377,7 @@ mod tests {
             );
             assert_eq!(
                 off.sunset(evening()).unwrap().datetime(),
-                evening().and_time(at(18)),
+                evening().to_datetime(at(18)),
                 "{beyond}"
             );
         }

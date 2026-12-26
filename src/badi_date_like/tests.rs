@@ -3,16 +3,15 @@
 
 use jiff::ToSpan;
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay};
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay,
+    test_support::date_numbered as date,
+};
 
 mod arithmetic_laws;
 mod date_arithmetic;
 mod nine_years;
 mod shared_methods;
-
-fn date(year: u16, month: u8, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
 
 fn first_day() -> BadiDate {
     date(1, 1, 1)

@@ -388,21 +388,12 @@ impl Location {
             match self.time_zone.to_ambiguous_timestamp(civil).offset() {
                 AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
                 AmbiguousOffset::Gap { .. } => LocalMoments::None,
-                AmbiguousOffset::Fold { before, after } => {
-                    let first = at(before)?;
-                    let second = at(after)?;
-                    if first.timestamp() <= second.timestamp() {
-                        LocalMoments::Two {
-                            earlier: first,
-                            later: second,
-                        }
-                    } else {
-                        LocalMoments::Two {
-                            earlier: second,
-                            later: first,
-                        }
-                    }
-                }
+                // The clock moved back, so its offset before is the larger,
+                // and gives the earlier moment.
+                AmbiguousOffset::Fold { before, after } => LocalMoments::Two {
+                    earlier: at(before)?,
+                    later: at(after)?,
+                },
             },
         )
     }
@@ -576,7 +567,7 @@ mod tests {
     };
 
     fn littleton() -> Coordinates {
-        Coordinates::new(39.613319, -105.016647).unwrap()
+        crate::test_support::littleton().coordinates()
     }
 
     #[test]
@@ -828,7 +819,7 @@ mod tests {
     }
 
     fn ending(y: i32, m: u32, d: u32) -> BadiDate {
-        BadiDate::try_from(Date::from_ymd_opt(y, m, d).unwrap()).unwrap()
+        BadiDate::try_from(Date::ymd(y, m, d)).unwrap()
     }
 
     /// `moment` is within a minute of the rounded USNO time `minute`.
@@ -897,7 +888,7 @@ mod tests {
         let oslo = location(59.9139, 10.7522, jiff::tz::get!("Europe/Oslo"));
         let whitehorse = location(60.7212, -135.0568, jiff::tz::get!("America/Whitehorse"));
         let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-        let day = |y, m, d| Date::from_ymd_opt(y, m, d).unwrap();
+        let day = |y, m, d| Date::ymd(y, m, d);
         let utc = |y, m, d, h, mi| {
             jiff::tz::TimeZone::UTC
                 .at_ymd_hms(y, m, d, h, mi, 0)
@@ -1010,7 +1001,7 @@ mod tests {
     #[test]
     fn sunset_and_sunrise_on_a_day_the_clock_skipped() {
         let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
-        let day = |d| Date::from_ymd_opt(2011, 12, d).unwrap();
+        let day = |d| Date::ymd(2011, 12, d);
         let thursday = apia.real_sunset(day(29)).unwrap();
         assert!(thursday.is_some());
         assert_eq!(apia.real_sunset(day(30)).unwrap(), thursday);
@@ -1028,7 +1019,7 @@ mod tests {
     #[test]
     fn clock_times_on_a_day_the_clock_skipped() {
         let pole = location(-90.0, 0.0, jiff::tz::get!("Pacific/Apia"));
-        let day = |d| Date::from_ymd_opt(2011, 12, d).unwrap();
+        let day = |d| Date::ymd(2011, 12, d);
         let at = |d, h| {
             jiff::tz::get!("Pacific/Apia")
                 .at_ymd_hms(2011, 12, d, h, 0, 0)

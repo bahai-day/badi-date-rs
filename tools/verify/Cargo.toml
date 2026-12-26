@@ -6,11 +6,9 @@ publish = false
 description = "Checks badi-date's astronomy against JPL DE440 and the World Centre table"
 
 [dependencies]
-celestial-core = "0.5.0"
-celestial-ephemeris = "0.5.0"
-celestial-time = "0.5.0"
 sofars = "0.6.3"
 solar-positioning = "0.8.0"
+year-table = { path = "../year-table" }
 
 [profile.dev]
 opt-level = 3

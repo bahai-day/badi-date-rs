@@ -1,4 +1,4 @@
-use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
+use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, date, littleton};
 use jiff::civil::Time;
 // Formatting dates and date-times as text (`docs/format.md`).
 //
@@ -16,8 +16,7 @@ use crate::format::{
     DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, MomentFormat, NameForm, Pad,
 };
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
-    Location, langid,
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location, langid,
 };
 
 fn qawl_5() -> BadiDate {
@@ -211,7 +210,7 @@ fn printable() {
     assert_eq!(format!("[{formatted}]"), "[5 Qawl 183]");
     assert_eq!(format!("[{formatted:>12}]"), "[  5 Qawl 183]");
     assert_eq!(format!("[{formatted:<12}]"), "[5 Qawl 183  ]");
-    let date_time = qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap());
+    let date_time = qawl_5().and_time(Time::hms(14, 5, 0));
     let formatted = date_time.format(DateTimeFormat::DAY_MONTH_YEAR_TIME);
     assert_eq!(format!("[{formatted:>18}]"), "[  5 Qawl 183 14:05]");
     let formatted = littleton_qawl_5().format(MomentFormat::DAY_MONTH_YEAR_TIME_ZONE);
@@ -288,7 +287,7 @@ fn zone_code_without_a_zone() {
 
 #[test]
 fn date_time_codes() {
-    let time = Time::from_hms_nano_opt(14, 5, 9, 26_490_000).unwrap();
+    let time = Time::new(14, 5, 9, 26_490_000).unwrap();
     let date_time = qawl_5().and_time(time);
     let cases = [
         ("%H", "14"),
@@ -313,7 +312,7 @@ fn date_time_codes() {
         let format = DateTimeFormat::parse(code).unwrap();
         assert_eq!(date_time.format(&format).to_string(), expected, "{code}");
     }
-    let morning = qawl_5().and_time(Time::from_hms_opt(0, 7, 0).unwrap());
+    let morning = qawl_5().and_time(Time::hms(0, 7, 0));
     let format = DateTimeFormat::parse("%k|%I|%P").unwrap();
     assert_eq!(morning.format(&format).to_string(), " 0|12|am");
 }
@@ -345,7 +344,7 @@ fn parsing_a_smaller_format_keeps_every_piece() {
 // BadiMoment's.
 #[test]
 fn smaller_formats_in_larger_ones() {
-    let date_time = qawl_5().and_time(Time::from_hms_opt(14, 5, 0).unwrap());
+    let date_time = qawl_5().and_time(Time::hms(14, 5, 0));
     let format = DateTimeFormat::from(DateFormat::DAY_MONTH_YEAR);
     assert_eq!(date_time.format(&format).to_string(), "5 Qawl 183");
     assert_eq!(
@@ -365,12 +364,8 @@ fn smaller_formats_in_larger_ones() {
 /// Mountain Standard Time, 7 hours behind UTC.
 fn littleton_qawl_5() -> BadiMoment {
     let denver = jiff::tz::get!("America/Denver");
-    let littleton = Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        denver.clone(),
-    );
     let moment = denver.at_ymd_hms(2026, 11, 27, 9, 5, 0).unwrap();
-    BadiMoment::at(moment, &littleton).unwrap()
+    BadiMoment::at(moment, &littleton()).unwrap()
 }
 
 // A BadiMoment prints its date, the clock time at its location and its
@@ -469,10 +464,6 @@ fn zone_codes_of_offsets_with_minutes_and_seconds() {
 // 4; 71 = 3 × 19 + 14, so Váḥid 4, year 15, Vidád (A. Bolhuis, "The First
 // Kull-i-S͟hay’ of the Bahá’í Era",
 // <https://bahai-library.com/bolhuis_kull_shay>).
-
-fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
-    BadiDate::new(year, month, day).unwrap()
-}
 
 fn show(day: &BadiDate, format: &str) -> String {
     day.format(DateFormat::parse(format).unwrap()).to_string()

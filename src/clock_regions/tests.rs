@@ -220,10 +220,7 @@ fn bounds_are_the_regions_extent() {
 
 /// When the next Badí‘ day begins in the evening of `y-m-d` at `location`.
 fn begins(location: Location, y: i32, m: u32, d: u32) -> Timestamp {
-    location
-        .sunset(Date::from_ymd_opt(y, m, d).unwrap())
-        .unwrap()
-        .timestamp()
+    location.sunset(Date::ymd(y, m, d)).unwrap().timestamp()
 }
 
 /// `hour`:00 on the clock at `location` on `y-m-d`.
@@ -236,7 +233,7 @@ fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32) -> Timestamp {
 
 /// The solar noon kept at `location` on the Badí‘ date that ends on `y-m-d`.
 fn noon(location: Location, y: i32, m: u32, d: u32) -> Timestamp {
-    BadiDate::try_from(Date::from_ymd_opt(y, m, d).unwrap())
+    BadiDate::try_from(Date::ymd(y, m, d))
         .unwrap()
         .solar_noon(&location)
         .zoned()
@@ -265,7 +262,7 @@ fn noon_by_each_rule() {
     assert_eq!(
         ala_9,
         helsinki
-            .real_solar_noon(Date::from_ymd_opt(2027, 3, 10).unwrap())
+            .real_solar_noon(Date::ymd(2027, 3, 10))
             .unwrap()
             .timestamp()
     );
@@ -302,9 +299,7 @@ fn noon_by_each_rule() {
         clock(nuuk.clone(), 2026, 6, 21, 12)
     );
     let lerwick = location(60.155, -1.145, jiff::tz::get!("Europe/London"));
-    let real = lerwick
-        .real_solar_noon(Date::from_ymd_opt(2026, 6, 21).unwrap())
-        .unwrap();
+    let real = lerwick.real_solar_noon(Date::ymd(2026, 6, 21)).unwrap();
     assert!(is_real(real.timestamp()));
     assert_eq!(noon(lerwick.clone(), 2026, 6, 21), real.timestamp());
 }
@@ -349,7 +344,7 @@ fn finland_around_the_fast() {
         begins(helsinki.clone(), 2027, 3, 21),
         clock(helsinki.clone(), 2027, 3, 21, 18)
     );
-    let ala_9 = BadiDate::try_from(Date::from_ymd_opt(2027, 3, 10).unwrap()).unwrap();
+    let ala_9 = BadiDate::try_from(Date::ymd(2027, 3, 10)).unwrap();
     assert_eq!(ala_9.month(), BadiMonth::Ala);
     let sunrise = ala_9.sunrise(&helsinki).zoned().timestamp();
     let usno = jiff::tz::get!("Europe/Helsinki")
@@ -369,7 +364,7 @@ fn finland_around_the_fast() {
 #[test]
 fn finland_sunrise_and_noon_around_the_fast() {
     let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
-    let ending = |m, d| BadiDate::try_from(Date::from_ymd_opt(2027, m, d).unwrap()).unwrap();
+    let ending = |m, d| BadiDate::try_from(Date::ymd(2027, m, d)).unwrap();
     for (m, d) in [(3, 1), (3, 21)] {
         let date = ending(m, d);
         assert_ne!(date.month(), BadiMonth::Ala);
