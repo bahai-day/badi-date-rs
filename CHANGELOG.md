@@ -4,7 +4,10 @@
 
 - BREAKING: use Jiff 1.1.1 internally and in the default public API; Chrono and Chrono-Tz are optional behind the new `chrono-compat` feature. See [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - BREAKING: rename the domain types to `BadiDate`, `BadiDateTime` and `BadiMoment`, with corresponding iterator and format names.
-- BREAKING: replace `chrono::MappedLocalTime` with `LocalMoments::{None, One, Two { earlier, later }}` and use `SignedDuration` with `checked_add` / `checked_sub`.
+- BREAKING: replace `chrono::MappedLocalTime` with `LocalMoments::{None, One, Two { earlier, later }}`.
+- BREAKING: `+`, `-`, `checked_add` and `checked_sub` on `BadiDate`, `BadiDateTime` and `BadiMoment` take Jiff's units (`1.day()`, `1.month()`, `1.year()`) and durations, read in the Badí‘ calendar. They replace `add_days`, `add_months`, `add_years` and `DayChangeAction`.
+- BREAKING: `start`, `sunrise`, `solar_noon` and `midnight` of a `BadiDate`, and `midnight` of a `BadiMoment`, return a `BadiMoment`, not a `Result`.
+- BREAKING: a `BadiMoment` moved onto a date its location's clock skipped lands on the next date that happens there.
 - BREAKING: `Location` and `BadiMoment` are `Clone`, not `Copy`. `Location` implements `Hash` manually to match its timezone-name equality; `BadiMoment` still compares, orders and hashes only by timestamp.
 - BREAKING: rename date/month methods (`next`, `previous`, `from_day_of_year`, `with_day_of_year`, `with_year_month_day`, `Location::at`, `local`, and `zoned`).
 - BREAKING: methods that need a location take `&Location`.
@@ -20,7 +23,9 @@
 - FIX: a format with a hyphen after a name, such as `%d-%B-%Y`, reads back what it writes.
 - ADD: standard Jiff conversions and optional Chrono conversions, `at_chrono`, and the `chrono_compat` helpers for time, duration and zones.
 - ADD: `BadiDate::constant` and `Coordinates::constant`, `const` functions for values known to be good, which panic on invalid values (in a `const`, an invalid value does not compile); `Location::now`.
-- ADD: explicit `LeapSecondNotSupported` for Chrono leap seconds, including second-60 parsing.
+- ADD: `checked_add_gregorian` and `checked_sub_gregorian`, which read the same units in the Gregorian calendar; `first_of_month` and `last_of_month`.
+- ADD: hours added to a `BadiDateTime` are the error `TimeNeedsLocation`.
+- FIX: a leap second, 60, becomes 59, as in Jiff.
 - ADD: bundled-only IANA timezone behavior through Jiff; JSON shapes remain unchanged.
 - DOCS: migration guide, design, sources and compatibility caveats, including Chrono-Tz's potentially stale rules.
 

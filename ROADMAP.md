@@ -227,6 +227,10 @@ In order; each item needs the ones before it.
   `examples/clock_regions_geojson.rs`, which writes every region as GeoJSON
   (`polygons_are_closed_rings`, `places_lie_in_their_polygons` and
   `bounds_are_the_regions_extent` in `src/clock_regions/tests.rs`).
+- **Done.** Arithmetic as Jiff's: `+`, `-`, `checked_add` and `checked_sub` with
+  Jiff's units in the Badí‘ calendar, `checked_add_gregorian` and
+  `checked_sub_gregorian` in the Gregorian one ("Arithmetic" in
+  `docs/design.md`; `tests/arithmetic.rs`).
 - One home for each region's description: `docs/clock-regions.toml`, with
   `DECISIONS.md`, `docs/design.md` and the tool's `README.md` pointing to
   it instead of describing the regions again.

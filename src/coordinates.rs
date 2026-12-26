@@ -271,7 +271,7 @@ mod tests {
                         let day = Date::from_ymd_opt(day.0, day.1, day.2).unwrap();
                         let start = pole.sunset(day).unwrap();
                         assert_eq!(start.datetime(), day.and_time(at(18)), "{pole:?} {day}");
-                        let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole).unwrap();
+                        let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole);
                         assert_eq!(
                             sunrise.zoned().datetime(),
                             day.and_time(at(6)),
@@ -295,12 +295,7 @@ mod tests {
             11,
         );
         let date = BadiDate::try_from(evening()).unwrap();
-        near_usno(
-            date.sunrise(&null_island).unwrap().zoned().timestamp(),
-            20,
-            6,
-            4,
-        );
+        near_usno(date.sunrise(&null_island).zoned().timestamp(), 20, 6, 4);
         // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
         for longitude in [180.0, -180.0] {
             let line = location(0.0, longitude, jiff::tz::get!("Etc/GMT-12"));
@@ -407,7 +402,7 @@ mod tests {
         assert_ne!(tehran.date(), null_island.date());
         let set: HashSet<BadiMoment> = [tehran.clone(), null_island].into_iter().collect();
         assert_eq!(set.len(), 1);
-        let later = tehran.checked_add(SignedDuration::from_nanos(1)).unwrap();
+        let later = &tehran + SignedDuration::from_nanos(1);
         let set: HashSet<BadiMoment> = [tehran, later].into_iter().collect();
         assert_eq!(set.len(), 2);
     }

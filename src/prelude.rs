@@ -4,6 +4,6 @@
 
 pub use crate::{
     BadiCycle, BadiDate, BadiDateDaysIterator, BadiDateError, BadiDateLike, BadiDateTime,
-    BadiMoment, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Coordinates, DayChangeAction,
-    LocalMoments, Location, Named, YearName,
+    BadiMoment, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Coordinates, LocalMoments,
+    Location, Named, YearName,
 };

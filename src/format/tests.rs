@@ -542,14 +542,16 @@ fn the_fifth_day_of_ayyamiha() {
     ));
 }
 
-// Second 60 is rejected rather than normalized by Jiff.
+// Second 60 is read as 59, as Jiff reads it; 61 is not a second.
 #[test]
 fn a_leap_second() {
     let format = DateTimeFormat::parse("%F %H:%M:%S%.3f").unwrap();
-    assert!(matches!(
-        BadiDateTime::parse_from_str("183-01-01 23:59:60.500", &format),
-        Err(BadiDateError::LeapSecondNotSupported)
-    ));
+    let read = |text| BadiDateTime::parse_from_str(text, &format);
+    assert_eq!(
+        read("183-01-01 23:59:60.500").unwrap(),
+        read("183-01-01 23:59:59.500").unwrap()
+    );
+    assert!(read("183-01-01 23:59:61.500").is_err());
 }
 
 // Text around the codes is kept as it is: emoji, right-to-left marks,

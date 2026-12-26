@@ -345,7 +345,7 @@ impl Location {
 
     /// `date` if this location's clock did not skip it, or else the next day
     /// it did not skip.
-    fn this_or_next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+    pub(crate) fn this_or_next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
         if self.clock_skipped(date) {
             self.next_day_not_skipped(date)
         } else {
@@ -881,14 +881,7 @@ mod tests {
             (edmonton.clone(), (2027, 3, 10), utc(2027, 3, 10, 14, 1)),
         ];
         for (location, (y, m, d), usno) in cases {
-            within_a_minute(
-                ending(y, m, d)
-                    .sunrise(&location)
-                    .unwrap()
-                    .zoned()
-                    .timestamp(),
-                usno,
-            );
+            within_a_minute(ending(y, m, d).sunrise(&location).zoned().timestamp(), usno);
         }
     }
 

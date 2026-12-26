@@ -33,7 +33,7 @@ fn answers() -> Vec<Answer> {
                     badi.date(),
                     badi.start().zoned().timestamp(),
                     badi.end().unwrap().zoned().timestamp(),
-                    badi.date().sunrise(place).unwrap().zoned().timestamp(),
+                    badi.date().sunrise(place).zoned().timestamp(),
                 )
             })
         })

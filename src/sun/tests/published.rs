@@ -132,7 +132,7 @@ fn sunrises_match_the_naval_observatory() {
     for row in &rows() {
         let place = location(row.latitude, row.longitude, row.time_zone.clone());
         let date = BadiDate::try_from(row.date).unwrap();
-        let sunrise = date.sunrise(&place).unwrap().zoned().timestamp();
+        let sunrise = date.sunrise(&place).zoned().timestamp();
         let off = gap(sunrise, row, row.sunrise);
         worst = worst.max(off);
         assert!(

@@ -321,9 +321,7 @@ Chrono conversions are opt-in behind `chrono-compat`: `BadiDate` and
 `BadiWeekday` convert both ways, `BadiMoment::at_chrono` accepts any Chrono
 moment, and `TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>` returns
 the same instant when the zone exists in Chrono-Tz. The small `chrono_compat`
-module converts times, durations and zones. Chrono leap seconds return
-`LeapSecondNotSupported`; they are never clamped or normalized. Chrono-Tz may
-have older rules than Jiff's bundled database, so a named zone conversion uses
+module converts times, durations and zones. Chrono-Tz may have older rules than Jiff's bundled database, so a named zone conversion uses
 Jiff's current rules. Converting the instant back does not change it, but
 Chrono-Tz may render its older offset.
 
@@ -335,8 +333,8 @@ service. But Jiff has no distinct
 POSIX timestamps therefore omits each positive leap second from the physical
 SI elapsed time. Applications needing leap-aware UTC labels or exact SI
 durations across leap seconds need a continuous timescale such as TAI and
-authoritative leap-second data at the UTC boundary. Jiff's own parser constrains
-`:60` to `:59`; the crate rejects it instead so no value is silently changed.[^jiff-leap]
+authoritative leap-second data at the UTC boundary. Second 60 becomes 59, in
+text, JSON and Chrono values alike, as Jiff reads it.[^jiff-leap]
 
 ### A clock time on a Badí‘ date, at a location
 
@@ -387,35 +385,49 @@ already valid, so no separate `Result` is needed.
 
 ## Arithmetic
 
-- `BadiDate`: add or subtract days; add or subtract months, with a
-  `DayChangeAction`, through the nineteen months only, never landing in
-  Ayyám-i-Há, as Noda Time and Time4J do;[^noda][^time4j] from Ayyám-i-Há
-  one month on is ‘Alá’ and one month back is Mulk, its neighbours, as in
-  Noda Time ("A month is one of the nineteen" in `DECISIONS.md`). Every
-  month has 19 days, so `Keep` keeps the day.
-  Add or subtract years: the same month and day; 5 Ayyám-i-Há
-  becomes 4 Ayyám-i-Há in a year that has 4, as Noda Time and Time4J
-  do.[^noda][^time4j]
-- `BadiDateTime`: the same moves as `BadiDate` (`BadiDateLike`),
-  keeping the clock time. Hours and minutes need a `Location`.
-- `BadiMoment`: `checked_add` or `checked_sub` a `SignedDuration`. This is
-  exact elapsed time with one answer; the Badí‘ date is worked out again at its
-  location.
-- `BadiMoment`: the same moves as `BadiDate` (`BadiDateLike`),
-  keeping the `Location` and the share of the day: the moment lands as far
-  through the new date, from its starting sunset to its ending one, as it
-  was through its own, rounded down to the nanosecond. A Badí‘ day runs
-  from sunset to sunset, and sunset moves from day to day, so a clock time
-  near sunset falls on the new date twice or never. Keeping the share always
-  lands on the new date, once. Just after sunset stays just after sunset.
-  Moved onto a day with a daylight-saving change, the clock time can shift
-  by part of the change. The one exception is a date that never happens at
-  the location, because its clock skipped the day the date would end on
-  (Samoa, 30 December 2011, in "When a day begins"): a move onto it returns
-  `DateNeverHappens` rather than a moment on another date.
-- The same clock time some days later ("7 pm in three days") is a clock time
-  on a date, so it goes through `BadiDateTime`: add the days, then add
-  a `Location`, which returns `LocalMoments`.
+The crate does what Jiff does.[^jiff-arithmetic] `+`, `-`, `checked_add` and
+`checked_sub` take Jiff's own units (`1.day()`, `1.month()`, `1.year()`) and
+durations on all three date types, and read them in the Badí‘ calendar. The
+crate has no units of its own. Everything is Badí‘ unless the name says
+`gregorian`: `checked_add_gregorian` and `checked_sub_gregorian` take the same
+units, Jiff does the adding in the Gregorian calendar, and the answer becomes a
+Badí‘ date again. Past the end of the calendar the `checked_` methods return an
+error, and `+` and `-` panic.
+
+What each unit means, and what each date type keeps, is in the docs of
+`BadiDateLike`, with examples. The reasons:
+
+- **Order.** Years and months are added together first, then weeks and days,
+  then hours and smaller units, as in Jiff.
+- **A month is one of the nineteen.** `1.month()` is a count of months, never
+  19 days, and never lands in Ayyám-i-Há, as in Noda Time ("Ayyam-i-Ha are
+  counted as extra days at the end of month 18") and Time4J ("interprete
+  ayyam-i-ha as extension of month 18").[^noda][^time4j] From Ayyám-i-Há the
+  crate follows Noda Time: one month on is ‘Alá’ and one month back is Mulk,
+  its neighbours, and the day is kept. Time4J treats Ayyám-i-Há as part of Mulk
+  in both directions, so a month back from it lands in S͟haraf, and it sets the
+  day to 19. Ayyám-i-Há is reached by name
+  (`with_month(BadiMonth::AyyamIHa)`) or by days. `BadiMonth::next` and
+  `previous` step through all twenty periods of the year, for the next page of
+  a calendar.
+- **5 Ayyám-i-Há becomes 4** in a year that has 4, as in Noda Time and
+  Time4J.[^noda][^time4j]
+- **A moment keeps its share of the day.** It lands as far through the new
+  date, from its starting sunset to its ending one, as it was through its own,
+  rounded down to the nanosecond. Sunset moves from day to day, so a clock time
+  near sunset falls on the new date twice or never; the share lands on it
+  exactly once, and just after sunset stays just after sunset. Moved onto a day
+  with a daylight-saving change, the clock time can shift by part of the change.
+- **A date that never happens at the location** ("When a day begins") gives the
+  next date that does, as Jiff moves a day the clock skipped to the day after
+  it. So a day back from 1 S͟haraf 168 in Samoa is 1 S͟haraf again, as Jiff's
+  `yesterday` from that Saturday is Saturday.
+- **Hours need a place.** A `BadiDateTime` has no location, so sunset is
+  unknown, and adding hours to it is `TimeNeedsLocation`.
+- **The same clock time some days later** ("7 pm in three days"):
+  `checked_add_gregorian` on a `BadiMoment` keeps the clock time, as Jiff does.
+  On a Badí‘ date, add the days to a `BadiDateTime`, then add a `Location`,
+  which returns `LocalMoments`.
 
 ## Weekday and Váḥid
 
@@ -573,7 +585,7 @@ without the `unstable-format` feature: three numbers joined by `-`, each
 - **Clock times** are read by chrono's rules, from the same time pieces: the
   minute is always needed, a 12-hour clock needs am or pm, and either must
   agree with a 24-hour hour. `%.f`, which prints nothing on a whole second,
-  reads nothing there. Second 60 is `LeapSecondNotSupported`.
+  reads nothing there. Second 60 is read as 59 ("Conversions").
 
 ## Names a program supplies
 
@@ -634,7 +646,7 @@ At several locations and seasons, every minute across sunset:
   correction for the Earth's changing rotation, ends there in `solar-positioning`,[^delta-t] and so does ELP/MPP02 in
   `celestial-ephemeris`. 1156 BE ends in March 3000, so its Ayyám-i-Há
   cannot be known.
-- Outside 1–1155 BE every operation returns `DateNotSupported`, never a
+- Outside 1–1155 BE every operation fails with `DateNotSupported`, never a
   partial answer.
 - `is_confirmed()` checks the year: `true` up to 221 BE, `false` after.
 
@@ -648,10 +660,12 @@ must hold; reaching one is a bug in the crate, not an error for the caller to
 handle.
 
 As in Jiff, `new` returns a `Result`, `constant` is a `const fn` for values
-known to be good and panics on an invalid one, and `now` returns the moment itself. The
-sunrise, sunset and solar noon methods of a `BadiMoment` return no `Result`
-either: its location and date are already checked, so they panic only if the
-astronomical calculation itself fails.
+known to be good and panics on an invalid one, and `now` returns the moment itself.
+The start, sunrise, solar noon and midnight of a date always exist, so they
+return no `Result` either: they panic only if the astronomical calculation
+itself fails. The one midnight that does not exist, and panics, is that of
+1 Bahá 1 BE where the clock is so far ahead of the Sun that the date began
+after midnight.
 
 Deserializing checks a value the same way as creating it.
 `BadiDateError` is marked as able to grow (`#[non_exhaustive]`), so a
@@ -667,7 +681,7 @@ Deserializing checks a value the same way as creating it.
 | `DateTextInvalid`      | text read with `parse()` is not a date in the form YYY-MM-DD, such as "183-14-05" |
 | `LatitudeInvalid`, `LongitudeInvalid` | coordinates out of range |
 | `TimeZoneHasNoLocation`| `Location::approximate_from_time_zone` with a zone that has no location |
-| `DateNeverHappens`     | the location's clock skipped the day the date would end on: a `BadiMoment` moves to that date ("Arithmetic"), or its sunrise, solar noon or midnight there is asked for |
+| `TimeNeedsLocation`   | hours or smaller units are added to a `BadiDateTime` ("Arithmetic") |
 | `FormatCodeInvalid`    | a format string holds a code formatting doesn't have (`docs/format.md`) |
 | `FormatTimeCodeInDate` | a date's format string holds a time code |
 | `FormatZoneCodeWithoutZone` | a date's or a `BadiDateTime`'s format string holds a time zone code |
@@ -794,6 +808,11 @@ None.
 [^usno-api]: US Naval Observatory, "Sun and Moon Data for One Day", API,
     <https://aa.usno.navy.mil/api/rstt/oneday?date=2026-04-27&coords=39.613319,-105.016647&tz=-7&dst=true>
     (change `date` for the other days).
+
+[^jiff-arithmetic]: Jiff 1.1.1, `civil::Date`, `civil::DateTime` and
+    `ZonedDateTime`, `checked_add`,
+    <https://docs.rs/jiff/1.1.1/jiff/struct.ZonedDateTime.html#method.checked_add>,
+    retrieved 2026-12-25.
 
 [^time4j]: Time4J, `base/src/main/java/net/time4j/calendar/bahai/BadiCalendar.java`,
     <https://github.com/MenoData/Time4J>.

@@ -1,4 +1,4 @@
-use jiff::{SignedDuration, Timestamp};
+use jiff::{SignedDuration, Timestamp, ToSpan};
 // Moves of a `BadiMoment` ("Arithmetic" in docs/design.md), at the
 // locations and seasons of the sunset sweep. A move keeps the share of the
 // day: it lands on the date moved to, between its sunsets, as far through
@@ -9,19 +9,19 @@ use jiff::{SignedDuration, Timestamp};
 // ending sunset, and every ten minutes between, which crosses each
 // daylight-saving change.
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, DayChangeAction, Location};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, Location};
 
 use crate::test_support::{assert_moved, cases, day_at};
 
 /// Whether `date` happens at `location`: a date that would end on a day
 /// the clock skipped begins and ends at the same sunset.
 fn happens(date: &BadiDate, location: Location) -> bool {
-    date.start(&location).unwrap() != date.end(&location).unwrap()
+    date.start(&location) != date.end(&location).unwrap()
 }
 
 /// Moments at the edges of `date` at `location`, and every ten minutes.
 fn moments_in(date: &BadiDate, location: Location) -> Vec<Timestamp> {
-    let start = date.start(&location).unwrap().zoned().timestamp();
+    let start = date.start(&location).zoned().timestamp();
     let end = date.end(&location).unwrap().zoned().timestamp();
     let mut moments = vec![
         start,
@@ -80,7 +80,7 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         if !happens(&date, location.clone()) || !happens(&next, location.clone()) {
             continue;
         }
-        let next_start = next.start(&location).unwrap().zoned().timestamp();
+        let next_start = next.start(&location).zoned().timestamp();
         let next_end = next.end(&location).unwrap().zoned().timestamp();
         let at_sunset = BadiMoment::at(start, &location)
             .unwrap()
@@ -121,17 +121,41 @@ fn every_move_keeps_the_share() {
     type Move = fn(&BadiMoment) -> Result<BadiMoment, crate::BadiDateError>;
     type NaiveMove = fn(&BadiDate) -> Result<BadiDate, crate::BadiDateError>;
     let moves: [(&str, Move, NaiveMove); 12] = [
-        ("+19 days", |x| x.add_days(19), |x| x.add_days(19)),
-        ("-19 days", |x| x.add_days(-19), |x| x.add_days(-19)),
-        ("+365 days", |x| x.add_days(365), |x| x.add_days(365)),
-        ("+1000 days", |x| x.add_days(1000), |x| x.add_days(1000)),
-        ("-1000 days", |x| x.add_days(-1000), |x| x.add_days(-1000)),
+        (
+            "+19 days",
+            |x| x.checked_add(19.days()),
+            |x| x.checked_add(19.days()),
+        ),
+        (
+            "-19 days",
+            |x| x.checked_sub(19.days()),
+            |x| x.checked_sub(19.days()),
+        ),
+        (
+            "+365 days",
+            |x| x.checked_add(365.days()),
+            |x| x.checked_add(365.days()),
+        ),
+        (
+            "+1000 days",
+            |x| x.checked_add(1000.days()),
+            |x| x.checked_add(1000.days()),
+        ),
+        (
+            "-1000 days",
+            |x| x.checked_sub(1000.days()),
+            |x| x.checked_sub(1000.days()),
+        ),
         (
             "+1 month",
-            |x| x.add_months(1, DayChangeAction::Keep),
-            |x| x.add_months(1, DayChangeAction::Keep),
+            |x| x.checked_add(1.month()),
+            |x| x.checked_add(1.month()),
         ),
-        ("+1 year", |x| x.add_years(1), |x| x.add_years(1)),
+        (
+            "+1 year",
+            |x| x.checked_add(1.year()),
+            |x| x.checked_add(1.year()),
+        ),
         ("next Feast", |x| x.next_feast(), |x| x.next_feast()),
         (
             "previous Feast",
@@ -163,14 +187,13 @@ fn every_move_keeps_the_share() {
                     );
                     continue;
                 };
-                // A date the location's clock skipped never happens there.
-                if !happens(&target, location.clone()) {
-                    assert!(
-                        matches!(move_it(&from), Err(BadiDateError::DateNeverHappens(ref never)) if *never == target),
-                        "{context}"
-                    );
-                    continue;
-                }
+                // A date the location's clock skipped gives the next that
+                // happens there. No clock skipped two days together.
+                let target = if happens(&target, location.clone()) {
+                    target
+                } else {
+                    target.next_day().unwrap()
+                };
                 assert_moved(&context, &from, move_it(&from), &target);
             }
         }

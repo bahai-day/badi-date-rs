@@ -80,12 +80,34 @@
 //! use badi_date::{BadiDate, BadiDateLike, BadiMonth};
 //!
 //! let last_day = BadiDate::new(181, BadiMonth::Ala, 19)?;
-//! let naw_ruz = last_day.add_days(1)?;
+//! let naw_ruz = last_day.next_day()?;
 //! assert_eq!(naw_ruz, BadiDate::new(182, BadiMonth::Baha, 1)?);
 //!
 //! // A fixed date in your code: no `Result`, and an invalid date does not compile.
 //! const NAW_RUZ: BadiDate = BadiDate::constant(182, BadiMonth::Baha, 1);
 //! assert_eq!(naw_ruz, NAW_RUZ);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! Add and subtract Jiff's units. They are Badí‘ days, months and years unless
+//! the method's name says `gregorian`
+//! ([what each unit means](BadiDateLike#adding-and-subtracting)):
+//!
+//! ```
+//! use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+//! use jiff::ToSpan;
+//!
+//! // Naw-Rúz 183 is 21 March 2026.
+//! let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1)?;
+//!
+//! // One Badí‘ month later: 1 Jalál, which is 9 April.
+//! assert_eq!(naw_ruz + 1.month(), BadiDate::new(183, BadiMonth::Jalal, 1)?);
+//!
+//! // One Gregorian month later: 21 April, which is 13 Jalál.
+//! assert_eq!(
+//!     naw_ruz.checked_add_gregorian(1.month())?,
+//!     BadiDate::new(183, BadiMonth::Jalal, 13)?,
+//! );
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
@@ -158,16 +180,15 @@
 //!   explicitly.
 //! - **Skipped calendar days:** If a time zone skips an entire calendar day
 //!   (for example, Samoa skipping 30 December 2011), the Badí‘ date that would
-//!   end on that day never happens at that location. Methods that require that
-//!   date return [`BadiDateError::DateNeverHappens`].
-//! - **Leap seconds:** Jiff follows POSIX time and cannot represent `23:59:60`.
-//!   Leap seconds in serialized input or Chrono conversions are rejected with
-//!   [`BadiDateError::LeapSecondNotSupported`] rather than silently altered.
+//!   end on that day never happens at that location. A [`BadiMoment`] moved
+//!   onto that date goes to the next date that does happen there.
+//! - **Leap seconds:** As in Jiff, second `60` becomes `59`.
 //!
 //! ## Error handling
 //!
 //! - Operations that can fail return `Result<T, BadiDateError>`, including any
-//!   calculation that leaves the supported range (1–1155 BE).
+//!   calculation that leaves the supported range (1–1155 BE). The `+` and `-`
+//!   operators panic instead, as in Jiff.
 //! - Values that can legitimately be absent (such as a Holy Day on an ordinary
 //!   day, or real sunset during polar day/night) return `Option<T>`.
 //! - Use `new` for values that might be invalid, such as what a user types: it
@@ -193,7 +214,6 @@
 //! | [`YearName`] | `"Javab"` |
 //! | [`BahaiHolyDay`] | `"NawRuz"` |
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
-//! | [`DayChangeAction`] | `"Keep"` |
 //!
 //! A [`Location`]'s time zone is serialized as an IANA name or a fixed offset
 //! (`±HH[:MM[:SS]]`). POSIX and unknown time zones have no stable serialized
@@ -228,8 +248,7 @@
 //! - **`chrono-compat`**: Optional conversions with `chrono` and `chrono-tz`.
 //!   Adds `BadiMoment::at_chrono`,
 //!   `TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>`, and the
-//!   `chrono_compat` module for times, durations, and zones. Chrono leap
-//!   seconds return [`BadiDateError::LeapSecondNotSupported`]. Named zone
+//!   `chrono_compat` module for times, durations, and zones. Named zone
 //!   conversions use Jiff's bundled IANA rules while preserving the exact
 //!   instant.
 //! - **`unstable-format`**: Formatting and parsing Badí‘ dates and times as
@@ -279,9 +298,10 @@ pub use icu_locale_core::{LanguageIdentifier, langid};
 #[cfg(feature = "chrono-compat")]
 pub mod chrono_compat;
 
+pub use arithmetic::BadiArithmetic;
 pub use badi_cycle::BadiCycle;
 pub use badi_date::{BadiDate, BadiDateDaysIterator};
-pub use badi_date_like::{BadiDateLike, DayChangeAction};
+pub use badi_date_like::BadiDateLike;
 pub use badi_date_time::BadiDateTime;
 pub use badi_moment::BadiMoment;
 pub use badi_month::BadiMonth;
@@ -296,6 +316,7 @@ pub use location::Location;
 pub use names::Named;
 pub use year_name::YearName;
 
+mod arithmetic;
 mod badi_cycle;
 mod badi_date;
 mod badi_date_like;

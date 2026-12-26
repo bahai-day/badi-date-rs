@@ -11,7 +11,7 @@ use jiff::{
 use std::cmp::Ordering;
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location,
+    BadiDate, BadiDateError, BadiMoment, BadiMonth, Coordinates, Location,
     test_support::{location, world},
 };
 
@@ -114,18 +114,6 @@ fn equality_agrees_with_ordering() {
         assert_eq!(here, there, "{name}");
         assert_eq!(here.cmp(&there), Ordering::Equal, "{name}");
     }
-}
-
-// Chrono can hold a leap second, 23:59:60. It is rejected explicitly.
-#[cfg(feature = "chrono-compat")]
-#[test]
-fn leap_second_clock_time() {
-    let leap = chrono::NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
-    let day = chrono::NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
-    assert!(matches!(
-        BadiMoment::at_chrono(day.and_time(leap).and_utc(), &littleton()),
-        Err(crate::BadiDateError::LeapSecondNotSupported)
-    ));
 }
 
 // On a `BadiMoment`, the sunrise of its date at its location, on the same
@@ -283,13 +271,13 @@ fn real_sunrise_and_sunset_beyond_60() {
 fn real_sun_times_on_the_last_supported_date() {
     let last = BadiDate::new(1155, BadiMonth::Ala, 19).unwrap();
 
-    let tehran = last.start(&Location::TEHRAN).unwrap();
+    let tehran = last.start(&Location::TEHRAN);
     let sunset: Timestamp = tehran.real_sunset().unwrap().into();
     let end = tehran.zoned().timestamp() + tehran.day_duration();
     assert_eq!(sunset, end);
 
     let behind = jiff::tz::TimeZone::fixed(jiff::tz::offset(-12));
-    let tromso = last.start(&location(69.6492, 18.9553, behind)).unwrap();
+    let tromso = last.start(&location(69.6492, 18.9553, behind));
     let noon: Timestamp = tromso.real_solar_noon().into();
     let mean_noon = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2999, 3, 20, 10, 44, 0)
@@ -317,55 +305,15 @@ fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
     }
 }
 
-// Samoa's clocks skipped Friday 30 December 2011, so 19 Masá’il 168, which
-// would end on it, never happens there ("whole_day_clock_changes.rs"), and
-// neither does its midnight: an error, not the next day's midnight. The
-// next date, 1 S͟haraf, has its midnight on Saturday.
-#[test]
-fn midnight_of_a_date_the_clock_skipped_never_happens() {
-    let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
-    let masail_19 = BadiDate::new(168, BadiMonth::Masail, 19).unwrap();
-    assert!(matches!(
-        masail_19.midnight(&apia),
-        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19
-    ));
-    let sharaf_1 = masail_19.next_day().unwrap();
-    let midnight = sharaf_1.midnight(&apia).unwrap();
-    assert_eq!(midnight.date(), sharaf_1);
-    assert_eq!(
-        midnight.zoned().timestamp(),
-        jiff::tz::get!("Pacific/Apia")
-            .at_ymd_hms(2011, 12, 31, 0, 0, 0)
-            .unwrap()
-    );
-    // From a moment on Thursday, moved onto the skipped date: the move
-    // itself is the error.
-    let thursday = BadiMoment::at(
-        jiff::tz::get!("Pacific/Apia")
-            .at_ymd_hms(2011, 12, 29, 12, 0, 0)
-            .unwrap(),
-        &apia,
-    )
-    .unwrap();
-    assert!(matches!(
-        thursday.next_day(),
-        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19
-    ));
-}
-
 // 100° W kept on UTC: the clock is about 6 h 40 min ahead of the sun, so the
 // sunset that begins 1 Bahá 1 BE comes after midnight on 21 March 1844
 // (the US Naval Observatory gives 00:52 UT at 40° N, 100° W). At that
-// midnight the date in progress is the one before 1 BE: an error, not a
-// panic.
+// midnight the date in progress is the one before 1 BE, which the calendar
+// doesn't have: the one midnight that panics.
 #[test]
-fn midnight_before_the_first_date_is_an_error() {
+#[should_panic(expected = "midnight is within the calendar")]
+fn midnight_before_the_first_date_panics() {
     let far = location(40.0, -100.0, jiff::tz::TimeZone::UTC);
     let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap();
-    let start = first.start(&far).unwrap();
-    assert_eq!(start.date(), first);
-    assert!(matches!(
-        start.midnight(),
-        Err(BadiDateError::DateNotSupported)
-    ));
+    first.start(&far).midnight();
 }

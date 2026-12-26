@@ -158,7 +158,10 @@ impl Sealed for BadiWeekday {
 #[cfg(test)]
 mod tests {
     use crate::test_support::{DateTestExt as _, TimeTestExt as _};
-    use jiff::civil::{Date, Time, Weekday};
+    use jiff::{
+        ToSpan,
+        civil::{Date, Time, Weekday},
+    };
     // The weekday ("Weekday and Váḥid" in `docs/design.md`). Names, order and
     // Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
     // <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
@@ -277,10 +280,16 @@ mod tests {
     #[test]
     fn after_a_move() {
         let naw_ruz = date(183, BadiMonth::Baha, 1);
-        assert_eq!(naw_ruz.add_days(7).unwrap().weekday(), BadiWeekday::Jalal);
-        assert_eq!(naw_ruz.add_days(1).unwrap().weekday(), BadiWeekday::Jamal);
         assert_eq!(
-            naw_ruz.add_days(-1).unwrap().weekday(),
+            naw_ruz.checked_add(7.days()).unwrap().weekday(),
+            BadiWeekday::Jalal
+        );
+        assert_eq!(
+            naw_ruz.checked_add(1.day()).unwrap().weekday(),
+            BadiWeekday::Jamal
+        );
+        assert_eq!(
+            naw_ruz.checked_sub(1.day()).unwrap().weekday(),
             BadiWeekday::Istiqlal
         );
     }

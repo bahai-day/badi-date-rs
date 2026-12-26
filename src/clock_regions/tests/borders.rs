@@ -792,8 +792,8 @@ fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
         let start_zoned = place.sunset(evening).unwrap();
         let start = start_zoned.timestamp();
         let date = BadiDate::try_from(evening).unwrap();
-        let sunrise = date.sunrise(&place).unwrap();
-        let noon = date.solar_noon(&place).unwrap();
+        let sunrise = date.sunrise(&place);
+        let noon = date.solar_noon(&place);
         // A sunset just after midnight on the clock belongs to the evening
         // before (western Alaska in June, on a clock 3 hours ahead of the sun).
         let after_midnight = rule == Sunset && start_zoned.date() == evening.tomorrow().unwrap();

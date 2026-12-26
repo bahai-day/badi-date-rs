@@ -436,10 +436,11 @@ impl TimeItem {
                 TimeNumber::Hour => two_digits(&mut fields.hour, 0..=23),
                 TimeNumber::Hour12 => two_digits(&mut fields.hour12, 1..=12),
                 TimeNumber::Minute => two_digits(&mut fields.minute, 0..=59),
-                TimeNumber::Second if matches!(read_number(text, 2), Some((60, _))) => {
-                    Err(BadiDateError::LeapSecondNotSupported)
-                }
-                TimeNumber::Second => two_digits(&mut fields.second, 0..=59),
+                // A leap second becomes 59, as Jiff reads it.
+                TimeNumber::Second => match read_number(text, 2) {
+                    Some((60, length)) => set(&mut fields.second, 59).map(|()| length),
+                    _ => two_digits(&mut fields.second, 0..=59),
+                },
                 TimeNumber::Nanosecond => {
                     let (value, length) = read_number(text, 9).ok_or_else(no_match)?;
                     set(&mut fields.nanosecond, value)?;
@@ -503,8 +504,7 @@ impl BadiDateTime {
     ///
     /// # Errors
     ///
-    /// Same as [`BadiDate::parse_from_str`], plus
-    /// [`BadiDateError::LeapSecondNotSupported`] if the input specifies second `60`.
+    /// Same as [`BadiDate::parse_from_str`]. Second `60` is read as `59`.
     pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, BadiDateError> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }

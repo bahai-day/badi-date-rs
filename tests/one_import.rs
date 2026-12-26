@@ -1,6 +1,8 @@
 // One import is enough for every shared method on all three date types
 // ("Types" in docs/design.md).
 
+use jiff::ToSpan;
+
 use badi_date::BadiDateLike;
 
 macro_rules! call_every_method {
@@ -21,9 +23,9 @@ macro_rules! call_every_method {
         let _ = (value.next_feast(), value.previous_feast());
         let _ = value.previous_or_current_feast();
         let _ = (value.next_naw_ruz(), value.previous_naw_ruz());
-        let _ = value.add_days(1);
-        let _ = value.add_months(1, badi_date::DayChangeAction::Keep);
-        let _ = value.add_years(1);
+        let _ = value.checked_add(1.day());
+        let _ = value.checked_add(1.month());
+        let _ = value.checked_add(1.year());
         let _ = (value.next_month(), value.previous_month());
         let _ = (value.next_day(), value.previous_day());
         let _ = (

@@ -1,7 +1,9 @@
 // The methods every date type shares ("Types" and "Arithmetic" in
 // `docs/design.md`), and their edges.
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, DayChangeAction};
+use jiff::ToSpan;
+
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay};
 
 mod arithmetic_laws;
 mod date_arithmetic;
@@ -53,17 +55,14 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
     let ayyamiha = |year, day| BadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap();
     let badi = date(181, 1, 2);
     assert_eq!(badi.next_day()?, date(181, 1, 3));
-    assert_eq!(badi.add_days(-2)?, date(180, 19, 19));
-    assert_eq!(badi.add_days(-2)?.add_days(2)?, badi);
-    assert_eq!(badi.add_days(-21)?, ayyamiha(180, 4));
-    assert_eq!(ayyamiha(180, 4).add_days(1)?, date(180, 19, 1));
-    assert_eq!(date(180, 18, 19).add_days(5)?, date(180, 19, 1));
+    assert_eq!(badi.checked_sub(2.days())?, date(180, 19, 19));
+    assert_eq!(badi.checked_sub(2.days())?.checked_add(2.days())?, badi);
+    assert_eq!(badi.checked_sub(21.days())?, ayyamiha(180, 4));
+    assert_eq!(ayyamiha(180, 4).checked_add(1.day())?, date(180, 19, 1));
+    assert_eq!(date(180, 18, 19).checked_add(5.days())?, date(180, 19, 1));
     assert_eq!(badi.next_month()?, date(181, 2, 2));
     assert_eq!(date(180, 18, 17).next_month()?, date(180, 19, 17));
-    assert_eq!(
-        date(180, 18, 17).add_months(2, DayChangeAction::Keep)?,
-        date(181, 1, 17)
-    );
+    assert_eq!(date(180, 18, 17).checked_add(2.months())?, date(181, 1, 17));
     assert_eq!(date(180, 18, 17).next_feast()?, date(180, 19, 1));
     assert_eq!(date(180, 18, 1).next_feast()?, date(180, 19, 1));
     assert_eq!(date(180, 18, 17).previous_feast()?, date(180, 18, 1));
@@ -79,22 +78,21 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
 // going forward and the start of ‘Alá’ going back, and never lands in it.
 #[test]
 fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
-    use DayChangeAction::Keep;
     let ayyamiha_3 = BadiDate::new(183, BadiMonth::AyyamIHa, 3)?;
-    assert_eq!(date(183, 18, 19).add_months(1, Keep)?, date(183, 19, 19));
-    assert_eq!(ayyamiha_3.add_months(1, Keep)?, date(183, 19, 3));
+    assert_eq!(date(183, 18, 19).checked_add(1.month())?, date(183, 19, 19));
+    assert_eq!(ayyamiha_3.checked_add(1.month())?, date(183, 19, 3));
     assert_eq!(ayyamiha_3.next_month()?, date(183, 19, 3));
     // Time4J's test moves Ayyám-i-Há 3 on by 3 months to Jalál of the next
     // year (BadiUnitTest.java); the day kept is the 3rd.
-    assert_eq!(ayyamiha_3.add_months(3, Keep)?, date(184, 2, 3));
-    assert_eq!(ayyamiha_3.add_months(-1, Keep)?, date(183, 18, 3));
+    assert_eq!(ayyamiha_3.checked_add(3.months())?, date(184, 2, 3));
+    assert_eq!(ayyamiha_3.checked_sub(1.month())?, date(183, 18, 3));
     assert_eq!(ayyamiha_3.previous_month()?, date(183, 18, 3));
-    assert_eq!(date(183, 19, 1).add_months(1, Keep)?, date(184, 1, 1));
-    assert_eq!(date(184, 1, 1).add_months(-1, Keep)?, date(183, 19, 1));
-    assert_eq!(date(183, 5, 7).add_months(19, Keep)?, date(184, 5, 7));
-    assert_eq!(date(184, 5, 7).add_months(-19, Keep)?, date(183, 5, 7));
-    assert_eq!(ayyamiha_3.add_months(19, Keep)?, date(184, 18, 3));
-    assert_eq!(ayyamiha_3.add_months(-19, Keep)?, date(182, 19, 3));
+    assert_eq!(date(183, 19, 1).checked_add(1.month())?, date(184, 1, 1));
+    assert_eq!(date(184, 1, 1).checked_sub(1.month())?, date(183, 19, 1));
+    assert_eq!(date(183, 5, 7).checked_add(19.months())?, date(184, 5, 7));
+    assert_eq!(date(184, 5, 7).checked_sub(19.months())?, date(183, 5, 7));
+    assert_eq!(ayyamiha_3.checked_add(19.months())?, date(184, 18, 3));
+    assert_eq!(ayyamiha_3.checked_sub(19.months())?, date(182, 19, 3));
     Ok(())
 }
 
@@ -170,16 +168,8 @@ fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
 // The largest moves there are fail cleanly.
 #[test]
 fn extreme_moves_are_err() {
-    assert!(first_day().add_days(i32::MAX).is_err());
-    assert!(last_day().add_days(i32::MIN).is_err());
-    assert!(
-        first_day()
-            .add_months(i32::MAX, DayChangeAction::Keep)
-            .is_err()
-    );
-    assert!(
-        last_day()
-            .add_months(i32::MIN, DayChangeAction::Keep)
-            .is_err()
-    );
+    assert!(first_day().checked_add(7_304_484.days()).is_err());
+    assert!(last_day().checked_add((-7_304_484).days()).is_err());
+    assert!(first_day().checked_add(239_976.months()).is_err());
+    assert!(last_day().checked_add((-239_976).months()).is_err());
 }

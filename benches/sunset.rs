@@ -7,7 +7,7 @@ use std::hint::black_box;
 use badi_date::{BadiDate, BadiDateLike, BadiMoment, Coordinates, Location};
 use criterion::{Criterion, criterion_group, criterion_main};
 use jiff::{
-    SignedDuration, Timestamp,
+    SignedDuration, Timestamp, ToSpan,
     civil::Date,
     tz::{self, TimeZone},
 };
@@ -93,20 +93,16 @@ fn sunrise_and_moves(c: &mut Criterion) {
     c.bench_function("BadiDate::sunrise", |b| {
         b.iter(|| {
             i += 1;
-            black_box(
-                dates[i % dates.len()]
-                    .sunrise(&places[i % places.len()])
-                    .unwrap(),
-            )
+            black_box(dates[i % dates.len()].sunrise(&places[i % places.len()]))
         })
     });
     let moment: Timestamp = "2026-03-20T20:00:00Z".parse().unwrap();
     let from = BadiMoment::at(moment, &places[1]).unwrap();
     let mut days = 0;
-    c.bench_function("BadiMoment::add_days", |b| {
+    c.bench_function("BadiMoment + days", |b| {
         b.iter(|| {
             days = (days + 1) % 400;
-            black_box(from.add_days(days).unwrap())
+            black_box(from.checked_add(days.days()).unwrap())
         })
     });
 }

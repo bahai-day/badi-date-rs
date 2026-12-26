@@ -1,4 +1,4 @@
-use jiff::civil::Date;
+use jiff::{ToSpan, civil::Date};
 // Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and
 // Naw-Rúz of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035),
 // forward and back.
@@ -233,7 +233,7 @@ fn ridvan() {
             assert_eq!(date.holy_day(), holy_day, "{context}");
             assert_eq!(date.is_feast(), day == 8, "{context}");
             assert_eq!(
-                first_date.add_days(i32::from(day) - 1).unwrap(),
+                first_date.checked_add((i32::from(day) - 1).days()).unwrap(),
                 date,
                 "{context}"
             );

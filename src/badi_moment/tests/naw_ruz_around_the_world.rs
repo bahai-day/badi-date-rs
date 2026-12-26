@@ -60,7 +60,7 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 #[test]
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
-        let start = naw_ruz().start(&location).unwrap().zoned().timestamp();
+        let start = naw_ruz().start(&location).zoned().timestamp();
         let zoned = start.to_zoned_datetime(location.time_zone().clone());
         assert_eq!(zoned.date().to_string(), "2026-03-20", "{name}");
         let usno = zoned

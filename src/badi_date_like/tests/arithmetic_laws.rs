@@ -1,14 +1,12 @@
 use crate::test_support::DateTestExt as _;
-use jiff::civil::Date;
+use jiff::{ToSpan, civil::Date};
 // Rules any calendar's arithmetic must keep, on every day from 172 BE to
 // 222 BE, the World Centre table and the year after it ("Arithmetic" in
 // docs/design.md). A move there and back returns; two moves make one; a
 // move of n days is n days on the Gregorian calendar; 19 months make a
-// year. Then a leap second, and Feasts on Holy Days.
+// year. Then Feasts on Holy Days.
 
-use crate::{BadiDate, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay, DayChangeAction};
-#[cfg(feature = "chrono-compat")]
-use crate::{BadiMoment, Location};
+use crate::{BadiDate, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay};
 
 fn every_day() -> impl Iterator<Item = BadiDate> {
     BadiDate::new(172, BadiMonth::Baha, 1)
@@ -25,8 +23,8 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
     for day in every_day() {
         let gregorian = Date::from(day);
         for jump in JUMPS.into_iter().flat_map(|n| [n, -n]) {
-            let moved = day.add_days(jump).unwrap();
-            assert_eq!(moved.add_days(-jump).unwrap(), day, "{day} {jump}");
+            let moved = day.checked_add(jump.days()).unwrap();
+            assert_eq!(moved.checked_sub(jump.days()).unwrap(), day, "{day} {jump}");
             assert_eq!(
                 (Date::from(moved) - gregorian).get_days(),
                 jump,
@@ -34,8 +32,8 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
             );
             // Two moves make one.
             assert_eq!(
-                moved.add_days(3).unwrap(),
-                day.add_days(jump + 3).unwrap(),
+                moved.checked_add(3.days()).unwrap(),
+                day.checked_add((jump + 3).days()).unwrap(),
                 "{day} {jump}"
             );
         }
@@ -53,16 +51,18 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
 // one.
 #[test]
 fn months_make_a_year() {
-    use DayChangeAction::FirstInMonth;
     for year in 172..=222 {
         for &month in BadiMonth::ALL {
             let first = BadiDate::new(year, month, 1).unwrap();
-            let next_year = first.add_years(1).unwrap();
+            let next_year = first.checked_add(1.year()).unwrap();
             if month != BadiMonth::AyyamIHa {
-                assert_eq!(first.add_months(19, FirstInMonth).unwrap(), next_year);
                 assert_eq!(
-                    first.add_months(-19, FirstInMonth).unwrap(),
-                    first.add_years(-1).unwrap()
+                    first.checked_add(19.months()).unwrap().first_of_month(),
+                    next_year
+                );
+                assert_eq!(
+                    first.checked_sub(19.months()).unwrap().first_of_month(),
+                    first.checked_sub(1.year()).unwrap()
                 );
                 let mut stepped = first;
                 for _ in 0..19 {
@@ -71,15 +71,18 @@ fn months_make_a_year() {
                 assert_eq!(stepped, next_year, "{first}");
             }
             for n in [1, 2, 7, 19, 20, 21] {
-                let there = first.add_months(n, FirstInMonth).unwrap();
+                let there = first.checked_add(n.months()).unwrap().first_of_month();
                 assert_ne!(there.month(), BadiMonth::AyyamIHa, "{first} {n}");
-                let back = there.add_months(-n, FirstInMonth).unwrap();
+                let back = there.checked_sub(n.months()).unwrap().first_of_month();
                 if month != BadiMonth::AyyamIHa {
                     assert_eq!(back, first, "{first} {n}");
                 }
                 assert_eq!(
-                    there.add_months(3, FirstInMonth).unwrap(),
-                    first.add_months(n + 3, FirstInMonth).unwrap(),
+                    there.checked_add(3.months()).unwrap().first_of_month(),
+                    first
+                        .checked_add((n + 3).months())
+                        .unwrap()
+                        .first_of_month(),
                     "{first} {n}"
                 );
             }
@@ -93,12 +96,12 @@ fn months_make_a_year() {
 fn years_there_and_back() {
     for day in every_day() {
         for n in [1, 4, 19, 33] {
-            let there = day.add_years(n).unwrap();
+            let there = day.checked_add(n.years()).unwrap();
             assert_eq!(
                 (there.month(), there.year()),
                 (day.month(), day.year() + n as u16)
             );
-            let back = there.add_years(-n).unwrap();
+            let back = there.checked_sub(n.years()).unwrap();
             if back != day {
                 assert_eq!(
                     (day.month(), day.day()),
@@ -109,19 +112,6 @@ fn years_there_and_back() {
             }
         }
     }
-}
-
-// Chrono holds 23:59:60 as a nanosecond count past a billion. It is
-// rejected, not clamped or silently normalized to the next moment.
-#[cfg(feature = "chrono-compat")]
-#[test]
-fn a_leap_second_is_rejected() {
-    let leap = chrono::NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
-    let day = chrono::NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
-    assert!(matches!(
-        BadiMoment::at_chrono(day.and_time(leap).and_utc(), &Location::TEHRAN),
-        Err(crate::BadiDateError::LeapSecondNotSupported)
-    ));
 }
 
 // When a Twin Holy Birthday falls on the first day of a month, the day has

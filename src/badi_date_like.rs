@@ -1,27 +1,12 @@
 use std::collections::BTreeSet;
 
-use serde::{Deserialize, Serialize};
-
 use crate::{
-    BadiCycle, BadiDate, BadiDateError, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, YearName,
-    badi_year::{LAST_YEAR_CONFIRMED, days_before_year, year_and_day_of_year},
+    BadiArithmetic, BadiCycle, BadiDate, BadiDateError, BadiMonth, BadiWeekday, BahaiEvent,
+    BahaiHolyDay, YearName, badi_year::LAST_YEAR_CONFIRMED,
 };
 
 #[cfg(test)]
 mod tests;
-
-/// Controls which day of the target month is chosen when moving by months
-/// with [`BadiDateLike::add_months`].
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-pub enum DayChangeAction {
-    /// Keeps the same day number (for example, 3 Ayyám-i-Há + 1 month = 3 ‘Alá’).
-    #[default]
-    Keep,
-    /// Moves to day 1 of the target month.
-    FirstInMonth,
-    /// Moves to the last day (day 19) of the target month.
-    LastInMonth,
-}
 
 /// Shared date operations implemented by [`BadiDate`],
 /// [`BadiDateTime`](crate::BadiDateTime), and [`BadiMoment`](crate::BadiMoment).
@@ -29,15 +14,53 @@ pub enum DayChangeAction {
 /// Provides access to date components (year, month, day, weekday, cycles),
 /// Bahá’í observances (Feasts, Holy Days, events), and date arithmetic.
 ///
+/// # Adding and subtracting
+///
+/// Add and subtract [Jiff's own units](jiff::ToSpan). They are Badí‘ units
+/// unless the method's name says `gregorian`:
+///
+/// ```
+/// use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+/// use jiff::ToSpan;
+///
+/// // 10 Mulk 183, which ends on 16 February 2027.
+/// let date = BadiDate::new(183, BadiMonth::Mulk, 10)?;
+///
+/// // A Badí‘ month: 10 ‘Alá’, passing over Ayyám-i-Há.
+/// assert_eq!(date + 1.month(), BadiDate::new(183, BadiMonth::Ala, 10)?);
+///
+/// // A Gregorian month: 16 March 2027, which is 15 ‘Alá’.
+/// assert_eq!(
+///     date.checked_add_gregorian(1.month())?,
+///     BadiDate::new(183, BadiMonth::Ala, 15)?,
+/// );
+/// # Ok::<(), badi_date::BadiDateError>(())
+/// ```
+///
+/// - **Day, week:** 1 day, 7 days. Days of Ayyám-i-Há count.
+/// - **Month:** the same day of the next of the nineteen months. It is not a
+///   number of days, and passes over Ayyám-i-Há. From Ayyám-i-Há, a month on
+///   is ‘Alá’ and a month back is Mulk.
+/// - **Year:** the same day of the next year. 5 Ayyám-i-Há becomes
+///   4 Ayyám-i-Há in a year that has only 4.
+///
+/// `+` and `-` panic if the result is outside 1–1155 BE;
+/// [`checked_add`](Self::checked_add) and [`checked_sub`](Self::checked_sub)
+/// return an error instead.
+///
 /// # Behavior on each type
 ///
-/// - On [`BadiDate`]: moves directly to the new date.
+/// - On [`BadiDate`]: moves directly to the new date. Hours count only in
+///   whole days of 24, as on [`jiff::civil::Date`].
 /// - On [`BadiDateTime`](crate::BadiDateTime): keeps the same wall-clock time.
+///   Without a location sunset is unknown, so adding hours or smaller units
+///   is [`BadiDateError::TimeNeedsLocation`], and `+` panics.
 /// - On [`BadiMoment`](crate::BadiMoment): keeps the same [`Location`](crate::Location)
 ///   and the same proportional position within the Badí‘ day (between its
-///   starting sunset and ending sunset), returning
-///   [`BadiDateError::DateNeverHappens`] if the target date was skipped by the
-///   location's clock.
+///   starting sunset and ending sunset). Hours and smaller units are exact
+///   time. If the location's clock skipped the day the new date would end on
+///   (for example, Samoa on 30 December 2011), it moves to the next date that
+///   happens there.
 ///
 /// All fallible move methods return [`BadiDateError::DateNotSupported`] if the
 /// result falls outside 1–1155 BE.
@@ -50,9 +73,106 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// For [`BadiMoment`](crate::BadiMoment), returns
-    /// [`BadiDateError::DateNeverHappens`] if `date` never happens at its
-    /// location.
+    /// [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError>;
+
+    /// Adds Jiff's units, read in the Badí‘ calendar, such as `1.month()`:
+    /// what each unit means is under
+    /// [Adding and subtracting](Self#adding-and-subtracting).
+    ///
+    /// Years and months are added first, then weeks and days, then hours and
+    /// smaller units, as in Jiff.
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+    /// use jiff::ToSpan;
+    ///
+    /// let date = BadiDate::new(183, BadiMonth::Mulk, 19)?;
+    /// assert_eq!(date.checked_add(1.day())?, BadiDate::new(183, BadiMonth::AyyamIHa, 1)?);
+    /// assert_eq!(date.checked_add(1.year())?, BadiDate::new(184, BadiMonth::Mulk, 19)?);
+    /// assert!(date.checked_add(1000.years()).is_err());
+    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// - [`BadiDateError::DateNotSupported`] if the result is outside
+    ///   1–1155 BE.
+    /// - [`BadiDateError::TimeNeedsLocation`] for hours or smaller units on a
+    ///   [`BadiDateTime`](crate::BadiDateTime).
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError>;
+
+    /// Subtracts Jiff's units, read in the Badí‘ calendar: the same as
+    /// [`Self::checked_add`] with the amount negated.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_add`].
+    fn checked_sub<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+        self.checked_add(amount.into().negated())
+    }
+
+    /// Adds Jiff's units, read in the **Gregorian** calendar: Jiff does the
+    /// adding, and the answer becomes a Badí‘ date again.
+    ///
+    /// A [`BadiDate`] or [`BadiDateTime`](crate::BadiDateTime) counts from the
+    /// Gregorian day it ends on. A [`BadiMoment`](crate::BadiMoment) counts
+    /// from its own Gregorian day and keeps its clock time.
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+    /// use jiff::ToSpan;
+    ///
+    /// // Naw-Rúz 183 is 21 March 2026. A Gregorian month later is 21 April.
+    /// let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1)?;
+    /// let later = naw_ruz.checked_add_gregorian(1.month())?;
+    /// assert_eq!(later, BadiDate::new(183, BadiMonth::Jalal, 13)?);
+    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_add`].
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
+        &self,
+        amount: A,
+    ) -> Result<Self, BadiDateError>;
+
+    /// Subtracts Jiff's units, read in the **Gregorian** calendar: the same as
+    /// [`Self::checked_add_gregorian`] with the amount negated.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_add`].
+    fn checked_sub_gregorian<A: Into<BadiArithmetic>>(
+        &self,
+        amount: A,
+    ) -> Result<Self, BadiDateError> {
+        self.checked_add_gregorian(amount.into().negated())
+    }
+
+    /// Moves to the first day of this month, or of Ayyám-i-Há.
+    ///
+    /// # Panics
+    ///
+    /// For [`BadiMoment`](crate::BadiMoment), panics if the sunset calculation
+    /// fails, which requires a bug in the sun-position library.
+    fn first_of_month(&self) -> Self {
+        self.with_day(1).expect("every month has a first day")
+    }
+
+    /// Moves to the last day of this month: day 19, or day 4 or 5 of
+    /// Ayyám-i-Há.
+    ///
+    /// # Panics
+    ///
+    /// Same as [`Self::first_of_month`].
+    fn last_of_month(&self) -> Self {
+        self.month()
+            .number_of_days(self.year())
+            .and_then(|last| self.with_day(last))
+            .expect("every month has a last day")
+    }
 
     /// Returns the Bahá’í Era (BE) year (`1..=1155`).
     ///
@@ -186,7 +306,7 @@ pub trait BadiDateLike: Clone {
     ///
     /// Returns [`BadiDateError::DateNotSupported`] if the next Feast is past 1155 BE.
     fn next_feast(&self) -> Result<Self, BadiDateError> {
-        self.add_months(1, DayChangeAction::FirstInMonth)
+        self.with_date(self.date().next_month()?.first_of_month())
     }
 
     /// Returns the previous Nineteen Day Feast (day 1 of this month if past
@@ -197,7 +317,7 @@ pub trait BadiDateLike: Clone {
     /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
     fn previous_feast(&self) -> Result<Self, BadiDateError> {
         if self.is_feast() || self.month() == BadiMonth::AyyamIHa {
-            self.add_months(-1, DayChangeAction::FirstInMonth)
+            self.with_date(self.date().previous_month()?.first_of_month())
         } else {
             self.with_day(1)
         }
@@ -237,96 +357,40 @@ pub trait BadiDateLike: Clone {
         self.with_year_month_day(year, BadiMonth::Baha, 1)
     }
 
-    /// Adds `days` calendar days (or subtracts if negative), including
-    /// Ayyám-i-Há days.
+    /// Moves forward by one Badí‘ month: `self.checked_add(1.month())`.
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
-    fn add_days(&self, days: i32) -> Result<Self, BadiDateError> {
-        let count =
-            days_before_year(self.year())? + i64::from(self.day_of_year()) - 1 + i64::from(days);
-        let (year, day_of_year) = year_and_day_of_year(count)?;
-        self.with_day_of_year(year, day_of_year)
-    }
-
-    /// Adds `months` (or subtracts if negative) across the 19 regular months,
-    /// skipping Ayyám-i-Há.
-    ///
-    /// From Ayyám-i-Há, `+1` month lands in ‘Alá’ and `-1` month lands in Mulk.
-    /// `day_change_action` selects the day in the target month.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
-    fn add_months(
-        &self,
-        months: i32,
-        day_change_action: DayChangeAction,
-    ) -> Result<Self, BadiDateError> {
-        if months == 0 {
-            return Ok(self.clone());
-        }
-        // Count months from the start of 0 BE, 19 a year (‘Alá’ is the
-        // 19th). Ayyám-i-Há is not one of them: so that one month on is
-        // ‘Alá’ and one month back is Mulk, it stands at Mulk's number
-        // going forward and at ‘Alá’'s going back.
-        let index: i64 = match self.month() {
-            BadiMonth::AyyamIHa if months > 0 => 17,
-            BadiMonth::AyyamIHa => 18,
-            month => i64::from(month.number()) - 1,
-        };
-        let count = i64::from(self.year()) * 19 + index + i64::from(months);
-        let year =
-            u16::try_from(count.div_euclid(19)).map_err(|_| BadiDateError::DateNotSupported)?;
-        let month = BadiMonth::try_from(count.rem_euclid(19) as u8 + 1)?;
-        let length = month.number_of_days(year)?;
-        let day = match day_change_action {
-            DayChangeAction::Keep => self.day().min(length),
-            DayChangeAction::FirstInMonth => 1,
-            DayChangeAction::LastInMonth => length,
-        };
-        self.with_year_month_day(year, month, day)
-    }
-
-    /// Adds `years` (or subtracts if negative), keeping the same month and day.
-    ///
-    /// If the date is 5 Ayyám-i-Há and the target year has only 4 Ayyám-i-Há
-    /// days, the day is clamped to 4 Ayyám-i-Há.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`BadiDateError::DateNotSupported`] if the result leaves 1–1155 BE.
-    fn add_years(&self, years: i32) -> Result<Self, BadiDateError> {
-        let year = u16::try_from(i64::from(self.year()) + i64::from(years))
-            .map_err(|_| BadiDateError::DateNotSupported)?;
-        let month = self.month();
-        let day = self.day().min(month.number_of_days(year)?);
-        self.with_year_month_day(year, month, day)
-    }
-
-    /// Moves forward by one month, keeping the day number (skips Ayyám-i-Há).
-    ///
-    /// Shorthand for `self.add_months(1, DayChangeAction::Keep)`.
+    /// Same as [`Self::checked_add`].
     fn next_month(&self) -> Result<Self, BadiDateError> {
-        self.add_months(1, DayChangeAction::Keep)
+        self.with_date(self.date().plus_years_and_months(0, 1)?)
     }
 
-    /// Moves backward by one month, keeping the day number (skips Ayyám-i-Há).
+    /// Moves backward by one Badí‘ month: `self.checked_sub(1.month())`.
     ///
-    /// Shorthand for `self.add_months(-1, DayChangeAction::Keep)`.
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_sub`].
     fn previous_month(&self) -> Result<Self, BadiDateError> {
-        self.add_months(-1, DayChangeAction::Keep)
+        self.with_date(self.date().plus_years_and_months(0, -1)?)
     }
 
-    /// Moves forward by one day. Shorthand for `self.add_days(1)`.
+    /// Moves forward by one day: `self.checked_add(1.day())`.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_add`].
     fn next_day(&self) -> Result<Self, BadiDateError> {
-        self.add_days(1)
+        self.with_date(self.date().plus_days(1)?)
     }
 
-    /// Moves backward by one day. Shorthand for `self.add_days(-1)`.
+    /// Moves backward by one day: `self.checked_sub(1.day())`.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::checked_sub`].
     fn previous_day(&self) -> Result<Self, BadiDateError> {
-        self.add_days(-1)
+        self.with_date(self.date().plus_days(-1)?)
     }
 
     /// Returns the [`BahaiHolyDay`] on this date, or `None` if it is not a Holy Day.

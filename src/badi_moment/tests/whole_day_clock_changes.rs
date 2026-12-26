@@ -3,7 +3,7 @@ use crate::test_support::{
     ZonedTestExt as _,
 };
 use jiff::{
-    SignedDuration, Timestamp,
+    SignedDuration, Timestamp, ToSpan,
     civil::{Date, Time},
 };
 // Days a location's clock skipped or repeated ("When a day begins" in
@@ -24,7 +24,7 @@ use jiff::{
 // 18 October to 18:00 on 19 October: two whole days, as the clock repeated
 // one.
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
+use crate::{BadiDate, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
 
 use crate::test_support::assert_moved;
 
@@ -52,17 +52,10 @@ fn local(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
 #[test]
 fn the_skipped_date_never_happens() {
     let date = masail_19();
-    let start = date.start(&apia()).unwrap();
+    let start = date.start(&apia());
     assert_eq!(start, date.end(&apia()).unwrap());
-    assert!(matches!(
-        date.sunrise(&apia()),
-        Err(BadiDateError::DateNeverHappens(never)) if never == date
-    ));
-    assert_eq!(start.sunrise(), sharaf_1().sunrise(&apia()).unwrap());
-    assert_eq!(
-        start.midnight().unwrap(),
-        sharaf_1().midnight(&apia()).unwrap()
-    );
+    assert_eq!(start.sunrise(), sharaf_1().sunrise(&apia()));
+    assert_eq!(start.midnight(), sharaf_1().midnight(&apia()));
     for hour in [0, 6, 12, 18, 21] {
         let time = Time::from_hms_opt(hour, 0, 0).unwrap();
         let moments = date.and_time(time).and_location(&apia()).unwrap();
@@ -76,7 +69,7 @@ fn the_skipped_date_never_happens() {
 #[test]
 fn the_next_date_runs_from_thursdays_sunset_to_saturdays() {
     let date = sharaf_1();
-    let start = date.start(&apia()).unwrap().zoned().timestamp();
+    let start = date.start(&apia()).zoned().timestamp();
     let end = date.end(&apia()).unwrap().zoned().timestamp();
     assert_eq!(
         start
@@ -115,20 +108,22 @@ fn moments_after_thursdays_sunset_are_on_the_next_date() {
 }
 
 #[test]
-fn a_move_onto_the_skipped_date_is_an_error() {
+fn a_move_onto_the_skipped_date_lands_on_the_next() {
     let noon_thursday = BadiMoment::at(local(2011, 12, 29, 12, 0), &apia()).unwrap();
     assert_eq!(noon_thursday.date().next_day().unwrap(), masail_19());
-    assert!(matches!(
-        noon_thursday.next_day(),
-        Err(BadiDateError::DateNeverHappens(date)) if date == masail_19()
-    ));
-    assert_eq!(
-        noon_thursday.next_day().unwrap_err().to_string(),
-        "168-15-19 never happens at this location: its clock skipped the day it ends on"
-    );
     // 1 S͟haraf is one whole day long, so noon lands near noon.
-    let next = noon_thursday.add_days(2);
-    assert_moved("1 S͟haraf", &noon_thursday, next, &sharaf_1());
+    for days in [1, 2] {
+        let next = noon_thursday.checked_add(days.days());
+        assert_moved("1 S͟haraf", &noon_thursday, next, &sharaf_1());
+    }
+    // Back from 1 S͟haraf, the skipped date gives 1 S͟haraf again, as Jiff's
+    // `yesterday` gives Saturday again.
+    let saturday = BadiMoment::at(local(2011, 12, 31, 12, 0), &apia()).unwrap();
+    assert_eq!(saturday.previous_day().unwrap().date(), sharaf_1());
+    assert_eq!(
+        saturday.zoned().yesterday().unwrap().date(),
+        saturday.zoned().date()
+    );
 }
 
 fn anchorage() -> Location {
@@ -179,7 +174,7 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     let span = |day: &str| {
         let date = ends_on(day);
         (
-            date.start(&anchorage()).unwrap().zoned().timestamp(),
+            date.start(&anchorage()).zoned().timestamp(),
             date.end(&anchorage()).unwrap().zoned().timestamp(),
         )
     };

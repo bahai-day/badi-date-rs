@@ -1,6 +1,6 @@
 use crate::test_support::{TimeTestExt as _, cities, location};
 use jiff::{
-    SignedDuration, Timestamp,
+    SignedDuration, Timestamp, ToSpan,
     civil::{Date, Time},
 };
 // Rules: "Types", "A clock time on a Badí‘ date, at a location" and
@@ -8,7 +8,7 @@ use jiff::{
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
-    DayChangeAction, Location,
+    Location,
 };
 
 use crate::test_support::assert_moved;
@@ -75,12 +75,17 @@ fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {
         ),
         ("next_naw_ruz", Box::new(|d: &T| d.next_naw_ruz())),
         ("previous_naw_ruz", Box::new(|d: &T| d.previous_naw_ruz())),
-        ("add_days", Box::new(|d: &T| d.add_days(-40))),
+        ("checked_sub", Box::new(|d: &T| d.checked_sub(40.days()))),
         (
-            "add_months",
-            Box::new(|d: &T| d.add_months(3, DayChangeAction::LastInMonth)),
+            "checked_add months",
+            Box::new(|d: &T| d.checked_add(3.months())),
         ),
-        ("add_years", Box::new(|d: &T| d.add_years(2))),
+        (
+            "checked_add years",
+            Box::new(|d: &T| d.checked_add(2.years())),
+        ),
+        ("first_of_month", Box::new(|d: &T| Ok(d.first_of_month()))),
+        ("last_of_month", Box::new(|d: &T| Ok(d.last_of_month()))),
         ("next_month", Box::new(|d: &T| d.next_month())),
         ("previous_month", Box::new(|d: &T| d.previous_month())),
         ("next_day", Box::new(|d: &T| d.next_day())),
@@ -185,14 +190,13 @@ fn a_day_back_just_after_sunset() {
             let first = month(183, number, 1);
             let from = month(183, number, 2)
                 .start(&place)
-                .unwrap()
                 .checked_add(SignedDuration::from_secs(5))
                 .unwrap();
             assert_eq!(from.date(), month(183, number, 2), "{city}");
             for moved in [
                 from.previous_day(),
                 from.with_day(1),
-                from.add_days(-1),
+                from.checked_sub(1.day()),
                 from.previous_feast(),
             ] {
                 assert_moved(&format!("{first} in {city}"), &from, moved, &first);
@@ -233,7 +237,7 @@ fn midnight_matches_0_2_7() {
         ),
     ];
     for (date, location, expected) in cases {
-        let midnight = date.midnight(&location).unwrap();
+        let midnight = date.midnight(&location);
         assert_eq!(
             midnight.zoned().timestamp(),
             expected.parse::<Timestamp>().unwrap(),
@@ -256,14 +260,10 @@ fn start_end_and_midnight_of_a_badi_moment() {
                 .one()
                 .unwrap();
             let place = || place.clone();
-            assert_eq!(value.start(), date.start(&place()).unwrap(), "{city}");
-            assert_eq!(value.sunrise(), date.sunrise(&place()).unwrap(), "{city}");
+            assert_eq!(value.start(), date.start(&place()), "{city}");
+            assert_eq!(value.sunrise(), date.sunrise(&place()), "{city}");
             assert_eq!(value.end().unwrap(), date.end(&place()).unwrap(), "{city}");
-            assert_eq!(
-                value.midnight().unwrap(),
-                date.midnight(&place()).unwrap(),
-                "{city}"
-            );
+            assert_eq!(value.midnight(), date.midnight(&place()), "{city}");
         }
     }
 }
@@ -295,5 +295,5 @@ fn is_work_suspended() {
     // The same on the other date types.
     let naw_ruz = day("2026-03-21");
     assert!(naw_ruz.and_time(Time::MIN).is_work_suspended());
-    assert!(naw_ruz.midnight(&littleton()).unwrap().is_work_suspended());
+    assert!(naw_ruz.midnight(&littleton()).is_work_suspended());
 }

@@ -105,7 +105,7 @@ fn at_chrono_and_back_around_the_world() {
 #[test]
 fn foreign_helpers_convert_time_duration_and_zone() {
     let chrono_time = NaiveTime::from_hms_nano_opt(14, 5, 9, 26_490_000).unwrap();
-    let jiff_time = chrono_compat::to_jiff_time(chrono_time).unwrap();
+    let jiff_time = chrono_compat::to_jiff_time(chrono_time);
     assert_eq!(jiff_time, Time::new(14, 5, 9, 26_490_000).unwrap());
     assert_eq!(chrono_compat::to_chrono_time(jiff_time), chrono_time);
 
@@ -214,45 +214,35 @@ fn nanoseconds_and_supported_range_edges_survive() {
     ));
 }
 
+// Half a second into 23:59:60 becomes half a second into 23:59:59, as Jiff
+// reads the text "23:59:60.5". Chrono lets a leap second sit on any second,
+// not only :59: through `with_nanosecond`, or on a clock whose offset has
+// seconds.
 #[test]
-fn every_chrono_leap_second_is_rejected() {
-    let leap = NaiveTime::from_hms_nano_opt(23, 59, 59, 1_500_000_000).unwrap();
-    assert!(matches!(
-        chrono_compat::to_jiff_time(leap),
-        Err(BadiDateError::LeapSecondNotSupported)
-    ));
-    let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
-        .unwrap()
-        .and_time(leap)
-        .and_utc();
-    assert!(matches!(
-        BadiMoment::at_chrono(moment, &Location::TEHRAN),
-        Err(BadiDateError::LeapSecondNotSupported)
-    ));
-}
-
-// Chrono lets a leap second sit on any second, not only :59: through
-// `with_nanosecond`, or on a clock whose offset has seconds.
-#[test]
-fn a_chrono_leap_second_on_any_second_is_rejected() {
+fn a_chrono_leap_second_becomes_the_second_before_it() {
     use chrono::Timelike as _;
 
-    let leap = NaiveTime::from_hms_opt(12, 0, 30)
-        .unwrap()
-        .with_nanosecond(1_500_000_000)
-        .unwrap();
-    assert!(matches!(
-        chrono_compat::to_jiff_time(leap),
-        Err(BadiDateError::LeapSecondNotSupported)
-    ));
-    let moment = NaiveDate::from_ymd_opt(2016, 12, 31)
-        .unwrap()
-        .and_time(leap)
-        .and_utc();
-    assert!(matches!(
-        BadiMoment::at_chrono(moment, &Location::TEHRAN),
-        Err(BadiDateError::LeapSecondNotSupported)
-    ));
+    let day = NaiveDate::from_ymd_opt(2016, 12, 31).unwrap();
+    for (h, m, s, expected) in [
+        (23, 59, 59, "2016-12-31T23:59:59.5Z"),
+        (12, 0, 30, "2016-12-31T12:00:30.5Z"),
+    ] {
+        let leap = NaiveTime::from_hms_opt(h, m, s)
+            .unwrap()
+            .with_nanosecond(1_500_000_000)
+            .unwrap();
+        let expected: Timestamp = expected.parse().unwrap();
+        assert_eq!(
+            chrono_compat::to_jiff_time(leap),
+            expected.to_zoned_datetime(jiff::tz::TimeZone::UTC).time()
+        );
+        let moment = BadiMoment::at_chrono(day.and_time(leap).and_utc(), &Location::TEHRAN);
+        assert_eq!(moment.unwrap().zoned().timestamp(), expected);
+    }
+    assert_eq!(
+        "23:59:60.5".parse::<Time>().unwrap(),
+        "23:59:59.5".parse::<Time>().unwrap()
+    );
 }
 
 #[test]

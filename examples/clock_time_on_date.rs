@@ -34,10 +34,7 @@ fn main() {
         let time = Time::new(hour as i8, minute as i8, 0, 0).unwrap();
         println!("{time} on {date} in Littleton ({what})");
         // The date's two sunsets: always one moment each.
-        println!(
-            "  date begins at sunset {}",
-            date.start(&littleton).unwrap().zoned()
-        );
+        println!("  date begins at sunset {}", date.start(&littleton).zoned());
         println!(
             "  date ends at sunset   {}",
             date.end(&littleton).unwrap().zoned()

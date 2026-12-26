@@ -159,7 +159,7 @@ impl BahaiHolyDay {
 
 #[cfg(test)]
 mod tests {
-    use jiff::civil::Date;
+    use jiff::{ToSpan, civil::Date};
     // The Gregorian date of a Holy Day in a Badí‘ year: the day it ends on, as
     // printed calendars show it.
 
@@ -409,7 +409,7 @@ mod tests {
         // table's Naw-Rúz for 172: ‘Alá’ begins 19 days before it.
         let naw_ruz_171 = badi("2014-03-21");
         assert_eq!(
-            ends_on(&naw_ruz_171.add_days(365).unwrap()),
+            ends_on(&naw_ruz_171.checked_add(365.days()).unwrap()),
             official_172.naw_ruz
         );
         assert_eq!(

@@ -107,8 +107,7 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
     for place in [littleton(), kathmandu(), auckland(), sao_paulo()] {
         let start = BadiDate::new(183, BadiMonth::Jamal, 1)
             .unwrap()
-            .start(&place)
-            .unwrap();
+            .start(&place);
         let hour = SignedDuration::from_hours(1);
         let forward = start.checked_add(hour).unwrap();
         let backward = start.checked_add(-hour).unwrap();
@@ -122,10 +121,7 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
         );
         assert_eq!(forward.checked_sub(hour).unwrap(), start);
         assert_eq!(start.checked_sub(-hour).unwrap(), forward);
-        let first = BadiDate::new(1, BadiMonth::Baha, 1)
-            .unwrap()
-            .start(&place)
-            .unwrap();
+        let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap().start(&place);
         assert!(matches!(
             first.checked_sub(SignedDuration::from_nanos(1)),
             Err(BadiDateError::DateNotSupported)
@@ -277,29 +273,6 @@ fn a_moment_on_a_clock_with_offset_seconds_survives_json() {
     assert_eq!(back, moment);
 }
 
-// Jiff's own parser reads second 60 as 59; the crate rejects it ("Jiff by
-// default, Chrono by opt-in" in `DECISIONS.md`).
-#[test]
-fn second_60_in_json_is_rejected() {
-    let location = serde_json::to_string(&Location::TEHRAN).unwrap();
-    for (second, accepted) in [("59", true), ("60", false)] {
-        for text in [
-            format!("2016-12-31T23:59:{second}Z"),
-            format!("20161231T2359{second}Z"),
-        ] {
-            let json = format!(r#"{{"moment":"{text}","location":{location}}}"#);
-            let read = serde_json::from_str::<BadiMoment>(&json);
-            assert_eq!(read.is_ok(), accepted, "{text}: {read:?}");
-        }
-        for text in [format!("23:59:{second}"), format!("T2359{second}")] {
-            let json =
-                format!(r#"{{"date":{{"year":173,"month":"Sharaf","day":2}},"time":"{text}"}}"#);
-            let read = serde_json::from_str::<BadiDateTime>(&json);
-            assert_eq!(read.is_ok(), accepted, "{text}: {read:?}");
-        }
-    }
-}
-
 #[test]
 fn malformed_fixed_offsets_are_rejected() {
     for zone in [
@@ -371,7 +344,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
 fn a_clock_change_at_noon_does_not_skip_the_day() {
     let khartoum = Location::approximate_from_time_zone(tz::get!("Africa/Khartoum")).unwrap();
     let date = BadiDate::try_from(Date::new(2000, 1, 15).unwrap()).unwrap();
-    let midnight = date.midnight(&khartoum).unwrap();
+    let midnight = date.midnight(&khartoum);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),
         "2000-01-14T22:00:00Z"
@@ -386,7 +359,7 @@ fn a_clock_change_at_noon_does_not_skip_the_day() {
 fn midnight_in_a_gap_is_the_first_moment_after_it() {
     let abidjan = Location::approximate_from_time_zone(tz::get!("Africa/Abidjan")).unwrap();
     let date = BadiDate::try_from(Date::new(1912, 1, 1).unwrap()).unwrap();
-    let midnight = date.midnight(&abidjan).unwrap();
+    let midnight = date.midnight(&abidjan);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),
         "1912-01-01T00:16:08Z"

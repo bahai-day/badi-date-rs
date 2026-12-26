@@ -1,5 +1,5 @@
 use crate::test_support::DateTestExt as _;
-use jiff::{SignedDuration, civil::Date};
+use jiff::{SignedDuration, ToSpan, civil::Date};
 // Rules: "Types" and "Equality and order" in docs/design.md.
 
 use crate::{
@@ -278,7 +278,7 @@ fn conversion_agrees_with_adding_days() {
                 .checked_add(SignedDuration::from_hours(24 * days))
                 .unwrap();
             assert_eq!(
-                Date::from(start.add_days(days as i32).unwrap()),
+                Date::from(start.checked_add((days as i32).days()).unwrap()),
                 expected,
                 "{start:?} + {days}"
             );
@@ -324,7 +324,9 @@ fn every_day_both_ways() {
     let mut day = gregorian("1844-03-21");
     loop {
         check(badi, day);
-        let Ok(next) = badi.add_days(1) else { break };
+        let Ok(next) = badi.checked_add(1.day()) else {
+            break;
+        };
         badi = next;
         day += crate::test_support::days(1);
     }

@@ -1,6 +1,6 @@
 use wherror::Error;
 
-use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
+use crate::{BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 
 /// Error returned by fallible operations in this crate, such as invalid
 /// dates, coordinates, time zones, astronomical calculations, or format strings.
@@ -20,7 +20,7 @@ use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 ///         BadiDateError::GregorianMonthInvalid(_) => "Gregorian month",
 ///         BadiDateError::DateTextInvalid(_) => "date text",
 ///         BadiDateError::DateNotSupported => "range",
-///         BadiDateError::DateNeverHappens(_) => "never happens",
+///         BadiDateError::TimeNeedsLocation => "time needs a location",
 ///         BadiDateError::LatitudeInvalid => "latitude",
 ///         BadiDateError::LongitudeInvalid => "longitude",
 ///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
@@ -28,7 +28,6 @@ use crate::{BadiDate, BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 ///         BadiDateError::TimeZoneConversion { .. } => "time zone conversion",
 ///         #[cfg(feature = "chrono-compat")]
 ///         BadiDateError::ChronoTzConversion { .. } => "Chrono-Tz conversion",
-///         BadiDateError::LeapSecondNotSupported => "leap second",
 ///         BadiDateError::Jiff(_) => "Jiff",
 ///         BadiDateError::CalculationFailed(_) => "calculation",
 ///     }
@@ -108,14 +107,12 @@ pub enum BadiDateError {
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]
     DateNotSupported,
 
-    /// The date never happens at this location: its clock skipped the day the
-    /// date would end on, as Samoa's skipped Friday 30 December 2011 ("When a
-    /// day begins" in `docs/design.md`). Returned when a `BadiMoment` moves to
-    /// that date, and for that date's sunrise, solar noon or midnight there
-    #[error("{0} never happens at this location: its clock skipped the day it ends on")]
-    DateNeverHappens(BadiDate),
-
     // The location
+    /// Hours or smaller units were added to a `BadiDateTime`. It has no
+    /// location, so sunset, where its date ends, is unknown
+    #[error("hours and smaller units need a location: use a BadiMoment")]
+    TimeNeedsLocation,
+
     /// The latitude is not from -90 to 90
     #[error("latitude must be from -90 to 90")]
     LatitudeInvalid,
@@ -151,10 +148,6 @@ pub enum BadiDateError {
         #[source]
         source: Option<chrono_tz::ParseError>,
     },
-
-    /// Chrono's 23:59:60 cannot be represented without loss by Jiff
-    #[error("leap seconds are not supported; choose a lossy conversion before calling this crate")]
-    LeapSecondNotSupported,
 
     /// A Jiff failure with no more specific Badí‘ domain meaning
     #[error(transparent)]

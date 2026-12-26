@@ -17,14 +17,14 @@
 //!   location, uses `BadiDate`. It never meets this: the date exists
 //!   in the calendar, only not at that place.
 //! - A `BadiMoment` (a moment at a location) moved onto that date, by
-//!   `next_day`, `add_days`, `next_feast` or any other move, returns
-//!   `BadiDateError::DateNeverHappens`. A program stepping day by day at
-//!   such a place handles it, for example by stepping one day further.
-//! - A clock time placed on that date at that place returns `None`, as
-//!   chrono does for a clock time that never happens.
+//!   `next_day`, `+ 1.day()`, `next_feast` or any other move, lands on the
+//!   next date that happens there, as in Jiff.
+//! - A clock time placed on that date at that place returns
+//!   `LocalMoments::None`.
 
-use badi_date::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, Coordinates, Location};
+use badi_date::{BadiDate, BadiDateLike, BadiMoment, Coordinates, Location};
 use jiff::{
+    ToSpan,
     civil::{Date, Time},
     tz::TimeZone,
 };
@@ -67,7 +67,7 @@ fn main() {
         println!("{name}: the clock skipped {skipped}, so {never} never happens there");
 
         // The date begins and ends at the same sunset: it has no moments.
-        let start = never.start(&location).unwrap();
+        let start = never.start(&location);
         assert_eq!(start, never.end(&location).unwrap());
         println!("  {never} begins and ends at {}", start.zoned());
 
@@ -76,23 +76,16 @@ fn main() {
         assert_eq!(before.next_day().unwrap(), never);
         println!("  without a location: {before} → {never}, as in any calendar");
 
-        // A moment at the location, moved onto that date, is an error.
+        // A moment at the location, moved onto that date, lands on the next.
         let noon_before = tz
             .to_zoned_datetime(Date::from(before).at(12, 0, 0, 0))
             .unwrap();
         let moment = BadiMoment::at(noon_before, &location).unwrap();
         assert_eq!(moment.date(), before);
-        let moved = moment.next_day();
-        assert!(matches!(
-            moved,
-            Err(BadiDateError::DateNeverHappens(date)) if date == never
-        ));
-        println!("  at {name}: {before} → next day: {}", moved.unwrap_err());
-
-        // Stepping day by day, a program steps one day further.
-        let after = moment.add_days(2).unwrap();
+        let after = moment + 1.day();
+        assert_eq!(after.date(), never.next_day().unwrap());
         println!(
-            "  at {name}: {before} → two days: {} at {}",
+            "  at {name}: {before} → next day: {} at {}",
             after.date(),
             after.zoned()
         );

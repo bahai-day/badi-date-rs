@@ -56,12 +56,7 @@ fn null_island_and_the_date_line() {
     let null_island = location(0.0, 0.0, jiff::tz::TimeZone::UTC);
     near_usno(null_island.sunset(evening).unwrap().timestamp(), 20, 18, 11);
     let date = BadiDate::try_from(evening).unwrap();
-    near_usno(
-        date.sunrise(&null_island).unwrap().zoned().timestamp(),
-        20,
-        6,
-        4,
-    );
+    near_usno(date.sunrise(&null_island).zoned().timestamp(), 20, 6, 4);
     // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
     for longitude in [180.0, -180.0] {
         let line = location(0.0, longitude, jiff::tz::get!("Etc/GMT-12"));

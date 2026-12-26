@@ -8,14 +8,6 @@
 //! Jiff's bundled rules. Converting a [`BadiMoment`] back to
 //! `chrono::DateTime<chrono_tz::Tz>` preserves the exact instant, though
 //! `chrono-tz` may display an older offset for that instant.
-//!
-//! # Leap seconds
-//!
-//! Chrono represents leap seconds as `23:59:60` (nanoseconds ≥ 1,000,000,000),
-//! which Jiff's POSIX time model cannot represent faithfully. This module
-//! rejects leap seconds with [`BadiDateError::LeapSecondNotSupported`] rather
-//! than silently clamping or normalizing them. See "Conversions" in
-//! [`crate::design`] for details.
 
 use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
@@ -23,20 +15,16 @@ use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone}
 
 use crate::{BadiDateError, BadiMoment, Location, location::named_time_zone};
 
-/// Converts a Chrono clock time to Jiff.
-///
-/// Chrono's `23:59:60` representation is rejected rather than clamped or
-/// normalized. Callers wanting a lossy conversion must choose that policy
-/// before calling this helper.
-pub fn to_jiff_time(time: NaiveTime) -> Result<Time, BadiDateError> {
-    reject_leap_second(time)?;
-    Ok(Time::new(
+/// Converts a Chrono clock time to Jiff. A leap second, `23:59:60`, becomes
+/// `23:59:59`, as when Jiff reads one.
+pub fn to_jiff_time(time: NaiveTime) -> Time {
+    Time::new(
         time.hour() as i8,
         time.minute() as i8,
         time.second() as i8,
-        time.nanosecond() as i32,
+        without_leap_second(time.nanosecond()),
     )
-    .expect("a non-leap Chrono clock time must be valid in Jiff"))
+    .expect("a Chrono clock time without its leap second must be valid in Jiff")
 }
 
 /// Converts a Jiff clock time to Chrono.
@@ -70,28 +58,28 @@ fn time_zone_by_name(name: &str) -> Result<JiffTimeZone, BadiDateError> {
     })
 }
 
-/// Chrono writes a leap second as 1,000,000,000 nanoseconds or more, on any
-/// second: `with_nanosecond` and offsets with seconds move it off :59.
-pub(crate) fn reject_leap_second(time: NaiveTime) -> Result<(), BadiDateError> {
-    if time.nanosecond() >= 1_000_000_000 {
-        Err(BadiDateError::LeapSecondNotSupported)
-    } else {
-        Ok(())
-    }
+/// Chrono writes a leap second as the second before it with 1,000,000,000
+/// nanoseconds or more. Without them, the time is in the second before, and
+/// the fraction stays.
+fn without_leap_second(nanosecond: u32) -> i32 {
+    (nanosecond % 1_000_000_000) as i32
 }
 
 impl BadiMoment {
     /// The Chrono moment at `location`, on Jiff's clock there.
     ///
     /// The location, not the input value's timezone, supplies the Badí‘
-    /// coordinates and clock. Chrono leap seconds are rejected.
+    /// coordinates and clock. A leap second becomes the second before it
+    /// ([`to_jiff_time`]).
     pub fn at_chrono<T: TimeZone>(
         moment: DateTime<T>,
         location: &Location,
     ) -> Result<Self, BadiDateError> {
-        reject_leap_second(moment.naive_utc().time())?;
-        let timestamp = Timestamp::new(moment.timestamp(), moment.timestamp_subsec_nanos() as i32)
-            .map_err(BadiDateError::from_jiff_range)?;
+        let timestamp = Timestamp::new(
+            moment.timestamp(),
+            without_leap_second(moment.timestamp_subsec_nanos()),
+        )
+        .map_err(BadiDateError::from_jiff_range)?;
         Self::at(timestamp, location)
     }
 }

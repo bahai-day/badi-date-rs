@@ -61,9 +61,12 @@ These `BadiMoment` methods return their value directly, so remove the `?` or
 
 | Method | Returns |
 |--------|---------|
-| `now`, `sunrise`, `solar_noon` | `BadiMoment` |
+| `now`, `sunrise`, `solar_noon`, `midnight` | `BadiMoment` |
 | `real_solar_noon` | `ZonedDateTime` |
 | `real_sunrise`, `real_sunset` | `Option<ZonedDateTime>`: `None` on a day the Sun does not rise or set |
+
+So do `start`, `sunrise`, `solar_noon` and `midnight` of a `BadiDate`, each with
+a `&Location`.
 
 For the Badí‘ date at a real sunrise, sunset or solar noon, pass the time to
 `BadiMoment::at`. `Location::now()` is a shorthand for `BadiMoment::now`.
@@ -72,6 +75,24 @@ For values you know are good, `BadiDate::constant` and
 `Coordinates::constant` return the value itself and panic if it is invalid.
 Both work in a `const`, where an invalid value does not compile. `new` still
 returns a `Result`.
+
+## Adding and subtracting
+
+All three date types take Jiff's own units, with `+` and `-` or with
+`checked_add` and `checked_sub`. They are Badí‘ units; for Gregorian ones use
+`checked_add_gregorian` and `checked_sub_gregorian`. The docs of `BadiDateLike`
+say what each unit means.
+
+| Before | 0.3.0 |
+|--------|-------|
+| `date.add_days(5)` | `date + 5.days()` or `date.checked_add(5.days())?` |
+| `next_month(true)`, `previous_month(true)` | `next_month()?`, `previous_month()?` |
+| `date.add_months(1, DayChangeAction::Keep, true)` | `date + 1.month()` or `date.checked_add(1.month())?` |
+| `DayChangeAction::FirstInMonth` | add the months, then `.first_of_month()` |
+| `DayChangeAction::LastInMonth` | add the months, then `.last_of_month()` |
+
+Import `jiff::ToSpan` for the units. A `BadiMoment` moved onto a date that its
+location's clock skipped lands on the next date that happens there.
 
 ## Optional Chrono compatibility
 
@@ -101,7 +122,7 @@ let badi = BadiMoment::at_chrono(moment, &littleton)?;
 let back = DateTime::<Tz>::try_from(badi)?;
 assert_eq!(back, moment.with_timezone(&Denver));
 
-let jiff_time = chrono_compat::to_jiff_time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap())?;
+let jiff_time = chrono_compat::to_jiff_time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap());
 let chrono_duration = chrono::TimeDelta::minutes(30);
 let jiff_duration = chrono_compat::to_jiff_duration(chrono_duration);
 # }
@@ -113,13 +134,8 @@ Converting a zone by name uses Jiff's rules. Converting the resulting instant
 back preserves that instant, but Chrono-Tz may render an older offset. The
 compatibility layer does not repair Chrono-Tz's rules.
 
-Chrono's `23:59:60` representation is rejected with
-`BadiDateError::LeapSecondNotSupported`. Jiff uses the Unix/POSIX model and
-cannot represent it faithfully. The crate never clamps it to 59, rolls it
-forward, or silently normalizes it. Ordinary non-leap values, including their
-nanoseconds, are unchanged. If you need a lossy conversion, choose that policy
-before calling the crate. "Conversions" in `docs/design.md` explains the
-POSIX-versus-SI duration distinction and the requirements for scientific use.
+A leap second, `23:59:60`, becomes `23:59:59`, as in Jiff ("Conversions" in
+`docs/design.md`).
 
 ## Error sources and equality
 

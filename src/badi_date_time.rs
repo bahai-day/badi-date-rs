@@ -1,7 +1,9 @@
 use jiff::{ZonedDateTime, civil::Time};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location};
+use crate::{
+    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location,
+};
 
 /// A Badí‘ date paired with a wall-clock time, without a location.
 ///
@@ -15,29 +17,7 @@ use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Loc
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct BadiDateTime {
     date: BadiDate,
-    #[serde(deserialize_with = "deserialize_time")]
     time: Time,
-}
-
-/// A clock time from its text, second 60 refused ([`reject_second_60`]).
-fn deserialize_time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Time, D::Error> {
-    let text = String::deserialize(deserializer)?;
-    reject_second_60(&text).map_err(serde::de::Error::custom)?;
-    text.parse().map_err(serde::de::Error::custom)
-}
-
-/// [`BadiDateError::LeapSecondNotSupported`] for ISO 8601 text, a clock
-/// time alone or after its date, at second 60: Jiff would read it as 59.
-pub(crate) fn reject_second_60(text: &str) -> Result<(), BadiDateError> {
-    let clock = text
-        .split_once(['T', 't', ' '])
-        .map_or(text, |(_, clock)| clock);
-    let second = clock.bytes().filter(|&byte| byte != b':').skip(4).take(2);
-    if second.eq(*b"60") {
-        Err(BadiDateError::LeapSecondNotSupported)
-    } else {
-        Ok(())
-    }
 }
 
 impl BadiDateTime {
@@ -119,6 +99,25 @@ impl BadiDateLike for BadiDateTime {
     fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
         Ok(Self::new(date, self.time))
     }
+
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+        let amount = amount.into();
+        if amount.has_time() {
+            return Err(BadiDateError::TimeNeedsLocation);
+        }
+        self.with_date(amount.move_date(self.date)?)
+    }
+
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
+        &self,
+        amount: A,
+    ) -> Result<Self, BadiDateError> {
+        let amount = amount.into();
+        if amount.has_time() {
+            return Err(BadiDateError::TimeNeedsLocation);
+        }
+        self.with_date(self.date.checked_add_gregorian(amount)?)
+    }
 }
 
 impl BadiDate {
@@ -132,7 +131,7 @@ impl BadiDate {
 mod tests {
     use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, cities, location, world};
     use jiff::{
-        SignedDuration, Timestamp,
+        SignedDuration, Timestamp, ToSpan,
         civil::{Date, Time},
     };
     // Rules: "A clock time on a Badí‘ date, at a location", "Equality and order"
@@ -325,7 +324,7 @@ mod tests {
         for (city, place) in cities() {
             for day in ["2026-04-28", "2026-09-27"] {
                 let date = ending(day);
-                let start = date.start(&place).unwrap().time();
+                let start = date.start(&place).time();
                 let end = date.end(&place).unwrap().time();
                 let halfway = start + start.duration_until(end) / 2;
                 let found = date.and_time(halfway).and_location(&place).unwrap();
@@ -411,17 +410,17 @@ mod tests {
     fn add_days_keeps_the_clock_time() {
         let start = month(183, 3, 1).and_time(time(19, 0));
         assert_eq!(
-            start.add_days(1).unwrap(),
+            start.checked_add(1.day()).unwrap(),
             month(183, 3, 2).and_time(time(19, 0))
         );
         assert_eq!(
-            start.add_days(-39).unwrap(),
+            start.checked_sub(39.days()).unwrap(),
             month(182, 19, 19).and_time(time(19, 0))
         );
         assert!(
             month(1155, 19, 19)
                 .and_time(time(19, 0))
-                .add_days(1)
+                .checked_add(1.day())
                 .is_err()
         );
     }
