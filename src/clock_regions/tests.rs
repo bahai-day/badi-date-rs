@@ -133,8 +133,8 @@ fn polygons_are_closed_rings() {
 fn winds_around(ring: &[Coordinates], point: Coordinates) -> bool {
     let (y, x) = degrees(point);
     let mut winding = 0;
-    for edge in ring.windows(2) {
-        let ((y0, x0), (y1, x1)) = (degrees(edge[0]), degrees(edge[1]));
+    for &[from, to] in ring.array_windows() {
+        let ((y0, x0), (y1, x1)) = (degrees(from), degrees(to));
         let side = (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0);
         if y0 <= y && y < y1 && side > 0.0 {
             winding += 1;

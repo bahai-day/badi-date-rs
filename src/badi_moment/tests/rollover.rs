@@ -180,8 +180,7 @@ fn a_nanosecond_before_ala_is_the_last_day_of_ayyamiha() {
 fn a_nanosecond_before_each_month() {
     for year in [174, 183, 221, 222, 300] {
         let months = BadiMonth::ALL;
-        for pair in months.windows(2) {
-            let (previous, month) = (pair[0], pair[1]);
+        for &[previous, month] in months.array_windows() {
             let last = date(year, previous, previous.number_of_days(year).unwrap());
             for (name, place) in places() {
                 assert_rolls(name, place.clone(), &date(year, month, 1), &last);
