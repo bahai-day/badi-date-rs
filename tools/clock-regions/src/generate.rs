@@ -191,7 +191,7 @@ pub fn read(text: &str) -> Result<Vec<(String, MultiPolygon)>> {
                 .map(str::parse)
                 .collect::<Result<Vec<i32>, _>>()
                 .with_context(|| format!("line {}", i + 1))?;
-            if numbers.len() % 2 != 0 {
+            if !numbers.len().is_multiple_of(2) {
                 bail!("line {}: a point with one coordinate", i + 1);
             }
             let ring = numbers

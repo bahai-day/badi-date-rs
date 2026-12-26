@@ -137,8 +137,8 @@ pub fn compare(a: &Path, b: &Path) -> Result<()> {
         };
         let laea = Crs::new(&format!(
             "+proj=laea +lat_0={} +lon_0={} +ellps=WGS84",
-            (s + n) / 2.0,
-            (w + e) / 2.0
+            f64::midpoint(s, n),
+            f64::midpoint(w, e)
         ))?;
         let (ma, mb) = (wgs84.polygons(&laea, &pa)?, wgs84.polygons(&laea, &pb)?);
         let apart = shape::farthest(&ma, &Outline::new(&mb), |_| true).max(shape::farthest(

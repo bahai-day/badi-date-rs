@@ -288,7 +288,7 @@ fn pos_list(text: &str) -> Result<Vec<Coord>> {
         .split_ascii_whitespace()
         .map(str::parse::<f64>)
         .collect::<Result<Vec<_>, _>>()?;
-    if numbers.len() % 2 != 0 {
+    if !numbers.len().is_multiple_of(2) {
         bail!("a posList with an odd count");
     }
     Ok(numbers
