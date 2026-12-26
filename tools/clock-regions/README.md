@@ -151,14 +151,8 @@ Every region goes through steps 1 to 5 in order (`build` in
    kept only where its times (`[[rulings]]` in `clock-regions.toml`), from
    a national rule or, where none is found, from badiDate, differ from the
    fallback (`[fallback]`); Sweden has none found and follows the
-   fallback. Iceland (noon 13:00) and Alaska (standard time) are kept
-   whole, as badiDate gives them. Norway's noon, 13:00 in summer time,
-   differs from the fallback's 12:00, so Norway is kept whole, Svalbard
-   and Jan Mayen included, Bouvetøya left out. Canada is kept at and north
-   of 60° N (its Assembly's words; the cut is 1 m south of 60°), and only
-   east of the 141st meridian, Canada's line in the Beaufort Sea. The
-   United Kingdom keeps sunset, which differs from the fallback only
-   beyond 60°, so Shetland is kept only north of 59.9° N.
+   fallback. Each region's
+   cut, and the reason for it, is beside it in `clock-regions.toml`.
 6. **Generated.** Written as Rust into the crate's
    `src/clock_regions/generated.rs` (`src/generate.rs`): the enum
    `ClockRegion`, a variant per region with its docs, the fallback, and
@@ -214,7 +208,7 @@ In this order:
    data's own documentation, find how far out to sea its outline reaches.
    Cite each in the ruling (`boundary` and `data` sources). Bring the
    source to Tom; a choice he makes goes in
-   [`DECISIONS.md`](../../DECISIONS.md).
+   [`docs/design.md`](../../docs/design.md).
 3. **The method.** An outline that reaches the territorial sea is used as
    it is, as Finland's and Norway's are; an outline of land only gets the
    territorial sea its country's law sets, as Canada's and Shetland's get
@@ -245,7 +239,7 @@ this order, as strictly as adding one:
    national Bahá’í rule, a changed civil boundary, a new edition of the
    data, or a mistake in the tool. Cite each source in the country's
    ruling. Bring it to Tom; a choice he makes goes in
-   [`DECISIONS.md`](../../DECISIONS.md).
+   [`docs/design.md`](../../docs/design.md).
 2. **The fix.** A newer official source or a fix to the tool (its
    `clock-regions.toml` or its code), under
    "Which boundary"; never a hand edit of the data or the shapes.

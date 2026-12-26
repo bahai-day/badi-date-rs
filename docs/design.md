@@ -135,6 +135,20 @@ No type holds optional coordinates.
   debug representation, matching its equality; `BadiMoment` is equal, ordered
   and hashed only by its absolute timestamp.
 
+Names: `BahaiHolyDay` and `BahaiEvent` keep their prefix beside `BadiMonth`,
+`BadiWeekday` and `BadiCycle`, because Holy Days and events belong to the
+Faith, and months, weekdays and cycles to the calendar. Every other name must
+mean something to a reader who has not read the crate: plain English, or a word
+the calendar, Jiff or astronomy already uses.
+
+### Jiff by default, Chrono by opt-in
+
+The crate uses Jiff 1.1.1 or a later 1.x, inside and in its default public API.
+Jiff has a stability commitment and covers the years through 2999.[^jiff] Chrono
+is marked unmaintained,[^chrono-unmaintained] so it and Chrono-Tz are behind
+`chrono-compat`, for conversions only ("Conversions"). Serialized moments keep
+the offset-only form, not Jiff's form with the zone's name.
+
 Which to use:
 
 - A real moment (now, a time from a database): `BadiMoment`. It never loses
@@ -261,26 +275,28 @@ country's rule found, the times kept, and the sources: "Every country's
 rule" on `ClockRegion`.
 
 The regions' shapes are built from national boundary data by
-`tools/clock-regions` (method in its `README.md`; each region's sources on
-`ClockRegion`): each country's official outline with its territorial
-waters, kept to within 20 m along land borders and 500 m at sea, so no land
-or island is cut off. Canada's is its land with its territorial sea, 12 nautical miles, without
-Alaska. Norway's is its whole territory, Svalbard and Jan Mayen included,
-Bouvetøya left out. The United Kingdom's is Shetland's land with its
-territorial sea, 12 nautical miles, north of 59.9° N.
+`tools/clock-regions`; the method is in its `README.md`, and each region's
+sources and extent are in `docs/clock-regions.toml`.
 
 The times kept, as the Bahá’ís there keep them, are `sunrise()` and
 `solar_noon()`, each on the Badí‘ date in progress
-at that moment. The real ones everywhere are `real_sunrise()` and
+at that moment, as badiDate's `sunrise` and `solarNoon` are. The real ones everywhere are `real_sunrise()` and
 `real_sunset()`, measured as sunset is, `None` where the sun does not
 rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
-from `solar-positioning`, which happens every day ("Real sunrise and sunset
-everywhere" in `DECISIONS.md`). They are times on the location's clock,
+from `solar-positioning`, which happens every day. They are times on the location's clock,
 without a Badí‘ date: the sunset that ends the last supported date begins a
 date the crate does not have ("Supported range").
 
-60° is a fallback where no national rule is known, chosen from the data;
-no Bahá’í institution has confirmed it:
+Prayer and daily devotion follow the sun: the short obligatory prayer
+"between noon and sunset", the medium one "in the morning, at noon, and in
+the evening"[^prayer]; gatherings for the Holy Word "between dawn and two
+hours after sunrise".[^uhj-1974]
+
+#### Why 60°
+
+60° is a fallback where no national rule is known, chosen from the data. It is
+the line Canada's National Assembly set for Canada. No Bahá’í institution has
+confirmed it for anywhere else:
 
 - The clock rule is confirmed from 59.8° N, Finland's southern
   edge (`ClockRegion::Finland`).
@@ -294,6 +310,69 @@ no Bahá’í institution has confirmed it:
   64°; the sun stops setting at 65.7°. Computed as sunset is above.
 - 66°, which the crate used before, has no source: it comes from Soroosh's
   Dart library,[^soroosh] where it marks "the poles".
+
+Countries with land on both
+sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
+(<https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip>):
+
+| Line | Countries split, besides Russia, the United States (Alaska), Sweden, Canada and Norway |
+|---|---|
+| 57.8–58.0° N | Latvia, Estonia, United Kingdom |
+| 58.1–59.6° N | Estonia, United Kingdom |
+| 60.0° N | Finland, Greenland, United Kingdom (Shetland, to 60.85° N) |
+| 60.9–61.3° N | Finland, Greenland |
+| 61.4–62.3° N | Finland, Greenland, Faroe Islands |
+| 62.4–63.3° N | Finland, Greenland |
+| 59.5–60.5° S | none |
+| 60.6–64° S | Antarctica |
+
+- Every line from 57° to 64° N splits Russia, the United States (Alaska) and
+  Sweden.
+- Canada, Norway and Finland have their own rules, so a split there
+  changes nothing: Canada's line is 60°, and Norway (from 57.96° N, Pysen)
+  and Finland (from 59.50° N, Bogskär) keep clock times across the
+  country.[^extreme]
+- 60° is also where badiDate draws Canada and Sweden (60.0° and 60.2° N,
+  `src/clockLocations.ts`, <https://github.com/janrg/badiDate>).
+- Every line runs through some city. 60° runs through northern Saint
+  Petersburg (centre 59.94° N). 61° would run through Khanty-Mansiysk
+  (61.00° N), Mora (61.01° N) and the Municipality of Anchorage, between
+  Girdwood (60.94° N) and the city (61.22° N).[^geonames]
+- No rule was found for the Faroe Islands. The National Spiritual Assembly
+  of Denmark gives the day as beginning at sunset and names no exception
+  for the Faroe Islands or Greenland.[^denmark]
+
+The United Kingdom, the only country lying south of 60° that crosses it, keeps
+the real sun in Shetland: its National Assembly gives the Holy Days and the Fast
+by sunset, with no exception for the north.[^uk]
+
+#### No switch, and no line or times set by the user
+
+Clock times cannot be turned off, and users cannot set their own latitude line
+or clock times. A rule the crate does not know is fixed in the crate's regions,
+from its source, as the time zone database is fixed when a country changes its
+clocks. No other Badí‘ library found lets users set a latitude. The real sunrise
+and sunset stay available everywhere.
+
+- Time libraries offer no switch to override a zone's rules: chrono,
+  chrono-tz, java.time, Noda Time, Python's zoneinfo, Temporal and ICU have
+  none to turn off daylight saving; a fixed offset is a separate zone.
+  java.time: "A provider cannot be registered if it supplies a zone ID that
+  has already been registered."[^java] Temporal removed user-defined time
+  zones: "Large increase in complexity of proposal for relatively little
+  gain."[^temporal]
+- Sunset-based religious libraries give no time where the sun does not set,
+  and have no switch. KosherJava returns `null`: "the lack of a rise/set or
+  twilight is not an exception, but an expected condition in many parts of
+  the world."[^kosherjava]
+
+#### Regions follow the civil boundary
+
+The rules for a region's boundary are "Which boundary" in
+`tools/clock-regions/README.md`. The reason: Bahá’ís obey the civil government,
+so each region rests on law, not on the crate's opinion. Where no Bahá’í source
+gives a time, the crate keeps badiDate's and cites it. Each region's choices and
+their reasons are beside it in `docs/clock-regions.toml`.
 
 ## Conversions
 
@@ -587,10 +666,29 @@ without the `unstable-format` feature: three numbers joined by `-`, each
   agree with a 24-hour hour. `%.f`, which prints nothing on a whole second,
   reads nothing there. Second 60 is read as 59 ("Conversions").
 
+## Names in other languages only from official sources
+
+A language gets the crate's names only from an official Bahá’í source.
+Bahá’í names carry a spiritual meaning: the literal translation may not be
+the one used, and one name can have more than one accepted translation, so
+the crate makes none of its own. A language with no source is left out.
+The other libraries' translations are not sources: badiDate and Glen
+Little's badi-chrome-ext state none, and some of badi-chrome-ext's were
+made with an AI tool (<https://github.com/glittle/badi-chrome-ext>, pull
+request #25).
+
+Accepted:
+
+- Persian and Chinese, from bahai.org's calendar pages: the month names,
+  Ayyám-i-Há, the Holy Days and the era. Neither page has weekday or year
+  names.[^bahai-org-calendars]
+- Russian month names, from the Russian edition of J. E. Esslemont's
+  *Bahá’u’lláh and the New Era*, published by the Bahá’í community of
+  Russia.[^esslemont-ru]
+
 ## Names a program supplies
 
-The crate's own names come only from official sources ("Names in other
-languages only from official sources" in `DECISIONS.md`). A program that
+A program that
 wants other names passes its own, as ICU4X's formatters take a program's
 own data beside their built-in data:[^icu4x-provider]
 
@@ -667,6 +765,9 @@ itself fails. The one midnight that does not exist, and panics, is that of
 1 Bahá 1 BE where the clock is so far ahead of the Sun that the date began
 after midnight.
 
+There is one error type, `BadiDateError`, so every constructor fails the same
+way and `?` works everywhere.
+
 Deserializing checks a value the same way as creating it.
 `BadiDateError` is marked as able to grow (`#[non_exhaustive]`), so a
 `match` on it needs a `_` arm. The errors of formatting and reading text
@@ -739,6 +840,13 @@ None.
     bahaidate.today, "Table of dates", archived 3 May 2015,
     <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>.
 
+[^jiff]: Jiff's documentation, <https://docs.rs/jiff/1.1.1/jiff/>, retrieved
+    2026-12-24.
+
+[^chrono-unmaintained]: RUSTSEC-2026-0543,
+    <https://rustsec.org/advisories/RUSTSEC-2026-0543.html>, retrieved
+    2026-12-24.
+
 [^iana]: IANA, Time Zone Database, <https://www.iana.org/time-zones>.
 
 [^rust-deref]: Rust API Guidelines, "Only smart pointers implement Deref and
@@ -777,6 +885,12 @@ None.
     National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
     Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
 
+[^prayer]: "Prayer", <https://www.bahai.org/beliefs/life-spirit/devotion/prayer>.
+
+[^uhj-1974]: The Universal House of Justice, Naw-Rúz 1974, to all National
+    Spiritual Assemblies,
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>.
+
 [^uhj-1969]: The Universal House of Justice, letter to the National
     Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
     Guidance*, "Fasting in High Latitudes",
@@ -789,6 +903,31 @@ None.
 
 [^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
     90c40b8, <https://github.com/Soroosh/badi_date>.
+
+[^extreme]: Wikipedia, "Extreme points of Norway",
+    <https://en.wikipedia.org/wiki/Extreme_points_of_Norway>; "Extreme points
+    of Finland", <https://en.wikipedia.org/wiki/Extreme_points_of_Finland>.
+
+[^geonames]: GeoNames, populated places by country,
+    <https://download.geonames.org/export/dump/>.
+
+[^denmark]: Bahá’í-samfundet i Danmark, "Helligdage",
+    <https://www.bahai.dk/deltag/helligdage/>: "i Badi kalenderen
+    (bahá’íernes kalender) begynder dagen ved solnedgang" (in the Badí‘
+    calendar the day begins at sunset).
+
+[^uk]: The National Spiritual Assembly of the Bahá’ís of the United
+    Kingdom; quote and link on `ClockRegion::UnitedKingdom`
+    (`src/clock_regions.rs`).
+
+[^java]: `ZoneRulesProvider.registerProvider`,
+    <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>.
+
+[^temporal]: "Remove time zone and calendar protocols and classes",
+    <https://github.com/tc39/proposal-temporal/issues/2826>.
+
+[^kosherjava]: `AstronomicalCalendar.java`, class documentation,
+    <https://github.com/KosherJava/zmanim>.
 
 [^bayan-declaration]: The Báb, Persian Bayán 2:7: "when two hours and eleven
     minutes had passed on the eve of the fifth of Jamádíyu’l-Avval, 1260 A.H.",
@@ -893,6 +1032,16 @@ None.
     "Fuzzy query": an edit is changing, removing or inserting a character,
     or "Transposing two adjacent characters (act → cat)",
     <https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-fuzzy-query>.
+
+[^bahai-org-calendars]: "تقویم بهائی",
+    <https://www.bahai.org/fa/action/devotional-life/calendar>; "巴哈伊历法",
+    <https://www.bahai.org/zh/action/devotional-life/calendar>; both
+    retrieved 2026-12-23.
+
+[^esslemont-ru]: «Бахаулла и Новая Эра», ch. 11 «Календарь бахай»,
+    pp. 172–173,
+    <https://www.bahai.ru/public/uploads/books/bahaulla-i-novaja-jera.pdf>,
+    retrieved 2026-12-23.
 
 [^icu4x-provider]: ICU4X, `icu_datetime::DateTimeFormatter`: `try_new` uses
     the built-in data; `try_new_with_buffer_provider` and `try_new_unstable`

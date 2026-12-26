@@ -19,7 +19,7 @@ Research notes: `research/docs-exemplars.md`.
 | `docs/guide/*.md` → `badi_date::guide::*` on docs.rs | users who want the full story | the calendar, when a day begins, accuracy, formatting, changelog |
 | each type's and method's doc comment | users of that item | how it behaves: equality, order, arithmetic, conversions, JSON form, errors |
 | `ARCHITECTURE.md` (repo only) | contributors | why the crate is shaped as it is, how it is built, the data pipelines, the tests |
-| `DECISIONS.md`, `ROADMAP.md`, `TIPS.md`, `AGENTS.md`, `tools/*/README.md` | contributors, agents | unchanged in purpose |
+| `docs/design.md`, `ROADMAP.md`, `TIPS.md`, `AGENTS.md`, `tools/*/README.md` | contributors, agents | unchanged in purpose |
 | `docs/sources/` (repo only) | anyone checking a fact | the stored letters, tables and their provenance |
 
 Links: intra-doc links in `lib.rs`, the guide pages and doc comments, so
@@ -57,7 +57,7 @@ Code comments (not docs) point to a file and heading.
     the existing "not an official library" line stays, small, last.
 
 The "Known limitations" paragraph becomes one line in section 6 or 10,
-linking to `guide::day_start`; the countries list stays in `DECISIONS.md`.
+linking to `guide::day_start`; the countries list stays in `docs/design.md`.
 "Background" goes: its facts move to the lead and `guide::calendar`.
 
 Target: the front page about half its present length.
@@ -134,7 +134,7 @@ is stated, and gives the source as a footnote.
   the panic rules (`expect` and `unreachable!` only where the code
   guarantees it).
 - **Tests**: sweep tests, the official-dates check, USNO data, `tools/verify`.
-- Points to `DECISIONS.md` for Tom's decisions, not repeating them.
+- Points to `docs/design.md` for Tom's decisions, not repeating them.
 
 `docs/design.md` is then deleted, and `pub mod design` in `lib.rs` goes.
 "Status…", "Open questions" and "Built before Formatting" are dropped
@@ -179,7 +179,7 @@ References to these paths are updated in code, tools, TIPS and AGENTS.md.
   and heading.
 - **Cargo.toml `include`**: ship `src/`, `docs/guide/`, the TSV,
   `examples/`, `tests/`, `benches/`, README, CHANGELOG, LICENSE. Not
-  shipped: PDFs (about 2 MB), TIPS, ROADMAP, DECISIONS, AGENTS, TRANSLATIONS,
+  shipped: PDFs (about 2 MB), TIPS, ROADMAP, AGENTS, TRANSLATIONS,
   `tools/`.
 - `Cargo.toml`'s comment and the tool READMEs' links to `docs/design.md`
   point to the new homes.

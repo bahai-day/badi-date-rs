@@ -67,7 +67,7 @@ Update the `compile_fail` doc test and the JSON table in `lib.rs`.
 - `BadiMonth`: remove the 19 English `pub const` aliases (`SPLENDOUR` …
   `LOFTINESS`), `translit_english`, `additional_meanings` (Wikipedia, not
   an official source: "Names in other languages only from official
-  sources" in `DECISIONS.md`), `first()` and `last()` (use `ALL`). Rename
+  sources" in `docs/design.md`), `first()` and `last()` (use `ALL`). Rename
   `next`/`previous` to `succ`/`pred` as chrono's `Month` has. Make
   `description` private (only the error message uses it).
 - `BahaiHolyDay`: `ALL` through strum's `VariantArray` like the other
@@ -231,7 +231,7 @@ crate's four types implement it; remove its `# Panics` sections and the
 crate's tests. Replace the per-language consts (`ENGLISH`, `ARABIC`, and
 `name`/`meaning`'s `if is_arabic`) with one table per type: a list of
 `(language, names, meanings)` entries, so Persian, Chinese and Russian
-(accepted in `DECISIONS.md`, collected in `TRANSLATIONS.md`) are added as
+(accepted in `docs/design.md`, collected in `TRANSLATIONS.md`) are added as
 data rows with their sources, and the lookup is one function. Give
 `BahaiHolyDay` the same table shape (today `name` ignores its language
 argument). Drop the duplicate `Named::ALL` in favour of each type's
@@ -268,7 +268,7 @@ calendar or astronomy already uses:
 - The `skip_ayyamiha: bool` of `add_months`, `next_month` and
   `previous_month` is gone: a month is one of the nineteen, as in Time4J
   and Noda Time, and the methods have one meaning ("A month is one of the
-  nineteen" in `DECISIONS.md`). An enum was tried first and dropped.
+  nineteen" in `docs/design.md`). An enum was tried first and dropped.
 - `BadiDateTime::naive()` → `naive_local()`, chrono's name for the same
   thing.
 - TOML `[places]`: `beyond` / `otherwise` → `beyond_fallback_latitude` /
@@ -330,7 +330,7 @@ goes with item 3.
 - `docs/design.md`: "Clock times in the far north and south" describes the
   one mechanism (item 5), the generated data (item 6) and `clock_region()`.
 - `AGENTS.md`: the tool writes `src/clock_regions/generated.rs`.
-- `DECISIONS.md`: Tom's choices on items 2, 6 and 9, with reasons.
+- `docs/design.md`: Tom's choices on items 2, 6 and 9, with reasons.
 - `ROADMAP.md`: mark "The regions' names from their data" done; add the
   languages (item 11) under "More languages" as the next step.
 - `TIPS.md`: where the generated file is and how `compare` reads it.

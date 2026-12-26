@@ -52,9 +52,6 @@ location.
 
 `BadiDate` and `BadiDateTime` remain `Copy`. `Location` and `BadiMoment`
 are cheap to clone, not `Copy`. Methods that need a location take `&Location`.
-`Location` implements `Hash` manually, using the same IANA names as its
-equality and a deterministic representation for other zones. `BadiMoment`
-still compares, orders and hashes only by its absolute timestamp.
 
 These `BadiMoment` methods return their value directly, so remove the `?` or
 `unwrap()` after them:

@@ -54,19 +54,19 @@ In order; each item needs the ones before it.
     `ClockTimeNotSingle` ("Arithmetic"). `NaiveBadiDate::midnight`, and
     `start()`, `end()` and `midnight()` on `BadiDateTime` ("Conversions").
 12. **Done.** A United Kingdom region where the real sun is kept: Shetland
-    beyond 60° ("Clock times beyond 60°, Shetland excepted" in
-    `DECISIONS.md`), built by `tools/clock-regions` from Ordnance Survey's
+    beyond 60° ("Why 60°" in
+    `docs/design.md`), built by `tools/clock-regions` from Ordnance Survey's
     Boundary-Line with the territorial sea; Canada's sea widened to its
     territorial sea; `ClockRegion` public, with each region's sources
-    ("Regions follow the civil boundary" in `DECISIONS.md`;
+    ("Regions follow the civil boundary" in `docs/design.md`;
     `src/clock_regions/tests/borders.rs`).
 13. **Done.** Real sunrise and sunset on `BadiMoment` everywhere,
     `real_sunrise()` and `real_sunset()`, each an `Option`; `sunrise()`
     stays the sunrise as kept there, as badiDate's; `Location`'s renamed
-    `real_sunrise` and `real_sunset` ("Real sunrise and sunset everywhere"
-    in `DECISIONS.md`; `src/badi_date_time/tests.rs`).
+    `real_sunrise` and `real_sunset` ("Clock times in the far north and south"
+    in `docs/design.md`; `src/badi_date_time/tests.rs`).
 14. **Done.** No switch for clock times; "Known limitations" in the crate
-    docs instead ("No switch for clock times" in `DECISIONS.md`).
+    docs instead ("No switch, and no line or times set by the user" in `docs/design.md`).
 15. **Done.** `tools/clock-regions` in Rust, with its sources, regions and
     rules in `clock-regions.toml`, tests on small shapes, and a `compare` command;
     about 2 seconds instead of 2 minutes. What differs from the Python
@@ -231,8 +231,8 @@ In order; each item needs the ones before it.
   Jiff's units in the Badí‘ calendar, `checked_add_gregorian` and
   `checked_sub_gregorian` in the Gregorian one ("Arithmetic" in
   `docs/design.md`; `tests/arithmetic.rs`).
-- One home for each region's description: `docs/clock-regions.toml`, with
-  `DECISIONS.md`, `docs/design.md` and the tool's `README.md` pointing to
+- **Done.** One home for each region's description: `docs/clock-regions.toml`, with
+  `docs/design.md` and the tool's `README.md` pointing to
   it instead of describing the regions again.
 
 ## To research

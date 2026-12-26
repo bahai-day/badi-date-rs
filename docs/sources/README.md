@@ -13,8 +13,7 @@
   retrieved 2026-12-24. Bundled rules are updated through Jiff releases.
 - **Chrono:** <https://docs.rs/chrono/0.4.46/chrono/>, retrieved 2026-12-24.
   The older implementation and the format-code table. Chrono and Chrono-Tz
-  remain only behind `chrono-compat`; their leap-second representation is
-  rejected rather than clamped.
+  remain only behind `chrono-compat`.
 - **Chrono maintenance advisory:** RUSTSEC-2026-0543,
   <https://rustsec.org/advisories/RUSTSEC-2026-0543.html>, retrieved
   2026-12-24. Informational unmaintained advisory, not a particular code
@@ -22,9 +21,9 @@
 - **Chrono-Tz rules:** <https://docs.rs/chrono-tz/0.10.4/chrono_tz/>,
   retrieved 2026-12-24. Named conversion uses Jiff's current bundled rules;
   converting back preserves the instant but may show Chrono-Tz's older offset.
-- **Migration decisions and guide:** `DECISIONS.md` and
+- **Migration decisions and guide:** `docs/design.md` and
   `docs/migration-0.3.md`, including final type names, `LocalMoments`,
-  `SignedDuration`, cloning, leap-second rejection and serialization.
+  `SignedDuration`, cloning, leap seconds and serialization.
 
 ## Files in this folder
 

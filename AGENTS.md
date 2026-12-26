@@ -29,9 +29,8 @@
 
 ## Where things live
 
-- Agent rules: `AGENTS.md`, never `DECISIONS.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
-- Design spec: `docs/design.md`.
-- Tom's decisions and their reasons: `DECISIONS.md`.
+- Agent rules: `AGENTS.md`, never `docs/design.md`. `CLAUDE.md` is a symlink to it; never write to `CLAUDE.md`.
+- Design spec, with Tom's decisions and their reasons: `docs/design.md`.
 - Planned features and topics to research: `ROADMAP.md`.
 - The clock regions' rules, times and sources: `docs/clock-regions.toml`, read by `tools/clock-regions`.
 - Research notes: `research/`, temporary and git-ignored.

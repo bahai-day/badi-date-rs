@@ -10,8 +10,7 @@
 # tools/clock-regions/README.md.
 
 # The times kept outside every region beyond `latitude` north or south,
-# where no national rule is known ("Clock times beyond 60°, Shetland
-# excepted" in DECISIONS.md): the day begins at 18:00 and sunrise is 06:00,
+# where no national rule is known ("Why 60°" in docs/design.md): the day begins at 18:00 and sunrise is 06:00,
 # the line and times Canada's National Spiritual Assembly set for Canada.
 # Noon is 12:00, the crate's own estimate: no rule found sets one, and
 # badiDate gives 12:00 in its clock regions (`src/localBadiDate.ts`, line
@@ -150,7 +149,7 @@ places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
 # in summer time, differs from the fallback's 12:00 beyond 60°. Its
 # territorial area (`Territorialområde`): the mainland, Svalbard and Jan
 # Mayen, with their sea; Bouvetøya, at 54° S, is left out ("Regions follow
-# the civil boundary" in DECISIONS.md).
+# the civil boundary" in docs/design.md).
 name = "Norway"
 source = "no_territory"
 layer = "Territorialområde"
@@ -182,7 +181,7 @@ without = [
 # of it, so 60° itself is inside. West of the 141st meridian, where the
 # Yukon–Alaska land border runs, the sea is the United States' by both
 # countries' positions on the Beaufort Sea; east of it they disagree, and
-# the region follows Canada's line, the meridian (DECISIONS.md, "Regions
+# the region follows Canada's line, the meridian (docs/design.md, "Regions
 # follow the civil boundary"). Canada's land north of 60° lies wholly east
 # of it.
 clip = [-141, 59.99999, 0, 90]

@@ -2,7 +2,7 @@
 
 What official Bahá’í sources give, by language. Which ones the crate
 accepts: "Names in other languages only from official sources" in
-`DECISIONS.md`. All retrieved 2026-12-23.
+`docs/design.md`. All retrieved 2026-12-23.
 
 ## What each language has
 

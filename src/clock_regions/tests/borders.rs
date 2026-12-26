@@ -362,8 +362,8 @@ const PLACES: &[(&str, f64, f64, jiff::tz::TimeZone, Rule)] = &[
         jiff::tz::get!("America/Anchorage"),
         Clock,
     ),
-    // Shetland keeps the real sun beyond 60° ("Clock times beyond 60°,
-    // Shetland excepted" in DECISIONS.md), within the United Kingdom's
+    // Shetland keeps the real sun beyond 60° ("Why 60°" in
+    // docs/design.md), within the United Kingdom's
     // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act
     // 1987, section 1); the open sea beyond it does not.
     (

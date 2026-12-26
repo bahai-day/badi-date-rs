@@ -73,8 +73,8 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
     Ok(())
 }
 
-// A month move goes through the nineteen months only ("A month is one of the
-// nineteen" in DECISIONS.md): from Ayyám-i-Há it counts as the end of Mulk
+// A month move goes through the nineteen months only ("Arithmetic" in
+// docs/design.md): from Ayyám-i-Há it counts as the end of Mulk
 // going forward and the start of ‘Alá’ going back, and never lands in it.
 #[test]
 fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
