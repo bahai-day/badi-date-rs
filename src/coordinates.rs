@@ -412,6 +412,10 @@ mod tests {
         const CORNER: Coordinates = Coordinates::constant(-90.0, 180.0);
         assert_eq!(CORNER.latitude(), -90.0);
         assert_eq!(CORNER.longitude(), 180.0);
+        // Outside a `const` too, it rounds the same: Suva.
+        let suva = Coordinates::constant(-18.124_804, 178.450_079);
+        assert_eq!(suva.latitude(), -18.124_8);
+        assert_eq!(suva.longitude(), 178.450_08);
     }
 
     #[test]

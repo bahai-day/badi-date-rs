@@ -299,6 +299,8 @@ fn a_move_too_long_for_jiff_is_out_of_range() {
         moment.checked_add(SignedDuration::MIN),
         moment.checked_sub(SignedDuration::MAX),
         moment.checked_sub(SignedDuration::MIN),
+        moment.checked_add_gregorian(SignedDuration::MAX),
+        moment.checked_sub_gregorian(SignedDuration::MAX),
     ] {
         assert_matches!(result, Err(BadiDateError::DateNotSupported), "{result:?}");
     }

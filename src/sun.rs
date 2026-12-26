@@ -50,23 +50,17 @@ fn julian_day(timestamp: Timestamp) -> f64 {
 
 /// The moment at a Julian day in UT.
 fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
-    let out_of_range =
-        || BadiDateError::CalculationFailed(format!("Julian day {julian_day} is out of range"));
     if !julian_day.is_finite() {
-        return Err(out_of_range());
+        return Err(BadiDateError::CalculationFailed(format!(
+            "Julian day {julian_day} is not a number"
+        )));
     }
     let seconds = (julian_day - UNIX_EPOCH_JULIAN_DAY) * DAY_SECONDS;
     let whole = seconds.floor();
     let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as i32;
     // Outside Jiff's range only for input outside the astronomy's own range:
     // ΔT is estimated only to the year 3000 (`delta_t_seconds`).
-    Timestamp::new(whole as i64, nanos).map_err(|error| {
-        if error.is_range() {
-            out_of_range()
-        } else {
-            BadiDateError::Jiff(error)
-        }
-    })
+    Timestamp::new(whole as i64, nanos).map_err(BadiDateError::from_jiff_range)
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.

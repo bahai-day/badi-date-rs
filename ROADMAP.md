@@ -12,7 +12,7 @@ What is left to do.
   `BahaiHolyDay::badi_date(year)`.
 - Done: move the checks against DE440 into `tools/year-table`, as tests.
 - Read through the README, examples and `CHANGELOG.md` once more.
-- Full test coverage (`just coverage`).
+- Done: full test coverage (`just coverage`): every path a program can reach.
 
 ## Documentation
 

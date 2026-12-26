@@ -124,8 +124,7 @@ impl BadiMoment {
     ///
     /// # Panics
     ///
-    /// Panics if the system clock is set outside 1–1155 BE, or if the sunset
-    /// calculation fails, which requires a bug in the sun-position library.
+    /// Panics if the system clock is set outside 1–1155 BE.
     pub fn now(location: &Location) -> Self {
         Self::at(Timestamp::now(), location)
             .expect("the current time is always a supported Badí‘ date")
@@ -223,11 +222,6 @@ impl BadiMoment {
     /// or beyond 60°).
     ///
     /// For the astronomical sunrise everywhere, use [`Self::real_sunrise`].
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunrise calculation fails, which requires a bug in the
-    /// sun-position library.
     pub fn sunrise(&self) -> BadiMoment {
         self.at_same_location(
             self.location
@@ -243,11 +237,6 @@ impl BadiMoment {
     ///
     /// Returns `None` if the Sun does not rise on that day (polar day or
     /// polar night).
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunrise calculation fails, which requires a bug in the
-    /// sun-position library.
     pub fn real_sunrise(&self) -> Option<ZonedDateTime> {
         self.location
             .real_sunrise(Date::from(self.date))
@@ -259,11 +248,6 @@ impl BadiMoment {
     /// or beyond 60°).
     ///
     /// For the astronomical solar noon everywhere, use [`Self::real_solar_noon`].
-    ///
-    /// # Panics
-    ///
-    /// Panics if the solar noon calculation fails, which requires a bug in
-    /// the sun-position library.
     pub fn solar_noon(&self) -> BadiMoment {
         self.at_same_location(
             self.location
@@ -278,11 +262,6 @@ impl BadiMoment {
     /// clock. For the Badí‘ date in progress then, pass it to [`Self::at`].
     ///
     /// Solar noon occurs every day, even during polar day or polar night.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the solar noon calculation fails, which requires a bug in
-    /// the sun-position library.
     pub fn real_solar_noon(&self) -> ZonedDateTime {
         self.location
             .real_solar_noon(Date::from(self.date))
@@ -296,11 +275,6 @@ impl BadiMoment {
     ///
     /// Returns `None` if the Sun does not set on that day (polar day or
     /// polar night).
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunset calculation fails, which requires a bug in the
-    /// sun-position library.
     pub fn real_sunset(&self) -> Option<ZonedDateTime> {
         self.location
             .real_sunset(Date::from(self.date))
@@ -327,11 +301,6 @@ impl BadiDate {
     /// If `location`'s clock skipped the Gregorian day this date ends on (for
     /// example, Samoa on 30 December 2011), this date never happens there, and
     /// the returned moment is the start of the next date that does.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunset calculation fails, which requires a bug in the
-    /// sun-position library.
     pub fn start(&self, location: &Location) -> BadiMoment {
         self.checked_start(location)
             .expect("a supported Badí‘ date always has a start")
@@ -365,11 +334,6 @@ impl BadiDate {
     /// For the astronomical sunrise everywhere, see [`Location::real_sunrise`].
     /// If this date never happens at `location`, returns the sunrise of the
     /// next date that does ([`Self::start`]).
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunset or sunrise calculation fails, which requires a bug
-    /// in the sun-position library.
     pub fn sunrise(&self, location: &Location) -> BadiMoment {
         self.start(location).sunrise()
     }
@@ -381,11 +345,6 @@ impl BadiDate {
     /// For the astronomical solar noon everywhere, see [`Location::real_solar_noon`].
     /// If this date never happens at `location`, returns the solar noon of the
     /// next date that does ([`Self::start`]).
-    ///
-    /// # Panics
-    ///
-    /// Panics if the sunset or solar noon calculation fails, which requires a
-    /// bug in the sun-position library.
     pub fn solar_noon(&self, location: &Location) -> BadiMoment {
         self.start(location).solar_noon()
     }
@@ -419,8 +378,13 @@ impl BadiDate {
     ///
     /// # Panics
     ///
-    /// Panics if the sunset calculation fails, which requires a bug in the
-    /// sun-position library.
+    /// Panics on 1 Bahá 1 BE if the location's clock shows the sunset that
+    /// begins it after midnight. That happens nowhere people live. Beyond 60°
+    /// and in the [`ClockRegion`](crate::ClockRegion)s the day begins at a
+    /// clock time in the evening. Elsewhere, of all the time zones, only
+    /// `Pacific/Kanton` before 31 August 1937 has it: nobody lived there, so
+    /// the [time zone database](https://github.com/eggert/tz/blob/main/australasia)
+    /// gives it no local time and puts it on UTC.
     pub fn midnight(&self, location: &Location) -> BadiMoment {
         location
             .this_or_next_day_not_skipped(Date::from(*self))

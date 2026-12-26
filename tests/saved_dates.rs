@@ -66,6 +66,43 @@ fn refuses<T: DeserializeOwned + std::fmt::Debug>(texts: &[&str]) {
     }
 }
 
+/// Each form's own text with one part spoiled in turn: missing, not a number,
+/// or too long; and JSON that is not text at all.
+#[test]
+fn every_spoiled_part_is_refused() {
+    refuses::<Text>(&["null", "[]", r#""""#, r#""-19-01""#, r#""182-19-0x""#]);
+    refuses::<Py>(&["182", r#""""#, r#""x-19-01""#, r#""0182-x-01""#]);
+    refuses::<Noda>(&[
+        "182",
+        r#""x-19-01 (Badi)""#,
+        r#""0182-x-01 (Badi)""#,
+        r#""0182-19-x (Badi)""#,
+        r#""0182-19 (Badi)""#,
+        r#""0182-20-01 (Badi)""#,
+    ]);
+    refuses::<Java>(&[
+        "182",
+        r#""Bahai-x-10-11-19-1""#,
+        r#""Bahai-1-x-11-19-1""#,
+        r#""Bahai-1-10-x-19-1""#,
+        r#""Bahai-1-10-11""#,
+        r#""Bahai-1-10-11-19""#,
+        r#""Bahai-1-10-11-x-1""#,
+        r#""Bahai-1-10-11-20-1""#,
+        r#""Bahai-1-10-11-19-x""#,
+    ]);
+    refuses::<Cs>(&["182", r#""182-x-1""#]);
+    refuses::<Rb>(&[
+        "182",
+        r#""x.19.1""#,
+        r#""182""#,
+        r#""182.x.1""#,
+        r#""182.20.1""#,
+        r#""182.19""#,
+        r#""182.19.x""#,
+    ]);
+}
+
 #[test]
 fn text() {
     check::<Text>(r#""182-00-02""#, r#""182-19-01""#);

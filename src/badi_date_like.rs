@@ -157,21 +157,12 @@ pub trait BadiDateLike: Clone {
     }
 
     /// Moves to the first day of this month, or of Ayyám-i-Há.
-    ///
-    /// # Panics
-    ///
-    /// For [`BadiMoment`](crate::BadiMoment), panics if the sunset calculation
-    /// fails, which requires a bug in the sun-position library.
     fn first_of_month(&self) -> Self {
         self.with_day(1).expect("every month has a first day")
     }
 
     /// Moves to the last day of this month: day 19, or day 4 or 5 of
     /// Ayyám-i-Há.
-    ///
-    /// # Panics
-    ///
-    /// Same as [`Self::first_of_month`].
     fn last_of_month(&self) -> Self {
         self.month()
             .number_of_days(self.year())

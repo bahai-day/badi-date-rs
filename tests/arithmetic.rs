@@ -5,17 +5,16 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
     Location,
 };
 use jiff::{
     SignedDuration, ToSpan,
     civil::{Date, Time, date as gregorian},
-    tz,
 };
 
 mod common;
-use common::littleton;
+use common::{littleton, place};
 
 /// Month 0 is Ayyám-i-Há.
 fn badi(year: u16, month: u8, day: u16) -> BadiDate {
@@ -23,10 +22,7 @@ fn badi(year: u16, month: u8, day: u16) -> BadiDate {
 }
 
 fn apia() -> Location {
-    Location::new(
-        Coordinates::new(-13.8333, -171.7667).unwrap(),
-        tz::get!("Pacific/Apia"),
-    )
+    place(-13.8333, -171.7667, "Pacific/Apia")
 }
 
 /// The moment the clock at `place` shows `hour`:00 on `day`.
@@ -208,49 +204,181 @@ fn plus_hours_on_a_date_time_panics() {
     let _ = badi(183, 1, 1).and_time(Time::constant(12, 0, 0, 0)) + 1.hour();
 }
 
-// Littleton's clock went forward an hour on 8 March 2026. A Badí‘ day later is
-// as far through the next day, close to 24 hours on; a Gregorian day later is
-// the same clock time; 24 hours are 24 hours.
-#[test]
-fn a_moment_over_a_clock_change() {
-    let place = littleton();
-    let noon = moment(&place, gregorian(2026, 3, 7), 12);
-    let gregorian_day = noon.checked_add_gregorian(1.day()).unwrap();
-    assert_eq!(clock(&gregorian_day), "2026-03-08T12:00:00");
-    let hours = &noon + 24.hours();
-    assert_eq!(clock(&hours), "2026-03-08T13:00:00");
-    let badi_day = &noon + 1.day();
-    assert_eq!(badi_day.date(), noon.date() + 1.day());
-    let off = (badi_day.zoned().timestamp() - hours.zoned().timestamp()).abs();
-    assert!(
-        !off.is_zero() && off < SignedDuration::from_mins(3),
-        "{badi_day:?}"
-    );
+/// Places on both sides of the equator and of the 60th parallels, with the
+/// real Sun and with clock times.
+fn places() -> [Location; 8] {
+    [
+        littleton(),
+        Location::TEHRAN,
+        place(-1.2921, 36.8219, "Africa/Nairobi"),
+        place(-33.4489, -70.6693, "America/Santiago"),
+        place(-36.8485, 174.7633, "Pacific/Auckland"),
+        place(51.5074, -0.1278, "Europe/London"),
+        place(61.2181, -149.9003, "America/Anchorage"),
+        place(-72.0117, 2.5350, "Antarctica/Troll"),
+    ]
 }
 
-// The Badí‘ day ends at sunset, 19:12 in Littleton on 20 March 2026.
+// Clocks that changed in 2026 (IANA): forward an hour, forward at midnight,
+// forward 30 minutes, and back an hour. A Badí‘ day later is as far through
+// the next day, close to 24 hours on; a Gregorian day later is the same clock
+// time; 24 hours are 24 hours.
+#[test]
+fn a_moment_over_a_clock_change() {
+    for (place, day_before, same_clock, day_of_hours) in [
+        (
+            littleton(),
+            gregorian(2026, 3, 7),
+            "2026-03-08T12:00:00",
+            "2026-03-08T13:00:00",
+        ),
+        (
+            place(51.5074, -0.1278, "Europe/London"),
+            gregorian(2026, 3, 28),
+            "2026-03-29T12:00:00",
+            "2026-03-29T13:00:00",
+        ),
+        (
+            place(-33.4489, -70.6693, "America/Santiago"),
+            gregorian(2026, 9, 5),
+            "2026-09-06T12:00:00",
+            "2026-09-06T13:00:00",
+        ),
+        (
+            place(-31.5553, 159.0821, "Australia/Lord_Howe"),
+            gregorian(2026, 10, 3),
+            "2026-10-04T12:00:00",
+            "2026-10-04T12:30:00",
+        ),
+        (
+            place(-33.8688, 151.2093, "Australia/Sydney"),
+            gregorian(2026, 4, 4),
+            "2026-04-05T12:00:00",
+            "2026-04-05T11:00:00",
+        ),
+    ] {
+        let noon = moment(&place, day_before, 12);
+        for gregorian_day in [
+            noon.checked_add_gregorian(1.day()),
+            noon.checked_add_gregorian(1.week())
+                .and_then(|week| week.checked_sub_gregorian(6.days())),
+        ] {
+            assert_eq!(clock(&gregorian_day.unwrap()), same_clock);
+        }
+        let hours = &noon + 24.hours();
+        assert_eq!(clock(&hours), day_of_hours);
+        // Hours are exact on the Gregorian calendar too.
+        for duration in [24.hours().into(), SignedDuration::from_hours(24).into()] {
+            let duration: BadiArithmetic = duration;
+            assert_eq!(noon.checked_add_gregorian(duration).unwrap(), hours);
+        }
+        let badi_day = &noon + 1.day();
+        assert_eq!(badi_day.date(), noon.date() + 1.day());
+        let off = (badi_day.zoned().timestamp() - hours.zoned().timestamp()).abs();
+        assert!(
+            !off.is_zero() && off < SignedDuration::from_mins(3),
+            "{badi_day:?}"
+        );
+    }
+}
+
+// The Badí‘ day ends at sunset, which on 20 March 2026 is between 18:00 and
+// 20:00 on each of these clocks; in Alaska at 19:00, 18:00 standard time.
 #[test]
 fn hours_on_a_moment_are_exact_and_cross_sunset() {
-    let place = littleton();
-    let six = moment(&place, gregorian(2026, 3, 20), 18);
-    assert_eq!(six.date(), badi(182, 19, 19));
-    let eight = &six + 2.hours();
-    assert_eq!(clock(&eight), "2026-03-20T20:00:00");
-    assert_eq!(eight.date(), badi(183, 1, 1));
-    assert_eq!(&eight - 120.minutes(), six);
-    // Days first, then hours: a day on from 18:00 is still before sunset.
-    let mixed = &six + 1.day().hours(2);
-    assert_eq!(mixed, (&six + 1.day()) + 2.hours());
-    assert_eq!(mixed.date(), badi(183, 1, 2));
+    for place in places() {
+        // Troll's day ends at 18:00 exactly, so 17:00 is before it.
+        let hour = if place.coordinates().latitude() < -60.0 {
+            17
+        } else {
+            18
+        };
+        let before = moment(&place, gregorian(2026, 3, 20), hour);
+        assert_eq!(before.date(), badi(182, 19, 19), "{place:?}");
+        let after = &before + 2.hours();
+        assert_eq!(clock(&after), format!("2026-03-20T{}:00:00", hour + 2));
+        assert_eq!(after.date(), badi(183, 1, 1), "{place:?}");
+        assert_eq!(&after - 120.minutes(), before);
+        // Days first, then hours: a day on, it is still before sunset.
+        let mixed = &before + 1.day().hours(2);
+        assert_eq!(mixed, (&before + 1.day()) + 2.hours());
+        assert_eq!(mixed.date(), badi(183, 1, 2), "{place:?}");
+    }
 }
 
 #[test]
 fn a_moment_keeps_its_place_and_its_share_by_months_and_years() {
-    let place = littleton();
-    let start = badi(183, 18, 5).start(&place);
-    assert_eq!(&start + 1.month(), badi(183, 19, 5).start(&place));
-    assert_eq!(&start + 1.year(), badi(184, 18, 5).start(&place));
-    assert_eq!((&start + 1.month()).location(), &place);
+    for place in places() {
+        let start = badi(183, 18, 5).start(&place);
+        assert_eq!(&start + 1.month(), badi(183, 19, 5).start(&place));
+        assert_eq!(&start + 1.year(), badi(184, 18, 5).start(&place));
+        assert_eq!((&start + 1.month()).location(), &place);
+    }
+}
+
+// Each kind of amount can be passed by reference, and gives what it gives by
+// value: 1 day after Naw-Rúz 183 is 2 Bahá.
+#[test]
+#[expect(
+    clippy::needless_borrows_for_generic_args,
+    reason = "the references are what is tested"
+)]
+fn amounts_by_reference() {
+    let naw_ruz = badi(183, 1, 1);
+    let next = badi(183, 1, 2);
+    assert_eq!(naw_ruz.checked_add(&1.day()).unwrap(), next);
+    assert_eq!(
+        naw_ruz
+            .checked_add(&SignedDuration::from_hours(24))
+            .unwrap(),
+        next
+    );
+    assert_eq!(
+        naw_ruz
+            .checked_add(&std::time::Duration::from_secs(86_400))
+            .unwrap(),
+        next
+    );
+    assert_eq!(next.checked_sub(&1.day()).unwrap(), naw_ruz);
+}
+
+// A length of time moves a date on the Gregorian calendar by its whole days,
+// as Jiff's own dates move.
+#[test]
+fn a_length_of_time_on_the_gregorian_calendar() {
+    let naw_ruz = badi(183, 1, 1);
+    for (hours, expected) in [(23, naw_ruz), (47, badi(183, 1, 2)), (48, badi(183, 1, 3))] {
+        let length = SignedDuration::from_hours(hours);
+        assert_eq!(naw_ruz.checked_add_gregorian(length).unwrap(), expected);
+        assert_eq!(
+            Date::from(expected),
+            gregorian(2026, 3, 21).checked_add(length).unwrap()
+        );
+    }
+    assert_matches!(
+        naw_ruz.checked_add_gregorian(SignedDuration::MAX),
+        Err(BadiDateError::DateNotSupported)
+    );
+}
+
+// `+` and `-` panic on what `checked_add` and `checked_sub` refuse, for each
+// type.
+#[test]
+#[should_panic(expected = "cannot add to the date")]
+fn plus_past_the_end_panics_on_a_moment() {
+    let _ = badi(1155, 19, 19).start(&place(-36.8485, 174.7633, "Pacific/Auckland")) + 1.day();
+}
+
+#[test]
+#[should_panic(expected = "cannot subtract from the date")]
+fn minus_past_the_start_panics_on_a_moment() {
+    let _ = badi(1, 1, 1).start(&place(-13.8333, -171.7667, "Pacific/Apia")) - 1.day();
+}
+
+#[test]
+#[should_panic(expected = "cannot subtract from the date")]
+fn minus_past_the_start_panics_on_a_date_time() {
+    let _ = badi(1, 1, 1).and_time(Time::MIN) - 1.day();
 }
 
 #[test]

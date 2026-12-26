@@ -179,6 +179,35 @@ fn the_search_from_a_wrong_guess_gives_up() {
     );
 }
 
+// Near 65.73° N at the June solstice (90° − 23.44° − 0.83°), the midnight Sun
+// only grazes the horizon: its height hardly changes, so the straight lines
+// close in too slowly. Metre by metre across that latitude, the search gives
+// up or finds a true crossing, never a moment when the Sun is elsewhere.
+#[test]
+fn the_search_where_the_sun_grazes_the_horizon() {
+    let midnight = julian_day(
+        jiff::tz::TimeZone::UTC
+            .at_ymd_hms(2026, 6, 22, 0, 2, 0)
+            .unwrap(),
+    );
+    let delta_t = delta_t_seconds(midnight).unwrap();
+    let (mut found, mut gave_up) = (0, 0);
+    for step in 0..2_000 {
+        let latitude = 65.72 + f64::from(step) * 0.000_01;
+        let place = Coordinates::new(latitude, 0.0).unwrap();
+        for minutes in [5.0, 10.0, 15.0] {
+            let Some(sunset) = place.sunset_near(midnight - minutes / 1440.0, delta_t) else {
+                gave_up += 1;
+                continue;
+            };
+            let height = place.sun_above_horizon(sunset, delta_t);
+            assert!(height.abs() < 1e-5, "{latitude}: {height}°");
+            found += 1;
+        }
+    }
+    assert!(found > 0 && gave_up > 0, "{found} found, {gave_up} not");
+}
+
 // Where the sun does not set, there is no guess.
 #[test]
 fn no_estimate_without_a_sunset() {
@@ -208,14 +237,21 @@ fn a_reversed_internal_search_interval_is_an_error() {
         "{reversed:?}");
 }
 
-// Bad Julian days stay errors: they can arise from public dates beyond the
-// astronomy's range.
+// A Julian day that is no number is a failed calculation; one past the
+// moments Jiff holds, which public dates can reach, is not supported.
 #[test]
 fn bad_astronomy_inputs_are_errors() {
-    for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100] {
+    for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_matches!(
             from_julian_day(day),
             Err(BadiDateError::CalculationFailed(_)),
+            "{day}"
+        );
+    }
+    for day in [1e100, -1e100] {
+        assert_matches!(
+            from_julian_day(day),
+            Err(BadiDateError::DateNotSupported),
             "{day}"
         );
     }

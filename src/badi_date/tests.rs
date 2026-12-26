@@ -401,6 +401,9 @@ fn chrono_years_outside_jiff_are_not_wrapped() {
     for day in [
         chrono::NaiveDate::from_ymd_opt(67_599, 3, 21).unwrap(),
         chrono::NaiveDate::from_ymd_opt(-63_553, 3, 21).unwrap(),
+        // These fit in an i16, but Jiff's years end at 9999.
+        chrono::NaiveDate::from_ymd_opt(20_000, 3, 21).unwrap(),
+        chrono::NaiveDate::from_ymd_opt(-20_000, 3, 21).unwrap(),
         chrono::NaiveDate::MIN,
         chrono::NaiveDate::MAX,
     ] {

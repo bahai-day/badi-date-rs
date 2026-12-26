@@ -216,6 +216,19 @@ fn nanoseconds_and_supported_range_edges_survive() {
     );
 }
 
+// Chrono's own range is far wider than Jiff's: its first and last moments,
+// about 262,000 years either way, are out of range, not a panic.
+#[test]
+fn chrono_moments_outside_jiff_are_out_of_range() {
+    for moment in [DateTime::<Utc>::MIN_UTC, DateTime::<Utc>::MAX_UTC] {
+        assert_matches!(
+            BadiMoment::at_chrono(moment, &Location::TEHRAN),
+            Err(BadiDateError::DateNotSupported),
+            "{moment}"
+        );
+    }
+}
+
 // Half a second into 23:59:60 becomes half a second into 23:59:59, as Jiff
 // reads the text "23:59:60.5". Chrono lets a leap second sit on any second,
 // not only :59: through `with_nanosecond`, or on a clock whose offset has
