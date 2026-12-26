@@ -176,6 +176,7 @@ impl BahaiHolyDay {
 #[cfg(test)]
 mod tests {
     use jiff::{ToSpan, civil::Date};
+    use std::assert_matches;
     // The Gregorian date of a Holy Day in a Badí‘ year: the day it ends on, as
     // printed calendars show it.
 
@@ -196,11 +197,9 @@ mod tests {
     fn day_of_year_checks_the_year() {
         for holy_day in BahaiHolyDay::ALL {
             for year in [0, 1156, u16::MAX] {
-                assert!(
-                    matches!(
-                        holy_day.day_of_year(year),
-                        Err(BadiDateError::DateNotSupported)
-                    ),
+                assert_matches!(
+                    holy_day.day_of_year(year),
+                    Err(BadiDateError::DateNotSupported),
                     "{holy_day:?} {year}"
                 );
             }
@@ -263,10 +262,10 @@ mod tests {
             );
         }
         for year in [0, 1156] {
-            assert!(matches!(
+            assert_matches!(
                 BahaiHolyDay::NawRuz.badi_date(year),
                 Err(BadiDateError::DateNotSupported)
-            ));
+            );
         }
     }
 
@@ -330,11 +329,9 @@ mod tests {
     #[test]
     fn outside_the_range_is_err() {
         for year in [0, 1156] {
-            assert!(
-                matches!(
-                    BahaiHolyDay::NawRuz.gregorian_date(year),
-                    Err(BadiDateError::DateNotSupported)
-                ),
+            assert_matches!(
+                BahaiHolyDay::NawRuz.gregorian_date(year),
+                Err(BadiDateError::DateNotSupported),
                 "{year}"
             );
         }

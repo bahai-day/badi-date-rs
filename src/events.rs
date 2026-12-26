@@ -77,6 +77,7 @@ impl BahaiEvent {
 #[cfg(test)]
 mod tests {
     use jiff::civil::Date;
+    use std::assert_matches;
     // The official events in a date range, a Badí‘ month and a Gregorian month.
     // Answers are written out from the Holy Day dates and the World Centre
     // table (`docs/sources/README.md`).
@@ -226,14 +227,14 @@ mod tests {
     // before 1 BE.
     #[test]
     fn bad_input_is_err() {
-        assert!(matches!(
+        assert_matches!(
             BahaiEvent::in_gregorian_month(2026, 13),
             Err(BadiDateError::GregorianMonthInvalid(13))
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             BahaiEvent::in_gregorian_month(1844, 3),
             Err(BadiDateError::DateNotSupported)
-        ));
+        );
     }
 
     // The events of a day are a sorted set, so they always come in the same

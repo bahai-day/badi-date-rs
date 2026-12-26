@@ -256,17 +256,16 @@ mod tests {
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
     use crate::{BadiDateError, BadiMonth, Named};
+    use std::assert_matches;
 
     // Every month, not only Ayyám-i-Há, has days only in a supported year.
     #[test]
     fn number_of_days_checks_the_year() {
         for &month in BadiMonth::ALL {
             for year in [0, 1156, u16::MAX] {
-                assert!(
-                    matches!(
-                        month.number_of_days(year),
-                        Err(BadiDateError::DateNotSupported)
-                    ),
+                assert_matches!(
+                    month.number_of_days(year),
+                    Err(BadiDateError::DateNotSupported),
                     "{month:?} {year}"
                 );
             }
@@ -325,10 +324,10 @@ mod tests {
         assert_eq!(BadiMonth::try_from(5).unwrap(), BadiMonth::Nur);
         assert_eq!(BadiMonth::try_from(19).unwrap(), BadiMonth::Ala);
         assert_eq!(BadiMonth::try_from(0).unwrap(), BadiMonth::AyyamIHa);
-        assert!(matches!(
+        assert_matches!(
             BadiMonth::try_from(20),
             Err(BadiDateError::MonthInvalid(20))
-        ));
+        );
     }
 
     // Saved by name, like chrono's "January".

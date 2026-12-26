@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use jiff::{SignedDuration, Timestamp, ToSpan};
 // Moves of a `BadiMoment`, at the
 // locations and seasons of the sunset sweep. A move keeps the share of the
@@ -181,8 +183,9 @@ fn every_move_keeps_the_share() {
                 let context = format!("{name} {day}: {move_name} from {moment}");
                 // Out of the supported years, both moves fail alike.
                 let Ok(target) = move_naive(&date) else {
-                    assert!(
-                        matches!(move_it(&from), Err(BadiDateError::DateNotSupported)),
+                    assert_matches!(
+                        move_it(&from),
+                        Err(BadiDateError::DateNotSupported),
                         "{context}"
                     );
                     continue;

@@ -2,6 +2,8 @@
 // Every answer is written out: from the World Centre table,
 // from Jiff's own answer on the Gregorian calendar, or counted by hand.
 
+use std::assert_matches;
+
 use badi_date::{
     BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
     Location,
@@ -104,8 +106,9 @@ fn the_ends_of_the_calendar_are_errors() {
             last.checked_add_gregorian(span),
             first.checked_sub_gregorian(span),
         ] {
-            assert!(
-                matches!(result, Err(BadiDateError::DateNotSupported)),
+            assert_matches!(
+                result,
+                Err(BadiDateError::DateNotSupported),
                 "{span}: {result:?}"
             );
         }
@@ -182,10 +185,7 @@ fn hours_on_a_date_time_are_an_error() {
         start.checked_sub_gregorian(1.day().minutes(1)),
     ];
     for result in errors {
-        assert!(
-            matches!(result, Err(BadiDateError::TimeNeedsLocation)),
-            "{result:?}"
-        );
+        assert_matches!(result, Err(BadiDateError::TimeNeedsLocation), "{result:?}");
     }
     assert_eq!(start.checked_add(SignedDuration::ZERO).unwrap(), start);
 }

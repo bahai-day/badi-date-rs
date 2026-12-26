@@ -112,6 +112,7 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
     use std::error::Error as _;
 
     use super::*;
@@ -131,9 +132,6 @@ mod tests {
             .and_then(|source| source.downcast_ref::<jiff::Error>())
             .expect("the Jiff source must be exposed");
         assert!(std::ptr::eq(inner, exposed));
-        assert!(matches!(
-            error.clone(),
-            BadiDateError::TimeZoneConversion { .. }
-        ));
+        assert_matches!(error.clone(), BadiDateError::TimeZoneConversion { .. });
     }
 }

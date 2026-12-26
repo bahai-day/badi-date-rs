@@ -1,5 +1,7 @@
 #![cfg(feature = "chrono-compat")]
 
+use std::assert_matches;
+
 use std::error::Error as _;
 
 use badi_date::{
@@ -26,10 +28,10 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
     let badi = BadiDate::try_from(naive).unwrap();
     assert_eq!(badi, BadiDate::new(182, BadiMonth::Ala, 19).unwrap());
     assert_eq!(NaiveDate::from(badi), naive);
-    assert!(matches!(
+    assert_matches!(
         BadiDate::try_from(NaiveDate::from_ymd_opt(3000, 3, 21).unwrap()),
         Err(BadiDateError::DateNotSupported)
-    ));
+    );
 
     let days = [
         (BadiWeekday::Jalal, chrono::Weekday::Sat),
@@ -208,10 +210,10 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc();
-    assert!(matches!(
+    assert_matches!(
         BadiMoment::at_chrono(late, &Location::TEHRAN),
         Err(BadiDateError::DateNotSupported)
-    ));
+    );
 }
 
 // Half a second into 23:59:60 becomes half a second into 23:59:59, as Jiff
@@ -270,10 +272,7 @@ fn chrono_tz_conversion_retains_optional_source() {
         .and_then(|source| source.downcast_ref::<chrono_tz::ParseError>())
         .expect("the Chrono-Tz source must be exposed");
     assert!(std::ptr::eq(inner, exposed));
-    assert!(matches!(
-        error.clone(),
-        BadiDateError::ChronoTzConversion { .. }
-    ));
+    assert_matches!(error.clone(), BadiDateError::ChronoTzConversion { .. });
 
     let unnamed = moment_at(jiff::tz::TimeZone::fixed(jiff::tz::offset(1)));
     let error = DateTime::<Tz>::try_from(unnamed).unwrap_err();

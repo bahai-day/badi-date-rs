@@ -549,6 +549,7 @@ impl<'de> Deserialize<'de> for Location {
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
     use std::{
         collections::{HashSet, hash_map::DefaultHasher},
         hash::{Hash, Hasher},
@@ -1054,8 +1055,9 @@ mod tests {
                     place.sunrise(after),
                     place.solar_noon(after),
                 ] {
-                    assert!(
-                        matches!(found, Err(BadiDateError::DateNotSupported)),
+                    assert_matches!(
+                        found,
+                        Err(BadiDateError::DateNotSupported),
                         "{place:?} {after} {found:?}"
                     );
                 }
@@ -1063,10 +1065,10 @@ mod tests {
             let before = sunset.timestamp() - SignedDuration::from_nanos(1);
             let moment = BadiMoment::at(before, &place).unwrap();
             assert_eq!(moment.date(), last_date, "{place:?}");
-            assert!(matches!(
+            assert_matches!(
                 BadiMoment::at(sunset.timestamp(), &place),
                 Err(BadiDateError::DateNotSupported)
-            ));
+            );
         }
     }
 
@@ -1085,9 +1087,6 @@ mod tests {
     #[test]
     fn clock_time_past_the_end_of_jiff() {
         let pole = location(-90.0, 0.0, jiff::tz::get!("Etc/GMT+6"));
-        assert!(matches!(
-            pole.sunset(Date::MAX),
-            Err(BadiDateError::DateNotSupported)
-        ));
+        assert_matches!(pole.sunset(Date::MAX), Err(BadiDateError::DateNotSupported));
     }
 }

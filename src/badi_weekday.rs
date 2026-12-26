@@ -158,6 +158,7 @@ mod tests {
         ToSpan,
         civil::{Date, Time, Weekday},
     };
+    use std::assert_matches;
     // The weekday. Names, order and
     // Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
     // <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
@@ -198,14 +199,14 @@ mod tests {
         assert_eq!(BadiWeekday::Idal.number(), 5);
         assert_eq!(BadiWeekday::Istiqlal.number(), 7);
         assert_eq!(BadiWeekday::try_from(1).unwrap(), BadiWeekday::Jalal);
-        assert!(matches!(
+        assert_matches!(
             BadiWeekday::try_from(0),
             Err(BadiDateError::WeekdayInvalid(0))
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             BadiWeekday::try_from(8),
             Err(BadiDateError::WeekdayInvalid(8))
-        ));
+        );
         assert_eq!(
             BadiDateError::WeekdayInvalid(8).to_string(),
             "weekday 8 is not in the range 1–7",

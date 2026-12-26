@@ -38,9 +38,10 @@ use crate::{BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 ///
 /// ```
 /// use badi_date::BadiDateError;
+/// use std::assert_matches;
 ///
 /// let error = "not a date".parse::<jiff::civil::Date>().unwrap_err();
-/// assert!(matches!(BadiDateError::from(error), BadiDateError::Jiff(_)));
+/// assert_matches!(BadiDateError::from(error), BadiDateError::Jiff(_));
 /// ```
 #[cfg_attr(
     not(feature = "unstable-format"),
@@ -215,28 +216,29 @@ mod tests {
     //! Errors retain their domain meaning and third-party sources.
 
     use jiff::{civil::Date, tz::TimeZone};
+    use std::assert_matches;
 
     use crate::{BadiDate, BadiDateError, BadiMonth, Coordinates};
 
     #[test]
     fn errors_are_cloneable_and_keep_domain_meaning() {
         let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
-        assert!(matches!(
+        assert_matches!(
             error.clone(),
             BadiDateError::DayInvalid {
                 month: BadiMonth::Baha,
                 day: 20,
                 days_in_month: 19,
             }
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             BadiDate::new(1156, BadiMonth::Baha, 1),
             Err(BadiDateError::DateNotSupported)
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             Coordinates::new(91.0, 0.0),
             Err(BadiDateError::LatitudeInvalid)
-        ));
+        );
         assert_eq!(
             Coordinates::new(91.0, 0.0).unwrap_err().to_string(),
             "latitude must be from -90 to 90",
@@ -250,14 +252,14 @@ mod tests {
     #[test]
     fn day_invalid_names_the_month() {
         let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
-        assert!(matches!(
+        assert_matches!(
             &error,
             BadiDateError::DayInvalid {
                 month: BadiMonth::Baha,
                 day: 20,
                 days_in_month: 19,
             }
-        ));
+        );
         assert_eq!(
             error.to_string(),
             "day 20 is not in the month of Bahá, which has days 1–19",
@@ -272,7 +274,7 @@ mod tests {
     #[test]
     fn month_invalid_gives_the_number() {
         let error = BadiMonth::try_from(20).unwrap_err();
-        assert!(matches!(&error, BadiDateError::MonthInvalid(20)));
+        assert_matches!(&error, BadiDateError::MonthInvalid(20));
         assert_eq!(error.to_string(), "month 20 is not in the range 1–19");
     }
 
@@ -280,10 +282,10 @@ mod tests {
     fn expected_jiff_range_failure_is_a_domain_error() {
         let source = Date::new(2026, 2, 29).unwrap_err();
         assert!(source.is_range());
-        assert!(matches!(
+        assert_matches!(
             BadiDateError::from_jiff_range(source),
             BadiDateError::DateNotSupported
-        ));
+        );
     }
 
     #[test]
@@ -295,7 +297,7 @@ mod tests {
             BadiDateError::Jiff(source) => assert!(source.is_crate_feature()),
             other => panic!("expected a Jiff error, got {other:?}"),
         }
-        assert!(matches!(error.clone(), BadiDateError::Jiff(_)));
+        assert_matches!(error.clone(), BadiDateError::Jiff(_));
     }
 
     #[test]

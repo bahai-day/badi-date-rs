@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use crate::test_support::{
     DateTestExt as _, TimeZoneTestExt as _, cities, date_numbered as month, littleton, location,
     world,
@@ -524,8 +526,9 @@ fn outside_the_range_is_err() {
         let before = first.checked_sub(SignedDuration::from_secs(1));
         let after = month(1155, 19, 19).end(&place);
         for result in [before, after, BadiMoment::at(far, &place)] {
-            assert!(
-                matches!(result, Err(BadiDateError::DateNotSupported)),
+            assert_matches!(
+                result,
+                Err(BadiDateError::DateNotSupported),
                 "{name}: {result:?}"
             );
         }

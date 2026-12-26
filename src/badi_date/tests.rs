@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use crate::test_support::DateTestExt as _;
 use jiff::{SignedDuration, ToSpan, civil::Date};
 
@@ -28,10 +30,10 @@ fn confirmed_up_to_221() {
 #[test]
 fn last_supported_year_is_1155() {
     assert!(BadiDate::new(1155, BadiMonth::AyyamIHa, 1).is_ok());
-    assert!(matches!(
+    assert_matches!(
         BadiDate::new(1156, BadiMonth::Baha, 1),
         Err(crate::BadiDateError::DateNotSupported)
-    ));
+    );
 }
 
 // `naw_ruz` and `ayyamiha` against every year of the World Centre table.
@@ -46,20 +48,20 @@ fn naw_ruz_and_ayyamiha_of_a_year() {
             let date = BadiDate::ayyamiha(year, day).unwrap();
             assert_eq!(Date::from(date), gregorian, "{year} {day}");
         }
-        assert!(matches!(
+        assert_matches!(
             BadiDate::ayyamiha(year, length as u16 + 1),
             Err(BadiDateError::DayInvalid { .. })
-        ));
+        );
     }
     for year in [0, 1156] {
-        assert!(matches!(
+        assert_matches!(
             BadiDate::naw_ruz(year),
             Err(BadiDateError::DateNotSupported)
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             BadiDate::ayyamiha(year, 1),
             Err(BadiDateError::DateNotSupported)
-        ));
+        );
     }
 }
 
@@ -202,11 +204,8 @@ fn naw_ruz_of_a_year() {
     assert_eq!(naw_ruz(1).unwrap(), gregorian("1844-03-21"));
     assert_eq!(naw_ruz(171).unwrap(), gregorian("2014-03-21"));
     assert_eq!(naw_ruz(1156).unwrap(), gregorian("2999-03-20"));
-    assert!(matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported)));
-    assert!(matches!(
-        naw_ruz(1157),
-        Err(BadiDateError::DateNotSupported)
-    ));
+    assert_matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported));
+    assert_matches!(naw_ruz(1157), Err(BadiDateError::DateNotSupported));
 }
 
 // Edge cases, each answer written out. World Centre table for 172–221 BE;
@@ -364,11 +363,9 @@ fn outside_the_range_is_err() {
         Date::MIN,
         Date::MAX,
     ] {
-        assert!(
-            matches!(
-                BadiDate::try_from(day),
-                Err(BadiDateError::DateNotSupported)
-            ),
+        assert_matches!(
+            BadiDate::try_from(day),
+            Err(BadiDateError::DateNotSupported),
             "{day}"
         );
     }
@@ -386,11 +383,9 @@ fn chrono_years_outside_jiff_are_not_wrapped() {
         chrono::NaiveDate::MIN,
         chrono::NaiveDate::MAX,
     ] {
-        assert!(
-            matches!(
-                BadiDate::try_from(day),
-                Err(BadiDateError::DateNotSupported)
-            ),
+        assert_matches!(
+            BadiDate::try_from(day),
+            Err(BadiDateError::DateNotSupported),
             "{day}"
         );
     }
@@ -499,27 +494,25 @@ fn plain_text_form_errors() {
         "01830-14-05",
     ] {
         let error = text.parse::<BadiDate>().unwrap_err();
-        assert!(
-            matches!(error, BadiDateError::DateTextInvalid(actual) if actual == text),
-            "{text:?}"
-        );
+        assert_matches!(error, BadiDateError::DateTextInvalid(actual) if actual == text,
+            "{text:?}");
     }
-    assert!(matches!(
+    assert_matches!(
         "183-25-05".parse::<BadiDate>(),
         Err(BadiDateError::MonthInvalid(25))
-    ));
-    assert!(matches!(
+    );
+    assert_matches!(
         "183-14-20".parse::<BadiDate>(),
         Err(BadiDateError::DayInvalid {
             month: BadiMonth::Qawl,
             day: 20,
             days_in_month: 19,
         })
-    ));
-    assert!(matches!(
+    );
+    assert_matches!(
         "1200-01-01".parse::<BadiDate>(),
         Err(BadiDateError::DateNotSupported)
-    ));
+    );
     assert_eq!(
         "183/14/05".parse::<BadiDate>().unwrap_err().to_string(),
         r#""183/14/05" is not a date in the form YYY-MM-DD"#

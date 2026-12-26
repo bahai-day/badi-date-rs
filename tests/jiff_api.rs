@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use badi_date::{
     BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, BadiWeekday,
     Coordinates, LocalMoments, Location,
@@ -47,10 +49,10 @@ fn civil_date_conversions_round_trip_and_check_the_range() {
         Date::new(1844, 3, 20).unwrap(),
         Date::new(3000, 3, 21).unwrap(),
     ] {
-        assert!(matches!(
+        assert_matches!(
             BadiDate::try_from(date),
             Err(BadiDateError::DateNotSupported)
-        ));
+        );
     }
 }
 
@@ -118,14 +120,14 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
         assert_eq!(forward.checked_sub(hour).unwrap(), start);
         assert_eq!(start.checked_sub(-hour).unwrap(), forward);
         let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap().start(&place);
-        assert!(matches!(
+        assert_matches!(
             first.checked_sub(SignedDuration::from_nanos(1)),
             Err(BadiDateError::DateNotSupported)
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             first.checked_add(SignedDuration::MAX),
             Err(BadiDateError::DateNotSupported)
-        ));
+        );
     }
 }
 
@@ -297,10 +299,7 @@ fn a_move_too_long_for_jiff_is_out_of_range() {
         moment.checked_sub(SignedDuration::MAX),
         moment.checked_sub(SignedDuration::MIN),
     ] {
-        assert!(
-            matches!(result, Err(BadiDateError::DateNotSupported)),
-            "{result:?}"
-        );
+        assert_matches!(result, Err(BadiDateError::DateNotSupported), "{result:?}");
     }
 }
 
@@ -322,8 +321,9 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
             place.real_sunset(day),
             place.real_sunrise(day),
         ] {
-            assert!(
-                matches!(result, Err(BadiDateError::DateNotSupported)),
+            assert_matches!(
+                result,
+                Err(BadiDateError::DateNotSupported),
                 "{day}: {result:?}"
             );
         }

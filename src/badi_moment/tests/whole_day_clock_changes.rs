@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::{
     SignedDuration, Timestamp, ToSpan,
@@ -55,10 +57,7 @@ fn the_skipped_date_never_happens() {
     for hour in [0, 6, 12, 18, 21] {
         let time = Time::hms(hour, 0, 0);
         let moments = date.and_time(time).and_location(&apia()).unwrap();
-        assert!(
-            matches!(moments, crate::LocalMoments::None),
-            "{time}: {moments:?}"
-        );
+        assert_matches!(moments, crate::LocalMoments::None, "{time}: {moments:?}");
     }
 }
 

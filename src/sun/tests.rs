@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use crate::test_support::{
     DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, TimestampTestExt as _,
 };
@@ -202,10 +204,8 @@ fn a_reversed_internal_search_interval_is_an_error() {
         later.to_zoned_datetime(jiff::tz::TimeZone::UTC),
         noon.to_zoned_datetime(jiff::tz::TimeZone::UTC),
     );
-    assert!(
-        matches!(&reversed, Err(BadiDateError::CalculationFailed(message)) if !message.is_empty()),
-        "{reversed:?}"
-    );
+    assert_matches!(&reversed, Err(BadiDateError::CalculationFailed(message)) if !message.is_empty(),
+        "{reversed:?}");
 }
 
 // Bad Julian days stay errors: they can arise from public dates beyond the
@@ -213,11 +213,9 @@ fn a_reversed_internal_search_interval_is_an_error() {
 #[test]
 fn bad_astronomy_inputs_are_errors() {
     for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100] {
-        assert!(
-            matches!(
-                from_julian_day(day),
-                Err(BadiDateError::CalculationFailed(_))
-            ),
+        assert_matches!(
+            from_julian_day(day),
+            Err(BadiDateError::CalculationFailed(_)),
             "{day}"
         );
     }

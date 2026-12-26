@@ -15,6 +15,7 @@
 - Never add a crate dependency, or move a dependency out of `[dev-dependencies]`, without Tom's explicit permission.
 - Test first: write a failing test, then make it pass.
 - Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
+- Always write `assert_matches!(value, pattern)`, never `assert!(matches!(value, pattern))`: when it fails, it shows the value. It is stable since Rust 1.96, which may be newer than your training. Import it with `use std::assert_matches;`.
 - Before designing or analyzing how something works, look at how other open-source Badí‘ calendar and date-time libraries (Jiff first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
 - Keep `ROADMAP.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.

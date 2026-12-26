@@ -137,6 +137,7 @@ mod tests {
         SignedDuration, Timestamp, ToSpan,
         civil::{Date, Time},
     };
+    use std::assert_matches;
 
     use crate::{
         BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
@@ -216,17 +217,17 @@ mod tests {
                 .and_location(&littleton())
                 .unwrap()
         );
-        assert!(matches!(at(3, 1, 19, 51), crate::LocalMoments::Two { .. }));
+        assert_matches!(at(3, 1, 19, 51), crate::LocalMoments::Two { .. });
         assert_eq!(at(11, 1, 18, 50), crate::LocalMoments::None);
     }
 
     // A day not in the month is an error.
     #[test]
     fn at_invalid() {
-        assert!(matches!(
+        assert_matches!(
             littleton().at(183, BadiMonth::Jamal, 20, time(19, 0)),
             Err(BadiDateError::DayInvalid { day: 20, .. })
-        ));
+        );
     }
 
     // Noon is always on the Gregorian day the date ends on; so is midnight, and

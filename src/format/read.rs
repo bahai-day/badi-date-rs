@@ -535,6 +535,7 @@ impl BadiDateTime {
 mod tests {
     use crate::test_support::{TimeTestExt as _, date};
     use jiff::civil::Time;
+    use std::assert_matches;
     // Reading dates from text.
     //
     // 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
@@ -702,10 +703,10 @@ mod tests {
             qawl_5()
         );
         // "Istiklal" is one letter from Istiqlál and from Istijlál: unclear.
-        assert!(matches!(
+        assert_matches!(
             read("Istiklal 5 Qawl 183", "%A %-d %B %Y"),
             Err(BadiDateError::TextNotMatching(0))
-        ));
+        );
         assert_eq!(
             read("Javab 10 1 14 5", "%:Y %:V %:K %m %d").unwrap(),
             qawl_5()
@@ -718,19 +719,17 @@ mod tests {
     #[test]
     fn names_too_far_or_unclear() {
         for text in ["5 Jabal 183", "5 Qxyz 183", "5 Masxyzl 183"] {
-            assert!(
-                matches!(
-                    read(text, "%-d %B %Y"),
-                    Err(BadiDateError::TextNotMatching(2))
-                ),
+            assert_matches!(
+                read(text, "%-d %B %Y"),
+                Err(BadiDateError::TextNotMatching(2)),
                 "{text}"
             );
         }
         // Bá’ and Ab are 2 letters: "Bb" matches neither.
-        assert!(matches!(
+        assert_matches!(
             read("Bb 10 1 1 1", "%:Y %:V %:K %m %d"),
             Err(BadiDateError::TextNotMatching(0))
-        ));
+        );
     }
 
     // Arabic as search engines read it (Lucene's ArabicNormalizer and
@@ -780,10 +779,10 @@ mod tests {
         assert_eq!(read("5 Speech 183", "%-d %=B %Y").unwrap(), qawl_5());
         assert_eq!(read("5 speech 183", "%-d %=B %Y").unwrap(), qawl_5());
         assert_eq!(read("5 Qawl 183", "%-d %~B %Y").unwrap(), qawl_5());
-        assert!(matches!(
+        assert_matches!(
             read("5 Speech 183", "%-d %B %Y"),
             Err(BadiDateError::TextNotMatching(2))
-        ));
+        );
         assert_eq!(
             read("Independence 5 Qawl 183", "%=A %-d %B %Y").unwrap(),
             qawl_5()
@@ -854,8 +853,9 @@ mod tests {
             ("183 251 14 5", "%Y %j %m %d"),
             ("Unity 183 14 5", "%=:Y %Y %m %d"),
         ] {
-            assert!(
-                matches!(read(text, format), Err(BadiDateError::TextConflicting)),
+            assert_matches!(
+                read(text, format),
+                Err(BadiDateError::TextConflicting),
                 "{text}"
             );
         }
@@ -871,8 +871,9 @@ mod tests {
             ("5 183", "%d %Y"),
             ("10 12 14 5", "%:V %:y %m %d"),
         ] {
-            assert!(
-                matches!(read(text, format), Err(BadiDateError::TextIncomplete)),
+            assert_matches!(
+                read(text, format),
+                Err(BadiDateError::TextIncomplete),
                 "{text}"
             );
         }
@@ -887,44 +888,41 @@ mod tests {
             ("x5 Qawl 183", "%-d %B %Y", 0),
             ("5 Qawl", "%-d %B %Y", 6),
         ] {
-            assert!(
-                matches!(
+            assert_matches!(
                     read(text, format),
-                    Err(BadiDateError::TextNotMatching(actual)) if actual == at
-                ),
-                "{text}"
-            );
+                    Err(BadiDateError::TextNotMatching(actual)) if actual == at,
+                "{text}");
         }
     }
 
     #[test]
     fn too_long() {
-        assert!(matches!(
+        assert_matches!(
             read("5 Qawl 183 B.E.", "%-d %B %Y"),
             Err(BadiDateError::TextTooLong(10))
-        ));
+        );
         assert_eq!(read("5 Qawl 183 B.E.", "%-d %B %Y B.E.").unwrap(), qawl_5());
     }
 
     // A date not in the calendar is the same error as from BadiDate::new.
     #[test]
     fn out_of_range() {
-        assert!(matches!(
+        assert_matches!(
             read("20 Qawl 183", "%-d %B %Y"),
             Err(BadiDateError::DayInvalid {
                 month: BadiMonth::Qawl,
                 day: 20,
                 days_in_month: 19,
             })
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             read("5 Qawl 1200", "%-d %B %Y"),
             Err(BadiDateError::DateNotSupported)
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             read("5 25 183", "%d %m %Y"),
             Err(BadiDateError::MonthInvalid(25))
-        ));
+        );
     }
 
     // Every day of 183 BE, written with names in every form, reads back.
@@ -960,22 +958,22 @@ mod tests {
         );
         // No clock time in the text.
         let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
-        assert!(matches!(
+        assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183", &format),
             Err(BadiDateError::TextIncomplete)
-        ));
+        );
         // A 24-hour and a 12-hour clock that disagree.
         let format = DateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
-        assert!(matches!(
+        assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
             Err(BadiDateError::TextConflicting)
-        ));
+        );
         // A clock time that doesn't fit.
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
-        assert!(matches!(
+        assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
             Err(BadiDateError::TextNotMatching(11))
-        ));
+        );
         // Names in a chosen language.
         assert_eq!(
             crate::BadiDateTime::parse_from_str_localized(
@@ -1010,8 +1008,9 @@ mod tests {
             ("%M", "30"),
         ] {
             let read = read_time(format, time);
-            assert!(
-                matches!(read, Err(BadiDateError::TextIncomplete)),
+            assert_matches!(
+                read,
+                Err(BadiDateError::TextIncomplete),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1026,8 +1025,9 @@ mod tests {
         assert_eq!(read_time("%H %I:%M", "14 02:05").unwrap(), at(14, 5));
         for (format, time) in [("%H:%M %p", "14:05 AM"), ("%H:%M %p", "00:05 PM")] {
             let read = read_time(format, time);
-            assert!(
-                matches!(read, Err(BadiDateError::TextConflicting)),
+            assert_matches!(
+                read,
+                Err(BadiDateError::TextConflicting),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1047,8 +1047,9 @@ mod tests {
         );
         for (format, time) in [("%T%.3f", "14:05:09.5"), ("%T%.f", "14:05:09.")] {
             let read = read_time(format, time);
-            assert!(
-                matches!(read, Err(BadiDateError::TextNotMatching(19))),
+            assert_matches!(
+                read,
+                Err(BadiDateError::TextNotMatching(19)),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1065,10 +1066,8 @@ mod tests {
             ("%I:%M %p", "00:30 PM", 11),
         ] {
             let read = read_time(format, time);
-            assert!(
-                matches!(read, Err(BadiDateError::TextNotMatching(at)) if at == position),
-                "{format} {time}: {read:?}"
-            );
+            assert_matches!(read, Err(BadiDateError::TextNotMatching(at)) if at == position,
+                "{format} {time}: {read:?}");
         }
     }
 

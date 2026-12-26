@@ -1,3 +1,5 @@
+use std::assert_matches;
+
 use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
 use jiff::{
     SignedDuration, Timestamp,
@@ -34,10 +36,10 @@ fn after_the_last_supported_year_is_err() {
         let date = jiff::tz::get!("Asia/Tehran")
             .at_ymd_hms(year, month, 1, 12, 0, 0)
             .unwrap();
-        assert!(matches!(
+        assert_matches!(
             BadiMoment::at(date, &Location::TEHRAN),
             Err(BadiDateError::DateNotSupported)
-        ));
+        );
     }
 }
 

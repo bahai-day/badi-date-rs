@@ -180,6 +180,7 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
 mod tests {
     use crate::test_support::DateTestExt as _;
     use jiff::civil::Date;
+    use std::assert_matches;
 
     use super::{ayyamiha_days, birth_of_bab, naw_ruz};
     use crate::BadiDateError;
@@ -213,11 +214,8 @@ mod tests {
     #[test]
     fn naw_ruz_range() {
         assert!(naw_ruz(1156).is_ok());
-        assert!(matches!(
-            naw_ruz(1157),
-            Err(BadiDateError::DateNotSupported)
-        ));
-        assert!(matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported)));
+        assert_matches!(naw_ruz(1157), Err(BadiDateError::DateNotSupported));
+        assert_matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported));
     }
 
     // Ayyám-i-Há fills the days up to the next Naw-Rúz. World Centre
@@ -232,10 +230,7 @@ mod tests {
         assert_eq!(ayyamiha_days(170).unwrap(), 4);
         assert_eq!(ayyamiha_days(168).unwrap(), 5);
         assert!(ayyamiha_days(1155).is_ok());
-        assert!(matches!(
-            ayyamiha_days(1156),
-            Err(BadiDateError::DateNotSupported)
-        ));
+        assert_matches!(ayyamiha_days(1156), Err(BadiDateError::DateNotSupported));
     }
 
     // World Centre table: the Birth of the Báb on 21 October 2017 (174 BE)
@@ -300,7 +295,7 @@ mod tests {
     fn every_year_reads_quickly() {
         let start = std::time::Instant::now();
         for year in 1..=super::LAST_YEAR_SUPPORTED {
-            assert!(matches!(ayyamiha_days(year), Ok(4 | 5)), "{year}");
+            assert_matches!(ayyamiha_days(year), Ok(4 | 5), "{year}");
             assert!(birth_of_bab(year).is_ok(), "{year}");
         }
         assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
