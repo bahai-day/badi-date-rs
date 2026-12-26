@@ -84,6 +84,42 @@ impl BadiDate {
         })
     }
 
+    /// Returns Naw-Rúz (1 Bahá), the first day of `year` (1–1155 BE).
+    ///
+    /// For the other Holy Days, see
+    /// [`BahaiHolyDay::badi_date`](crate::BahaiHolyDay::badi_date).
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiMonth};
+    ///
+    /// assert_eq!(BadiDate::naw_ruz(183)?, BadiDate::new(183, BadiMonth::Baha, 1)?);
+    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn naw_ruz(year: u16) -> Result<Self, BadiDateError> {
+        Self::new(year, BadiMonth::Baha, 1)
+    }
+
+    /// Returns a day of Ayyám-i-Há in `year` (1–1155 BE). `day` is `1..=4`,
+    /// or `1..=5` in a year that has 5.
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiMonth};
+    ///
+    /// assert_eq!(BadiDate::ayyamiha(182, 5)?, BadiDate::new(182, BadiMonth::AyyamIHa, 5)?);
+    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::new`].
+    pub fn ayyamiha(year: u16, day: u16) -> Result<Self, BadiDateError> {
+        Self::new(year, BadiMonth::AyyamIHa, day)
+    }
+
     /// Creates a Badí‘ date from fixed values in your code. For values that
     /// might be invalid, such as user input, use [`Self::new`].
     ///

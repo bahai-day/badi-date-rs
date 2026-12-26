@@ -4,8 +4,7 @@
 use jiff::ToSpan;
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay,
-    test_support::date_numbered as date,
+    BadiDate, BadiDateError, BadiDateLike, BahaiHolyDay, test_support::date_numbered as date,
 };
 
 mod arithmetic_laws;
@@ -26,11 +25,7 @@ fn last_day() -> BadiDate {
 fn is_feast() {
     assert!(!date(181, 19, 2).is_feast());
     assert!(date(181, 19, 1).is_feast());
-    assert!(
-        !BadiDate::new(181, BadiMonth::AyyamIHa, 1)
-            .unwrap()
-            .is_feast()
-    );
+    assert!(!BadiDate::ayyamiha(181, 1).unwrap().is_feast());
 }
 
 #[test]
@@ -39,7 +34,7 @@ fn previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
     assert_eq!(badi, date(181, 19, 1));
     assert_eq!(badi.previous_feast()?, date(181, 18, 1));
 
-    let badi = BadiDate::new(181, BadiMonth::AyyamIHa, 2)?;
+    let badi = BadiDate::ayyamiha(181, 2)?;
     assert_eq!(badi.previous_feast()?, date(181, 18, 1));
     assert_eq!(badi.previous_or_current_feast()?, date(181, 18, 1));
 
@@ -51,13 +46,18 @@ fn previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
 
 #[test]
 fn add_subtract_next_previous() -> Result<(), BadiDateError> {
-    let ayyamiha = |year, day| BadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap();
     let badi = date(181, 1, 2);
     assert_eq!(badi.next_day()?, date(181, 1, 3));
     assert_eq!(badi.checked_sub(2.days())?, date(180, 19, 19));
     assert_eq!(badi.checked_sub(2.days())?.checked_add(2.days())?, badi);
-    assert_eq!(badi.checked_sub(21.days())?, ayyamiha(180, 4));
-    assert_eq!(ayyamiha(180, 4).checked_add(1.day())?, date(180, 19, 1));
+    assert_eq!(
+        badi.checked_sub(21.days())?,
+        BadiDate::ayyamiha(180, 4).unwrap()
+    );
+    assert_eq!(
+        BadiDate::ayyamiha(180, 4).unwrap().checked_add(1.day())?,
+        date(180, 19, 1)
+    );
     assert_eq!(date(180, 18, 19).checked_add(5.days())?, date(180, 19, 1));
     assert_eq!(badi.next_month()?, date(181, 2, 2));
     assert_eq!(date(180, 18, 17).next_month()?, date(180, 19, 17));
@@ -77,7 +77,7 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
 // going forward and the start of ‘Alá’ going back, and never lands in it.
 #[test]
 fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
-    let ayyamiha_3 = BadiDate::new(183, BadiMonth::AyyamIHa, 3)?;
+    let ayyamiha_3 = BadiDate::ayyamiha(183, 3)?;
     assert_eq!(date(183, 18, 19).checked_add(1.month())?, date(183, 19, 19));
     assert_eq!(ayyamiha_3.checked_add(1.month())?, date(183, 19, 3));
     assert_eq!(ayyamiha_3.next_month()?, date(183, 19, 3));
@@ -120,7 +120,7 @@ fn next_and_previous_holy_day() {
     let previous = previous.previous_holy_day().unwrap();
     assert_eq!(previous, date(181, 4, 8)); // Declaration of the Báb
 
-    let badi = BadiDate::new(181, BadiMonth::AyyamIHa, 2).unwrap();
+    let badi = BadiDate::ayyamiha(181, 2).unwrap();
     let naw_ruz = badi.next_holy_day().unwrap();
     assert_eq!(naw_ruz, date(182, 1, 1));
     assert_eq!(naw_ruz.holy_day(), Some(BahaiHolyDay::NawRuz));

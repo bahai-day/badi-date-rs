@@ -124,6 +124,25 @@ impl BahaiHolyDay {
         })
     }
 
+    /// Returns the Badí‘ date of this Holy Day in `year`.
+    ///
+    /// ```
+    /// use badi_date::{BadiDate, BadiMonth, BahaiHolyDay};
+    ///
+    /// assert_eq!(
+    ///     BahaiHolyDay::Ridvan1st.badi_date(183)?,
+    ///     BadiDate::new(183, BadiMonth::Jalal, 13)?,
+    /// );
+    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn badi_date(&self, year: u16) -> Result<BadiDate, BadiDateError> {
+        BadiDate::from_day_of_year(year, self.day_of_year(year)?)
+    }
+
     /// Returns the Gregorian date on which this Holy Day ends in Badí‘ `year`
     /// (it begins at sunset the evening before).
     ///
@@ -131,10 +150,7 @@ impl BahaiHolyDay {
     ///
     /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn gregorian_date(&self, year: u16) -> Result<Date, BadiDateError> {
-        Ok(Date::from(BadiDate::from_day_of_year(
-            year,
-            self.day_of_year(year)?,
-        )?))
+        self.badi_date(year).map(Date::from)
     }
 
     /// Returns `true` if work is suspended on this Holy Day.
@@ -219,6 +235,39 @@ mod tests {
         }
         // `ALL` lists them in the order they fall in the year.
         assert_eq!(BahaiHolyDay::ALL, cases.map(|(holy_day, _)| holy_day));
+    }
+
+    // The Badí‘ dates of the same calendar. The Twin Holy Birthdays are
+    // counted by hand: 10 November 2026 is day 235 from 21 March, 7 Qudrat.
+    #[test]
+    fn badi_dates_183() {
+        let cases = [
+            (BahaiHolyDay::NawRuz, BadiMonth::Baha, 1),
+            (BahaiHolyDay::Ridvan1st, BadiMonth::Jalal, 13),
+            (BahaiHolyDay::Ridvan9th, BadiMonth::Jamal, 2),
+            (BahaiHolyDay::Ridvan12th, BadiMonth::Jamal, 5),
+            (BahaiHolyDay::DeclarationOfTheBab, BadiMonth::Azamat, 8),
+            (BahaiHolyDay::AscensionOfBahaullah, BadiMonth::Azamat, 13),
+            (BahaiHolyDay::MartyrdomOfTheBab, BadiMonth::Rahmat, 17),
+            (BahaiHolyDay::BirthOfTheBab, BadiMonth::Qudrat, 7),
+            (BahaiHolyDay::BirthOfBahaullah, BadiMonth::Qudrat, 8),
+            (BahaiHolyDay::DayOfTheCovenant, BadiMonth::Qawl, 4),
+            (BahaiHolyDay::AscensionOfAbdulBaha, BadiMonth::Qawl, 6),
+        ];
+        for (holy_day, month, day) in cases {
+            let date = holy_day.badi_date(183).unwrap();
+            assert_eq!(
+                (date.year(), date.month(), date.day()),
+                (183, month, day),
+                "{holy_day:?}"
+            );
+        }
+        for year in [0, 1156] {
+            assert!(matches!(
+                BahaiHolyDay::NawRuz.badi_date(year),
+                Err(BadiDateError::DateNotSupported)
+            ));
+        }
     }
 
     // Every language's list has one name per Holy Day, and each Holy Day's

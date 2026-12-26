@@ -24,6 +24,7 @@ What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - ADD: formatting and reading dates as text, in English and Arabic, behind the `unstable-format` feature.
 - ADD: `badi_date::serde`, forms for sharing saved dates with Badí‘ libraries in JavaScript, Swift, Python, C#, Java and Ruby.
 - ADD: `checked_add_gregorian` and `checked_sub_gregorian`, for Gregorian months and years.
+- ADD: `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and `BahaiHolyDay::badi_date(year)`.
 - ADD: `BadiDate::constant` and `Coordinates::constant`, for fixed values in your code: an invalid one does not compile in a `const`.
 
 ## 0.2.7

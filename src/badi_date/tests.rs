@@ -34,6 +34,35 @@ fn last_supported_year_is_1155() {
     ));
 }
 
+// `naw_ruz` and `ayyamiha` against every year of the World Centre table.
+#[test]
+fn naw_ruz_and_ayyamiha_of_a_year() {
+    for official in official_years() {
+        let year = official.year;
+        let naw_ruz = BadiDate::naw_ruz(year).unwrap();
+        assert_eq!(Date::from(naw_ruz), official.naw_ruz, "{year}");
+        let length = (official.ayyamiha_end - official.ayyamiha_start).get_days() + 1;
+        for (day, gregorian) in (1..=length as u16).zip(official.ayyamiha_start.iter_days()) {
+            let date = BadiDate::ayyamiha(year, day).unwrap();
+            assert_eq!(Date::from(date), gregorian, "{year} {day}");
+        }
+        assert!(matches!(
+            BadiDate::ayyamiha(year, length as u16 + 1),
+            Err(BadiDateError::DayInvalid { .. })
+        ));
+    }
+    for year in [0, 1156] {
+        assert!(matches!(
+            BadiDate::naw_ruz(year),
+            Err(BadiDateError::DateNotSupported)
+        ));
+        assert!(matches!(
+            BadiDate::ayyamiha(year, 1),
+            Err(BadiDateError::DateNotSupported)
+        ));
+    }
+}
+
 #[test]
 fn equal_when_same_date() {
     assert_eq!(
@@ -180,10 +209,6 @@ fn naw_ruz_of_a_year() {
     ));
 }
 
-fn ayyamiha(year: u16, day: u16) -> BadiDate {
-    date(year, BadiMonth::AyyamIHa, day)
-}
-
 // Edge cases, each answer written out. World Centre table for 172–221 BE;
 // before 172 BE, Naw-Rúz on 21 March and 5 days of Ayyám-i-Há when that
 // February has 29 days.
@@ -191,10 +216,10 @@ fn ayyamiha(year: u16, day: u16) -> BadiDate {
 // A Gregorian leap day in a 4-day Ayyám-i-Há: Ayyám-i-Há ends on 29 February.
 #[test]
 fn leap_day_ends_a_four_day_ayyamiha() {
-    check(ayyamiha(172, 1), gregorian("2016-02-26"));
-    check(ayyamiha(172, 4), gregorian("2016-02-29"));
+    check(BadiDate::ayyamiha(172, 1).unwrap(), gregorian("2016-02-26"));
+    check(BadiDate::ayyamiha(172, 4).unwrap(), gregorian("2016-02-29"));
     check(month(172, 19, 1), gregorian("2016-03-01"));
-    check(ayyamiha(180, 4), gregorian("2024-02-29"));
+    check(BadiDate::ayyamiha(180, 4).unwrap(), gregorian("2024-02-29"));
     check(month(180, 19, 1), gregorian("2024-03-01"));
     check(month(180, 19, 19), gregorian("2024-03-19"));
     check(month(181, 1, 1), gregorian("2024-03-20"));
@@ -204,9 +229,9 @@ fn leap_day_ends_a_four_day_ayyamiha() {
 #[test]
 fn five_day_ayyamiha_in_a_common_year() {
     check(month(174, 18, 19), gregorian("2018-02-24"));
-    check(ayyamiha(174, 1), gregorian("2018-02-25"));
-    check(ayyamiha(174, 4), gregorian("2018-02-28"));
-    check(ayyamiha(174, 5), gregorian("2018-03-01"));
+    check(BadiDate::ayyamiha(174, 1).unwrap(), gregorian("2018-02-25"));
+    check(BadiDate::ayyamiha(174, 4).unwrap(), gregorian("2018-02-28"));
+    check(BadiDate::ayyamiha(174, 5).unwrap(), gregorian("2018-03-01"));
     check(month(174, 19, 1), gregorian("2018-03-02"));
 }
 
@@ -221,8 +246,8 @@ fn naw_ruz_on_20_march() {
 // Where the fixed dates end and the World Centre table begins.
 #[test]
 fn from_171_to_172() {
-    check(ayyamiha(171, 1), gregorian("2015-02-26"));
-    check(ayyamiha(171, 4), gregorian("2015-03-01"));
+    check(BadiDate::ayyamiha(171, 1).unwrap(), gregorian("2015-02-26"));
+    check(BadiDate::ayyamiha(171, 4).unwrap(), gregorian("2015-03-01"));
     check(month(171, 19, 19), gregorian("2015-03-20"));
     check(month(172, 1, 1), gregorian("2015-03-21"));
 }
@@ -231,13 +256,13 @@ fn from_171_to_172() {
 // are (5 days).
 #[test]
 fn century_years_before_172() {
-    check(ayyamiha(56, 1), gregorian("1900-02-26"));
-    check(ayyamiha(56, 4), gregorian("1900-03-01"));
+    check(BadiDate::ayyamiha(56, 1).unwrap(), gregorian("1900-02-26"));
+    check(BadiDate::ayyamiha(56, 4).unwrap(), gregorian("1900-03-01"));
     check(month(56, 19, 1), gregorian("1900-03-02"));
-    check(ayyamiha(156, 4), gregorian("2000-02-29"));
-    check(ayyamiha(156, 5), gregorian("2000-03-01"));
+    check(BadiDate::ayyamiha(156, 4).unwrap(), gregorian("2000-02-29"));
+    check(BadiDate::ayyamiha(156, 5).unwrap(), gregorian("2000-03-01"));
     check(month(156, 19, 1), gregorian("2000-03-02"));
-    check(ayyamiha(4, 5), gregorian("1848-03-01"));
+    check(BadiDate::ayyamiha(4, 5).unwrap(), gregorian("1848-03-01"));
     check(month(4, 19, 19), gregorian("1848-03-20"));
 }
 
@@ -247,7 +272,7 @@ fn month_boundaries() {
     check(month(183, 1, 19), gregorian("2026-04-08"));
     check(month(183, 2, 1), gregorian("2026-04-09"));
     check(month(183, 18, 19), gregorian("2027-02-25"));
-    check(ayyamiha(183, 1), gregorian("2027-02-26"));
+    check(BadiDate::ayyamiha(183, 1).unwrap(), gregorian("2027-02-26"));
 }
 
 // The first and last supported days: Naw-Rúz 1156 is
@@ -263,7 +288,11 @@ fn first_and_last_supported_days() {
 // Converting, then adding days, is the same as adding days, then converting.
 #[test]
 fn conversion_agrees_with_adding_days() {
-    for start in [month(171, 18, 10), ayyamiha(174, 5), month(500, 1, 1)] {
+    for start in [
+        month(171, 18, 10),
+        BadiDate::ayyamiha(174, 5).unwrap(),
+        month(500, 1, 1),
+    ] {
         let day = Date::from(start);
         for days in [-800, -366, -365, -5, -1, 1, 4, 5, 365, 366, 800] {
             let expected = day

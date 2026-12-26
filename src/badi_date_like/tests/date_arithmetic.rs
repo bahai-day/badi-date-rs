@@ -13,10 +13,6 @@ use crate::test_support::{date_numbered as date, official_years};
 /// (25 February–1 March 2026; 26 February–1 March 2027).
 const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
 
-fn ayyamiha(year: u16, day: u16) -> BadiDate {
-    BadiDate::new(year, BadiMonth::AyyamIHa, day).unwrap()
-}
-
 fn gregorian(text: &str) -> Date {
     text.parse().unwrap()
 }
@@ -52,26 +48,38 @@ fn add_days_around_ayyamiha_and_naw_ruz() {
         check_days(date(y, 18, 1), 18, date(y, 18, 19));
         check_days(date(y, 17, 10), 28, date(y, 18, 19));
 
-        check_days(date(y, 18, 19), 1, ayyamiha(y, 1));
-        check_days(date(y, 18, 10), 10, ayyamiha(y, 1));
-        check_days(date(y, 18, 19), 3, ayyamiha(y, 3));
-        check_days(date(y, 18, 19), ai, ayyamiha(y, a));
-        check_days(date(y, 1, 1), 342, ayyamiha(y, 1));
+        check_days(date(y, 18, 19), 1, BadiDate::ayyamiha(y, 1).unwrap());
+        check_days(date(y, 18, 10), 10, BadiDate::ayyamiha(y, 1).unwrap());
+        check_days(date(y, 18, 19), 3, BadiDate::ayyamiha(y, 3).unwrap());
+        check_days(date(y, 18, 19), ai, BadiDate::ayyamiha(y, a).unwrap());
+        check_days(date(y, 1, 1), 342, BadiDate::ayyamiha(y, 1).unwrap());
 
-        check_days(ayyamiha(y, 2), 1, ayyamiha(y, 3));
-        check_days(ayyamiha(y, 1), ai - 1, ayyamiha(y, a));
+        check_days(
+            BadiDate::ayyamiha(y, 2).unwrap(),
+            1,
+            BadiDate::ayyamiha(y, 3).unwrap(),
+        );
+        check_days(
+            BadiDate::ayyamiha(y, 1).unwrap(),
+            ai - 1,
+            BadiDate::ayyamiha(y, a).unwrap(),
+        );
 
         check_days(date(y, 18, 19), ai + 1, date(y, 19, 1));
         check_days(date(y, 18, 15), ai + 7, date(y, 19, 3));
         check_days(date(y, 17, 1), 37 + ai + 19, date(y, 19, 19));
 
-        check_days(ayyamiha(y, a), 1, date(y, 19, 1));
-        check_days(ayyamiha(y, 1), ai, date(y, 19, 1));
-        check_days(ayyamiha(y, 1), ai + 19, date(y + 1, 1, 1));
-        check_days(ayyamiha(y, 3), -3, date(y, 18, 19));
-        check_days(ayyamiha(y, 3), -22, date(y, 17, 19));
-        check_days(date(y, 19, 1), -1, ayyamiha(y, a));
-        check_days(date(y, 19, 5), -(4 + ai), ayyamiha(y, 1));
+        check_days(BadiDate::ayyamiha(y, a).unwrap(), 1, date(y, 19, 1));
+        check_days(BadiDate::ayyamiha(y, 1).unwrap(), ai, date(y, 19, 1));
+        check_days(
+            BadiDate::ayyamiha(y, 1).unwrap(),
+            ai + 19,
+            date(y + 1, 1, 1),
+        );
+        check_days(BadiDate::ayyamiha(y, 3).unwrap(), -3, date(y, 18, 19));
+        check_days(BadiDate::ayyamiha(y, 3).unwrap(), -22, date(y, 17, 19));
+        check_days(date(y, 19, 1), -1, BadiDate::ayyamiha(y, a).unwrap());
+        check_days(date(y, 19, 5), -(4 + ai), BadiDate::ayyamiha(y, 1).unwrap());
         check_days(date(y, 19, 5), -(5 + ai), date(y, 18, 19));
 
         check_days(date(y, 19, 19), 1, date(y + 1, 1, 1));
@@ -120,12 +128,12 @@ fn add_days_matches_the_world_centre_table() {
         check_days(
             date(172, 1, 1),
             days(year.ayyamiha_start),
-            ayyamiha(year.year, 1),
+            BadiDate::ayyamiha(year.year, 1).unwrap(),
         );
         check_days(
             date(172, 1, 1),
             days(year.ayyamiha_end),
-            ayyamiha(year.year, a),
+            BadiDate::ayyamiha(year.year, a).unwrap(),
         );
     }
 }
@@ -229,9 +237,9 @@ fn add_months_passes_over_ayyamiha() {
 #[test]
 fn add_months_from_ayyamiha() {
     for (y, _) in YEARS {
-        check_months(ayyamiha(y, 3), 1, date(y, 19, 3));
-        check_months(ayyamiha(y, 3), -1, date(y, 18, 3));
-        check_months(ayyamiha(y, 3), 2, date(y + 1, 1, 3));
+        check_months(BadiDate::ayyamiha(y, 3).unwrap(), 1, date(y, 19, 3));
+        check_months(BadiDate::ayyamiha(y, 3).unwrap(), -1, date(y, 18, 3));
+        check_months(BadiDate::ayyamiha(y, 3).unwrap(), 2, date(y + 1, 1, 3));
     }
 }
 
@@ -299,7 +307,7 @@ fn add_months_matches_the_reference() {
         let mut starts: Vec<BadiDate> = (1..=19)
             .flat_map(|m| [date(y, m, 1), date(y, m, 5), date(y, m, 19)])
             .collect();
-        starts.extend((1..=a).map(|d| ayyamiha(y, d)));
+        starts.extend((1..=a).map(|d| BadiDate::ayyamiha(y, d).unwrap()));
         for start in starts {
             for n in months {
                 assert_eq!(
@@ -335,7 +343,11 @@ fn long_jumps_are_fast() {
 fn add_years_keeps_month_and_day() {
     check_years(date(183, 5, 10), 10, date(193, 5, 10));
     check_years(date(183, 19, 19), -100, date(83, 19, 19));
-    check_years(ayyamiha(183, 4), 1, ayyamiha(184, 4));
+    check_years(
+        BadiDate::ayyamiha(183, 4).unwrap(),
+        1,
+        BadiDate::ayyamiha(184, 4).unwrap(),
+    );
     check_years(date(1, 1, 1), 1154, date(1155, 1, 1));
 }
 
@@ -358,16 +370,25 @@ fn check_years(start: BadiDate, years: i32, end: BadiDate) {
 #[test]
 fn add_years_from_the_fifth_day_of_ayyamiha() {
     assert_eq!(
-        ayyamiha(182, 5).checked_add(1.year()).unwrap(),
-        ayyamiha(183, 4)
+        BadiDate::ayyamiha(182, 5)
+            .unwrap()
+            .checked_add(1.year())
+            .unwrap(),
+        BadiDate::ayyamiha(183, 4).unwrap()
     );
     assert_eq!(
-        ayyamiha(182, 5).checked_sub(11.years()).unwrap(),
-        ayyamiha(171, 4)
+        BadiDate::ayyamiha(182, 5)
+            .unwrap()
+            .checked_sub(11.years())
+            .unwrap(),
+        BadiDate::ayyamiha(171, 4).unwrap()
     );
     assert_eq!(
-        ayyamiha(182, 5).checked_sub(14.years()).unwrap(),
-        ayyamiha(168, 5)
+        BadiDate::ayyamiha(182, 5)
+            .unwrap()
+            .checked_sub(14.years())
+            .unwrap(),
+        BadiDate::ayyamiha(168, 5).unwrap()
     );
 }
 
@@ -386,7 +407,7 @@ fn add_years_outside_the_range_is_err() {
 
 #[test]
 fn add_days_across_a_leap_day() {
-    check_days(ayyamiha(172, 3), 2, date(172, 19, 1));
+    check_days(BadiDate::ayyamiha(172, 3).unwrap(), 2, date(172, 19, 1));
     check_days(date(172, 18, 19), 5, date(172, 19, 1));
 }
 
@@ -412,7 +433,11 @@ fn add_days_by_years_of_different_lengths() {
 
 #[test]
 fn adding_nothing_changes_nothing() {
-    for start in [date(1, 1, 1), ayyamiha(174, 5), date(1155, 19, 19)] {
+    for start in [
+        date(1, 1, 1),
+        BadiDate::ayyamiha(174, 5).unwrap(),
+        date(1155, 19, 19),
+    ] {
         assert_eq!(start.checked_add(0.days()).unwrap(), start);
         assert_eq!(start.checked_add(0.years()).unwrap(), start);
         assert_eq!(start.checked_add(0.months()).unwrap(), start);
@@ -421,10 +446,10 @@ fn adding_nothing_changes_nothing() {
 
 #[test]
 fn add_months_from_the_fifth_day_of_ayyamiha() {
-    check_months(ayyamiha(182, 5), 1, date(182, 19, 5));
-    check_months(ayyamiha(182, 5), -1, date(182, 18, 5));
-    check_months(ayyamiha(182, 5), 19, date(183, 18, 5));
-    check_months(ayyamiha(182, 5), 20, date(183, 19, 5));
+    check_months(BadiDate::ayyamiha(182, 5).unwrap(), 1, date(182, 19, 5));
+    check_months(BadiDate::ayyamiha(182, 5).unwrap(), -1, date(182, 18, 5));
+    check_months(BadiDate::ayyamiha(182, 5).unwrap(), 19, date(183, 18, 5));
+    check_months(BadiDate::ayyamiha(182, 5).unwrap(), 20, date(183, 19, 5));
 }
 
 #[test]
@@ -436,11 +461,22 @@ fn add_months_at_the_ends_of_the_range() {
 
 #[test]
 fn add_years_across_leap_days_and_172() {
-    check_years(ayyamiha(172, 4), 4, ayyamiha(176, 4));
+    check_years(
+        BadiDate::ayyamiha(172, 4).unwrap(),
+        4,
+        BadiDate::ayyamiha(176, 4).unwrap(),
+    );
     check_years(date(171, 19, 19), 1, date(172, 19, 19));
-    check_years(ayyamiha(156, 4), 100, ayyamiha(256, 4));
+    check_years(
+        BadiDate::ayyamiha(156, 4).unwrap(),
+        100,
+        BadiDate::ayyamiha(256, 4).unwrap(),
+    );
     assert_eq!(
-        ayyamiha(156, 5).checked_sub(100.years()).unwrap(),
-        ayyamiha(56, 4)
+        BadiDate::ayyamiha(156, 5)
+            .unwrap()
+            .checked_sub(100.years())
+            .unwrap(),
+        BadiDate::ayyamiha(56, 4).unwrap()
     );
 }
