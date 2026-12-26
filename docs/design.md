@@ -218,9 +218,7 @@ A sunset just after midnight on the clock belongs to the evening before:
 each evening's sunset is looked for from one solar noon to the next, as
 SunCalc counts a day's sunset from its solar noon. The solar noon is the
 mean one at the longitude (within 17 minutes of the true one) nearest noon
-on the clock, so a clock far from the Sun's time still gives one sunset an
-evening (coordinates in Dhaka kept on UTC, sunset near 12:00 on the
-clock). If the astronomy cannot calculate a moment in its range, the result
+on the clock. If the astronomy cannot calculate a moment in its range, the result
 is `CalculationFailed`, never a guessed time. No sunset where the rules
 guarantee one should not happen; it comes back as `CalculationFailed` too.
 
@@ -761,9 +759,7 @@ As in Jiff, `new` returns a `Result`, `constant` is a `const fn` for values
 known to be good and panics on an invalid one, and `now` returns the moment itself.
 The start, sunrise, solar noon and midnight of a date always exist, so they
 return no `Result` either: they panic only if the astronomical calculation
-itself fails. The one midnight that does not exist, and panics, is that of
-1 Bahá 1 BE where the clock is so far ahead of the Sun that the date began
-after midnight.
+itself fails.
 
 There is one error type, `BadiDateError`, so every constructor fails the same
 way and `?` works everywhere.

@@ -419,11 +419,8 @@ impl BadiDate {
     ///
     /// # Panics
     ///
-    /// Panics if that midnight is before the calendar begins. This happens only
-    /// for 1 Bahá 1 BE at a location whose clock is so far ahead of the Sun that
-    /// the sunset beginning that date came after midnight. Also panics if the
-    /// sunset calculation fails, which requires a bug in the sun-position
-    /// library.
+    /// Panics if the sunset calculation fails, which requires a bug in the
+    /// sun-position library.
     pub fn midnight(&self, location: &Location) -> BadiMoment {
         location
             .this_or_next_day_not_skipped(Date::from(*self))

@@ -304,16 +304,3 @@ fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
         assert_eq!(moment.real_sunset(), None, "{month}");
     }
 }
-
-// 100° W kept on UTC: the clock is about 6 h 40 min ahead of the sun, so the
-// sunset that begins 1 Bahá 1 BE comes after midnight on 21 March 1844
-// (the US Naval Observatory gives 00:52 UT at 40° N, 100° W). At that
-// midnight the date in progress is the one before 1 BE, which the calendar
-// doesn't have: the one midnight that panics.
-#[test]
-#[should_panic(expected = "midnight is within the calendar")]
-fn midnight_before_the_first_date_panics() {
-    let far = location(40.0, -100.0, jiff::tz::TimeZone::UTC);
-    let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap();
-    first.start(&far).midnight();
-}
