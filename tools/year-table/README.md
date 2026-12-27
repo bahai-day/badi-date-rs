@@ -75,6 +75,12 @@ crates:
 | Earth's slowing spin (ΔT) | measured values to mid-2026, then Agnew's forecast[^agnew] | `solar-positioning` |
 | Sunset in Ṭihrán | as `Location::real_sunset` | `solar-positioning` |
 
+The Sun and Moon come from the Paris Observatory because its formulas cover
+every year of the table, to March 2999. NASA JPL's DE440 ends in
+January 2650.[^de440] The two sources agree: from 1950 to 2060, the Moon's
+longitude in ELP/MPP02 is within 0.06″ of JPL's DE405, about a tenth of a
+second in the time of a new moon.[^elpmpp02]
+
 The theories run on steady atomic time. Sunset follows the turning of the
 Earth, which is slowing: in 2026 it is 69 s behind atomic time, and the gap
 grows. ΔT converts between the two.[^delta-t] When `solar-positioning`
@@ -94,12 +100,12 @@ updates its forecast, the table is generated again.
   sunset in Ṭihrán, and the two forecasts of ΔT differ by 4–6 minutes,
   which puts it on either side.
 
-## Independence
+## The World Centre's source
 
-This is an independent investigation. We have found no published statement
-of the World Centre's method. The World Centre did not prescribe these
-formulas and does not sponsor or endorse this crate. The formulas agree with
-its table; that does not mean the World Centre used them.
+The dates in the World Centre table "are derived from data provided by Her
+Majesty’s Nautical Almanac Office in the United Kingdom. The point of
+reference for Ṭihrán is taken from the World Geodetic System
+1984".[^fifty-years]
 
 [^uhj]: The Universal House of Justice, letter to the Bahá’ís of the World,
     10 July 2014,
@@ -125,6 +131,9 @@ its table; that does not mean the World Centre used them.
 [^agnew]: D. C. Agnew, "The future(s) of UT1: a geophysical discussion",
     *Metrologia* 63, 015010 (2026), <https://doi.org/10.1088/1681-7575/ae449f>.
 
+[^de440]: NASA Jet Propulsion Laboratory, "Export Information",
+    <https://ssd.jpl.nasa.gov/planets/eph_export.html>, retrieved 2026-12-15.
+
 [^delta-t]: `solar-positioning`, module `delta_t`: Espenak and Meeus, with
     Espenak's 2014 update; from 2015, a fit to IERS observations through
     mid-2026, then to the median of Agnew's (2026) simulations,
@@ -139,3 +148,8 @@ its table; that does not mean the World Centre used them.
 [^lessan]: Lessan Vaezi, `bahai_date` (Ruby), <https://github.com/lessan/bahai-date>;
     bahaidate.today, "Table of dates", archived 3 May 2015,
     <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>.
+
+[^fifty-years]: The Universal House of Justice, Department of the
+    Secretariat, letter to all National Spiritual Assemblies,
+    11 December 2014,
+    `docs/sources/2014-12-11-secretariat-to-nsas-50-year-table.pdf`.
