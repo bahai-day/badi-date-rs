@@ -52,22 +52,10 @@ borrowed `&ZonedDateTime`. The `Location` always supplies the coordinates
 and output clock; the input value's original zone is not used as the Badí‘
 location.
 
-`BadiDate` and `BadiDateTime` remain `Copy`. `Location` and `BadiMoment`
+`BadiDate` and `BadiDateTime` are `Copy`. `Location` and `BadiMoment`
 are cheap to clone, not `Copy`. Methods that need a location take `&Location`.
 
-These `BadiMoment` methods return their value directly, so remove the `?` or
-`unwrap()` after them:
-
-| Method | Returns |
-|--------|---------|
-| `now`, `sunrise`, `standard_midnight`, `standard_noon`, `solar_midnight`, `solar_noon` | `BadiMoment` |
-| `real_sunrise`, `real_sunset` | `Option<ZonedDateTime>`: `None` on a day the Sun does not rise or set |
-
-So do `start`, `sunrise`, `standard_midnight`, `standard_noon`, `solar_midnight` and `solar_noon`
-of a `BadiDate`, each with a `&Location`.
-
-For the Badí‘ date at a real sunrise or sunset, pass the time to
-`BadiMoment::at`. `Location::now()` is a shorthand for `BadiMoment::now`.
+For the current moment, use `BadiMoment::now(&location)` or `location.now()`.
 
 For values you know are good, `BadiDate::constant` and
 `Coordinates::constant` return the value itself and panic if it is invalid.
@@ -120,26 +108,32 @@ the sunset that begins it.
 | `LocalBadiDate::from_datetime(now, Some(coordinates))` | `BadiMoment::at(now, &location)` |
 | `LocalBadiDate::from_datetime(now, None)` | the same, with `Location::approximate_from_time_zone(zone)?` |
 | `LocalBadiDate::new(year, month, day, zone, coordinates)` | `BadiDate::new(year, month, day)`, with the `Location` kept beside it |
-| `date.start()` | `date.start(&location)` |
-| `date.midnight()` | `date.standard_midnight(&location)`: now 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(time).and_location(&location)?` |
+| `date.start()` | `date.start(&location)`: a `BadiMoment`. Its `zoned()` is the Gregorian date and time |
+| `date.midnight()` | `date.standard_midnight(&location)`: now 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(Time::midnight()).and_location(&location)?.earliest()` |
 | `date.end()` | `date.end(&location)?` |
 | `date.timezone()`, `date.coordinates()` | `location.time_zone()`, `location.coordinates()` |
 | `BadiDateOps`, `HolyDayProviding` | `BadiDateLike` |
 | `FromDateTime`, `ToDateTime`, `LocalBadiDateLike` | removed: no import needed |
-| `with_year_and_doy` | `with_day_of_year` |
+| `with_ymd` | `with_year_month_day` |
+| `with_year_and_doy` | `with_day_of_year`: a day not in the year is now `DayOfYearInvalid`, not `DayInvalid` |
 | `BadiMonth::Month(14)` | `BadiMonth::Qawl`, or `BadiMonth::try_from(14)?` |
 | `BadiMonth::first()`, `BadiMonth::last()` | `BadiMonth::Baha`, `BadiMonth::Ala` |
-| `month.english()` | `month.meaning(&langid!("en"))` |
-| `month.arabic()` | `month.name(&langid!("ar"))` |
-| `month.translit_english()` (`feature/events` branch) | `format!("{} ({})", month.transliteration(), month.meaning(&langid!("en")))` |
-| `holy_day.english()` | `holy_day.name(&langid!("en"))` |
+| the number in `BadiMonth::Month(number)` | `month.number()`: 0 for Ayyám-i-Há |
+| `month.validate()` | removed: a `BadiMonth` is always valid |
+| `month.english()`, `month.name("en")` | `month.meaning(&langid!("en"))`: `Speech`. `month.name(&langid!("en"))` is now `Qawl` |
+| `month.arabic()`, `month.name("ar")` | `month.name(&langid!("ar"))` |
+| `month.name("tl")` | `month.transliteration()` |
+| `month.additional_meanings()`, `month.name("extra")`, `month.description()` | removed |
+| `holy_day.english()`, `holy_day.name("en")` | `holy_day.name(&langid!("en"))` |
 | `coordinates.latitude`, `coordinates.longitude` | `coordinates.latitude()`, `coordinates.longitude()` |
 | `const` with `Coordinates { latitude, longitude }` | `Coordinates::constant(latitude, longitude)` |
 | `CoordinatesError` | `BadiDateError::LatitudeInvalid`, `LongitudeInvalid` |
+| `BadiDateError::DayInvalid(month, day, max_day)` | `BadiDateError::DayInvalid { month, day, days_in_month }` |
+| `BadiDateError::MonthInvalid(month)` | the same, with the number instead of a `BadiMonth` |
 | `error.message()` | `error.to_string()` |
 
 Import `badi_date::Named` for the month names and `badi_date::langid` for the
-language.
+language. Names are now `&'static str`, not `String`.
 
 What behaves differently:
 
@@ -149,8 +143,10 @@ What behaves differently:
 - **Years** are `u16`, not `u8`, and run to 1155 BE, not 221.
 - **No coordinates.** In 0.2, the day then began at 18:00.
   `approximate_from_time_zone` uses sunset at the time zone's main city.
-- **Coordinates are checked.** `Coordinates::new` refuses values out of range;
-  0.2 accepted any.
+- **Coordinates are checked** and rounded to five decimals, about 1 meter.
+  `Coordinates::new` refuses values out of range; 0.2 accepted any.
+- **Sunset** can be a few minutes earlier or later than in 0.2, so a moment
+  that close to sunset can have a different date.
 - **Clock times instead of sunset** apply beyond 60° north or south, and in
   the regions listed by `ClockRegion`. In 0.2 they applied beyond 66°.
 - **Equality.** Two `LocalBadiDate`s were equal on the same date in the same
@@ -158,11 +154,18 @@ What behaves differently:
   dates, or keep them in a `HashSet`, use `BadiDate`.
 - **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
   `Display`: print its `date()` and `zoned()`.
-  `Coordinates` print latitude first.
+  `Coordinates` print latitude first, with five decimals.
+- **Names.** Months are written with ‘ and ’ (U+2018, U+2019), not ʻ and ʼ
+  (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,
+  `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`, not `1st day of Riḍván`
+  and so on.
 - **Saved JSON.** A `BadiDate` is saved as text, `"183-14-05"`, not
   `{"year":183,"month":{"Month":14},"day":5}`, so 0.3.0 doesn't read dates
   saved by 0.2. Read the old numbers with your own type and pass them to
-  `BadiDate::new`. For other saved forms, see `badi_date::serde`.
+  `BadiDate::new`. A saved `LocalBadiDate` also has a `timezone` and
+  `coordinates`, for its `Location`. A `BadiMonth` is saved as `"Qawl"`, not
+  `{"Month":14}`. Saved `Coordinates` and `BahaiHolyDay` values still read. For
+  other saved forms, see `badi_date::serde`.
 
 ## Adding and subtracting
 
@@ -175,6 +178,7 @@ say what each unit means.
 |--------|-------|
 | `date.add_days(5)` | `date + 5.days()` or `date.checked_add(5.days())?` |
 | `next_month(true)`, `previous_month(true)` | `next_month()?`, `previous_month()?` |
+| `next_month(false)`, `previous_month(false)`, `add_months` with `false` | removed: adding months always passes over Ayyám-i-Há. `BadiMonth::next` and `BadiMonth::previous` still include it |
 | `date.add_months(1, DayChangeAction::Keep, true)` | `date + 1.month()` or `date.checked_add(1.month())?` |
 | `DayChangeAction::FirstInMonth` | add the months, then `.first_of_month()` |
 | `DayChangeAction::LastInMonth` | add the months, then `.last_of_month()` |
@@ -226,10 +230,11 @@ A leap second, `23:59:60`, becomes `23:59:59`, as in Jiff.
 
 ## Error sources and equality
 
-`BadiDateError` remains `Clone`, but no longer implements `Eq` or `PartialEq`:
-its wrapped `jiff::Error` values do not support equality. Match error variants
-and compare their domain fields instead of comparing whole errors or their
-display text.
+`BadiDateError` now implements `std::error::Error` and `Clone`. It does not
+implement `Eq` or `PartialEq`, as `CoordinatesError` did: its wrapped
+`jiff::Error` values do not support equality. Match error variants and compare
+their domain fields instead of comparing whole errors or their display text. A
+`match` needs a `_` arm.
 
 Expected Badí‘ outcomes keep their specific domain variants. Otherwise,
 `BadiDateError::Jiff` retains an unclassified Jiff failure, and the timezone conversion variants retain both the zone name and their source.
@@ -237,47 +242,10 @@ Expected Badí‘ outcomes keep their specific domain variants. Otherwise,
 whether from this crate or from `solar-positioning`. Use
 `std::error::Error::source()` to inspect a wrapped source.
 
-## Renames
-
-For programs that used a git version of the crate with `NaiveBadiDate`. From
-0.2, see [From `LocalBadiDate`](#from-localbadidate).
-
-| Before | 0.3.0 |
-|--------|-------|
-| `NaiveBadiDate` | `BadiDate` |
-| `NaiveBadiDateTime` | `BadiDateTime` |
-| located `BadiDateTime` | `BadiMoment` |
-| `NaiveBadiDateDaysIterator` | `BadiDateDaysIterator` |
-| `NaiveDateTimeFormat` | `DateTimeFormat` |
-| located `DateTimeFormat` | `MomentFormat` |
-| `NaiveDateTimeItem` | `DateTimeItem` |
-| located `DateTimeItem` | `MomentItem` |
-| `BadiMonth::succ` | `BadiMonth::next` |
-| `BadiMonth::pred` | `BadiMonth::previous` |
-| `NaiveBadiDate::from_yo` | `BadiDate::from_day_of_year` |
-| `BadiDateLike::with_yo` | `with_day_of_year` |
-| `BadiDateLike::with_ymd` | `with_year_month_day` |
-| located `checked_add_signed` | `BadiMoment::checked_add` |
-| located `checked_sub_signed` | `BadiMoment::checked_sub` |
-| located `naive_local` | `BadiMoment::local` |
-| located `datetime` | `BadiMoment::zoned` |
-| `Location::with_ymd_and_hms` | `Location::at` |
-| `chrono::MappedLocalTime` | `LocalMoments` |
-
-`LocalMoments` has `None`, `One`, and `Two { earlier, later }`. Use `one()`,
-`earliest()`, `latest()`, and `map()`. `Two` can be on two different
-Gregorian days, not just a DST fold. `BadiMoment::zoned()` returns a reference
-to the moment's `ZonedDateTime`.
-
-The format types use our own `Pad` enum rather than Chrono's.
-
 ## Timezone and serialization behavior
 
 Zones the crate loads by name come from Jiff's bundled IANA database, never
 host zoneinfo files. A zone your program loads itself keeps the rules it was
-loaded with. Update Jiff to receive timezone-rule updates. Moments and
-locations saved as JSON by the git versions that had `NaiveBadiDate` still read
-the same. Dates don't: `{"year":183,"month":"Qawl","day":5}` is now
-`"183-14-05"`.
+loaded with. Update Jiff to receive timezone-rule updates.
 
 `Location::TEHRAN` is defined with `jiff::tz::get!("Asia/Tehran")`.
