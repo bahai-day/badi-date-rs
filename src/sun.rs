@@ -265,8 +265,10 @@ impl Coordinates {
     }
 
     /// The first sunset here from Julian day `from` (UT), by the sunrise
-    /// equation (https://en.wikipedia.org/wiki/Sunrise_equation, the
-    /// textbook formula SunCalc uses), with the perihelion's drift against
+    /// equation as SunCalc 1.9.0 has it
+    /// (<https://github.com/mourner/suncalc/blob/v1.9.0/suncalc.js>, from the
+    /// formulas at <https://aa.quae.nl/en/reken/zonpositie.html>, both
+    /// retrieved 2026-12-27), with the perihelion's drift against
     /// the equinox added: 1.71954° a century, the difference between the
     /// Sun's mean longitude and mean anomaly rates in Meeus, "Astronomical
     /// Algorithms", 2nd ed., chapter 25. `None` where the Sun does not set.

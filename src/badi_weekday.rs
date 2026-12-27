@@ -1,7 +1,10 @@
-//! Named weekdays, like chrono's `Weekday`. Names, order and Gregorian days
-//! from Wikipedia, "Bahá’í calendar", "Weekdays",
-//! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
-//! Baháʼí week starts on Saturday, and ends on Friday."
+//! Named weekdays, like chrono's `Weekday`. Names, order, meanings and
+//! Gregorian days from *The Bahá’í World*, volume 17, p. 388
+//! (`docs/sources/README.md`): "The days of the week are named as follows",
+//! from Jalál, Saturday, to Istiqlál, Friday. The Arabic script is the
+//! crate's own spelling of those names: the same words as in badiDate
+//! (<https://github.com/janrg/badiDate>, `src/locale/ar.ts`, retrieved
+//! 2026-12-27), without the article and vowel marks.
 
 use jiff::civil::Weekday;
 use serde::{Deserialize, Serialize};
@@ -159,16 +162,12 @@ mod tests {
         civil::{Date, Time, Weekday},
     };
     use std::assert_matches;
-    // The weekday. Names, order and
-    // Gregorian days from Wikipedia, "Bahá’í calendar", "Weekdays",
-    // <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>: "The
-    // Baháʼí week starts on Saturday, and ends on Friday", Jalál Saturday …
-    // Istiqlál Friday. A Badí‘ date's weekday is that of the Gregorian day it
-    // ends on.
+    // The weekday, by the source at the top of this file. A Badí‘ date's
+    // weekday is that of the Gregorian day it ends on.
 
     use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday};
 
-    // Wikipedia's table: each Badí‘ weekday and its Gregorian day.
+    // The source's table: each Badí‘ weekday and its Gregorian day.
     const TABLE: [(BadiWeekday, Weekday); 7] = [
         (BadiWeekday::Jalal, Weekday::Saturday),
         (BadiWeekday::Jamal, Weekday::Sunday),
@@ -221,8 +220,7 @@ mod tests {
         }
     }
 
-    // Wikipedia: "Years in the Baháʼí calendar are counted from Thursday
-    // 21 March 1844"; `cal 3 1844` also shows Thursday.
+    // 1 Bahá 1 BE ends on 21 March 1844, a Thursday (`cal 3 1844`).
     #[test]
     fn first_day_of_the_era() {
         assert_eq!(date(1, BadiMonth::Baha, 1).weekday(), BadiWeekday::Istijlal);
@@ -246,7 +244,7 @@ mod tests {
     // Every day from 1 January 2014 to the end of the World Centre table: its
     // last year, 221 BE, has Ayyám-i-Há end on 28 February 2065, so ‘Alá’ 19
     // ends on 19 March 2065. The Badí‘ date that ends on a Gregorian day has
-    // that day's weekday, by Wikipedia's table.
+    // that day's weekday, by the source's table.
     #[test]
     fn every_day_matches_its_gregorian_day() {
         let mut day = Date::ymd(2014, 1, 1);

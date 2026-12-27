@@ -1,8 +1,10 @@
-//! The named years of a Váḥid. Order, names and meanings from A. Bolhuis,
-//! "The First Kull-i-S͟hay’ of the Bahá’í Era",
-//! <https://bahai-library.com/bolhuis_kull_shay>, and Wikipedia, "Bahá’í
-//! calendar", "Years in a Váḥid",
-//! <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>.
+//! The named years of a Váḥid. Order, names and meanings from *The Bahá’í
+//! World*, volume 17, p. 389 (`docs/sources/README.md`): "The names of the
+//! years in each cycle are as follows". The Arabic script is the crate's own
+//! spelling of those names: the same words as in badiDate
+//! (<https://github.com/janrg/badiDate>, `src/locale/ar.ts`, retrieved
+//! 2026-12-27), with Alif, Bá’, Dál and Váv written as the letters they
+//! name, as the source translates them "A", "B", "D" and "V".
 
 use serde::{Deserialize, Serialize};
 use strum::VariantArray;
@@ -15,7 +17,7 @@ use crate::{
 };
 
 // The names in order. Spelled as in Shoghi
-// Effendi's transliteration (‘ for ‘ayn, ’ for hamza). Wikipedia writes
+// Effendi's transliteration (‘ for ‘ayn, ’ for hamza). badiDate writes
 // Vahháb in Arabic presentation forms and Badí‘ with a Persian yeh; here
 // they are in plain Arabic letters, as the month names are.
 

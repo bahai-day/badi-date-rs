@@ -299,6 +299,8 @@
 //!   (all sources and verification details:
 //!   [docs/sources/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md))
 //!
+//! See also the [live Badí‘ calendar at badi-calendar.com](https://www.badi-calendar.com/today).
+//!
 //! This is an independent open-source library. It is not an official library
 //! of the Bahá’í Faith and is not endorsed by any Bahá’í institution. For more
 //! information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).

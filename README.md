@@ -1,6 +1,8 @@
 # badi-date
 
-Upgrading from 0.2? See [docs/migration-0.3.md](docs/migration-0.3.md).
+[![crates.io](https://img.shields.io/crates/v/badi-date.svg)](https://crates.io/crates/badi-date)
+[![docs.rs](https://img.shields.io/docsrs/badi-date)](https://docs.rs/badi-date)
+[![License: MIT](https://img.shields.io/crates/l/badi-date.svg)](LICENSE)
 
 <!-- cargo-rdme start -->
 
@@ -300,6 +302,8 @@ with its source.
   (all sources and verification details:
   [docs/sources/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md))
 
+See also the [live Badí‘ calendar at badi-calendar.com](https://www.badi-calendar.com/today).
+
 This is an independent open-source library. It is not an official library
 of the Bahá’í Faith and is not endorsed by any Bahá’í institution. For more
 information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
@@ -315,11 +319,6 @@ cargo add badi-date@0.3 jiff
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
-
-## Migrating from 0.2 to 0.3
-
-See [docs/migration-0.3.md](docs/migration-0.3.md) for why 0.3 moved to Jiff,
-all type and method renames, and optional `chrono-compat` examples.
 
 ## Contributions and feedback
 
@@ -337,9 +336,3 @@ Thanks to the authors of these packages that inspired and informed this crate:
 | --- | --- | --- |
 | JavaScript / TypeScript | [badiDate](https://github.com/janrg/badiDate) | @janrg |
 | Dart / Flutter | [badi_date](https://github.com/Soroosh/badi_date) | @Soroosh |
-
-## Links
-
-- [The Bahá’í Calendar (official site of the Bahá’í World)](https://www.bahai.org/action/devotional-life/calendar)
-- [Bahá’í calendar (Wikipedia)](https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar)
-- [Live Badí‘ Calendar at badi-calendar.com](https://www.badi-calendar.com/today)

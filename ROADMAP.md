@@ -11,7 +11,7 @@ What is left to do.
 - Done: `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and
   `BahaiHolyDay::badi_date(year)`.
 - Done: move the checks against DE440 into `tools/year-table`, as tests.
-- Read through the README, examples and `CHANGELOG.md` once more.
+- Done: read through the README, examples and `CHANGELOG.md` once more.
 - Done: full test coverage (`just coverage`): every path a program can reach.
 
 ## Documentation
@@ -28,7 +28,7 @@ What is left to do.
   built by tools, when code may panic, and the tests.
 - Shorten the front page (`src/lib.rs`) to about half, with links to the
   guide pages.
-- README, outside the generated part: add badges, and remove the repeated
+- Done: README, outside the generated part: add badges, and remove the repeated
   upgrade note and the "Links" section.
 
 ## Features

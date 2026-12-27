@@ -336,9 +336,10 @@ sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
 - Every line from 57° to 64° N splits Russia, the United States (Alaska) and
   Sweden.
 - Canada, Norway and Finland have their own rules, so a split there
-  changes nothing: Canada's line is 60°, and Norway (from 57.96° N, Pysen)
-  and Finland (from 59.50° N, Bogskär) keep clock times across the
-  country.[^extreme]
+  changes nothing: Canada's line is 60°, and Norway (from 57.76° N) and
+  Finland (from 59.46° N) keep clock times across the country. Both are the
+  southern edges of the crate's regions, territorial sea included, from the
+  government boundaries in `clock-regions.toml`.
 - 60° is also where badiDate draws Canada and Sweden (60.0° and 60.2° N,
   `src/clockLocations.ts`, <https://github.com/janrg/badiDate>).
 - Every line runs through some city. 60° runs through northern Saint
@@ -413,10 +414,6 @@ their reasons are beside it in `docs/clock-regions.toml`.
 
 [^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
     90c40b8, <https://github.com/Soroosh/badi_date>.
-
-[^extreme]: Wikipedia, "Extreme points of Norway",
-    <https://en.wikipedia.org/wiki/Extreme_points_of_Norway>; "Extreme points
-    of Finland", <https://en.wikipedia.org/wiki/Extreme_points_of_Finland>.
 
 [^geonames]: GeoNames, populated places by country,
     <https://download.geonames.org/export/dump/>.

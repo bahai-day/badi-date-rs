@@ -243,12 +243,8 @@ mod tests {
         }
     }
 
-    // Weekdays and the years of a Váḥid: transliteration, English and Arabic
-    // script from Wikipedia, "Bahá’í calendar", "Weekdays" and "Years in a
-    // Váḥid", <https://en.wikipedia.org/wiki/Bah%C3%A1%CA%BC%C3%AD_calendar>,
-    // spelled as in Shoghi Effendi's transliteration (‘ for ‘ayn, ’ for hamza).
-    // The year meanings match A. Bolhuis, "The First Kull-i-S͟hay’ of the Bahá’í
-    // Era", <https://bahai-library.com/bolhuis_kull_shay>.
+    // Weekdays and the years of a Váḥid: the sources are at the top of
+    // `src/badi_weekday.rs` and `src/year_name.rs`.
 
     #[test]
     fn weekday_names() {
