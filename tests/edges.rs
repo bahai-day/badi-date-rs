@@ -335,6 +335,14 @@ fn midnight_and_noon_are_in_standard_time() {
             "01:00:00",
             "13:00:00",
         ),
+        // The standard time changed as daylight saving began, from UTC-1 to
+        // UTC-2, so the clock did not move until October.
+        (
+            &place(70.4853, -21.9667, "America/Scoresbysund"),
+            "2024-07-01",
+            "01:00:00",
+            "13:00:00",
+        ),
     ] {
         let date = ending(day);
         let start = date.start(place);

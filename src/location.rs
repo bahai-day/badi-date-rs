@@ -490,24 +490,22 @@ impl Location {
         if !self.time_zone.to_offset_info(now).dst().is_dst() {
             return Ok(moment);
         }
-        // The standard time before daylight saving began, or the one after it
-        // ends where the first puts the time on another day: Samoa's clock
-        // crossed the date line during daylight saving.
-        let day = moment.date();
-        let before = self
-            .time_zone
-            .preceding(now)
-            .find(|change| !change.dst().is_dst());
-        let after = self
+        // The standard time the clock goes back to when daylight saving ends,
+        // as the standard time can change when it begins (Scoresbysund, March
+        // 2024). If the clock never goes back, because daylight saving became
+        // the standard time (Istanbul, 2016), the one before it.
+        let standard = self
             .time_zone
             .following(now)
-            .find(|change| !change.dst().is_dst());
-        [before, after]
-            .into_iter()
-            .flatten()
-            .map(|change| self.at_offset(day.to_datetime(time), change.offset()))
-            .find(|standard| standard.as_ref().is_ok_and(|moment| moment.date() == day))
-            .expect("daylight saving is always beside a standard time on the same day")
+            .find(|change| !change.dst().is_dst())
+            .filter(|change| change.offset() < moment.offset())
+            .or_else(|| {
+                self.time_zone
+                    .preceding(now)
+                    .find(|change| !change.dst().is_dst())
+            })
+            .expect("daylight saving is always beside a standard time");
+        self.at_offset(moment.date().to_datetime(time), standard.offset())
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
