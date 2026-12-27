@@ -15,7 +15,6 @@ include = [
     "/tests/**",
     "/benches/**",
     "/examples/**",
-    "!/examples/daylength.rs",
     "/docs/clock-regions.toml",
     "/docs/format.md",
     "/docs/migration-0.3.md",

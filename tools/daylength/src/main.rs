@@ -2,7 +2,7 @@
 //! 21 March), from the same sunrise and sunset search the crate uses
 //! (`solar-positioning`, `Horizon::SunriseSunset`), against 06:00–18:00 on
 //! each place's real clock.
-//! Run: `cargo run --example daylength -- OUT.tsv [places|sweep] [FIRST DAYS]`:
+//! Run in this folder: `cargo run -- OUT.tsv [places|sweep] [FIRST DAYS]`:
 //! named places, or every 2° of latitude; from FIRST (YYYY-MM-DD) for DAYS
 //! days. Writes the full table to OUT.tsv and prints a summary per place.
 

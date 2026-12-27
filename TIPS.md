@@ -31,8 +31,8 @@
 - **Real sunrise and sunset anywhere, beyond 60° too:**
   `solar_positioning::SolarEvents::next_rise_from_julian` / `next_set_from_julian`
   with `Horizon::SunriseSunset`; the same answers as USNO to the minute.
-  `examples/daylength.rs` uses them for day length through the Fast against
-  06:00–18:00; run it with `cargo run --example daylength`.
+  `tools/daylength` uses them for day length through the Fast against
+  06:00–18:00.
   Solar noon: `next_transit_from_julian` (longitude only, no horizon).
   USNO's `oneday` gives it as "Upper Transit", but not on a day the Sun
   stays below the horizon; that day lists only civil twilight.
