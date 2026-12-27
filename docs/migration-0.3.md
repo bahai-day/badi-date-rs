@@ -6,7 +6,12 @@ default public API. Chrono and Chrono-Tz are optional behind the
 
 ## Why Jiff?
 
-1. **Chrono was deprecated**, and its author recommended moving to Jiff.
+1. **Chrono is deprecated and no longer maintained**, and its maintainers
+   recommend moving to Jiff ([Chrono's
+   README](https://github.com/chronotope/chrono/blob/main/README.md),
+   [issue #1768](https://github.com/chronotope/chrono/issues/1768) and
+   [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html),
+   retrieved 2026-12-27).
 2. **Jiff handles IANA time zones correctly**, with a bundled time zone
    database and full support for daylight saving time transitions and
    historical rules.
