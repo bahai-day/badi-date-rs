@@ -122,7 +122,7 @@ pub struct OfficialYear {
 
 /// The World Centre table for 172–221 BE.
 pub fn official_years() -> Vec<OfficialYear> {
-    let mut lines = include_str!("../docs/sources/bahai-org-dates-172-221.tsv").lines();
+    let mut lines = include_str!("../tests/data/world-centre-dates-172-221.tsv").lines();
     assert_eq!(
         lines.next(),
         Some("year\tnaw_ruz\tbirth_bab\tbirth_bahaullah\tayyamiha_start\tayyamiha_end")

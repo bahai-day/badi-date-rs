@@ -19,7 +19,6 @@ include = [
     "/docs/format.md",
     "/docs/migration-0.3.md",
     "/docs/sources/README.md",
-    "/docs/sources/bahai-org-dates-172-221.tsv",
     "/CHANGELOG.md",
     "/LICENSE",
     "/README.md",
