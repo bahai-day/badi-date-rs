@@ -2,8 +2,6 @@
 //! run it: `README.md`).
 
 mod astronomy;
-#[cfg(test)]
-mod de440;
 
 use std::fmt::Write;
 

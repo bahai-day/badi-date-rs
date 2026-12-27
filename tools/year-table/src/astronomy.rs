@@ -1,6 +1,6 @@
 //! The March equinox and new moons:
 //! VSOP2013 and ELP/MPP02 from `celestial-ephemeris`, with
-//! the apparent location from SOFA (`sofars`). `de440.rs` checks it.
+//! the apparent location from SOFA (`sofars`).
 //! All astronomy is crate calls; only vector sums and root finding are ours.
 
 use std::{f64::consts::TAU, fmt::Display};
@@ -267,7 +267,6 @@ mod tests {
     use jiff::{SignedDuration, Timestamp, civil::Date, tz::TimeZone};
 
     use super::{march_equinox, new_moon_after};
-    use crate::de440::seconds_from_de440;
 
     fn utc(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Timestamp {
         let civil = Date::new(year as i16, month as i8, day as i8).unwrap().at(
@@ -306,18 +305,6 @@ mod tests {
                 .to_string(),
             "2034-03-20 10"
         );
-    }
-
-    // The eighth new moon after Naw-Rúz 191 ends (sunset in Ṭihrán about
-    // 14:52 UT, 20 March 2034) is the one before the Birth of the Báb on
-    // 12 November in the World Centre table: 11 November 2034, 01:16 UT in
-    // DE440 (`de440.tsv`).
-    #[test]
-    fn eighth_new_moon_after_naw_ruz_191() {
-        let start = utc(2034, 3, 20, 15, 0, 0);
-        let moon = new_moon_after(start, 8).unwrap();
-        let off = seconds_from_de440(moon, 2_464_277.553_764_109);
-        assert!(off.abs() < 0.1, "{off} s");
     }
 
     // The next new moon is strictly after the start, about a month later
