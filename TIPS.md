@@ -1,5 +1,7 @@
 # Tips
 
+## The dates
+
 - **How Naw-Rúz and the Twin Holy Birthdays are set:** the Universal House of
   Justice letter of 10 July 2014, in `docs/sources/`.
 - **Per-year dates:** `src/badi_year.rs` (`naw_ruz`, `ayyamiha_days`,
@@ -12,6 +14,9 @@
   Moon series inside it (Earth = barycentre − Moon share,
   `celestial-ephemeris-0.5.0/src/earth.rs`). Unoptimized, it is far slower, so
   `tools/year-table/Cargo.toml` builds at `opt-level = 3`.
+
+## The Sun
+
 - **Sunset:** `Location::sunset` in `src/location.rs`; the search itself in
   `src/sun.rs`. `solar-positioning` 0.8
   works in UT Julian days: `SolarEvents::next_set_from_julian(start, end, ..)`
@@ -22,37 +27,21 @@
   40 minutes about 11 µs (release). It brackets the crossing to 100 ms
   (`TIME_TOLERANCE` in its `src/events.rs`), one SPA position per step.
   `SolarPositions::new().at_from_julian(..)` gives one position directly.
-- **USNO sunsets to check against:**
+- **USNO sunsets to check against:** first `tests/data/usno-sun-times.tsv`,
+  then
   `https://aa.usno.navy.mil/api/rstt/oneday?date=YYYY-MM-DD&coords=LAT,LON&tz=-7&dst=true`
   (JSON, rounded to the minute). The Rambla browser can't run scripts on it; use `curl`.
   Fractional offsets work (`tz=5.75`); `coords=0,180` fails, `0,-180` works. Many
-  requests time out. 612 city-days are already in `tests/data/usno-sun-times.tsv`.
+  requests time out.
 - **Real sunrise and sunset anywhere, beyond 60° too:**
   `solar_positioning::SolarEvents::next_rise_from_julian` / `next_set_from_julian`
   with `Horizon::SunriseSunset`; the same answers as USNO to the minute.
-  `tools/daylength` uses them for day length through the Fast against
-  06:00–18:00.
   Solar noon: `next_transit_from_julian` (longitude only, no horizon).
   USNO's `oneday` gives it as "Upper Transit", but not on a day the Sun
   stays below the horizon; that day lists only civil twilight.
-- **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
-  Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
-- **Clock regions tool:** `cargo run` in `tools/clock-regions` downloads its
-  sources and rebuilds `src/clock_regions/generated.rs` (the enum
-  `ClockRegion`, its docs and the region data) and
-  `tests/data/clock-region-places.tsv` in about 2 seconds; regions in
-  `docs/clock-regions.toml`, options in its `README.md`, its own tips in its `TIPS.md`.
-  `cargo run -- compare A B` reads two generated files line by line (one
-  polygon per line, `read` in its `src/generate.rs`).
-- **Map data in Python without installing** (spot checks only): `uv run --with shapely --with pyproj
-  --with pyogrio python -I script.py`; pyogrio without geopandas reads through
-  `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.
-  Statistics Canada's downloads sit behind a Cloudflare check; Natural
-  Resources Canada's file server (`ftp.maps.canada.ca`) does not.
-- **The clock-regions tool's libraries** (rstar, proj4rs, geo, quick-xml):
-  `tools/clock-regions/TIPS.md`.
-- **Time zone rules:** chrono-tz 0.10.4 bundles tzdata 2025b; the source files are
-  in `~/.cargo/registry/src/*/chrono-tz-0.10.4/tz/` (`africa`, `asia`, …).
+
+## Clocks and time zones
+
 - **Jiff's time zone rules:** the bundled release is `VERSION` in
   `~/.cargo/registry/src/*/jiff-tzdb-1.0.0/tzname.rs`. Cargo joins features, so
   `TimeZone::get` reads host files once any crate in the program turns on
@@ -62,6 +51,7 @@
   `display_with_offset` rounds an offset's seconds but not the clock time, so
   parsing it back moves the moment: round the offset first. An overflow is
   not `is_range()`.
+- **Date + clock time → moment, DST-safe:** `Location::on_clock` in `src/location.rs`.
 - **Standard time during daylight saving:** Jiff has no field for it.
   `TimeZone::following` and `preceding` list the clock changes; those where
   `dst()` is `Dst::No` are standard time, and `offset()` gives their hours
@@ -72,24 +62,39 @@
 - **`-00` in the time zone data:** no clock there then; UTC is a placeholder
   (`NO_CLOCK` in `src/location.rs`). 17 places: Kanton, Arctic Canada,
   Antarctic stations. Vostok, Davis and Macquarie return to it for some years.
+
+## Clock regions
+
+- **Clock regions tool:** `cargo run` in `tools/clock-regions` downloads its
+  sources and rebuilds `src/clock_regions/generated.rs` (the enum
+  `ClockRegion`, its docs and the region data) and
+  `tests/data/clock-region-places.tsv` in about 2 seconds; regions in
+  `docs/clock-regions.toml`, options in its `README.md`.
+  `cargo run -- compare A B` reads two generated files line by line (one
+  polygon per line, `read` in its `src/generate.rs`).
+- **The tool's libraries** (rstar, proj4rs, geo, quick-xml):
+  `tools/clock-regions/TIPS.md`.
+- **badiDate's region answer for a point:** its `clockLocations.ts` runs as-is under
+  Deno; import `clockLocationFromPolygons` and call it with (latitude, longitude).
+- **Map data in Python without installing** (spot checks only): `uv run --with shapely --with pyproj
+  --with pyogrio python -I script.py`; pyogrio without geopandas reads through
+  `pyogrio.raw.read(path, layer=...)`, giving WKB for `shapely.from_wkb`.
+  Statistics Canada's downloads sit behind a Cloudflare check; Natural
+  Resources Canada's file server (`ftp.maps.canada.ca`) does not.
+
+## Tests, docs and apps
+
 - **Places for tests:** `cities()` and `world()` in `src/test_support.rs`.
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
   fails with "detected conflict: libLLVM.dylib", delete the old link
   `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.
-- **Date + clock time → moment, DST-safe:** `Location::on_clock` in `src/location.rs`.
-- **chrono local time:** `NaiveDateTime::and_local_timezone` and
-  `TimeZone::from_local_datetime` return `MappedLocalTime`, an alias of `LocalResult`
-  (`chrono-0.4.46/src/offset/mod.rs`): `Single(t)`, `Ambiguous(earliest, latest)`,
-  `None`. `None` also covers errors (missing tz data, overflow), not only DST gaps.
-  `.single()`, `.earliest()`, `.latest()` return `Option`.
-- **chrono-tz `Tz`:** derives only `Clone, Copy, PartialEq, Eq, Hash`; no `Ord`.
-  Sort by `tz.name()`. Generated at build time:
-  `target/debug/build/chrono-tz-*/out/timezones.rs`.
-- **Littleton sunsets:** `~/badi-date-scratch/sunset-window` prints them exactly as
-  the crate computes them.
+- **README sync:** `cargo rdme --check` always fails, because `just readme`
+  rewrites the docs.rs links after `cargo rdme`. To check, run
+  `just readme` and `git diff`.
 - **Apps using the crate:** bahai.day `crates/core/src/calendar.rs`;
-  bahaiminder-rs `src/events/` and `src/consts.rs`; the bahai-date command-line
-  tool by Mitch Effendi, `src/main.rs` (<https://github.com/bahaidev/bahai-date-rust>).
+  bahaiminder-rs `src/events/` and `src/consts.rs`; bahaivote
+  `src/models/election.rs`; the bahai-date command-line tool by Mitch
+  Effendi, `src/main.rs` (<https://github.com/bahaidev/bahai-date-rust>).
 - **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
   paragraph; in the Rambla browser, `document.body.innerText` gives the text.
 - **Spelling:** Shoghi Effendi's transliteration, with its letter table and word
@@ -97,13 +102,3 @@
   (Badí‘, ‘Abdu’l-Bahá); hamza (ء) is U+2019 ’ (Bahá’í). Underlined pairs
   (sh, kh, gh, dh, th, zh, ch) are written in this crate with U+035F between
   the letters (S͟haraf, Mas͟híyyat).
-- **Váḥid and Kull-i-S͟hay’:** the Váḥid restarts at 1 in each Kull-i-S͟hay’
-  (19 Váḥids); it is never counted past 19. Váḥid means "unity" (value 19);
-  Kull-i-S͟hay’ means "all things" (value 361). Table of the first 361 years
-  with the 19 year names and their meanings (Alif "A" … Váḥid "Unity"):
-  <https://bahai-library.com/bolhuis_kull_shay>. badiDate, Time4J and
-  badidatetime do the same; the Dart `badi_date` doesn't.
-- **Semver check:** `cargo semver-checks` is installed.
-- **README sync:** `cargo rdme --check` always fails, because `just readme`
-  rewrites the docs.rs links after `cargo rdme`. To check, run
-  `just readme` and `git diff`.

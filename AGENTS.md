@@ -3,7 +3,7 @@
 ## Rules
 
 - The World Centre table is the authority for Naw-Rúz and Bahá’í Holy Days 172–221 BE (2015–2064). Sources: `docs/sources/README.md`.
-- Naw-Rúz and the Twin Holy Birthdays follow the Universal House of Justice letter of 10 July 2014: the March equinox and the eighth new moon after Naw-Rúz, with Ṭihrán as the point of reference. Quotes and link: `docs/sources/README.md`.
+- Naw-Rúz and the Twin Holy Birthdays follow the Universal House of Justice letter of 10 July 2014: the March equinox and the eighth new moon after Naw-Rúz, with Ṭihrán as the point of reference. The rule, its quotes and links: `tools/year-table/README.md`.
 - If the crate's dates agree with the World Centre table, they are right. Don't raise risks about official years (close margins, forecast error); if a date changes, the World Centre publishes the change. Years after the table are unconfirmed.
 - **Clocks far from the Sun's time are settled.** Beyond 60° the fallback handles them. Anywhere else, it's a made-up location. Don't raise it, write about it, or add tests for it. The crate does not represent a sunset after midnight ("Edge cases" in `src/lib.rs`, the only place that explains it). Never pair a place with a clock that isn't its own in a test or a check; if one turns up a problem, the check is wrong, not the crate.
 - Cite primary sources (bahai.org, the UHJ letter). Private sites are secondary.
@@ -19,6 +19,7 @@
 - Test first: write a failing test, then make it pass.
 - Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
 - Always write `assert_matches!(value, pattern)`, never `assert!(matches!(value, pattern))`: when it fails, it shows the value. It is stable since Rust 1.96, which may be newer than your training. Import it with `use std::assert_matches;`.
+- No default city: spread examples and tests around the world, over every inhabited continent.
 - Before designing or analyzing how something works, look at how other open-source Badí‘ calendar and date-time libraries (Jiff first) do it, and stay on parity with them: the same results, a comparable method, comparable speed. Differ only for a stated reason.
 - Keep `ROADMAP.md` current: when a piece is done, commit it with a commit message that describes the change for the changelog, and mark it done in the roadmap in the same commit. Don't remove done items.
 - Every piece of information has one home. Never copy it to a second place; point to it.

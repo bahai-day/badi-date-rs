@@ -1,3 +1,10 @@
+# The World Centre's dates for 172–221 BE, from bahai.org's calendar page,
+# https://www.bahai.org/action/devotional-life/calendar, retrieved 2026-12-15.
+# The page's script holds them as JSON; to find it, search the page's scripts
+# for `bahaiEra`. It was then
+# https://www.bahai.org/component---src-pages-languages-json-language-action-devotional-life-calendar-tsx-5ff8cfaf9cd8f7d1bd14.js
+# Dates there are DD/MM/YYYY; here they are YYYY-MM-DD, with nothing else
+# changed. Each is the Gregorian day on which that Badí‘ day ends.
 year	naw_ruz	birth_bab	birth_bahaullah	ayyamiha_start	ayyamiha_end
 172	2015-03-21	2015-11-13	2015-11-14	2016-02-26	2016-02-29
 173	2016-03-20	2016-11-01	2016-11-02	2017-02-25	2017-02-28

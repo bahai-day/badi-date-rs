@@ -1,23 +1,20 @@
+//! Adding days, months and years: exact cases around Ayyám-i-Há in 4-day and
+//! 5-day years, before 172 BE and in the World Centre years, and long jumps.
+//! Every day of 55 years: `arithmetic_laws.rs`.
+
 use std::assert_matches;
 
-use jiff::{ToSpan, civil::Date};
-// Adding days and months: exact cases around Ayyám-i-Há in 4-day and 5-day
-// years, before 172 BE and in the World Centre years, long jumps checked
-// against the World Centre table, and every day of several years checked
-// against a simple reference.
+use jiff::ToSpan;
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth};
-
-use crate::test_support::{date_numbered as date, official_years};
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiMonth,
+    test_support::{date_numbered as date, gregorian},
+};
 
 /// Years with their days of Ayyám-i-Há. 168 and 171 BE: 5 when that February
 /// has 29 days (2012), else 4 (2015). 182 and 183 BE: World Centre table
 /// (25 February–1 March 2026; 26 February–1 March 2027).
 const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
-
-fn gregorian(text: &str) -> Date {
-    text.parse().unwrap()
-}
 
 /// `start + days == end`, and back again: `end - days == start`.
 fn check_days(start: BadiDate, days: i32, end: BadiDate) {
@@ -117,29 +114,6 @@ fn add_days_across_the_years_before_172() {
     check_days(date(171, 1, 1), 365, date(172, 1, 1));
 }
 
-// From Naw-Rúz 172 to each Naw-Rúz, first and last day of Ayyám-i-Há in the
-// World Centre table, as many days as between their Gregorian dates.
-#[test]
-fn add_days_matches_the_world_centre_table() {
-    let official = official_years();
-    let start = official[0].naw_ruz;
-    let days = |day: Date| (day - start).get_days();
-    for year in &official {
-        let a = BadiMonth::AyyamIHa.number_of_days(year.year).unwrap();
-        check_days(date(172, 1, 1), days(year.naw_ruz), date(year.year, 1, 1));
-        check_days(
-            date(172, 1, 1),
-            days(year.ayyamiha_start),
-            BadiDate::ayyamiha(year.year, 1).unwrap(),
-        );
-        check_days(
-            date(172, 1, 1),
-            days(year.ayyamiha_end),
-            BadiDate::ayyamiha(year.year, a).unwrap(),
-        );
-    }
-}
-
 #[test]
 fn add_days_far_ahead_and_back() {
     for (start, days) in [
@@ -167,8 +141,6 @@ fn add_days_to_the_last_supported_day() {
     );
 }
 
-// Days: every day of several years against a reference.
-
 /// Moves the day of the year a whole year at a time, by each year's real
 /// length (361 + Ayyám-i-Há).
 fn reference_add_days(start: &BadiDate, days: i32) -> BadiDate {
@@ -186,30 +158,7 @@ fn reference_add_days(start: &BadiDate, days: i32) -> BadiDate {
     start.with_day_of_year(year, day as u16).unwrap()
 }
 
-#[test]
-fn add_days_matches_the_reference_on_every_day() {
-    let jumps = [
-        -800, -366, -365, -364, -30, -20, -19, -6, -5, -4, -1, 1, 4, 5, 6, 19, 20, 30, 364, 365,
-        366, 800,
-    ];
-    for year in [168, 171, 172, 174, 176, 182, 183, 500] {
-        let length = 361 + BadiMonth::AyyamIHa.number_of_days(year).unwrap();
-        for day_of_year in 1..=length {
-            let start = date(year, 1, 1)
-                .with_day_of_year(year, day_of_year)
-                .unwrap();
-            for days in jumps {
-                assert_eq!(
-                    start.checked_add(days.days()).unwrap(),
-                    reference_add_days(&start, days),
-                    "{start:?} + {days}"
-                );
-            }
-        }
-    }
-}
-
-// Months. With `Keep`, the day is lowered only in the month landed in.
+// Months. The day is lowered only in the month landed in.
 
 fn check_months(start: BadiDate, months: i32, end: BadiDate) {
     assert_eq!(
@@ -324,21 +273,13 @@ fn add_months_matches_the_reference() {
     }
 }
 
-// Speed: a jump across the whole range costs no more than a short one, as
-// in chrono.
-
+// 20,000 months are 1,052 years of 19 months and 12 months more. The speed
+// of long jumps: `benches/long_jumps.rs`.
 #[test]
-fn long_jumps_are_fast() {
-    let start = std::time::Instant::now();
-    for _ in 0..1000 {
-        date(1, 1, 1).checked_add(400_000.days()).unwrap();
-        date(1155, 19, 19).checked_sub(400_000.days()).unwrap();
-        date(1, 1, 1).checked_add(20_000.months()).unwrap();
-        date(1155, 19, 19).checked_sub(20_000.months()).unwrap();
-    }
-    // Counting coverage slows the code.
-    let most = if cfg!(coverage) { 1000 } else { 100 };
-    assert!(start.elapsed().as_millis() < most, "{:?}", start.elapsed());
+fn add_20_000_months() {
+    let (first, qudrat) = (date(1, 1, 1), date(1053, 13, 1));
+    check_months(first, 20_000, qudrat);
+    check_months(qudrat, -20_000, first);
 }
 
 // Years: the same month and day.

@@ -1,10 +1,10 @@
-//! Named weekdays, like chrono's `Weekday`. Names, order, meanings and
-//! Gregorian days from *The Bahá’í World*, volume 17, p. 388
-//! (`docs/sources/README.md`): "The days of the week are named as follows",
-//! from Jalál, Saturday, to Istiqlál, Friday. The Arabic script is the
-//! crate's own spelling of those names: the same words as in badiDate
-//! (<https://github.com/janrg/badiDate>, `src/locale/ar.ts`, retrieved
-//! 2026-12-27), without the article and vowel marks.
+//! Named weekdays. Names, order, meanings and Gregorian days from *The
+//! Bahá’í World*, volume 17, p. 388 (`docs/sources/README.md`): "The days of
+//! the week are named as follows", from Jalál, Saturday, to Istiqlál, Friday.
+//! The Arabic script is the crate's own spelling of those names: the same
+//! words as in badiDate (<https://github.com/janrg/badiDate>,
+//! `src/locale/ar.ts`, retrieved 2026-12-27), without the article and vowel
+//! marks.
 
 use jiff::civil::Weekday;
 use serde::{Deserialize, Serialize};
@@ -156,16 +156,20 @@ impl Sealed for BadiWeekday {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{DateTestExt as _, TimeTestExt as _, date};
+    //! The weekday, by the source at the top of this file. A Badí‘ date's
+    //! weekday is that of the Gregorian day it ends on; every date's:
+    //! `every_date_follows_the_gregorian_calendar` in `badi_date/tests.rs`.
+
+    use std::assert_matches;
+
     use jiff::{
         ToSpan,
-        civil::{Date, Time, Weekday},
+        civil::{Weekday, time},
     };
-    use std::assert_matches;
-    // The weekday, by the source at the top of this file. A Badí‘ date's
-    // weekday is that of the Gregorian day it ends on.
 
-    use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday};
+    use crate::{
+        BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, test_support::date,
+    };
 
     // The source's table: each Badí‘ weekday and its Gregorian day.
     const TABLE: [(BadiWeekday, Weekday); 7] = [
@@ -177,14 +181,6 @@ mod tests {
         (BadiWeekday::Istijlal, Weekday::Thursday),
         (BadiWeekday::Istiqlal, Weekday::Friday),
     ];
-
-    fn from_table(weekday: Weekday) -> BadiWeekday {
-        TABLE
-            .iter()
-            .find(|(_, gregorian)| *gregorian == weekday)
-            .map(|(badi, _)| *badi)
-            .unwrap()
-    }
 
     #[test]
     fn weekdays_in_order() {
@@ -213,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn to_and_from_jiff_and_chrono() {
+    fn to_and_from_jiff() {
         for (badi, gregorian) in TABLE {
             assert_eq!(Weekday::from(badi), gregorian);
             assert_eq!(BadiWeekday::from(gregorian), badi);
@@ -241,28 +237,9 @@ mod tests {
         assert_eq!(date(183, BadiMonth::Ala, 1).weekday(), BadiWeekday::Fidal);
     }
 
-    // Every day from 1 January 2014 to the end of the World Centre table: its
-    // last year, 221 BE, has Ayyám-i-Há end on 28 February 2065, so ‘Alá’ 19
-    // ends on 19 March 2065. The Badí‘ date that ends on a Gregorian day has
-    // that day's weekday, by the source's table.
-    #[test]
-    fn every_day_matches_its_gregorian_day() {
-        let mut day = Date::ymd(2014, 1, 1);
-        let last = Date::ymd(2065, 3, 19);
-        assert_eq!(
-            BadiDate::try_from(last).unwrap(),
-            date(221, BadiMonth::Ala, 19)
-        );
-        while day <= last {
-            let badi = BadiDate::try_from(day).unwrap();
-            assert_eq!(badi.weekday(), from_table(day.weekday()), "{day}");
-            day = day.tomorrow().unwrap();
-        }
-    }
-
     #[test]
     fn a_date_time_has_its_dates_weekday() {
-        let noon = Time::hms(12, 0, 0);
+        let noon = time(12, 0, 0, 0);
         let date_time = BadiDateTime::new(date(183, BadiMonth::Baha, 1), noon);
         assert_eq!(date_time.weekday(), BadiWeekday::Jalal);
     }

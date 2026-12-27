@@ -1,20 +1,17 @@
-use std::assert_matches;
+//! One moment at a location and the Badí‘ date in progress there.
 
-use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
+use std::{assert_matches, cmp::Ordering, collections::HashSet};
+
 use jiff::{
     SignedDuration, Timestamp,
-    civil::{Date, Time},
+    civil::{date, time},
 };
-// One moment at a location and the Badí‘ date in progress there.
-
-use std::cmp::Ordering;
 
 use crate::{
     BadiDate, BadiDateError, BadiMoment, BadiMonth, Location,
-    test_support::{littleton, location, world},
+    test_support::{location, moment, near_usno, world},
 };
 
-mod determinism;
 mod moments;
 mod naw_ruz_around_the_world;
 mod rollover;
@@ -26,201 +23,155 @@ mod whole_day_clock_changes;
 // an error, never a panic.
 #[test]
 fn after_the_last_supported_year_is_err() {
-    let last_evening = jiff::tz::get!("Asia/Tehran")
-        .at_ymd_hms(2999, 3, 1, 12, 0, 0)
-        .unwrap();
-    assert_matches!(BadiMoment::at(last_evening, &Location::TEHRAN), Ok(_));
-    for (year, month) in [(2999, 6), (3001, 6)] {
-        let date = jiff::tz::get!("Asia/Tehran")
-            .at_ymd_hms(year, month, 1, 12, 0, 0)
-            .unwrap();
+    let supported = moment("2999-03-01T12:00:00+03:30");
+    assert_matches!(BadiMoment::at(supported, &Location::TEHRAN), Ok(_));
+    for after in ["2999-06-01T12:00:00+03:30", "3001-06-01T12:00:00+03:30"] {
         assert_matches!(
-            BadiMoment::at(date, &Location::TEHRAN),
+            BadiMoment::at(moment(after), &Location::TEHRAN),
             Err(BadiDateError::DateNotSupported)
         );
     }
 }
 
-// The day after a clock change in America/Denver: 02:30 on 10 March 2024 never
-// happened and 01:30 on 3 November 2024 happened twice; the next day's
-// clock times have their dates.
+// The day after a clock change, clock times have their dates. New York's
+// clocks skipped 02:30 on 10 March 2024 and showed 01:30 twice on 3 November;
+// Berlin's went forward on 31 March, Sydney's back on 7 April, and Cairo's
+// forward at midnight on 26 April. Naw-Rúz 181 ended on 20 March, so 11 March
+// is 9 days before it, 1 April its 13th day, 8 April its 20th, 27 April its
+// 39th and 4 November its 230th.
 #[test]
 fn the_day_after_a_clock_change() {
-    let moment = jiff::tz::get!("America/Denver")
-        .at_ymd_hms(2024, 3, 11, 2, 30, 0)
-        .unwrap();
-    assert_eq!(
-        BadiMoment::at(moment, &littleton()).unwrap().date(),
-        BadiDate::new(180, BadiMonth::Ala, 11).unwrap(),
-    );
-    let moment = jiff::tz::get!("America/Denver")
-        .at_ymd_hms(2024, 11, 4, 1, 30, 0)
-        .unwrap();
-    assert_eq!(
-        BadiMoment::at(moment, &littleton()).unwrap().date(),
-        BadiDate::new(181, BadiMonth::Qudrat, 2).unwrap(),
-    );
-    // Berlin's clocks went forward on 31 March 2024, Sydney's back on
-    // 7 April, and Cairo's forward at midnight on 26 April. Naw-Rúz 181
-    // ended on 20 March, so 1 April is its 13th day, 8 April its 20th and
-    // 27 April its 39th.
-    for (place, (month, day, hour), expected) in [
+    let new_york = location(40.7128, -74.0060, jiff::tz::get!("America/New_York"));
+    let berlin = location(52.52, 13.405, jiff::tz::get!("Europe/Berlin"));
+    let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
+    let cairo = location(30.0444, 31.2357, jiff::tz::get!("Africa/Cairo"));
+    for (place, text, (year, month, day)) in [
         (
-            location(52.52, 13.405, jiff::tz::get!("Europe/Berlin")),
-            (4, 1, 2),
-            (BadiMonth::Baha, 13),
+            &new_york,
+            "2024-03-11T02:30:00-04:00",
+            (180, BadiMonth::Ala, 11),
         ),
         (
-            location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney")),
-            (4, 8, 2),
-            (BadiMonth::Jalal, 1),
+            &new_york,
+            "2024-11-04T01:30:00-05:00",
+            (181, BadiMonth::Qudrat, 2),
         ),
         (
-            location(30.0444, 31.2357, jiff::tz::get!("Africa/Cairo")),
-            (4, 27, 0),
-            (BadiMonth::Jamal, 1),
+            &berlin,
+            "2024-04-01T02:30:00+02:00",
+            (181, BadiMonth::Baha, 13),
+        ),
+        (
+            &sydney,
+            "2024-04-08T02:30:00+10:00",
+            (181, BadiMonth::Jalal, 1),
+        ),
+        (
+            &cairo,
+            "2024-04-27T00:30:00+03:00",
+            (181, BadiMonth::Jamal, 1),
         ),
     ] {
-        let moment = place
-            .time_zone()
-            .at_ymd_hms(2024, month, day, hour, 30, 0)
-            .unwrap();
         assert_eq!(
-            BadiMoment::at(moment, &place).unwrap().date(),
-            BadiDate::new(181, expected.0, expected.1).unwrap(),
+            BadiMoment::at(moment(text), place).unwrap().date(),
+            BadiDate::new(year, month, day).unwrap(),
+            "{text}"
         );
     }
 }
 
-// The same moment everywhere: equal, and ordered as equal.
+// The same moment everywhere, though on two dates: equal, ordered as equal,
+// and with one hash. A nanosecond later is another moment, after all of them.
 #[test]
-fn equality_agrees_with_ordering() {
-    let moment = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2024, 3, 20, 12, 0, 0)
-        .unwrap();
+fn the_same_moment_everywhere_is_equal() {
+    let moment = moment("2024-03-20T12:00:00Z");
     let here = BadiMoment::at(moment, &Location::TEHRAN).unwrap();
+    let later = &here + SignedDuration::from_nanos(1);
+    let mut dates = HashSet::from([here.date()]);
+    let mut moments = HashSet::from([here.clone()]);
     for (name, place) in world() {
         let there = BadiMoment::at(moment, &place).unwrap();
         assert_eq!(here, there, "{name}");
         assert_eq!(here.cmp(&there), Ordering::Equal, "{name}");
+        assert!(there < later, "{name}");
+        dates.insert(there.date());
+        moments.insert(there);
+        assert_eq!(moments.len(), 1, "{name}");
     }
+    assert_eq!(dates.len(), 2);
+    moments.insert(later);
+    assert_eq!(moments.len(), 2);
 }
 
 // On a `BadiMoment`, the sunrise of its date at its location, on the same
 // date; the next date's sunrise comes from its end. Ṭihrán, 20 and 21 March
-// 2026: 02:38 and 02:37 UT (US Naval Observatory, rounded to the minute).
+// 2026, from the US Naval Observatory.
 #[test]
-fn sunrise_of_a_badi_date_time() {
-    let near = |moment: BadiMoment, h, m| {
-        let usno = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 3, 20, h, m, 0)
-            .unwrap();
-        let off = (moment.zoned().timestamp() - usno).abs();
-        assert!(
-            off <= SignedDuration::from_mins(1),
-            "{}",
-            moment.zoned().timestamp()
-        );
-    };
-    let noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 20, 12, 0, 0)
-        .unwrap();
-    let moment = BadiMoment::at(noon, &Location::TEHRAN).unwrap();
-    let today = moment.sunrise();
-    near(today.clone(), 2, 38);
-    assert_eq!(today.date(), moment.date());
-    assert_eq!(today.location(), moment.location());
-    let tomorrow = moment.end().unwrap().sunrise();
-    let usno = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 21, 2, 37, 0)
-        .unwrap();
-    assert!((tomorrow.zoned().timestamp() - usno).abs() <= SignedDuration::from_mins(1));
+fn sunrise_of_a_badi_moment() {
+    let noon = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &Location::TEHRAN).unwrap();
+    let today = noon.sunrise();
+    near_usno(today.zoned().timestamp(), "2026-03-20T02:38Z");
+    assert_eq!(today.date(), noon.date());
+    assert_eq!(today.location(), noon.location());
+    let tomorrow = noon.end().unwrap().sunrise();
+    near_usno(tomorrow.zoned().timestamp(), "2026-03-21T02:37Z");
 }
 
 // The solar noon against the US Naval Observatory's upper transit
-// (rounded to the minute, standard time, retrieved 23 December 2026 from
+// (standard time, retrieved 23 and 27 December 2026 from
 // https://aa.usno.navy.mil/api/rstt/oneday?date=DATE&coords=LAT,LON&tz=OFFSET&dst=false):
-// Ṭihrán 20 March 2026 12:12 (+03:30), Littleton 27 April 2026 11:58
-// (−07:00), Australia/Sydney 21 June 2026 11:57 (+10:00). Where the Sun does not
-// rise, noon still comes: Tromsø, 21 December 2026, civil twilight 09:31
-// to 13:53 (+01:00), noon midway, 11:42, while `standard_noon` is 12:00 on the
-// clock.
+// Ṭihrán, Ushuaia and Sydney. Where the Sun does not rise, noon still comes:
+// Tromsø, 21 December 2026, civil twilight 09:31 to 13:53 (+01:00), noon
+// midway, 11:42, while `standard_noon` is 12:00 on the clock.
 #[test]
 fn solar_noon() {
-    let near = |moment: Timestamp, usno: Timestamp| {
-        assert!(
-            (moment - usno).abs() <= SignedDuration::from_mins(1),
-            "{moment}"
-        );
-    };
-    let at = |tz: jiff::tz::TimeZone, y, m, d, h, min| tz.at_ymd_hms(y, m, d, h, min, 0).unwrap();
-    let day = |y, m, d| Date::ymd(y, m, d);
+    let tehran = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &Location::TEHRAN).unwrap();
+    let noon = tehran.solar_noon();
+    near_usno(noon.zoned().timestamp(), "2026-03-20T12:12+03:30");
+    assert_eq!(noon.date(), tehran.date());
 
-    let moment = BadiMoment::at(
-        at(jiff::tz::TimeZone::UTC, 2026, 3, 20, 12, 0),
-        &Location::TEHRAN,
-    )
-    .unwrap();
-    let noon = moment.solar_noon();
-    near(
-        noon.zoned().timestamp(),
-        at(jiff::tz::get!("Asia/Tehran"), 2026, 3, 20, 12, 12),
+    let ushuaia = location(
+        -54.8019,
+        -68.3030,
+        jiff::tz::get!("America/Argentina/Ushuaia"),
     );
-    assert_eq!(noon.date(), moment.date());
-
-    let littleton = littleton().solar_noon(day(2026, 4, 27)).unwrap();
-    near(
-        littleton.timestamp(),
-        at(jiff::tz::get!("Etc/GMT+7"), 2026, 4, 27, 11, 58),
-    );
+    let noon = ushuaia.solar_noon(date(2026, 3, 20)).unwrap();
+    near_usno(noon.timestamp(), "2026-03-20T13:41-03:00");
     let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
-    near(
-        sydney.solar_noon(day(2026, 6, 21)).unwrap().timestamp(),
-        at(jiff::tz::get!("Australia/Sydney"), 2026, 6, 21, 11, 57),
-    );
+    let noon = sydney.solar_noon(date(2026, 6, 21)).unwrap();
+    near_usno(noon.timestamp(), "2026-06-21T11:57+10:00");
 
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-    let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), &tromso).unwrap();
-    near(
-        moment.solar_noon().zoned().timestamp(),
-        at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 11, 42),
+    let tromso = BadiMoment::at(moment("2026-12-21T12:00:00Z"), &tromso).unwrap();
+    near_usno(
+        tromso.solar_noon().zoned().timestamp(),
+        "2026-12-21T11:42+01:00",
     );
     assert_eq!(
-        moment.standard_noon().zoned().timestamp(),
-        at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 12, 0)
+        tromso.standard_noon().zoned().timestamp(),
+        moment("2026-12-21T12:00:00+01:00")
     );
 }
 
 // Tromsø, beyond 60°, on the Badí‘ date that ends on 20 March 2026: the kept
 // sunrise is 06:00 on the clock, but the real sunrise and sunset are 04:44
-// and 17:02 UT (US Naval Observatory, rounded to the minute). The real
-// sunset, 18:02 on the clock, comes after the date's kept end at 18:00, so
-// it falls on the next date.
+// and 17:02 UT (US Naval Observatory). The real sunset, 18:02 on the clock,
+// comes after the date's kept end at 18:00, so it falls on the next date.
 #[test]
 fn real_sunrise_and_sunset_beyond_60() {
-    let near = |moment: &BadiMoment, h, m| {
-        let usno = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 3, 20, h, m, 0)
-            .unwrap();
-        let off = (moment.zoned().timestamp() - usno).abs();
-        assert!(
-            off <= SignedDuration::from_mins(1),
-            "{}",
-            moment.zoned().timestamp()
-        );
-    };
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-    let noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 20, 12, 0, 0)
-        .unwrap();
-    let moment = BadiMoment::at(noon, &tromso).unwrap();
-    assert_eq!(moment.sunrise().zoned().time(), Time::hms(6, 0, 0));
-    let sunrise = BadiMoment::at(moment.real_sunrise().unwrap(), &tromso).unwrap();
-    near(&sunrise, 4, 44);
-    assert_eq!(sunrise.date(), moment.date());
-    let sunset = BadiMoment::at(moment.real_sunset().unwrap(), &tromso).unwrap();
-    near(&sunset, 17, 2);
-    assert_ne!(sunset.date(), moment.date());
+    let noon = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &tromso).unwrap();
+    assert_eq!(noon.sunrise().zoned().time(), time(6, 0, 0, 0));
+    assert_eq!(
+        noon.end().unwrap().zoned().timestamp(),
+        moment("2026-03-20T18:00:00+01:00")
+    );
+    let sunrise = BadiMoment::at(noon.real_sunrise().unwrap(), &tromso).unwrap();
+    near_usno(sunrise.zoned().timestamp(), "2026-03-20T04:44Z");
+    assert_eq!(sunrise.date(), noon.date());
+    let sunset = BadiMoment::at(noon.real_sunset().unwrap(), &tromso).unwrap();
+    near_usno(sunset.zoned().timestamp(), "2026-03-20T17:02Z");
+    assert_ne!(sunset.date(), noon.date());
 }
 
 // The last supported date, 19 ‘Alá’ 1155 BE, ends at a sunset that begins
@@ -238,9 +189,7 @@ fn real_sun_times_on_the_last_supported_date() {
 
     let tromso = last.start(&location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")));
     let noon = tromso.solar_noon().zoned().timestamp();
-    let mean_noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2999, 3, 19, 10, 44, 0)
-        .unwrap();
+    let mean_noon = moment("2999-03-19T10:44:00Z");
     assert!(
         (noon - mean_noon).abs() <= SignedDuration::from_mins(17),
         "{noon}"
@@ -254,12 +203,9 @@ fn real_sun_times_on_the_last_supported_date() {
 #[test]
 fn no_real_sunrise_or_sunset_in_the_polar_day_and_night() {
     let longyearbyen = location(78.2232, 15.6267, jiff::tz::get!("Arctic/Longyearbyen"));
-    for month in [6, 12] {
-        let noon = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, month, 21, 12, 0, 0)
-            .unwrap();
-        let moment = BadiMoment::at(noon, &longyearbyen).unwrap();
-        assert_eq!(moment.real_sunrise(), None, "{month}");
-        assert_eq!(moment.real_sunset(), None, "{month}");
+    for noon in ["2026-06-21T12:00:00Z", "2026-12-21T12:00:00Z"] {
+        let moment = BadiMoment::at(moment(noon), &longyearbyen).unwrap();
+        assert_eq!(moment.real_sunrise(), None, "{noon}");
+        assert_eq!(moment.real_sunset(), None, "{noon}");
     }
 }

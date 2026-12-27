@@ -48,6 +48,10 @@ wherror = "2"
 name = "sunset"
 harness = false
 
+[[bench]]
+name = "long_jumps"
+harness = false
+
 [features]
 # Interoperability with Chrono and Chrono-Tz; Jiff is the default API.
 chrono-compat = ["dep:chrono", "dep:chrono-tz"]
@@ -57,10 +61,6 @@ unstable-format = ["dep:icu_normalizer", "dep:icu_properties"]
 
 [package.metadata.docs.rs]
 features = ["chrono-compat", "unstable-format"]
-
-# `cargo llvm-cov` sets `coverage`.
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
 
 [profile.dev.package.solar-positioning]
 opt-level = 3

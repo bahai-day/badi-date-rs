@@ -1,20 +1,22 @@
-use jiff::{ToSpan, civil::Date};
-// Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and
-// Naw-Rúz of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035),
-// forward and back.
-//
-// The expected days come from the official sources, not from the crate
-// (`docs/sources/README.md`): Naw-Rúz, the Twin Holy Birthdays and Ayyám-i-Há from
-// the World Centre table; the other Holy Days from their fixed Badí‘ dates
-// in the letter of 10 July 2014, counted from the official Naw-Rúz in
-// months of 19 days. Results are compared as the Gregorian day each date
-// ends on.
+//! Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and Naw-Rúz
+//! of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035), forward and
+//! back.
+//!
+//! The expected days come from the official sources, not from the crate
+//! (`docs/sources/README.md`): Naw-Rúz, the Twin Holy Birthdays and
+//! Ayyám-i-Há from the World Centre table; the other Holy Days from their
+//! fixed Badí‘ dates in the letter of 10 July 2014, counted from the
+//! official Naw-Rúz in months of 19 days. Results are compared as the
+//! Gregorian day each date ends on.
 
 use std::collections::BTreeSet;
 
-use crate::{BadiDate, BadiDateLike, BahaiEvent, BahaiHolyDay};
+use jiff::{ToSpan, civil::Date};
 
-use crate::test_support::{OfficialYear, official_years};
+use crate::{
+    BadiDate, BadiDateLike, BahaiEvent, BahaiHolyDay,
+    test_support::{OfficialYear, official_years},
+};
 
 const FIRST: u16 = 183;
 const LAST: u16 = 191;

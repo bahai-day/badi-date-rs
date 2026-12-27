@@ -446,19 +446,18 @@ pub trait BadiDateLike: Clone {
         if let Some(holy_day) = self.holy_day() {
             events.insert(BahaiEvent::HolyDay(holy_day));
         }
+        if self.is_feast() {
+            events.insert(BahaiEvent::Feast);
+        }
         match self.month() {
             BadiMonth::AyyamIHa => {
                 events.insert(BahaiEvent::AyyamIHa);
             }
-            month => {
-                if self.day() == 1 {
-                    events.insert(BahaiEvent::Feast);
-                }
-                if month == BadiMonth::Ala {
-                    events.insert(BahaiEvent::Fast);
-                }
+            BadiMonth::Ala => {
+                events.insert(BahaiEvent::Fast);
             }
-        };
+            _ => {}
+        }
         events
     }
 

@@ -1,42 +1,36 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, BadiWeekday,
-    Coordinates, LocalMoments, Location,
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+    LocalMoments, Location,
 };
 use jiff::{
-    SignedDuration, Timestamp, ZonedDateTime,
-    civil::{Date, Time, Weekday},
+    SignedDuration, Timestamp,
+    civil::{Date, Time},
     tz,
 };
 
 mod common;
-use common::littleton;
+use common::{ending, place};
 
 fn kathmandu() -> Location {
-    Location::new(
-        Coordinates::new(27.7172, 85.324).unwrap(),
-        tz::get!("Asia/Kathmandu"),
-    )
+    place(27.7172, 85.324, "Asia/Kathmandu")
 }
 
 fn auckland() -> Location {
-    Location::new(
-        Coordinates::new(-36.8485, 174.7633).unwrap(),
-        tz::get!("Pacific/Auckland"),
-    )
+    place(-36.8485, 174.7633, "Pacific/Auckland")
 }
 
 fn sao_paulo() -> Location {
-    Location::new(
-        Coordinates::new(-23.5505, -46.6333).unwrap(),
-        tz::get!("America/Sao_Paulo"),
-    )
+    place(-23.5505, -46.6333, "America/Sao_Paulo")
 }
 
-fn denver(text: &str) -> ZonedDateTime {
-    let timestamp: Timestamp = text.parse().unwrap();
-    timestamp.to_zoned_datetime(tz::get!("America/Denver"))
+fn new_york() -> Location {
+    place(40.7128, -74.0060, "America/New_York")
+}
+
+fn timestamp(text: &str) -> Timestamp {
+    text.parse().unwrap()
 }
 
 #[test]
@@ -57,23 +51,6 @@ fn civil_date_conversions_round_trip_and_check_the_range() {
 }
 
 #[test]
-fn every_weekday_converts_in_both_directions() {
-    let table = [
-        (BadiWeekday::Jalal, Weekday::Saturday),
-        (BadiWeekday::Jamal, Weekday::Sunday),
-        (BadiWeekday::Kamal, Weekday::Monday),
-        (BadiWeekday::Fidal, Weekday::Tuesday),
-        (BadiWeekday::Idal, Weekday::Wednesday),
-        (BadiWeekday::Istijlal, Weekday::Thursday),
-        (BadiWeekday::Istiqlal, Weekday::Friday),
-    ];
-    for (badi, gregorian) in table {
-        assert_eq!(BadiWeekday::from(gregorian), badi);
-        assert_eq!(Weekday::from(badi), gregorian);
-    }
-}
-
-#[test]
 fn date_time_uses_a_jiff_clock_time() {
     let date = BadiDate::new(183, BadiMonth::Qawl, 5).unwrap();
     let time = Time::new(14, 5, 9, 26_490_000).unwrap();
@@ -85,24 +62,24 @@ fn date_time_uses_a_jiff_clock_time() {
 
 #[test]
 fn a_moment_accepts_timestamps_and_owned_or_borrowed_zoned_values() {
-    let zoned = denver("2026-03-21T00:00:00Z");
-    let timestamp = zoned.timestamp();
-    let from_timestamp = BadiMoment::at(timestamp, &littleton()).unwrap();
-    let from_owned = BadiMoment::at(zoned.clone(), &littleton()).unwrap();
-    let from_borrowed = BadiMoment::at(&zoned, &littleton()).unwrap();
+    let timestamp = timestamp("2026-03-21T00:00:00Z");
+    let zoned = timestamp.to_zoned_datetime(tz::get!("Asia/Kathmandu"));
+    let from_timestamp = BadiMoment::at(timestamp, &kathmandu()).unwrap();
+    let from_borrowed = BadiMoment::at(&zoned, &kathmandu()).unwrap();
+    let from_owned = BadiMoment::at(zoned, &kathmandu()).unwrap();
     assert_eq!(from_timestamp, from_owned);
     assert_eq!(from_timestamp, from_borrowed);
     assert_eq!(from_timestamp.zoned().timestamp(), timestamp);
     assert_eq!(
         from_timestamp.zoned().time_zone().iana_name(),
-        Some("America/Denver")
+        Some("Asia/Kathmandu")
     );
     assert_eq!(from_timestamp.local().time(), from_timestamp.time());
 }
 
 #[test]
 fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
-    for place in [littleton(), kathmandu(), auckland(), sao_paulo()] {
+    for place in [new_york(), kathmandu(), auckland(), sao_paulo()] {
         let start = BadiDate::new(183, BadiMonth::Jamal, 1)
             .unwrap()
             .start(&place);
@@ -158,26 +135,26 @@ fn local_moments_helpers_have_one_unambiguous_meaning() {
 }
 
 #[test]
-fn location_at_and_denver_gap_fold_and_ordinary_time() {
-    let date = BadiDate::try_from(Date::new(2026, 11, 1).unwrap()).unwrap();
+fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
+    let date = ending("2026-11-01");
     let fold = date
         .and_time(Time::new(1, 30, 0, 0).unwrap())
-        .and_location(&littleton())
+        .and_location(&new_york())
         .unwrap();
     let LocalMoments::Two { earlier, later } = fold else {
-        panic!("Denver 01:30 must occur twice");
+        panic!("01:30 in New York must occur twice");
     };
     assert_eq!(
         earlier.zoned().timestamp().to_string(),
-        "2026-11-01T07:30:00Z"
+        "2026-11-01T05:30:00Z"
     );
     assert_eq!(
         later.zoned().timestamp().to_string(),
-        "2026-11-01T08:30:00Z"
+        "2026-11-01T06:30:00Z"
     );
     assert!(earlier < later);
 
-    let ordinary = littleton()
+    let ordinary = new_york()
         .at(
             date.year(),
             date.month(),
@@ -187,12 +164,12 @@ fn location_at_and_denver_gap_fold_and_ordinary_time() {
         .unwrap();
     assert_eq!(
         ordinary.one().unwrap().zoned().timestamp().to_string(),
-        "2026-11-01T09:30:00Z"
+        "2026-11-01T07:30:00Z"
     );
 
-    let spring = BadiDate::try_from(Date::new(2026, 3, 8).unwrap()).unwrap();
+    let spring = ending("2026-03-08");
     assert_eq!(
-        littleton()
+        new_york()
             .at(
                 spring.year(),
                 spring.month(),
@@ -230,18 +207,18 @@ fn json_shapes() {
         serde_json::to_string(&date_time).unwrap(),
         r#"{"date":"183-00-02","time":"19:00:00"}"#
     );
-    let moment = BadiMoment::at(denver("2026-03-21T00:00:00Z"), &littleton()).unwrap();
+    let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &sao_paulo()).unwrap();
     assert_eq!(
         serde_json::to_string(&moment).unwrap(),
-        r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}"#
+        r#"{"moment":"2026-03-20T21:00:00-03:00","location":{"coordinates":{"latitude":-23.5505,"longitude":-46.6333},"time_zone":"America/Sao_Paulo","approximate":false}}"#
     );
     let back: BadiMoment = serde_json::from_str(&serde_json::to_string(&moment).unwrap()).unwrap();
     assert_eq!(back, moment);
-    // The same moment on clocks ahead of UTC, one a quarter hour off.
+    // The same moment on other clocks, one a quarter hour off.
     for (place, written) in [
         (kathmandu(), "2026-03-21T05:45:00+05:45"),
         (auckland(), "2026-03-21T13:00:00+13:00"),
-        (sao_paulo(), "2026-03-20T21:00:00-03:00"),
+        (new_york(), "2026-03-20T20:00:00-04:00"),
     ] {
         let there = BadiMoment::at(moment.zoned(), &place).unwrap();
         let json = serde_json::to_string(&there).unwrap();
@@ -293,7 +270,7 @@ fn malformed_fixed_offsets_are_rejected() {
 // Longer than Jiff can add at all, from a moment well inside the range.
 #[test]
 fn a_move_too_long_for_jiff_is_out_of_range() {
-    let moment = BadiMoment::at(denver("2026-03-21T00:00:00Z"), &littleton()).unwrap();
+    let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &auckland()).unwrap();
     for result in [
         moment.checked_add(SignedDuration::MAX),
         moment.checked_add(SignedDuration::MIN),
@@ -338,7 +315,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
 #[test]
 fn a_clock_change_at_noon_does_not_skip_the_day() {
     let khartoum = Location::approximate_from_time_zone(tz::get!("Africa/Khartoum")).unwrap();
-    let date = BadiDate::try_from(Date::new(2000, 1, 15).unwrap()).unwrap();
+    let date = ending("2000-01-15");
     let midnight = date.standard_midnight(&khartoum);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),
@@ -353,7 +330,7 @@ fn a_clock_change_at_noon_does_not_skip_the_day() {
 #[test]
 fn midnight_in_a_gap_is_the_first_moment_after_it() {
     let abidjan = Location::approximate_from_time_zone(tz::get!("Africa/Abidjan")).unwrap();
-    let date = BadiDate::try_from(Date::new(1912, 1, 1).unwrap()).unwrap();
+    let date = ending("1912-01-01");
     let midnight = date.standard_midnight(&abidjan);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),

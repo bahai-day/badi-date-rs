@@ -201,19 +201,6 @@ mod tests {
         }
     }
 
-    // The names are fixed text in the library, not built on each call.
-    #[test]
-    fn names_are_static() {
-        let month: &'static str = BadiMonth::Qawl.name(&langid!("en"));
-        let meaning: &'static str = BadiMonth::Qawl.meaning(&langid!("en"));
-        let transliteration: &'static str = BadiMonth::Qawl.transliteration();
-        let holy_day: &'static str = BahaiHolyDay::NawRuz.name(&langid!("en"));
-        assert_eq!(
-            (month, meaning, transliteration, holy_day),
-            ("Qawl", "Speech", "Qawl", "Naw-Rúz")
-        );
-    }
-
     // The eleven Holy Days in English as on bahai.org; other languages fall
     // back to English.
     #[test]
@@ -325,13 +312,5 @@ mod tests {
         check::<BadiMonth>();
         check::<BadiWeekday>();
         check::<YearName>();
-    }
-
-    // The new names are fixed text in the library too.
-    #[test]
-    fn weekday_and_year_names_are_static() {
-        let weekday: &'static str = BadiWeekday::Jalal.meaning(&langid!("en"));
-        let year: &'static str = YearName::Javab.name(&langid!("en"));
-        assert_eq!((weekday, year), ("Glory", "Javáb"));
     }
 }

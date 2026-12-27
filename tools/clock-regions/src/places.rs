@@ -37,22 +37,28 @@ pub struct Official<'a> {
     pub crs: Crs,
 }
 
-/// GeoNames' places in `places.countries`, downloaded into `folder` the
-/// first time: populated places (feature class P) at or north of
-/// `min_latitude`, with a time zone, only in `admin1` where it names one.
+/// The folder in `data/` for GeoNames' files.
+pub const FOLDER: &str = "geonames";
+
+/// GeoNames' file for a country, by its code.
+pub fn file(code: &str) -> String {
+    format!("{code}.txt")
+}
+
+/// Where a country's file is downloaded from.
+pub fn url(code: &str) -> String {
+    format!("https://download.geonames.org/export/dump/{code}.zip")
+}
+
+/// GeoNames' places in `places.countries`, from their files in `folder`:
+/// populated places (feature class P) at or north of `min_latitude`, with
+/// a time zone, only in `admin1` where it names one.
 pub fn geonames(places: &Places, folder: &Path) -> Result<Vec<Place>> {
     let lists = places
         .countries
         .par_iter()
         .map(|code| {
-            let path = folder.join(format!("{code}.txt"));
-            if !path.exists() {
-                fetch::download(
-                    &format!("https://download.geonames.org/export/dump/{code}.zip"),
-                    folder,
-                    &format!("{code}.txt"),
-                )?;
-            }
+            let path = fetch::path(folder, &file(code))?;
             let text = std::fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
             Ok(parse(
@@ -139,11 +145,11 @@ pub fn lines(
                 return Ok(None);
             }
             Ok(Some(format!(
-                "{}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{}\t{:?}\t{:?}\t{}\t{}",
                 place.name,
                 place.country,
-                repr(place.latitude),
-                repr(place.longitude),
+                place.latitude,
+                place.longitude,
                 place.time_zone,
                 rule(place, places, clock_latitude, regions, officials, &inside)
             )))
@@ -184,19 +190,4 @@ fn rule<'a>(
     } else {
         &places.within_fallback_latitude
     }
-}
-
-/// A number as Python writes it (`repr`): shortest round trip, always with
-/// a decimal point, in exponent form below 1e-4 or from 1e16.
-pub fn repr(x: f64) -> String {
-    if x != 0.0 && !(1e-4..1e16).contains(&x.abs()) {
-        let s = format!("{x:e}");
-        let (mantissa, exponent) = s.split_once('e').expect("{:e} has an exponent");
-        let (sign, digits) = exponent
-            .strip_prefix('-')
-            .map_or(("+", exponent), |d| ("-", d));
-        return format!("{mantissa}e{sign}{digits:0>2}");
-    }
-    let s = format!("{x}");
-    if s.contains('.') { s } else { format!("{s}.0") }
 }

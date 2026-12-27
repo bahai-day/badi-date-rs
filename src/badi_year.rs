@@ -163,9 +163,9 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
     if days < 0 || days >= days_before_year(LAST_YEAR_SUPPORTED + 1)? {
         return Err(BadiDateError::DateNotSupported);
     }
-    // Years average 365.2425 days, and Naw-Rúz never falls after 21 March,
-    // so the guess is never past the year (`the_year_guess_is_never_too_high`
-    // checks every day); the loop walks forward to it.
+    // Years average 365.2425 days, and no Naw-Rúz comes a whole day later
+    // than that average gives, so the guess is never past the year; the
+    // loop walks forward to it.
     let guess = (days * 10_000 / 3_652_425 + 1).clamp(1, i64::from(LAST_YEAR_SUPPORTED));
     let mut year = u16::try_from(guess).expect("the checked day count gives a supported year");
     while days_before_year(year + 1)? <= days {
@@ -178,39 +178,33 @@ pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::DateTestExt as _;
-    use jiff::civil::Date;
+    use jiff::civil::{Date, date};
     use std::assert_matches;
 
     use super::{ayyamiha_days, birth_of_bab, naw_ruz};
     use crate::BadiDateError;
 
-    fn day(year: i32, month: u32, day: u32) -> Date {
-        Date::ymd(year, month, day)
-    }
-
-    // The 2026 equinox comes 1 s after
-    // sunset in Ṭihrán, so Naw-Rúz 183 is 21 March.
+    // The 2026 equinox comes 1 s after sunset in Ṭihrán, so Naw-Rúz 183 is
+    // 21 March.
     #[test]
     fn naw_ruz_183_is_21_march_2026() {
-        assert_eq!(naw_ruz(183).unwrap(), day(2026, 3, 21));
+        assert_eq!(naw_ruz(183).unwrap(), date(2026, 3, 21));
     }
 
     // World Centre table: Naw-Rúz 173 on 20 March 2016.
     #[test]
     fn naw_ruz_173_is_20_march_2016() {
-        assert_eq!(naw_ruz(173).unwrap(), day(2016, 3, 20));
+        assert_eq!(naw_ruz(173).unwrap(), date(2016, 3, 20));
     }
 
     // Before 172 BE, Naw-Rúz is 21 March.
     #[test]
     fn naw_ruz_before_172_is_21_march() {
-        assert_eq!(naw_ruz(1).unwrap(), day(1844, 3, 21));
-        assert_eq!(naw_ruz(171).unwrap(), day(2014, 3, 21));
+        assert_eq!(naw_ruz(1).unwrap(), date(1844, 3, 21));
+        assert_eq!(naw_ruz(171).unwrap(), date(2014, 3, 21));
     }
 
-    // Naw-Rúz 1156 ends 1155 BE and still computes;
-    // nothing after it does.
+    // Naw-Rúz 1156 ends 1155 BE and still computes; nothing after it does.
     #[test]
     fn naw_ruz_range() {
         assert_matches!(naw_ruz(1156), Ok(_));
@@ -238,14 +232,14 @@ mod tests {
     #[test]
     fn birth_of_bab_from_the_eighth_new_moon() {
         let day_of_year =
-            |naw_ruz: Date, date: Date| u16::try_from((date - naw_ruz).get_days() + 1).unwrap();
+            |naw_ruz: Date, day: Date| u16::try_from((day - naw_ruz).get_days() + 1).unwrap();
         assert_eq!(
             birth_of_bab(174).unwrap(),
-            day_of_year(day(2017, 3, 20), day(2017, 10, 21))
+            day_of_year(date(2017, 3, 20), date(2017, 10, 21))
         );
         assert_eq!(
             birth_of_bab(191).unwrap(),
-            day_of_year(day(2034, 3, 20), day(2034, 11, 12))
+            day_of_year(date(2034, 3, 20), date(2034, 11, 12))
         );
     }
 
@@ -255,8 +249,7 @@ mod tests {
         assert_eq!(birth_of_bab(171).unwrap(), 214);
     }
 
-    // One entry per year for 172–1155 BE,
-    // and Naw-Rúz 1156 too.
+    // One entry per year for 172–1155 BE, and Naw-Rúz 1156 too.
     #[test]
     fn year_table_covers_the_supported_range() {
         use super::LAST_YEAR_SUPPORTED;
@@ -267,37 +260,11 @@ mod tests {
         assert_eq!(NAW_RUZ_DAY_IN_MARCH.len(), years + 1);
     }
 
-    // `year_and_day_of_year` guesses the year as days / 365.2425 + 1 and
-    // corrects it. The guess is never past the year: Naw-Rúz never falls
-    // after 21 March, so the days before a year never run ahead of the
-    // Gregorian average. Every day of the supported range, with the year
-    // found by counting.
     #[test]
-    fn the_year_guess_is_never_too_high() {
-        use super::{LAST_YEAR_SUPPORTED, days_before_year};
-        let last = days_before_year(LAST_YEAR_SUPPORTED + 1).unwrap();
-        let mut year = 1;
-        for days in 0..last {
-            while days_before_year(year + 1).unwrap() <= days {
-                year += 1;
-            }
-            let guess = days * 10_000 / 3_652_425 + 1;
-            assert!(
-                guess <= i64::from(year),
-                "{days}: guess {guess}, year {year}"
-            );
-        }
-    }
-
-    // Every supported year has 4 or 5 days of Ayyám-i-Há, read from the
-    // table at once.
-    #[test]
-    fn every_year_reads_quickly() {
-        let start = std::time::Instant::now();
+    fn every_year_has_4_or_5_days_of_ayyamiha() {
         for year in 1..=super::LAST_YEAR_SUPPORTED {
             assert_matches!(ayyamiha_days(year), Ok(4 | 5), "{year}");
             assert_matches!(birth_of_bab(year), Ok(_), "{year}");
         }
-        assert!(start.elapsed().as_millis() < 100, "{:?}", start.elapsed());
     }
 }

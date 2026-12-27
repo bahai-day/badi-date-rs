@@ -13,7 +13,7 @@ use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
 use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone};
 
-use crate::{BadiDateError, BadiMoment, Location, location::named_time_zone};
+use crate::{BadiDateError, BadiMoment, Location, location::BUNDLED};
 
 /// Converts a Chrono clock time to Jiff. A leap second, `23:59:60`, becomes
 /// `23:59:59`, as when Jiff reads one.
@@ -52,10 +52,12 @@ pub fn to_jiff_time_zone(time_zone: Tz) -> Result<JiffTimeZone, BadiDateError> {
 }
 
 fn time_zone_by_name(name: &str) -> Result<JiffTimeZone, BadiDateError> {
-    named_time_zone(name).map_err(|source| BadiDateError::TimeZoneConversion {
-        name: name.to_string(),
-        source,
-    })
+    BUNDLED
+        .get(name)
+        .map_err(|source| BadiDateError::TimeZoneConversion {
+            name: name.to_string(),
+            source,
+        })
 }
 
 /// Chrono writes a leap second as the second before it with 1,000,000,000

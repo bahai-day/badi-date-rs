@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use geo::{Area, BooleanOps, Centroid, MultiPolygon};
 
 use crate::config::{Config, Region, Without};
-use crate::fetch::fetch;
+use crate::fetch;
 use crate::project::Crs;
 use crate::read::{features, read};
 use crate::shape::{self, Outline};
@@ -38,7 +38,7 @@ pub fn build(
 ) -> Result<Built> {
     let start = std::time::Instant::now();
     let source = &config.sources[&region.source];
-    let path = fetch(source, &data.join(&region.source))?;
+    let path = fetch::path(&data.join(&region.source), &source.file)?;
     let from = crs(config, &source.crs)?;
     let projection = crs(config, &region.projection)?;
     let wgs84 = wgs84();
@@ -50,7 +50,8 @@ pub fn build(
         Some(sea) => shape::with_sea(&land, sea),
         None => land,
     };
-    // The packed file holds no holes (`pack`); name each one found.
+    // The generated file holds no holes (`generate::generate`); name each
+    // one found.
     for hole in outline.iter().flat_map(|p| p.interiors()) {
         let ring = geo::Polygon::new(hole.clone(), vec![]);
         let at = projection.point(&wgs84, ring.centroid().context("an empty hole")?.0)?;
@@ -106,7 +107,7 @@ fn without(
     match (&w.source, &w.region) {
         (Some(name), _) => {
             let s = &config.sources[name];
-            let path = fetch(s, &data.join(name))?;
+            let path = fetch::path(&data.join(name), &s.file)?;
             let wanted = |v: Option<&str>| w.select.is.as_deref() == v;
             let found = features(&path, &w.select, &s.crs, &wanted)?;
             crs(config, &s.crs)?.polygons(projection, &shape::join(found))
@@ -154,7 +155,7 @@ fn neighbours(
 ) -> Result<MultiPolygon> {
     let n = &config.neighbours;
     let source = &config.sources[&n.source];
-    let path = fetch(source, &data.join(&n.source))?;
+    let path = fetch::path(&data.join(&n.source), &source.file)?;
     let select = crate::config::Select {
         field: Some(n.field.clone()),
         ..Default::default()

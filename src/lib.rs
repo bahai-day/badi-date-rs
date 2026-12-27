@@ -52,15 +52,12 @@
 //! use badi_date::{BadiDateLike, BadiMoment, Coordinates, Location};
 //! use jiff::{SignedDuration, civil::{Date, Time}, tz};
 //!
-//! let zone = tz::get!("America/Denver");
-//! let littleton = Location::new(
-//!     Coordinates::new(39.613319, -105.016647)?,
-//!     zone.clone(),
-//! );
+//! let zone = tz::get!("Africa/Nairobi");
+//! let nairobi = Location::new(Coordinates::new(-1.2921, 36.8219)?, zone.clone());
 //!
 //! // Convert a Gregorian moment to a Badí‘ moment at that location.
 //! let moment = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
-//! let badi = BadiMoment::at(moment, &littleton)?;
+//! let badi = BadiMoment::at(moment, &nairobi)?;
 //! assert_eq!(badi.date().to_string(), "182-19-19");
 //!
 //! // Add 30 minutes of elapsed time.
@@ -68,8 +65,8 @@
 //! assert_eq!(later.local().time(), Time::new(18, 30, 0, 0)?);
 //!
 //! // The current moment, two equivalent ways:
-//! let now = littleton.now();
-//! let also = BadiMoment::now(&littleton);
+//! let now = nairobi.now();
+//! let also = BadiMoment::now(&nairobi);
 //! assert_eq!(now.date(), also.date());
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -117,19 +114,19 @@
 //! use badi_date::{BadiDate, BadiMonth, Coordinates, Location};
 //! use jiff::{civil::Time, tz};
 //!
-//! let littleton = Location::new(
-//!     Coordinates::new(39.613319, -105.016647)?,
-//!     tz::get!("America/Denver"),
+//! let sao_paulo = Location::new(
+//!     Coordinates::new(-23.5505, -46.6333)?,
+//!     tz::get!("America/Sao_Paulo"),
 //! );
 //! let naw_ruz = BadiDate::new(181, BadiMonth::Baha, 1)?;
 //! let seven_pm = Time::new(19, 0, 0, 0)?;
 //!
 //! // Near sunset, a wall-clock time on a Badí‘ date can occur once, twice, or
 //! // not at all, so `and_location` returns `LocalMoments<BadiMoment>`.
-//! let moments = naw_ruz.and_time(seven_pm).and_location(&littleton)?;
+//! let moments = naw_ruz.and_time(seven_pm).and_location(&sao_paulo)?;
 //!
 //! // Shorthand for the same lookup:
-//! let same = littleton.at(181, BadiMonth::Baha, 1, seven_pm)?;
+//! let same = sao_paulo.at(181, BadiMonth::Baha, 1, seven_pm)?;
 //! assert_eq!(same, moments);
 //! assert!(moments.one().is_some());
 //! # Ok::<(), Box<dyn std::error::Error>>(())
@@ -167,8 +164,9 @@
 //!   `real_sunrise` always give the actual Sun.
 //! - **Noon and midnight:** `standard_noon` and `standard_midnight` are 12:00
 //!   and 0:00 in standard time, the clock without daylight saving, everywhere:
-//!   so 13:00 and 1:00 on the clock during daylight saving time. `solar_noon` and `solar_midnight` are the Sun's everywhere. All four
-//!   fall on the Badí‘ date asked for: its midnight first, then its noon.
+//!   so 13:00 and 1:00 on the clock during daylight saving time. `solar_noon`
+//!   and `solar_midnight` are the Sun's everywhere. All four fall on the
+//!   Badí‘ date asked for: its midnight first, then its noon.
 //! - **Clock regions:** Locations inside a [`ClockRegion`] (such as Alaska,
 //!   northern Canada, Finland, Iceland, Norway, or Shetland) follow that
 //!   region's National Spiritual Assembly rule. Outside those regions and
@@ -218,9 +216,9 @@
 //! |---|---|
 //! | [`BadiDate`] | `"183-14-05"` |
 //! | [`BadiDateTime`] | `{"date":"183-14-05","time":"19:00:00"}` |
-//! | [`Coordinates`] | `{"latitude":39.61332,"longitude":-105.01665}` |
-//! | [`Location`] | `{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}` |
-//! | [`BadiMoment`] | `{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}` |
+//! | [`Coordinates`] | `{"latitude":-33.8688,"longitude":151.2093}` |
+//! | [`Location`] | `{"coordinates":{"latitude":-33.8688,"longitude":151.2093},"time_zone":"Australia/Sydney","approximate":false}` |
+//! | [`BadiMoment`] | `{"moment":"2026-03-20T18:00:00+11:00","location":{"coordinates":{"latitude":-33.8688,"longitude":151.2093},"time_zone":"Australia/Sydney","approximate":false}}` |
 //! | [`BadiMonth`] | `"Jalal"` |
 //! | [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
@@ -239,19 +237,19 @@
 //! use badi_date::{BadiMoment, Coordinates, Location};
 //! use jiff::{civil::Date, tz};
 //!
-//! let littleton = Location::new(
-//!     Coordinates::new(39.613319, -105.016647)?,
-//!     tz::get!("America/Denver"),
+//! let sydney = Location::new(
+//!     Coordinates::new(-33.8688, 151.2093)?,
+//!     tz::get!("Australia/Sydney"),
 //! );
-//! let moment = littleton.time_zone().to_zoned_datetime(
+//! let moment = sydney.time_zone().to_zoned_datetime(
 //!     Date::new(2026, 3, 20)?.at(18, 0, 0, 0),
 //! )?;
-//! let badi = BadiMoment::at(moment, &littleton)?;
+//! let badi = BadiMoment::at(moment, &sydney)?;
 //!
 //! let json = serde_json::to_string(&badi)?;
 //! assert_eq!(
 //!     json,
-//!     r#"{"moment":"2026-03-20T18:00:00-06:00","location":{"coordinates":{"latitude":39.61332,"longitude":-105.01665},"time_zone":"America/Denver","approximate":false}}"#,
+//!     r#"{"moment":"2026-03-20T18:00:00+11:00","location":{"coordinates":{"latitude":-33.8688,"longitude":151.2093},"time_zone":"Australia/Sydney","approximate":false}}"#,
 //! );
 //!
 //! let back: BadiMoment = serde_json::from_str(&json)?;
@@ -296,14 +294,14 @@
 //!   [The Universal House of Justice, 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
 //! - Official dates for 172–221 BE (2015–2064):
 //!   [The Bahá’í Calendar, bahai.org](https://www.bahai.org/action/devotional-life/calendar)
-//!   (all sources and verification details:
-//!   [docs/sources/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md))
+//! - All sources:
+//!   [docs/sources/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md)
+//! - How the dates are checked:
+//!   [tools/year-table/README.md](https://github.com/bahai-day/badi-date-rs/blob/main/tools/year-table/README.md)
 //!
 //! See also the [live Badí‘ calendar at badi-calendar.com](https://www.badi-calendar.com/today).
 //!
-//! This is an independent open-source library. It is not an official library
-//! of the Bahá’í Faith and is not endorsed by any Bahá’í institution. For more
-//! information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
+//! Not an official library of the Bahá’í Faith, or endorsed by any Bahá’í institution. For more information about the Bahá’í Faith, visit [bahai.org](https://www.bahai.org).
 
 #![warn(missing_docs)]
 

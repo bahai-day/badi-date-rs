@@ -175,21 +175,18 @@ impl BahaiHolyDay {
 
 #[cfg(test)]
 mod tests {
-    use jiff::{ToSpan, civil::Date};
+    //! The Gregorian date of a Holy Day in a Badí‘ year: the day it ends on,
+    //! as printed calendars show it.
+
     use std::assert_matches;
-    // The Gregorian date of a Holy Day in a Badí‘ year: the day it ends on, as
-    // printed calendars show it.
 
     use icu_locale_core::subtags::language;
+    use jiff::{ToSpan, civil::Date};
 
     use crate::{
         BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay,
-        test_support::official_years,
+        test_support::{ending, gregorian, official_years},
     };
-
-    fn gregorian(text: &str) -> Date {
-        text.parse().unwrap()
-    }
 
     // Every Holy Day, not only the Twin Holy Birthdays, falls only in a
     // supported year.
@@ -283,31 +280,9 @@ mod tests {
         }
     }
 
-    // Naw-Rúz and the Twin Holy Birthdays in the World Centre table, 172–221 BE.
-    #[test]
-    fn world_centre_table() {
-        for year in official_years() {
-            let y = year.year;
-            assert_eq!(
-                BahaiHolyDay::NawRuz.gregorian_date(y).unwrap(),
-                year.naw_ruz,
-                "{y}"
-            );
-            assert_eq!(
-                BahaiHolyDay::BirthOfTheBab.gregorian_date(y).unwrap(),
-                year.birth_bab,
-                "{y}"
-            );
-            assert_eq!(
-                BahaiHolyDay::BirthOfBahaullah.gregorian_date(y).unwrap(),
-                year.birth_bahaullah,
-                "{y}"
-            );
-        }
-    }
-
     // Before 172 BE the Twin Holy Birthdays kept their Gregorian anniversaries,
-    // 20 October and 12 November. From 172 BE: `world_centre_table`.
+    // 20 October and 12 November. From 172 BE:
+    // `matches_official_dates_172_to_221`.
     #[test]
     fn twin_birthdays_before_172() {
         for (year, bab, bahaullah) in [
@@ -337,14 +312,14 @@ mod tests {
         }
     }
 
-    // Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
-    // Twin Holy Birthdays, and Ayyám-i-Há. Source and method: `docs/sources/README.md`.
-
     /// The Gregorian date on which a Badí‘ day ends (it begins the sunset before).
     fn ends_on(date: &BadiDate) -> Date {
         Date::from(*date)
     }
 
+    // Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
+    // Twin Holy Birthdays, and Ayyám-i-Há. How the dates are calculated and
+    // checked: `tools/year-table/README.md`.
     #[test]
     fn matches_official_dates_172_to_221() {
         let mut years = Vec::new();
@@ -352,17 +327,19 @@ mod tests {
         for official in official_years() {
             let year = official.year;
             years.push(year);
-            let new = |month, day| BadiDate::new(year, month, day).unwrap();
-            let naw_ruz = new(BadiMonth::Baha, 1);
-            let holy_day = |hd: BahaiHolyDay| {
-                ends_on(
-                    &naw_ruz
-                        .with_day_of_year(year, hd.day_of_year(year).unwrap())
-                        .unwrap(),
-                )
-            };
+            let holy_day = |holy_day: BahaiHolyDay| holy_day.gregorian_date(year).unwrap();
+            let ala = BadiDate::new(year, BadiMonth::Ala, 1).unwrap();
             let got = [
-                ("naw_ruz", ends_on(&naw_ruz), official.naw_ruz),
+                (
+                    "naw_ruz",
+                    ends_on(&BadiDate::naw_ruz(year).unwrap()),
+                    official.naw_ruz,
+                ),
+                (
+                    "Naw-Rúz as a Holy Day",
+                    holy_day(BahaiHolyDay::NawRuz),
+                    official.naw_ruz,
+                ),
                 (
                     "birth_bab",
                     holy_day(BahaiHolyDay::BirthOfTheBab),
@@ -375,12 +352,12 @@ mod tests {
                 ),
                 (
                     "ayyamiha_start",
-                    ends_on(&new(BadiMonth::AyyamIHa, 1)),
+                    ends_on(&BadiDate::ayyamiha(year, 1).unwrap()),
                     official.ayyamiha_start,
                 ),
                 (
                     "ayyamiha_end",
-                    ends_on(&new(BadiMonth::Ala, 1)) - crate::test_support::days(1),
+                    ends_on(&ala).yesterday().unwrap(),
                     official.ayyamiha_end,
                 ),
             ];
@@ -394,32 +371,24 @@ mod tests {
         assert!(mismatches.is_empty(), "\n{}", mismatches.join("\n"));
     }
 
-    fn day(text: &str) -> Date {
-        text.parse().unwrap()
-    }
-
-    fn badi(text: &str) -> BadiDate {
-        BadiDate::try_from(day(text)).unwrap()
-    }
-
     // From the fixed dates kept in the West until 171 BE (Naw-Rúz on 21 March,
     // the Twin Holy Birthdays on 20 October and 12 November) to the dates of
     // the World Centre table from 172 BE. Sources: `docs/sources/README.md`.
     #[test]
     fn from_fixed_dates_to_the_table() {
         assert_eq!(
-            badi("2014-03-21"),
+            ending("2014-03-21"),
             BadiDate::new(171, BadiMonth::Baha, 1).unwrap()
         );
         assert_eq!(
-            badi("2014-10-20").holy_day(),
+            ending("2014-10-20").holy_day(),
             Some(BahaiHolyDay::BirthOfTheBab)
         );
         assert_eq!(
-            badi("2014-11-12").holy_day(),
+            ending("2014-11-12").holy_day(),
             Some(BahaiHolyDay::BirthOfBahaullah)
         );
-        assert_eq!(badi("2014-11-13").holy_day(), None);
+        assert_eq!(ending("2014-11-13").holy_day(), None);
 
         // Stepping from the Birth of Bahá’u’lláh in 171 to the Birth of the
         // Báb in 172: the Day of the Covenant (4 Qawl) and the Ascension of
@@ -429,8 +398,8 @@ mod tests {
         assert_eq!(official_172.year, 172);
         let from_172 = |days: u64| official_172.naw_ruz + crate::test_support::days(days);
         let expected = [
-            day("2014-11-26"),
-            day("2014-11-28"),
+            gregorian("2014-11-26"),
+            gregorian("2014-11-28"),
             official_172.naw_ruz,
             from_172(31),
             from_172(39),
@@ -441,7 +410,7 @@ mod tests {
             official_172.birth_bab,
             official_172.birth_bahaullah,
         ];
-        let mut date = badi("2014-11-12");
+        let mut date = ending("2014-11-12");
         for want in expected {
             date = date.next_holy_day().unwrap();
             assert_eq!(ends_on(&date), want);
@@ -453,7 +422,7 @@ mod tests {
 
         // Year 171 has 365 days, and its Ayyám-i-Há and Fast lead up to the
         // table's Naw-Rúz for 172: ‘Alá’ begins 19 days before it.
-        let naw_ruz_171 = badi("2014-03-21");
+        let naw_ruz_171 = ending("2014-03-21");
         assert_eq!(
             ends_on(&naw_ruz_171.checked_add(365.days()).unwrap()),
             official_172.naw_ruz

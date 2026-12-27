@@ -11,39 +11,37 @@
 //! placing a clock time on the date can give two or none, so that returns
 //! `LocalMoments`: `One`, `Two` or `None`.
 
-use badi_date::{BadiDate, BadiMonth, Coordinates, Location};
-use jiff::{civil::Time, tz};
+use badi_date::{BadiDate, BadiMonth, Coordinates, LocalMoments, Location};
+use jiff::{Unit, civil::Time, tz};
 
 fn main() {
-    let littleton = Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        tz::get!("America/Denver"),
+    let istanbul = Location::new(
+        Coordinates::new(41.0082, 28.9784).unwrap(),
+        tz::get!("Europe/Istanbul"),
     );
-    let cases = [
-        ("twice: sunsets getting later", BadiMonth::Jamal, 19, 51),
-        (
-            "never: sunsets getting earlier",
-            BadiMonth::Mashiyyat,
-            18,
-            50,
-        ),
-        ("once: far from sunset", BadiMonth::Jamal, 12, 0),
-    ];
-    for (what, month, hour, minute) in cases {
+    // In April the sunsets get later there, and in September earlier.
+    for month in [BadiMonth::Jamal, BadiMonth::Mashiyyat] {
         let date = BadiDate::new(183, month, 1).unwrap();
-        let time = Time::new(hour as i8, minute as i8, 0, 0).unwrap();
-        println!("{time} on {date} in Littleton ({what})");
         // The date's two sunsets: always one moment each.
-        println!("  date begins at sunset {}", date.start(&littleton).zoned());
-        println!(
-            "  date ends at sunset   {}",
-            date.end(&littleton).unwrap().zoned()
-        );
-        // The clock time placed on the date: one moment, two or none.
-        let placed = date.and_time(time).and_location(&littleton).unwrap();
-        println!(
-            "  {time} on this date:  {:?}",
-            placed.map(|moment| moment.zoned().clone())
-        );
+        let start = date.start(&istanbul);
+        let end = date.end(&istanbul).unwrap();
+        println!("{date} in Istanbul");
+        println!("  begins at sunset {}", start.zoned());
+        println!("  ends at sunset   {}", end.zoned());
+
+        // The clock time halfway between the two sunsets' clock times, and
+        // noon, placed on the date: one moment, two or none.
+        let (first, last) = (start.time(), end.time());
+        let halfway = first + first.duration_until(last) / 2;
+        let halfway = halfway.round(Unit::Second).unwrap();
+        for time in [halfway, Time::constant(12, 0, 0, 0)] {
+            match date.and_time(time).and_location(&istanbul).unwrap() {
+                LocalMoments::One(moment) => println!("  {time} once: {}", moment.zoned()),
+                LocalMoments::Two { earlier, later } => {
+                    println!("  {time} twice: {} and {}", earlier.zoned(), later.zoned());
+                }
+                LocalMoments::None => println!("  {time} never"),
+            }
+        }
     }
 }

@@ -103,12 +103,11 @@ impl BadiCycle {
 #[cfg(test)]
 mod tests {
     //! The Kull-i-S͟hay’, the Váḥid and the named year in the Váḥid.
-    //! Expected values from A. Bolhuis, "The
-    //! First Kull-i-S͟hay’ of the Bahá’í Era",
-    //! <https://bahai-library.com/bolhuis_kull_shay>: its table puts each
-    //! Gregorian year of Naw-Rúz in a Váḥid (column 1–19) and a named year of the
-    //! Váḥid (row 1–19, Alif to Váhid), and says "Nineteen cycles constitute a
-    //! period called Kull-i-Shay".
+    //! Expected values from A. Bolhuis, "The First Kull-i-S͟hay’ of the
+    //! Bahá’í Era", <https://bahai-library.com/bolhuis_kull_shay>: its table
+    //! puts each Gregorian year of Naw-Rúz in a Váḥid (column 1–19) and a
+    //! named year of the Váḥid (row 1–19, Alif to Váhid), and says "Nineteen
+    //! cycles constitute a period called Kull-i-Shay".
 
     use crate::{BadiCycle, BadiDate, BadiDateError, BadiDateLike, BadiMonth, YearName};
     use std::assert_matches;

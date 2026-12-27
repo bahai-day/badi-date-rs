@@ -25,19 +25,21 @@ readme:
     cargo rdme
     sed -i '' -E 's#(https://docs\.rs/badi-date/latest/badi_date/)([a-z_]+/)+((struct|enum|trait|fn|type|constant)\.)#\1\3#g' README.md
 
-# Lint the code, the Markdown files, and the links in the crate docs
+# Lint the crate and the tools (each its own package), the Markdown files,
+# and the links in the crate docs
 check:
-    cargo clippy
+    cargo clippy --all-targets --all-features
+    for tool in tools/*/; do cargo clippy --all-targets --all-features --manifest-path "${tool}Cargo.toml"; done
     rumdl check .
     RUSTDOCFLAGS="-D rustdoc::broken_intra_doc_links" cargo doc --all-features --no-deps
 
-# Fix lints and format the crate, the clock-regions tool (its own package)
-# and the Markdown files
+# Fix lints and format the crate, the tools (each its own package) and the
+# Markdown files
 fix:
-    cargo clippy --fix --allow-dirty
+    cargo clippy --fix --allow-dirty --all-targets --all-features
     cargo fmt
-    cargo clippy --fix --allow-dirty --manifest-path tools/clock-regions/Cargo.toml
-    cargo fmt --manifest-path tools/clock-regions/Cargo.toml
+    for tool in tools/*/; do cargo clippy --fix --allow-dirty --all-targets --all-features --manifest-path "${tool}Cargo.toml"; done
+    for tool in tools/*/; do cargo fmt --manifest-path "${tool}Cargo.toml"; done
     rumdl fmt .
 
 test:

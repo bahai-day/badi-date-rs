@@ -15,14 +15,9 @@ use jiff::{
 };
 
 mod common;
-use common::place;
+use common::{ending, place};
 
 const NOON: Time = Time::constant(12, 0, 0, 0);
-
-/// The Badí‘ date that ends on a Gregorian day.
-fn ending(day: &str) -> BadiDate {
-    BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap()
-}
 
 fn first_date() -> BadiDate {
     BadiDate::new(1, BadiMonth::Baha, 1).unwrap()
@@ -262,7 +257,7 @@ fn both_60th_parallels_all_the_way_round() {
 fn sun_places() -> [Location; 6] {
     [
         Location::TEHRAN,
-        place(39.613319, -105.016647, "America/Denver"),
+        place(43.6532, -79.3832, "America/Toronto"),
         place(-1.2921, 36.8219, "Africa/Nairobi"),
         place(-36.8485, 174.7633, "Pacific/Auckland"),
         place(-54.8019, -68.3030, "America/Argentina/Ushuaia"),
@@ -270,9 +265,9 @@ fn sun_places() -> [Location; 6] {
     ]
 }
 
-// `standard_midnight` and `standard_noon` are 0:00 and 12:00 standard time on the same Badí‘
-// date, so 12 hours apart, and later on the clock by what daylight saving
-// adds. The clocks are IANA's.
+// `standard_midnight` and `standard_noon` are 0:00 and 12:00 standard time on
+// the same Badí‘ date, so 12 hours apart, and later on the clock by what
+// daylight saving adds. The clocks are IANA's.
 #[test]
 fn midnight_and_noon_are_in_standard_time() {
     let tromso = place(69.6492, 18.9553, "Europe/Oslo");

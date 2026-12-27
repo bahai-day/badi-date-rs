@@ -1,8 +1,8 @@
 //! Shared by the tests in this folder; each file uses only some of it.
 #![allow(dead_code)]
 
-use badi_date::{Coordinates, Location};
-use jiff::tz::TimeZone;
+use badi_date::{BadiDate, Coordinates, Location};
+use jiff::{civil::Date, tz::TimeZone};
 
 /// The place at these coordinates, on the clock of the time zone `zone`.
 pub fn place(latitude: f64, longitude: f64, zone: &str) -> Location {
@@ -12,7 +12,7 @@ pub fn place(latitude: f64, longitude: f64, zone: &str) -> Location {
     )
 }
 
-/// Littleton, Colorado.
-pub fn littleton() -> Location {
-    place(39.613319, -105.016647, "America/Denver")
+/// The Badí‘ date that ends on a Gregorian day (`YYYY-MM-DD`).
+pub fn ending(day: &str) -> BadiDate {
+    BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap()
 }

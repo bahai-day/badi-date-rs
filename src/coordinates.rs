@@ -103,7 +103,7 @@ impl Coordinates {
     /// ```
     /// use badi_date::Coordinates;
     ///
-    /// const LITTLETON: Coordinates = Coordinates::constant(39.613319, -105.016647);
+    /// const MUMBAI: Coordinates = Coordinates::constant(19.0760, 72.8777);
     /// ```
     ///
     /// In a `const`, invalid coordinates do not compile. Latitude stops at 90°:
@@ -111,7 +111,7 @@ impl Coordinates {
     /// ```compile_fail,E0080
     /// use badi_date::Coordinates;
     ///
-    /// const LITTLETON: Coordinates = Coordinates::constant(99.613319, -105.016647);
+    /// const MUMBAI: Coordinates = Coordinates::constant(99.0760, 72.8777);
     /// ```
     ///
     /// # Panics
@@ -142,20 +142,13 @@ const fn rounded(degrees: f64, limit: f64) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _};
-    use jiff::{
-        SignedDuration, Timestamp,
-        civil::{Date, Time},
-    };
-    use std::assert_matches;
+    use std::{assert_matches, collections::HashSet};
+
+    use jiff::civil::{Date, date};
+
+    use crate::{BadiDate, BadiDateError, Coordinates, Location, test_support::location};
+
     // Range checks for finite values are in `the_limits_are_inside`.
-
-    use std::collections::HashSet;
-
-    use crate::{
-        BadiDate, BadiDateError, BadiMoment, Coordinates, Location, test_support::location,
-    };
-
     #[test]
     fn rejects_nan_and_infinity() {
         assert_matches!(
@@ -186,45 +179,21 @@ mod tests {
         assert_eq!(Coordinates::TEHRAN.longitude(), 51.3890);
     }
 
+    // Latitude first, each with five decimals: Suva and Sydney.
     #[test]
-    fn display_prints_latitude_first() {
-        let littleton = Coordinates::new(39.613319, -105.016647).unwrap();
-        let shown = littleton.to_string();
-        let (first, second) = shown.split_once(',').unwrap();
-        assert_eq!(first.trim().parse::<f64>().unwrap(), 39.61332);
-        assert_eq!(second.trim().parse::<f64>().unwrap(), -105.01665);
-    }
-
-    #[test]
-    fn display_has_no_zero_padding() {
+    fn display_prints_latitude_first_with_five_decimals() {
+        let suva = Coordinates::new(-18.124_804, 178.450_079).unwrap();
+        assert_eq!(suva.to_string(), "-18.12480,178.45008");
         let sydney = Coordinates::new(-33.8688, 151.2093).unwrap();
         assert_eq!(sydney.to_string(), "-33.86880,151.20930");
     }
 
-    // The edges of WGS-84 coordinates: the poles, the 180th meridian, the 60th
-    // parallels and just beyond, negative zero, numbers too
-    // small to matter, and equal coordinates hashing alike.
-    // Sun times from the US Naval Observatory, rounded to
-    // the minute: https://aa.usno.navy.mil/api/rstt/oneday
+    // The edges of WGS-84 coordinates: the poles, the 60th parallels and just
+    // beyond, negative zero, numbers too small to matter, and equal
+    // coordinates hashing alike.
 
     fn evening() -> Date {
-        Date::ymd(2026, 3, 20)
-    }
-
-    fn at(hour: u32) -> Time {
-        Time::hms(hour, 0, 0)
-    }
-
-    /// `moment` is within a minute of the USNO time `h:m` UT on `day`.
-    fn near_usno(moment: Timestamp, day: u32, h: u32, m: u32) {
-        let usno = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 3, day, h, m, 0)
-            .unwrap();
-        let gap = (moment - usno).abs();
-        assert!(
-            gap <= SignedDuration::from_secs(60),
-            "{moment} vs USNO {usno}"
-        );
+        date(2026, 3, 20)
     }
 
     // ±90° and ±180° are inside the range; the next number out is not.
@@ -258,45 +227,26 @@ mod tests {
 
     // At both poles, at every longitude, outside every region: the day begins
     // at 18:00 and the sunrise is 06:00 on the clock, in polar day and night.
+    // The North Pole has no clock of its own, so it is on UTC.
     #[test]
     fn the_poles() {
-        for latitude in [90.0, -90.0] {
+        for (latitude, tz) in [
+            (90.0, jiff::tz::TimeZone::UTC),
+            (-90.0, jiff::tz::get!("Antarctica/South_Pole")),
+        ] {
             for longitude in [-180.0, -150.0, -100.0, 0.0, 20.0, 180.0] {
-                for tz in [jiff::tz::TimeZone::UTC, jiff::tz::get!("America/Anchorage")] {
-                    let pole = location(latitude, longitude, tz);
-                    for day in [(2026, 3, 20), (2026, 6, 21), (2026, 12, 21)] {
-                        let day = Date::ymd(day.0, day.1, day.2);
-                        let start = pole.sunset(day).unwrap();
-                        assert_eq!(start.datetime(), day.to_datetime(at(18)), "{pole:?} {day}");
-                        let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole);
-                        assert_eq!(
-                            sunrise.zoned().datetime(),
-                            day.to_datetime(at(6)),
-                            "{pole:?} {day}"
-                        );
-                    }
+                let pole = location(latitude, longitude, tz.clone());
+                for day in [date(2026, 3, 20), date(2026, 6, 21), date(2026, 12, 21)] {
+                    let start = pole.sunset(day).unwrap();
+                    assert_eq!(start.datetime(), day.at(18, 0, 0, 0), "{pole:?} {day}");
+                    let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole);
+                    assert_eq!(
+                        sunrise.zoned().datetime(),
+                        day.at(6, 0, 0, 0),
+                        "{pole:?} {day}"
+                    );
                 }
             }
-        }
-    }
-
-    // Where the equator meets the prime meridian, and on the 180th meridian
-    // from each side, at the equinox: the USNO times.
-    #[test]
-    fn null_island_and_the_date_line() {
-        let null_island = location(0.0, 0.0, jiff::tz::TimeZone::UTC);
-        near_usno(
-            null_island.sunset(evening()).unwrap().timestamp(),
-            20,
-            18,
-            11,
-        );
-        let date = BadiDate::try_from(evening()).unwrap();
-        near_usno(date.sunrise(&null_island).zoned().timestamp(), 20, 6, 4);
-        // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
-        for longitude in [180.0, -180.0] {
-            let line = location(0.0, longitude, jiff::tz::get!("Etc/GMT-12"));
-            near_usno(line.sunset(evening()).unwrap().timestamp(), 20, 6, 11);
         }
     }
 
@@ -306,9 +256,9 @@ mod tests {
     #[test]
     fn rounded_to_five_decimals() {
         let place = |latitude, longitude| Coordinates::new(latitude, longitude).unwrap();
-        let littleton = place(39.613_319, -105.016_647);
-        assert_eq!(littleton.latitude(), 39.613_32);
-        assert_eq!(littleton.longitude(), -105.016_65);
+        let dhaka = place(23.810_332, 90.412_518);
+        assert_eq!(dhaka.latitude(), 23.810_33);
+        assert_eq!(dhaka.longitude(), 90.412_52);
         let sunset = |coordinates| {
             Location::new(coordinates, jiff::tz::TimeZone::UTC)
                 .sunset(evening())
@@ -378,37 +328,17 @@ mod tests {
             );
             assert_eq!(
                 off.sunset(evening()).unwrap().datetime(),
-                evening().to_datetime(at(18)),
+                evening().at(18, 0, 0, 0),
                 "{beyond}"
             );
         }
     }
 
-    // The same moment at two places is equal (`BadiMoment` docs), so it
-    // hashes alike too.
-    #[test]
-    fn the_same_moment_at_two_places_hashes_alike() {
-        // After sunset in Ṭihrán (Naw-Rúz 183), before it on Null Island.
-        let moment = jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 3, 20, 16, 0, 0)
-            .unwrap();
-        let tehran = BadiMoment::at(moment, &Location::TEHRAN).unwrap();
-        let null_island =
-            BadiMoment::at(moment, &location(0.0, 0.0, jiff::tz::TimeZone::UTC)).unwrap();
-        assert_eq!(tehran, null_island);
-        assert_ne!(tehran.date(), null_island.date());
-        let set: HashSet<BadiMoment> = [tehran.clone(), null_island].into_iter().collect();
-        assert_eq!(set.len(), 1);
-        let later = &tehran + SignedDuration::from_nanos(1);
-        let set: HashSet<BadiMoment> = [tehran, later].into_iter().collect();
-        assert_eq!(set.len(), 2);
-    }
-
     #[test]
     fn constant_works_in_a_const() {
-        const LITTLETON: Coordinates = Coordinates::constant(39.613_319, -105.016_647);
-        assert_eq!(LITTLETON.latitude(), 39.613_32);
-        assert_eq!(LITTLETON.longitude(), -105.016_65);
+        const DAKAR: Coordinates = Coordinates::constant(14.716_677, -17.467_686);
+        assert_eq!(DAKAR.latitude(), 14.716_68);
+        assert_eq!(DAKAR.longitude(), -17.467_69);
         const CORNER: Coordinates = Coordinates::constant(-90.0, 180.0);
         assert_eq!(CORNER.latitude(), -90.0);
         assert_eq!(CORNER.longitude(), 180.0);

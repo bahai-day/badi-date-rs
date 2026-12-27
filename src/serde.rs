@@ -175,8 +175,8 @@ pub mod py {
 ///
 /// Sources: [Noda Time, `BadiYearMonthDayCalculator`](https://github.com/nodatime/nodatime/blob/a0daa7be1d158a09f1c3ea3c90cb9c175485ecb9/src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs#L28),
 /// retrieved 2026-12-16;
-/// [`LocalDatePattern`](https://github.com/nodatime/nodatime/blob/main/src/NodaTime/Text/LocalDatePattern.cs),
-/// retrieved 2026-12-26.
+/// [`LocalDatePattern`](https://github.com/nodatime/nodatime/blob/a0daa7be1d158a09f1c3ea3c90cb9c175485ecb9/src/NodaTime/Text/LocalDatePattern.cs),
+/// retrieved 2026-12-27.
 pub mod noda {
     use super::*;
 

@@ -251,7 +251,7 @@ impl BadiMonth {
 
 #[cfg(test)]
 mod tests {
-    //! Named months, like chrono's `Month`. Order and numbers from
+    //! Named months. Order and numbers from
     //! <https://www.bahai.org/action/devotional-life/calendar>: "1.1 Bahá" to
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
@@ -330,7 +330,6 @@ mod tests {
         );
     }
 
-    // Saved by name, like chrono's "January".
     #[test]
     fn saved_by_name() {
         assert_eq!(
@@ -369,8 +368,7 @@ mod tests {
         );
     }
 
-    // Stepping through the year, like chrono's `Month::succ` and `pred`,
-    // but ending at either end of the year instead of wrapping.
+    // Stepping through the year ends at either end of it, without wrapping.
     #[test]
     fn next_and_previous() {
         assert_eq!(BadiMonth::Baha.next(), Some(BadiMonth::Jalal));

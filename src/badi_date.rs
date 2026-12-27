@@ -1,5 +1,5 @@
-//! [`BadiDate`]. As in chrono, a method that produces another type
-//! lives in that type's module: `and_time` in `badi_date_time.rs`;
+//! [`BadiDate`]. A method that produces another type lives in that type's
+//! module: `and_time` in `badi_date_time.rs`;
 //! `start`, `end`, `sunrise`, `solar_noon` and `standard_midnight` in
 //! `badi_moment.rs`; `format` in `format.rs` and `parse_from_str` in
 //! `format/read.rs`.
@@ -12,7 +12,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::{
     BadiArithmetic, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
     badi_year::{
-        LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, check_year, days_to_naw_ruz, naw_ruz,
+        LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, days_to_naw_ruz, naw_ruz,
         year_and_day_of_year,
     },
 };
@@ -181,7 +181,6 @@ impl BadiDate {
     /// - [`BadiDateError::DayOfYearInvalid`] if `day_of_year` is `0` or past
     ///   the last day of `year` (`365` or `366`).
     pub fn from_day_of_year(year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
-        check_year(year, LAST_YEAR_SUPPORTED)?;
         let ayyamiha = ayyamiha_days(year)?;
         let days_in_year = AYYAMIHA_DAY_1 - 1 + ayyamiha + 19;
         if !(1..=days_in_year).contains(&day_of_year) {

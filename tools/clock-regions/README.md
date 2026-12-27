@@ -3,8 +3,8 @@
 Builds badi-date's clock regions, `src/clock_regions/generated.rs`: the
 enum `ClockRegion` with its docs, the times kept, and the shapes of the
 regions where the Badí‘ day begins at a clock time ("Clock times in the
-far north and south" below), from national boundary data. Also writes the places that test them,
-`tests/data/clock-region-places.tsv`.
+far north and south" below), from national boundary data. Also writes the
+places that test them, `tests/data/clock-region-places.tsv`.
 
 A Rust program of its own (not part of the crate, not published), since
 the crate's data is built from it.
@@ -38,15 +38,15 @@ and run the crate's tests.
 ## Files
 
 - [`docs/clock-regions.toml`](../../docs/clock-regions.toml), in the
-  crate's docs so it ships with the crate: everything particular to a region, as data: the
-  tolerances, the projections, each source (download link, file, CRS),
-  each region (source, features, `clip` box in degrees, neighbours or
-  territorial sea, land taken out, and its test places' rule), the test
-  places' rules, every country's Bahá’í rule with its sources
-  (`[[rulings]]`), and the times each region keeps and the fallback's
-  (`[fallback]`), which the tool writes into the crate's generated file.
-  Its comments explain each field. A region's exception goes here, with
-  its reason.
+  crate's docs so it ships with the crate: everything particular to a
+  region, as data: the tolerances, the projections, each source (download
+  link, file, CRS), each region (source, features, `clip` box in degrees,
+  neighbours or territorial sea, land taken out, and its test places'
+  rule), the test places' rules, every country's Bahá’í rule with its
+  sources (`[[rulings]]`), and the times each region keeps and the
+  fallback's (`[fallback]`), which the tool writes into the crate's
+  generated file. Its comments explain each field. A region's exception
+  goes here, with its reason.
 - `src/`: the steps, the same for every region.
   - `main.rs`: the command line (clap).
   - `lib.rs`: the run: regions on all cores (each after any region it
@@ -59,7 +59,8 @@ and run the crate's tests.
   - `project.rs`: projections (proj4rs).
   - `read.rs`: GeoPackage, shapefile, GeoJSON and GML readers; a GML ring
     may come in pieces, joined end to end.
-  - `fetch.rs`: downloads and unzips.
+  - `fetch.rs`: downloads the missing files before the build, one at a
+    time, 3 seconds apart, and unzips them.
   - `generate.rs`: the generated file, and the line reader `compare`
     uses; `places.rs`: the test places.
   - `docs.rs`: the crate's docs on the regions, from the rulings: one per
@@ -69,38 +70,6 @@ and run the crate's tests.
   hand, from formulas, from pyproj (a separate implementation), or from a
   slower method (every segment one by one).
 - `TIPS.md`: how the libraries behave.
-
-## The earlier Python version
-
-The tool was first written in Python (shapely, pyproj); its last version is
-`tools/clock-regions/build.py` in commit bed0c71. It took about 2 minutes
-and 8.8 GB of memory; this one takes about 2 seconds and 1.4 GB. On the
-same data it writes the same test places, line for line, and shapes within
-the tolerances: Finland within 149 m of the Python's, Norway 395 m,
-Shetland 519 m, Canada 2.1 km (its tolerance is 2 km); areas within 0.01%.
-Where it differs:
-
-1. **Territorial sea.** The coastline is kept to 1/100 of the sea's
-   breadth by Douglas–Peucker before the buffer; GEOS's buffer drops only
-   shallow inward detail of that size (`BufferInputLineSimplifier`). Both
-   put the sea's edge within 222 m of the exact line. Without it, geo's
-   buffer of Canada ran past 2 minutes and 5 GB.
-2. **Simplifying.** Douglas–Peucker, as in GEOS, but without its topology
-   checks: a crossing it makes is repaired by the even-odd rule (as
-   `make_valid` repaired the Python's), or, for a sea outline, by a union.
-   A ring thinner than the tolerance stays a triangle, as in GEOS. GEOS may
-   drop a ring's first point; this tool keeps it.
-3. **A lost outer ring.** When an outer ring simplifies to under three
-   points, the polygon is dropped with its holes; the Python's
-   `Polygon(rings[0], rings[1:])` would have made its first hole the outer
-   ring. In the current data no simplified polygon has a hole.
-4. **Repairs.** Outlines straight from a union, difference or cut are not
-   repaired again: the overlay's output is valid, and the Python's
-   `make_valid` there changed nothing.
-5. **The border check** measures from the points within 3 km of a
-   neighbour's land, instead of cutting both outlines at 3 km.
-6. **Neighbours' land** is cut to within 2° of the region before it is
-   projected; only the land within 3 km is used.
 
 ## Sources
 
@@ -150,8 +119,8 @@ Every region goes through steps 1 to 5 in order (`build` in
    kept only where its times (`[[rulings]]` in `clock-regions.toml`), from
    a national rule or, where none is found, from badiDate, differ from the
    fallback (`[fallback]`); Sweden has none found and follows the
-   fallback. Each region's
-   cut, and the reason for it, is beside it in `clock-regions.toml`.
+   fallback. Each region's cut, and the reason for it, is beside it in
+   `clock-regions.toml`.
 6. **Generated.** Written as Rust into the crate's
    `src/clock_regions/generated.rs` (`src/generate.rs`): the enum
    `ClockRegion`, a variant per region with its docs, the fallback, and
@@ -181,10 +150,10 @@ Every region, added or updated, follows these rules, in this order:
    government that defines it by law sets it: a nation, or a part of one
    (a state, province or council area), from that government's official
    data. Record which government, which law, and which data. Cite every
-   source as `AGENTS.md` says. A Bahá’í
-   national community's own area does not change it: Alaska has its own
-   National Spiritual Assembly, but its territory is the one the United
-   States defines. Disputed territory is not handled.
+   source as `AGENTS.md` says. A Bahá’í national community's own area does
+   not change it: Alaska has its own National Spiritual Assembly, but its
+   territory is the one the United States defines. Disputed territory is
+   not handled.
 2. **The National Spiritual Assembly's rule.** Within that territory, the
    clock times, and any line such as Canada's 60°, are the National
    Spiritual Assembly's ("Clock times in the far north and south" below).
@@ -239,8 +208,8 @@ this order, as strictly as adding one:
    ruling. Bring it to Tom; a choice he makes goes beside the region in
    `clock-regions.toml`.
 2. **The fix.** A newer official source or a fix to the tool (its
-   `clock-regions.toml` or its code), under
-   "Which boundary"; never a hand edit of the data or the shapes.
+   `clock-regions.toml` or its code), under "Which boundary"; never a hand
+   edit of the data or the shapes.
 3. **Tests first.** Add the places that show the problem to
    `src/clock_regions/tests/borders.rs`, and watch them fail.
 4. **The rest.** Steps 5–8 of "Adding a region".
@@ -275,11 +244,12 @@ evening) or the real sunset or sunrise of that day. Noon and midnight are
 one rule everywhere, so no region sets them: `BadiDate::standard_noon`.
 
 The generated file is Rust source, which the crate compiles: nothing is read
-or can fail at run time. The crate checks that data as it compiles (`src/clock_regions.rs`): every
-region has an entry with at least one polygon, and every point and bound
-is within ±90° and ±180°. A mistake in it stops the build, so finding a
-location's region, and `ClockRegion::polygons()` and `bounds()`, which give
-each region's shape to draw on a map, cannot panic.
+or can fail at run time. The crate checks that data as it compiles
+(`src/clock_regions.rs`): every region has an entry with at least one
+polygon, and every point and bound is within ±90° and ±180°. A mistake in it
+stops the build, so finding a location's region, and
+`ClockRegion::polygons()` and `bounds()`, which give each region's shape to
+draw on a map, cannot panic.
 `Location::clock_region()` gives the region a location lies in. Every
 country's rule found, the times kept, and the sources: "Every country's
 rule" on `ClockRegion`.
@@ -318,8 +288,8 @@ confirmed it for anywhere else:
 - 66°, which the crate used before, has no source: it comes from Soroosh's
   Dart library,[^soroosh] where it marks "the poles".
 
-Countries with land on both
-sides of each line, from Natural Earth, Admin 0 – Countries, 1:10m
+Countries with land on both sides of each line, from Natural Earth, Admin 0 –
+Countries, 1:10m
 (<https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip>):
 
 | Line | Countries split, besides Russia, the United States (Alaska), Sweden, Canada and Norway |
@@ -376,10 +346,11 @@ and sunset stay available everywhere.
 
 ### Regions follow the civil boundary
 
-The rules for a region's boundary are "Which boundary" above. The reason: Bahá’ís obey the civil government,
-so each region rests on law, not on the crate's opinion. Where no Bahá’í source
-gives a time, the crate keeps badiDate's and cites it. Each region's choices and
-their reasons are beside it in `docs/clock-regions.toml`.
+The rules for a region's boundary are "Which boundary" above. The reason:
+Bahá’ís obey the civil government, so each region rests on law, not on the
+crate's opinion. Where no Bahá’í source gives a time, the crate keeps
+badiDate's and cites it. Each region's choices and their reasons are beside it
+in `docs/clock-regions.toml`.
 
 [^aqdas-10]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶10,
     <https://www.bahai.org/r/474608985>.
@@ -425,7 +396,7 @@ their reasons are beside it in `docs/clock-regions.toml`.
 
 [^uk]: The National Spiritual Assembly of the Bahá’ís of the United
     Kingdom; quote and link on `ClockRegion::UnitedKingdom`
-    (`src/clock_regions.rs`).
+    (`src/clock_regions/generated.rs`).
 
 [^java]: `ZoneRulesProvider.registerProvider`,
     <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>.

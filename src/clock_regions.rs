@@ -1,8 +1,9 @@
 //! Regions where the Bahá’ís keep clock times instead of the sun, the
 //! fallback beyond them, and the times each keeps; the rules and why the
 //! fallback starts at 60° are in "Clock times in the far north and south" in
-//! `tools/clock-regions/README.md`. `tools/clock-regions` writes them all into `generated.rs`, the enum [`ClockRegion`] with its docs,
-//! the regions' shapes from national boundary data and the times from
+//! `tools/clock-regions/README.md`. `tools/clock-regions` writes them all
+//! into `generated.rs`: the enum [`ClockRegion`] with its docs, the regions'
+//! shapes from national boundary data and the times from
 //! `docs/clock-regions.toml`; nothing about a region is set here. Which
 //! times a place keeps, and how they become a moment: [`SunEvent::at`].
 
@@ -78,16 +79,16 @@ impl SunTimes {
 }
 
 impl SunEvent {
-    /// This event at `location` on the Gregorian `day`, as the Bahá’ís
-    /// there keep it: the sunrise in its morning, or the
-    /// sunset in its evening, which ends the Badí‘ date that ends on `day`.
-    /// The time kept there ([`SunTimes::at`]) is its region's; outside every
-    /// region beyond the fallback's latitude north or south, the
-    /// fallback's; elsewhere the real Sun. A clock time is that time on `day`'s clock, unless it is
-    /// kept "with the real sun in the Fast": then the real Sun on each day
-    /// of ‘Alá, and for the sunset also on the evening before the first, so
-    /// the sunsets that begin and end each day of ‘Alá are real. The real
-    /// Sun is [`Location::real_sunrise`] or [`Location::real_sunset`].
+    /// This event at `location` on the Gregorian `day`, as the Bahá’ís there
+    /// keep it: the sunrise in its morning, or the sunset in its evening,
+    /// which ends the Badí‘ date that ends on `day`. The time kept there
+    /// ([`SunTimes::at`]) is its region's; outside every region beyond the
+    /// fallback's latitude north or south, the fallback's; elsewhere the real
+    /// Sun. A clock time is that time on `day`'s clock, unless it is kept
+    /// "with the real sun in the Fast": then the real Sun on each day of
+    /// ‘Alá, and for the sunset also on the evening before the first, so the
+    /// sunsets that begin and end each day of ‘Alá are real. The real Sun is
+    /// [`Location::real_sunrise`] or [`Location::real_sunset`].
     pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // A day outside the supported range is in no month.
         let in_ala = |day: Option<Date>| {
@@ -205,18 +206,10 @@ const fn in_range(x: i32, y: i32) -> bool {
     x.abs() <= FULL_CIRCLE / 2 && y.abs() <= FULL_CIRCLE / 4
 }
 
-/// Checks the generated region data while the crate compiles, so a mistake
-/// in it stops the build instead of panicking in a program that uses the
-/// crate.
-///
-/// Rust works out the value of every constant as it compiles. This one has
-/// no name (`_`) and no value (`()`): it exists only so the compiler runs
-/// this block, and nothing of it is in the compiled crate. A failed
-/// `assert!` here is a compile error carrying its message, so `cargo
-/// check`, `cargo test` and `cargo publish` all stop.
-///
-/// It proves what the `expect` and `unreachable!` calls in this module rely
-/// on:
+/// Checks the generated region data as the crate compiles, so a mistake in
+/// it stops the build instead of panicking in a program that uses the crate.
+/// The `expect` and `unreachable!` calls in this module rely on what it
+/// checks:
 /// - every [`ClockRegion`] has an entry in `REGIONS`, which `Region::of`
 ///   finds;
 /// - every entry has at least one polygon, which [`ClockRegion::bounds`]
@@ -224,9 +217,7 @@ const fn in_range(x: i32, y: i32) -> bool {
 /// - every point and bound is within ±180° longitude and ±90° latitude, so
 ///   `point` can make each one into [`Coordinates`].
 ///
-/// Code run at compile time cannot use `for` or `==` on the enum, as both
-/// call trait methods, so it loops with `while` and compares each variant
-/// by its number (`as u8`).
+/// Code run at compile time cannot use `for`, or `==` on the enum.
 const _: () = {
     // Every ClockRegion has an entry in REGIONS.
     let mut v = 0;
@@ -273,40 +264,15 @@ const _: () = {
     }
 };
 
-/// A point, longitude `x` then latitude `y`, in 1/100,000 of a degree, as
-/// the regions' points are, and the whole numbers just below and above
-/// each. A whole number is at or below `x` exactly when it is at or below
-/// `x_down`, and at or above it exactly when it is at or above `x_up`; so
-/// for `y`. They fit in an `i32`, as any longitude or latitude in these
-/// units does.
-#[derive(Clone, Copy, Debug)]
-struct Point {
-    x: f64,
-    y: f64,
-    x_down: i32,
-    x_up: i32,
-    y_down: i32,
-    y_up: i32,
+/// The coordinates as the regions' points are stored: [longitude, latitude],
+/// in 1/100,000 of a degree, which [`Coordinates::new`] rounds to.
+fn stored(coordinates: Coordinates) -> [i32; 2] {
+    [coordinates.longitude(), coordinates.latitude()].map(|degrees| (degrees * 1e5).round() as i32)
 }
 
-impl Point {
-    fn of(coordinates: Coordinates) -> Self {
-        let x = coordinates.longitude() * 1e5;
-        let y = coordinates.latitude() * 1e5;
-        Self {
-            x,
-            y,
-            x_down: x.floor() as i32,
-            x_up: x.ceil() as i32,
-            y_down: y.floor() as i32,
-            y_up: y.ceil() as i32,
-        }
-    }
-
-    /// Whether the point is within `bounds`: west, south, east and north.
-    fn within(self, [west, south, east, north]: [i32; 4]) -> bool {
-        west <= self.x_down && self.x_up <= east && south <= self.y_down && self.y_up <= north
-    }
+/// Whether the point is within `bounds`: west, south, east and north.
+fn within([x, y]: [i32; 2], [west, south, east, north]: [i32; 4]) -> bool {
+    (west..=east).contains(&x) && (south..=north).contains(&y)
 }
 
 /// A polygon's bounds (west, south, east, north) and points, [longitude,
@@ -336,35 +302,35 @@ impl Region {
 
     /// The region the coordinates are in, if any. The regions do not overlap.
     fn at(coordinates: Coordinates) -> Option<&'static Region> {
-        let point = Point::of(coordinates);
+        let point = stored(coordinates);
         REGIONS
             .iter()
-            .filter(|region| point.within(region.bounds))
+            .filter(|region| within(point, region.bounds))
             .find(|region| {
                 region
                     .polygons
                     .iter()
-                    .any(|polygon| point.within(polygon.bounds) && inside(point, polygon.points))
+                    .any(|polygon| within(point, polygon.bounds) && inside(point, polygon.points))
             })
     }
 }
 
 /// Whether the point is inside the polygon, by the even-odd rule.
-fn inside(point: Point, polygon: &[[i32; 2]]) -> bool {
-    let Point {
-        x, y, x_down, y_up, ..
-    } = point;
+fn inside([x, y]: [i32; 2], polygon: &[[i32; 2]]) -> bool {
     let Some(&[mut xj, mut yj]) = polygon.last() else {
         return false;
     };
     // Each edge runs from the point before, j, to this one, i.
     let mut inside = false;
     for &[xi, yi] in polygon {
-        if (yi < y_up) != (yj < y_up)
-            && (xi <= x_down || xj <= x_down)
-            && f64::from(xi) + (y - f64::from(yi)) * f64::from(xj - xi) / f64::from(yj - yi) < x
-        {
-            inside = !inside;
+        if (yi < y) != (yj < y) && (xi <= x || xj <= x) {
+            // The edge is west of the point, at the point's latitude, if
+            // (xj − xi) × (y − yi) ÷ (yj − yi) is less than x − xi:
+            // multiplied out, to stay in whole numbers.
+            let edge = i64::from(y - yi) * i64::from(xj - xi);
+            let point = i64::from(x - xi) * i64::from(yj - yi);
+            let west = if yi < yj { edge < point } else { edge > point };
+            inside ^= west;
         }
         (xj, yj) = (xi, yi);
     }

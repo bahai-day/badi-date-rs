@@ -174,6 +174,66 @@ fn stores_downloads() {
     assert!(!zipped.exists());
 }
 
+// Every missing file is requested once, at least 3 seconds after the one
+// before; a file already there (`countries`) is not. A server in the test
+// notes when each request comes.
+#[test]
+fn downloads_one_at_a_time() {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/", server.local_addr().unwrap());
+    let requests = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let noted = requests.clone();
+    // Each answer is a zip file; `two.geojson` is in a folder inside it.
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for name in ["one.geojson", "inside/two.geojson"] {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut zip, b"{}").unwrap();
+    }
+    let body = zip.finish().unwrap().into_inner();
+    std::thread::spawn(move || {
+        for stream in server.incoming() {
+            let mut stream = stream.unwrap();
+            noted.lock().unwrap().push(std::time::Instant::now());
+            std::io::Read::read(&mut stream, &mut [0; 4096]).unwrap();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            std::io::Write::write_all(&mut stream, &[head.as_bytes(), &body].concat()).unwrap();
+        }
+    });
+
+    let square = [0.0, 0.0, 1.0, 1.0];
+    let folder = project(
+        "downloads",
+        &[("one", square), ("two", square)],
+        "[[regions]]\nname = \"Ruritania\"\nsource = \"one\"\nprojection = \"utm\"\n",
+    );
+    let data = folder.join("data");
+    for source in ["one", "two"] {
+        std::fs::remove_dir_all(data.join(source)).unwrap();
+    }
+    let path = folder.join("clock-regions.toml");
+    let toml = std::fs::read_to_string(&path)
+        .unwrap()
+        .replace("url = \"none\"", &format!("url = \"{address}\""))
+        .replace("\"two.geojson\"", "\"inside/two.geojson\"");
+    std::fs::write(&path, toml).unwrap();
+
+    fetch::fetch_all(&Config::read(&path).unwrap(), &data).unwrap();
+    for file in ["one/one.geojson", "two/inside/two.geojson"] {
+        assert_eq!(std::fs::read_to_string(data.join(file)).unwrap(), "{}");
+    }
+    let requests = requests.lock().unwrap();
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1] - requests[0] >= std::time::Duration::from_secs(3),
+        "{:?} apart",
+        requests[1] - requests[0]
+    );
+}
+
 // Clock times are read as hours and minutes, and only those of a day.
 #[test]
 fn reads_clock_times() {
@@ -651,14 +711,6 @@ fn reads_geojson_lines_as_areas() {
         .collect();
     areas.sort_by(f64::total_cmp);
     assert_eq!(areas, [4.0, 100.0]);
-}
-
-#[test]
-fn numbers_as_python_writes_them() {
-    assert_eq!(places::repr(60.0), "60.0");
-    assert_eq!(places::repr(65.12345), "65.12345");
-    assert_eq!(places::repr(-0.00005), "-5e-05");
-    assert_eq!(places::repr(-131.5), "-131.5");
 }
 
 // Places around a made-up Finland, 20–30° E and 60–70° N, measured where

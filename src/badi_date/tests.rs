@@ -1,23 +1,14 @@
 use std::assert_matches;
 
-use crate::test_support::DateTestExt as _;
-use jiff::{SignedDuration, ToSpan, civil::Date};
+use jiff::{ToSpan, civil::Date};
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
-    test_support::{date, date_numbered as month, official_years},
+    test_support::{date, date_numbered as month, gregorian},
 };
 
-// No last supported year, so years go
-// past 255.
-#[test]
-fn year_is_u16() {
-    let year: u16 = date(183, BadiMonth::Baha, 1).year();
-    assert_eq!(year, 183);
-}
-
-// Confirmed by the World Centre table up to 221 BE;
-// later years are calculated and unconfirmed.
+// Confirmed by the World Centre table up to 221 BE; later years are
+// calculated and unconfirmed.
 #[test]
 fn confirmed_up_to_221() {
     assert!(date(1, BadiMonth::Baha, 1).is_confirmed());
@@ -32,27 +23,14 @@ fn last_supported_year_is_1155() {
     assert_matches!(BadiDate::new(1155, BadiMonth::AyyamIHa, 1), Ok(_));
     assert_matches!(
         BadiDate::new(1156, BadiMonth::Baha, 1),
-        Err(crate::BadiDateError::DateNotSupported)
+        Err(BadiDateError::DateNotSupported)
     );
 }
 
-// `naw_ruz` and `ayyamiha` against every year of the World Centre table.
+// `naw_ruz` and `ayyamiha` outside the supported years. Inside them:
+// `matches_official_dates_172_to_221` in `src/bahai_holy_day.rs`.
 #[test]
-fn naw_ruz_and_ayyamiha_of_a_year() {
-    for official in official_years() {
-        let year = official.year;
-        let naw_ruz = BadiDate::naw_ruz(year).unwrap();
-        assert_eq!(Date::from(naw_ruz), official.naw_ruz, "{year}");
-        let length = (official.ayyamiha_end - official.ayyamiha_start).get_days() + 1;
-        for (day, gregorian) in (1..=length as u16).zip(official.ayyamiha_start.iter_days()) {
-            let date = BadiDate::ayyamiha(year, day).unwrap();
-            assert_eq!(Date::from(date), gregorian, "{year} {day}");
-        }
-        assert_matches!(
-            BadiDate::ayyamiha(year, length as u16 + 1),
-            Err(BadiDateError::DayInvalid { .. })
-        );
-    }
+fn naw_ruz_and_ayyamiha_of_an_unsupported_year() {
     for year in [0, 1156] {
         assert_matches!(
             BadiDate::naw_ruz(year),
@@ -93,9 +71,9 @@ fn ayyam_i_ha_between_mulk_and_ala() {
     assert!(ayyam_i_ha < ala);
 }
 
-// The builders at their edges, as chrono's `test_date_with_fields`. Ayyám-i-Há
-// has 5 days in 182 and 187 BE and 4 in 183 BE (World Centre table), so 182
-// and 187 have 366 days and 183 has 365.
+// The builders at their edges. Ayyám-i-Há has 5 days in 182 and 187 BE and 4
+// in 183 BE (World Centre table), so 182 and 187 have 366 days and 183 has
+// 365.
 #[test]
 fn with_fields_at_their_edges() {
     let ayyamiha = BadiMonth::AyyamIHa;
@@ -168,14 +146,8 @@ fn with_fields_at_their_edges() {
     );
 }
 
-// `BadiDate` to and from a Gregorian `Date`:
-// a Badí‘ date maps to the Gregorian day it ends on.
-
-fn gregorian(text: &str) -> Date {
-    text.parse().unwrap()
-}
-
-/// `badi` ends on `day`, both ways.
+/// `badi` ends on `day`, both ways: a Badí‘ date maps to the Gregorian day it
+/// ends on.
 fn check(badi: BadiDate, day: Date) {
     assert_eq!(Date::from(badi), day, "{badi:?}");
     assert_eq!(BadiDate::try_from(day).unwrap(), badi, "{day}");
@@ -187,43 +159,6 @@ fn naw_ruz() {
     check(date(183, BadiMonth::Baha, 1), gregorian("2026-03-21"));
     check(date(1, BadiMonth::Baha, 1), gregorian("1844-03-21"));
     check(date(171, BadiMonth::Baha, 1), gregorian("2014-03-21"));
-}
-
-// Naw-Rúz and the first and last days of Ayyám-i-Há in the World Centre
-// table, 172–221 BE.
-#[test]
-fn matches_the_world_centre_table() {
-    for official in official_years() {
-        let year = official.year;
-        let ayyamiha_days = BadiMonth::AyyamIHa.number_of_days(year).unwrap();
-        check(date(year, BadiMonth::Baha, 1), official.naw_ruz);
-        check(date(year, BadiMonth::AyyamIHa, 1), official.ayyamiha_start);
-        check(
-            date(year, BadiMonth::AyyamIHa, ayyamiha_days),
-            official.ayyamiha_end,
-        );
-    }
-}
-
-// Naw-Rúz of a year as a Gregorian date: the World Centre table for
-// 172–221 BE, 21 March before 172 BE, and 20 March 2999 for 1156 BE, which
-// ends the last supported year.
-#[test]
-fn naw_ruz_of_a_year() {
-    use crate::badi_year::naw_ruz;
-    for official in official_years() {
-        assert_eq!(
-            naw_ruz(official.year).unwrap(),
-            official.naw_ruz,
-            "{}",
-            official.year
-        );
-    }
-    assert_eq!(naw_ruz(1).unwrap(), gregorian("1844-03-21"));
-    assert_eq!(naw_ruz(171).unwrap(), gregorian("2014-03-21"));
-    assert_eq!(naw_ruz(1156).unwrap(), gregorian("2999-03-20"));
-    assert_matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported));
-    assert_matches!(naw_ruz(1157), Err(BadiDateError::DateNotSupported));
 }
 
 // Edge cases, each answer written out. World Centre table for 172–221 BE;
@@ -292,8 +227,8 @@ fn month_boundaries() {
     check(BadiDate::ayyamiha(183, 1).unwrap(), gregorian("2027-02-26"));
 }
 
-// The first and last supported days: Naw-Rúz 1156 is
-// 20 March 2999 in the year table.
+// The first and last supported days: Naw-Rúz 1156 is 20 March 2999 in the
+// year table.
 #[test]
 fn first_and_last_supported_days() {
     check(month(1, 1, 1), gregorian("1844-03-21"));
@@ -305,82 +240,12 @@ fn first_and_last_supported_days() {
     );
 }
 
-// Converting, then adding days, is the same as adding days, then converting.
-#[test]
-fn conversion_agrees_with_adding_days() {
-    for start in [
-        month(171, 18, 10),
-        BadiDate::ayyamiha(174, 5).unwrap(),
-        month(500, 1, 1),
-    ] {
-        let day = Date::from(start);
-        for days in [-800, -366, -365, -5, -1, 1, 4, 5, 365, 366, 800] {
-            let expected = day
-                .checked_add(SignedDuration::from_hours(24 * days))
-                .unwrap();
-            assert_eq!(
-                Date::from(start.checked_add((days as i32).days()).unwrap()),
-                expected,
-                "{start:?} + {days}"
-            );
-        }
-    }
-}
-
-// Every valid Badí‘ date, built with `new` and listed in Badí‘ order,
-// converts to the next Gregorian day: there are no gaps, no repeats, and no
-// date that fails to convert.
-#[test]
-fn every_valid_date_converts() {
-    let months = (1..=18)
-        .map(|number| BadiMonth::try_from(number).unwrap())
-        .chain([BadiMonth::AyyamIHa, BadiMonth::Ala]);
-    let months: Vec<BadiMonth> = months.collect();
-    let mut expected = gregorian("1844-03-21");
-    let mut count = 0;
-    for year in 1..=1155 {
-        for &month in &months {
-            for day in 1..=19 {
-                let Ok(badi) = BadiDate::new(year, month, day) else {
-                    continue;
-                };
-                assert_eq!(Date::from(badi), expected, "{year} {month:?} {day}");
-                expected += crate::test_support::days(1);
-                count += 1;
-            }
-        }
-    }
-    assert_eq!(expected, gregorian("2999-03-20"));
-    assert_eq!(
-        count,
-        (gregorian("2999-03-20") - gregorian("1844-03-21")).get_days()
-    );
-}
-
-// Every day of the supported range, one Gregorian day after another, is one
-// Badí‘ day after another.
-#[test]
-fn every_day_both_ways() {
-    let mut badi = date(1, BadiMonth::Baha, 1);
-    let mut day = gregorian("1844-03-21");
-    loop {
-        check(badi, day);
-        let Ok(next) = badi.checked_add(1.day()) else {
-            break;
-        };
-        badi = next;
-        day += crate::test_support::days(1);
-    }
-    assert_eq!(badi, date(1155, BadiMonth::Ala, 19));
-}
-
 // Outside 1–1155 BE, `DateNotSupported`.
 #[test]
 fn outside_the_range_is_err() {
-    let last = Date::from(date(1155, BadiMonth::Ala, 19));
     for day in [
         gregorian("1844-03-20"),
-        last + crate::test_support::days(1),
+        gregorian("2999-03-20"),
         Date::MIN,
         Date::MAX,
     ] {
@@ -415,20 +280,17 @@ fn chrono_years_outside_jiff_are_not_wrapped() {
     }
 }
 
-// Walking through days, like chrono's `Date::iter_days`: each step is
-// the next Gregorian day, checked against chrono's own walk.
-
 // Across a month end, Ayyám-i-Há, the start of ‘Alá’, Naw-Rúz and a leap
-// day: the Badí‘ walk and chrono's walk land on the same days.
+// day: the Badí‘ walk and Jiff's walk land on the same days.
 #[test]
-fn follows_the_gregorian_days() {
+fn iter_days_follows_the_gregorian_days() {
     for start in [
         date(183, BadiMonth::Mulk, 17),
         date(180, BadiMonth::AyyamIHa, 3),
         date(182, BadiMonth::Ala, 15),
         date(1, BadiMonth::Baha, 1),
     ] {
-        let gregorian = Date::from(start).iter_days().take(40);
+        let gregorian = Date::from(start).series(1.day()).take(40);
         let badi = start.iter_days().take(40).map(Date::from);
         assert!(badi.eq(gregorian), "{start:?}");
     }
@@ -448,8 +310,7 @@ fn known_dates() {
     );
 }
 
-// Backward, like chrono's `rev()`: from 2 Bahá 1 BE, two days, then the
-// start of the supported range.
+// Backward from 2 Bahá 1 BE: two days, then the start of the supported range.
 #[test]
 fn backward_to_the_first_day() {
     let days: Vec<BadiDate> = date(1, BadiMonth::Baha, 2).iter_days().rev().collect();
@@ -479,9 +340,9 @@ fn forward_to_the_last_day() {
     assert_eq!(days.last(), Some(&date(1155, BadiMonth::Ala, 19)));
 }
 
-// The plain text form, as Display writes it.
-// Numbers are read padded or not, from 1 digit up to
-// their width. 5 Qawl is month 14, day 5; Ayyám-i-Há is month 0.
+// The plain text form, as Display writes it. Numbers are read padded or not,
+// from 1 digit up to their width. 5 Qawl is month 14, day 5; Ayyám-i-Há is
+// month 0.
 #[test]
 fn plain_text_form() {
     assert_eq!(
@@ -580,24 +441,30 @@ fn constant_works_in_a_const() {
     }
 }
 
-// Every date from 21 March 1844, a Thursday, one Gregorian day at a time by
-// Jiff: the Gregorian day, the weekday and the day of the year.
+// Every date from 21 March 1844, a Thursday, to 19 March 2999, one Gregorian
+// day at a time by Jiff: the Gregorian day and back, the weekday, the day of
+// the year and the next date.
 #[test]
 fn every_date_follows_the_gregorian_calendar() {
     let mut gregorian = jiff::civil::date(1844, 3, 21);
+    let mut next = BadiDate::naw_ruz(1);
     for year in 1..=1155 {
         let mut day_of_year = 0;
         for &month in BadiMonth::ALL {
             for day in 1..=month.number_of_days(year).unwrap() {
                 let date = BadiDate::constant(year, month, day);
                 day_of_year += 1;
-                assert_eq!(jiff::civil::Date::from(date), gregorian, "{date}");
+                assert_eq!(next.unwrap(), date);
+                check(date, gregorian);
                 assert_eq!(date.weekday(), gregorian.weekday().into(), "{date}");
                 assert_eq!(date.day_of_year(), day_of_year, "{date}");
+                next = date.next_day();
                 gregorian = gregorian.tomorrow().unwrap();
             }
         }
     }
+    assert_eq!(gregorian, jiff::civil::date(2999, 3, 20));
+    assert_matches!(next, Err(BadiDateError::DateNotSupported));
 }
 
 #[test]

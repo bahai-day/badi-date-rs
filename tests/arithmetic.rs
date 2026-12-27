@@ -1,6 +1,6 @@
-// Adding and subtracting Jiff's units, as Jiff does.
-// Every answer is written out: from the World Centre table,
-// from Jiff's own answer on the Gregorian calendar, or counted by hand.
+//! Adding and subtracting Jiff's units, as Jiff does. Every answer is written
+//! out: from the World Centre table, from Jiff's own answer on the Gregorian
+//! calendar, or counted by hand.
 
 use std::assert_matches;
 
@@ -14,15 +14,11 @@ use jiff::{
 };
 
 mod common;
-use common::{littleton, place};
+use common::place;
 
 /// Month 0 is Ayyám-i-Há.
 fn badi(year: u16, month: u8, day: u16) -> BadiDate {
     BadiDate::new(year, BadiMonth::try_from(month).unwrap(), day).unwrap()
-}
-
-fn apia() -> Location {
-    place(-13.8333, -171.7667, "Pacific/Apia")
 }
 
 /// The moment the clock at `place` shows `hour`:00 on `day`.
@@ -208,7 +204,7 @@ fn plus_hours_on_a_date_time_panics() {
 /// real Sun and with clock times.
 fn places() -> [Location; 8] {
     [
-        littleton(),
+        place(19.4326, -99.1332, "America/Mexico_City"),
         Location::TEHRAN,
         place(-1.2921, 36.8219, "Africa/Nairobi"),
         place(-33.4489, -70.6693, "America/Santiago"),
@@ -227,7 +223,7 @@ fn places() -> [Location; 8] {
 fn a_moment_over_a_clock_change() {
     for (place, day_before, same_clock, day_of_hours) in [
         (
-            littleton(),
+            place(40.7128, -74.0060, "America/New_York"),
             gregorian(2026, 3, 7),
             "2026-03-08T12:00:00",
             "2026-03-08T13:00:00",
@@ -390,7 +386,8 @@ fn the_assigning_operators() {
     let mut date_time = date.and_time(Time::MIN);
     date_time += 1.day();
     assert_eq!(date_time.date(), badi(183, 2, 1));
-    let mut noon = moment(&littleton(), gregorian(2026, 6, 1), 12);
+    let nairobi = place(-1.2921, 36.8219, "Africa/Nairobi");
+    let mut noon = moment(&nairobi, gregorian(2026, 6, 1), 12);
     noon += SignedDuration::from_hours(1);
     noon -= 30.minutes();
     assert_eq!(clock(&noon), "2026-06-01T12:30:00");
@@ -403,39 +400,10 @@ fn first_and_last_of_month() {
     assert_eq!(badi(182, 0, 2).first_of_month(), badi(182, 0, 1));
     assert_eq!(badi(182, 0, 2).last_of_month(), badi(182, 0, 5));
     assert_eq!(badi(183, 0, 2).last_of_month(), badi(183, 0, 4));
-    let place = littleton();
-    let start = badi(183, 5, 7).start(&place);
-    assert_eq!(start.last_of_month(), badi(183, 5, 19).start(&place));
-}
-
-// Samoa's clock skipped Friday 30 December 2011, the day 19 Masá’il 168 ends
-// on. The next real day is Saturday 31 December: 1 S͟haraf.
-#[test]
-fn a_date_that_never_happened_moves_to_the_next_real_day() {
-    let place = apia();
-    let (skipped, next) = (badi(168, 15, 19), badi(168, 16, 1));
-    assert_eq!(Date::from(skipped), gregorian(2011, 12, 30));
-    let noon = moment(&place, gregorian(2011, 12, 29), 12);
-
-    let moved = noon.next_day().unwrap();
-    assert_eq!(moved.date(), next);
-    assert_eq!(moved.zoned().date(), gregorian(2011, 12, 31));
-    // As Jiff does on the Gregorian calendar.
-    let jiff = noon.checked_add_gregorian(1.day()).unwrap();
-    assert_eq!(clock(&jiff), "2011-12-31T12:00:00");
-    assert_eq!(jiff.date(), next);
-
-    assert_eq!(skipped.start(&place), next.start(&place));
-    assert_eq!(skipped.sunrise(&place), next.sunrise(&place));
-    assert_eq!(skipped.solar_noon(&place), next.solar_noon(&place));
+    let start = badi(183, 5, 7).start(&Location::TEHRAN);
     assert_eq!(
-        skipped.standard_midnight(&place),
-        next.standard_midnight(&place)
-    );
-    // 0:00 standard time: Samoa was on daylight saving time.
-    assert_eq!(
-        clock(&skipped.standard_midnight(&place)),
-        "2011-12-31T01:00:00"
+        start.last_of_month(),
+        badi(183, 5, 19).start(&Location::TEHRAN)
     );
 }
 

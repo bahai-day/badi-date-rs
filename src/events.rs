@@ -76,24 +76,21 @@ impl BahaiEvent {
 
 #[cfg(test)]
 mod tests {
-    use jiff::civil::Date;
-    use std::assert_matches;
-    // The official events in a date range, a Badí‘ month and a Gregorian month.
-    // Answers are written out from the Holy Day dates and the World Centre
-    // table (`docs/sources/README.md`).
+    //! The official events in a date range, a Badí‘ month and a Gregorian
+    //! month. Answers are written out from the Holy Day dates and the World
+    //! Centre table (`docs/sources/README.md`).
 
-    use std::collections::BTreeSet;
+    use std::{assert_matches, collections::BTreeSet};
+
+    use jiff::civil::Date;
 
     use crate::{
-        BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay, test_support::date,
+        BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay,
+        test_support::{date, gregorian},
     };
 
     fn set<const N: usize>(events: [BahaiEvent; N]) -> BTreeSet<BahaiEvent> {
         BTreeSet::from(events)
-    }
-
-    fn gregorian(text: &str) -> Date {
-        text.parse().unwrap()
     }
 
     // Jalál 183: its Feast and the First Day of Riḍván on 13 Jalál.

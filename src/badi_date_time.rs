@@ -128,103 +128,75 @@ impl BadiDate {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{
-        TimeTestExt as _, TimeZoneTestExt as _, cities, date_numbered as month, littleton,
-        location, world,
-    };
-    use jiff::{
-        SignedDuration, Timestamp, ToSpan,
-        civil::{Date, Time},
-    };
     use std::assert_matches;
 
+    use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
+
     use crate::{
-        BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+        BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, LocalMoments,
         Location,
+        test_support::{cities, date_numbered as month, ending, location, moment, world},
     };
 
-    /// The Badí‘ date that ends on a Gregorian day.
-    fn ending(day: &str) -> BadiDate {
-        BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap()
+    fn time(hour: i8, minute: i8) -> Time {
+        jiff::civil::time(hour, minute, 0, 0)
     }
 
-    fn time(h: u32, m: u32) -> Time {
-        Time::hms(h, m, 0)
+    /// Ushuaia, Argentina, on UTC−3 all year; its sunset moves about two
+    /// minutes a day in March and September.
+    fn ushuaia() -> Location {
+        location(
+            -54.8019,
+            -68.3030,
+            jiff::tz::get!("America/Argentina/Ushuaia"),
+        )
     }
 
-    fn denver(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> Timestamp {
-        jiff::tz::get!("America/Denver")
-            .at_ymd_hms(y, mo, d, h, mi, 0)
+    /// The moments `date` at `time` maps to in Ushuaia.
+    fn moments(date: BadiDate, time: Time) -> LocalMoments<Timestamp> {
+        date.and_time(time)
+            .and_location(&ushuaia())
             .unwrap()
+            .map(|moment| moment.zoned().timestamp())
     }
 
-    /// The moments `date` at `t` maps to in Littleton.
-    fn moments(date: BadiDate, t: Time) -> crate::LocalMoments<Timestamp> {
-        match date.and_time(t).and_location(&littleton()).unwrap() {
-            crate::LocalMoments::One(a) => crate::LocalMoments::One(a.zoned().timestamp()),
-            crate::LocalMoments::Two { earlier, later } => crate::LocalMoments::Two {
-                earlier: earlier.zoned().timestamp(),
-                later: later.zoned().timestamp(),
-            },
-            crate::LocalMoments::None => crate::LocalMoments::None,
+    // Sunset in Ushuaia, to the minute, from the US Naval Observatory
+    // (`tests/data/usno-sun-times.tsv`). 1 Bahá 183 begins at 19:46 on
+    // 20 March 2026 and ends at 19:43 the next day, so 19:44 is too early on
+    // the first day and too late on the second. 1 Mas͟híyyat 183 begins at
+    // 19:39 on 26 September and ends at 19:41 the next day, so 19:40 is on
+    // the date both days. `Location::at` gives the same.
+    #[test]
+    fn one_two_or_none() {
+        for (month, clock, expected) in [
+            (
+                BadiMonth::Baha,
+                time(19, 0),
+                LocalMoments::One(moment("2026-03-21T19:00:00-03:00")),
+            ),
+            (BadiMonth::Baha, time(19, 44), LocalMoments::None),
+            (
+                BadiMonth::Mashiyyat,
+                time(19, 40),
+                LocalMoments::Two {
+                    earlier: moment("2026-09-26T19:40:00-03:00"),
+                    later: moment("2026-09-27T19:40:00-03:00"),
+                },
+            ),
+        ] {
+            let date = BadiDate::new(183, month, 1).unwrap();
+            assert_eq!(moments(date, clock), expected, "{clock} on {date}");
+            let at = ushuaia().at(183, month, 1, clock).unwrap();
+            let at = at.map(|moment| moment.zoned().timestamp());
+            assert_eq!(at, expected, "{clock} on {date}");
         }
-    }
-
-    // The table in "A clock time on a Badí‘ date, at a location". 1 Jamál 183
-    // begins Mon 27 Apr 2026 19:50:12 and ends Tue 28 Apr 19:51:12.
-    #[test]
-    fn littleton_one_two_or_none() {
-        assert_eq!(
-            moments(month(183, 3, 1), time(19, 0)),
-            crate::LocalMoments::One(denver(2026, 4, 28, 19, 0))
-        );
-        assert_eq!(
-            moments(month(183, 3, 1), time(19, 51)),
-            crate::LocalMoments::Two {
-                earlier: denver(2026, 4, 27, 19, 51),
-                later: denver(2026, 4, 28, 19, 51),
-            }
-        );
-        // 1 Mas͟híyyat 183 begins Sat 26 Sep 18:50:20 and ends Sun 27 Sep
-        // 18:48:42.
-        assert_eq!(
-            moments(month(183, 11, 1), time(18, 50)),
-            crate::LocalMoments::None
-        );
-    }
-
-    // `Location::at` gives the same one, two or none as a date, then a clock
-    // time, then a location.
-    #[test]
-    fn at_one_two_or_none() {
-        let at = |m, d, h, mi| {
-            littleton()
-                .at(183, BadiMonth::try_from(m).unwrap(), d, time(h, mi))
-                .unwrap()
-        };
-        assert_eq!(
-            at(3, 1, 19, 0),
-            month(183, 3, 1)
-                .and_time(time(19, 0))
-                .and_location(&littleton())
-                .unwrap()
-        );
-        assert_eq!(
-            at(3, 1, 19, 51),
-            month(183, 3, 1)
-                .and_time(time(19, 51))
-                .and_location(&littleton())
-                .unwrap()
-        );
-        assert_matches!(at(3, 1, 19, 51), crate::LocalMoments::Two { .. });
-        assert_eq!(at(11, 1, 18, 50), crate::LocalMoments::None);
     }
 
     // A day not in the month is an error.
     #[test]
     fn at_invalid() {
         assert_matches!(
-            littleton().at(183, BadiMonth::Jamal, 20, time(19, 0)),
+            Location::TEHRAN.at(183, BadiMonth::Jamal, 20, time(19, 0)),
             Err(BadiDateError::DayInvalid { day: 20, .. })
         );
     }
@@ -233,18 +205,16 @@ mod tests {
     // the evening is the day before.
     #[test]
     fn noon_midnight_and_evening() {
-        assert_eq!(
-            moments(month(183, 3, 1), time(12, 0)),
-            crate::LocalMoments::One(denver(2026, 4, 28, 12, 0))
-        );
-        assert_eq!(
-            moments(month(183, 3, 1), time(0, 0)),
-            crate::LocalMoments::One(denver(2026, 4, 28, 0, 0))
-        );
-        assert_eq!(
-            moments(month(183, 3, 1), time(21, 0)),
-            crate::LocalMoments::One(denver(2026, 4, 27, 21, 0))
-        );
+        for (clock, expected) in [
+            (time(12, 0), "2026-03-21T12:00:00-03:00"),
+            (time(0, 0), "2026-03-21T00:00:00-03:00"),
+            (time(21, 0), "2026-03-20T21:00:00-03:00"),
+        ] {
+            assert_eq!(
+                moments(month(183, 1, 1), clock),
+                LocalMoments::One(moment(expected))
+            );
+        }
     }
 
     // Daylight-saving changes in 2026: a clock time the change skips never
@@ -255,13 +225,14 @@ mod tests {
         let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
         let lord_howe = location(-31.5553, 159.0821, jiff::tz::get!("Australia/Lord_Howe"));
         let berlin = location(52.52, 13.405, jiff::tz::get!("Europe/Berlin"));
+        let new_york = location(40.7128, -74.0060, jiff::tz::get!("America/New_York"));
         // The place, the skipped time, the repeated time and its two moments.
         let cases = [
             (
-                littleton(),
+                new_york,
                 ("2026-03-08", time(2, 30)),
                 ("2026-11-01", time(1, 30)),
-                ["2026-11-01T07:30:00Z", "2026-11-01T08:30:00Z"],
+                ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"],
             ),
             (
                 berlin,
@@ -290,25 +261,21 @@ mod tests {
                     .unwrap()
                     .map(|moment| moment.zoned().timestamp())
             };
-            assert_eq!(
-                at(skipped_on, skipped),
-                crate::LocalMoments::None,
-                "{place:?}"
-            );
+            assert_eq!(at(skipped_on, skipped), LocalMoments::None, "{place:?}");
             assert_eq!(
                 at(repeated_on, repeated),
-                crate::LocalMoments::Two {
-                    earlier: early.parse().unwrap(),
-                    later: late.parse().unwrap(),
+                LocalMoments::Two {
+                    earlier: moment(early),
+                    later: moment(late),
                 },
                 "{place:?}"
             );
         }
     }
 
-    // "A clock time on a Badí‘ date, at a location", everywhere: when the
-    // sun sets later than the evening before, the clock times between the
-    // two sunsets happen twice on the date; when it sets earlier, never.
+    // Everywhere: when the sun sets later than the evening before, the clock
+    // times between the two sunsets happen twice on the date; when it sets
+    // earlier, never.
     #[test]
     fn between_the_two_sunsets_twice_or_never() {
         for (city, place) in cities() {
@@ -320,9 +287,9 @@ mod tests {
                 let found = date.and_time(halfway).and_location(&place).unwrap();
                 let expected = if start < end { 2 } else { 0 };
                 let count = match found {
-                    crate::LocalMoments::None => 0,
-                    crate::LocalMoments::One(_) => 1,
-                    crate::LocalMoments::Two { .. } => 2,
+                    LocalMoments::None => 0,
+                    LocalMoments::One(_) => 1,
+                    LocalMoments::Two { .. } => 2,
                 };
                 assert_eq!(count, expected, "{city} {day}: {start} to {end}");
             }
@@ -332,52 +299,33 @@ mod tests {
     // In Norway the day begins at 18:00 on the clock.
     #[test]
     fn far_north() {
-        let tromso = Location::new(
-            Coordinates::new(69.6492, 18.9553).unwrap(),
-            jiff::tz::get!("Europe/Oslo"),
-        );
+        let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
         let date = ending("2026-06-21");
-        let at = |t| {
-            date.and_time(t)
-                .and_location(&tromso)
-                .unwrap()
-                .one()
-                .unwrap()
-                .zoned()
-                .timestamp()
-        };
-        assert_eq!(
-            at(time(19, 0)),
-            jiff::tz::get!("Europe/Oslo")
-                .at_ymd_hms(2026, 6, 20, 19, 0, 0)
-                .unwrap()
-        );
-        assert_eq!(
-            at(time(17, 0)),
-            jiff::tz::get!("Europe/Oslo")
-                .at_ymd_hms(2026, 6, 21, 17, 0, 0)
-                .unwrap()
-        );
-        assert_eq!(
-            at(time(18, 0)),
-            jiff::tz::get!("Europe/Oslo")
-                .at_ymd_hms(2026, 6, 20, 18, 0, 0)
-                .unwrap()
-        );
+        for (clock, expected) in [
+            (time(19, 0), "2026-06-20T19:00:00+02:00"),
+            (time(17, 0), "2026-06-21T17:00:00+02:00"),
+            (time(18, 0), "2026-06-20T18:00:00+02:00"),
+        ] {
+            let found = date.and_time(clock).and_location(&tromso).unwrap();
+            assert_eq!(
+                found.map(|moment| moment.zoned().timestamp()),
+                LocalMoments::One(moment(expected))
+            );
+        }
     }
 
-    // A moment drops its location to give a date and clock time,
-    // and comes back.
+    // A moment drops its location to give a date and clock time, and comes
+    // back.
     #[test]
     fn from_a_moment_and_back() {
-        let moment = denver(2026, 4, 27, 21, 0);
-        let badi = BadiMoment::at(moment, &littleton()).unwrap();
-        let naive = badi.local();
-        assert_eq!(naive.date(), month(183, 3, 1));
-        assert_eq!(naive.time(), time(21, 0));
+        let moment = moment("2026-03-20T21:00:00-03:00");
+        let badi = BadiMoment::at(moment, &ushuaia()).unwrap();
+        let local = badi.local();
+        assert_eq!(local.date(), month(183, 1, 1));
+        assert_eq!(local.time(), time(21, 0));
         assert_eq!(
-            naive.and_location(&littleton()).unwrap(),
-            crate::LocalMoments::One(badi)
+            local.and_location(&ushuaia()).unwrap(),
+            LocalMoments::One(badi)
         );
         // Everywhere, every three hours through a day: the moment is the
         // one, or one of the two.
@@ -424,7 +372,7 @@ mod tests {
         assert_ne!(a, month(183, 3, 2).and_time(time(19, 0)));
     }
 
-    // "Errors": deserializing checks a value the same way as creating it.
+    // Deserializing checks a value the same way as creating it.
     #[test]
     fn serde_checks_the_date() {
         let a = month(183, 3, 1).and_time(time(19, 0));

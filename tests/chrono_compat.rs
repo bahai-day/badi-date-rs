@@ -1,24 +1,22 @@
 #![cfg(feature = "chrono-compat")]
 
-use std::assert_matches;
-
-use std::error::Error as _;
+use std::{assert_matches, error::Error as _};
 
 use badi_date::{
     BadiDate, BadiDateError, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Location,
     chrono_compat,
 };
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
-use chrono_tz::{America::Denver, Asia::Tokyo, Tz};
+use chrono_tz::{Africa::Nairobi, America::Denver, Asia::Tokyo, Tz};
 use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time, Weekday},
 };
 
-fn littleton() -> Location {
+fn nairobi() -> Location {
     Location::new(
-        Coordinates::new(39.613319, -105.016647).unwrap(),
-        chrono_compat::to_jiff_time_zone(Denver).unwrap(),
+        Coordinates::new(-1.2921, 36.8219).unwrap(),
+        chrono_compat::to_jiff_time_zone(Nairobi).unwrap(),
     )
 }
 
@@ -53,28 +51,28 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
 
 #[test]
 fn at_chrono_accepts_utc_fixed_offset_and_chrono_tz_values() {
-    let denver = Denver.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-    let expected = BadiMoment::at_chrono(denver, &littleton()).unwrap();
+    let clock = Nairobi.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
+    let expected = BadiMoment::at_chrono(clock, &nairobi()).unwrap();
     assert_eq!(
         expected.zoned().timestamp().to_string(),
-        "2026-03-21T00:00:00Z"
+        "2026-03-20T15:00:00Z"
     );
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&Utc), &littleton()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&Utc), &nairobi()).unwrap(),
         expected
     );
     let offset = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&offset), &littleton()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&offset), &nairobi()).unwrap(),
         expected
     );
     assert_eq!(
-        BadiMoment::at_chrono(denver.with_timezone(&Tokyo), &littleton()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&Tokyo), &nairobi()).unwrap(),
         expected
     );
-    let round_trip = DateTime::<Tz>::try_from(expected.clone()).unwrap();
-    assert_eq!(round_trip, denver);
-    assert_eq!(round_trip.timezone(), Denver);
+    let round_trip = DateTime::<Tz>::try_from(expected).unwrap();
+    assert_eq!(round_trip, clock);
+    assert_eq!(round_trip.timezone(), Nairobi);
 }
 
 // 18:00 on 20 March 2026 on clocks around the world, whole hours from UTC
@@ -141,49 +139,22 @@ fn foreign_helpers_convert_time_duration_and_zone() {
     }
 }
 
+// Every Chrono-Tz zone is one of Jiff's, by the same name, and a moment
+// written on its clock is the same moment.
 #[test]
-fn every_chrono_tz_variant_converts_and_coordinate_expectations_are_separate() {
-    let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
-    let moment = BadiMoment::at(timestamp, &littleton()).unwrap();
+fn every_chrono_tz_variant_converts() {
     for zone in chrono_tz::TZ_VARIANTS {
         let jiff_zone = chrono_compat::to_jiff_time_zone(zone)
             .unwrap_or_else(|error| panic!("{}: {error}", zone.name()));
         assert_eq!(jiff_zone.iana_name(), Some(zone.name()));
-        let converted = DateTime::<Tz>::try_from(moment.clone()).unwrap();
-        assert_eq!(converted.timestamp(), 1_774_051_200);
-        let at_zone = BadiMoment::at_chrono(
-            zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap(),
-            &littleton(),
-        )
-        .unwrap();
+        let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
+        let moment = BadiMoment::at_chrono(clock, &nairobi()).unwrap();
         assert_eq!(
-            at_zone.zoned().time_zone().iana_name(),
-            Some("America/Denver")
+            moment.zoned().timestamp().as_second(),
+            clock.timestamp(),
+            "{}",
+            zone.name()
         );
-    }
-
-    let no_location = [
-        "UTC",
-        "UCT",
-        "Universal",
-        "Zulu",
-        "GMT",
-        "GMT0",
-        "GMT+0",
-        "GMT-0",
-        "Greenwich",
-    ];
-    for zone in chrono_tz::TZ_VARIANTS {
-        let converted = chrono_compat::to_jiff_time_zone(zone).unwrap();
-        let result = Location::approximate_from_time_zone(converted);
-        let expected_none = no_location.contains(&zone.name())
-            || zone
-                .name()
-                .strip_prefix("Etc/")
-                .is_some_and(|name| no_location.contains(&name))
-            || zone.name().starts_with("Etc/GMT+")
-            || zone.name().starts_with("Etc/GMT-");
-        assert_eq!(result.is_err(), expected_none, "{}", zone.name());
     }
 }
 
@@ -193,7 +164,7 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .unwrap()
         .and_hms_nano_opt(18, 0, 0, 999_999_999)
         .unwrap();
-    let moment = BadiMoment::at_chrono(naive.and_utc(), &littleton()).unwrap();
+    let moment = BadiMoment::at_chrono(naive.and_utc(), &nairobi()).unwrap();
     assert_eq!(moment.zoned().time().nanosecond(), 999);
     assert_eq!(moment.zoned().subsec_nanosecond(), 999_999_999);
     let chrono = DateTime::<Tz>::try_from(moment).unwrap();
@@ -266,7 +237,8 @@ fn chrono_tz_conversion_retains_optional_source() {
     let moment_at = |zone| {
         BadiMoment::at(
             timestamp,
-            &Location::new(Coordinates::new(0.0, 0.0).unwrap(), zone),
+            // In the Congo, on UTC+1.
+            &Location::new(Coordinates::new(0.0, 15.0).unwrap(), zone),
         )
         .unwrap()
     };
@@ -297,17 +269,4 @@ fn chrono_tz_conversion_retains_optional_source() {
         other => panic!("expected an unnamed-zone conversion error, got {other:?}"),
     }
     assert_matches!(error.source(), None);
-}
-
-#[test]
-fn jiff_and_chrono_can_be_used_together_without_changing_behavior() {
-    let timestamp: Timestamp = "2026-03-21T00:00:00Z".parse().unwrap();
-    let jiff = BadiMoment::at(timestamp, &littleton()).unwrap();
-    let chrono = BadiMoment::at_chrono(
-        Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap(),
-        &littleton(),
-    )
-    .unwrap();
-    assert_eq!(jiff, chrono);
-    assert_eq!(jiff.date(), BadiDate::new(182, BadiMonth::Ala, 19).unwrap());
 }

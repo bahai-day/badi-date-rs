@@ -34,14 +34,11 @@ Use `civil::Date` and `civil::Time` for civil values, `Timestamp` or
 use badi_date::{BadiDateLike, BadiMoment, Coordinates, Location};
 use jiff::{SignedDuration, civil::{Date, Time}, tz};
 
-let zone = tz::get!("America/Denver");
-let littleton = Location::new(
-    Coordinates::new(39.613319, -105.016647)?,
-    zone.clone(),
-);
+let zone = tz::get!("Europe/Berlin");
+let berlin = Location::new(Coordinates::new(52.5200, 13.4050)?, zone.clone());
 let civil = Date::new(2026, 3, 20)?.at(18, 0, 0, 0);
 let moment = zone.to_zoned_datetime(civil)?;
-let badi = BadiMoment::at(moment, &littleton)?;
+let badi = BadiMoment::at(moment, &berlin)?;
 assert_eq!(badi.date().to_string(), "182-19-19");
 
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
@@ -101,8 +98,8 @@ In 0.3.0:
 use badi_date::{BadiDate, BadiDateLike, BadiMoment, BadiMonth, Coordinates, Location};
 use jiff::{civil::Date, tz};
 
-let zone = tz::get!("America/Denver");
-let location = Location::new(Coordinates::new(39.613319, -105.016647)?, zone.clone());
+let zone = tz::get!("America/Mexico_City");
+let location = Location::new(Coordinates::new(19.4326, -99.1332)?, zone.clone());
 let now = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
 
 let badi = BadiMoment::at(now, &location)?;
@@ -202,16 +199,16 @@ chrono-tz = { version = "0.10", features = ["serde"] }
 # {
 use badi_date::{BadiMoment, Coordinates, Location, chrono_compat};
 use chrono::{DateTime, TimeZone, Utc};
-use chrono_tz::{America::Denver, Tz};
+use chrono_tz::{Asia::Tokyo, Tz};
 
-let littleton = Location::new(
-    Coordinates::new(39.613319, -105.016647)?,
-    chrono_compat::to_jiff_time_zone(Denver)?,
+let tokyo = Location::new(
+    Coordinates::new(35.6895, 139.6917)?,
+    chrono_compat::to_jiff_time_zone(Tokyo)?,
 );
 let moment = Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap();
-let badi = BadiMoment::at_chrono(moment, &littleton)?;
+let badi = BadiMoment::at_chrono(moment, &tokyo)?;
 let back = DateTime::<Tz>::try_from(badi)?;
-assert_eq!(back, moment.with_timezone(&Denver));
+assert_eq!(back, moment.with_timezone(&Tokyo));
 
 let jiff_time = chrono_compat::to_jiff_time(chrono::NaiveTime::from_hms_opt(18, 30, 0).unwrap());
 let chrono_duration = chrono::TimeDelta::minutes(30);

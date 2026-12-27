@@ -175,15 +175,15 @@ pub enum TimeItem {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum ZoneItem {
-    /// The zone's abbreviation, such as "MST" (`%Z`)
+    /// The zone's abbreviation, such as "JST" (`%Z`)
     Name,
-    /// The offset from UTC, such as "-0700" (`%z`)
+    /// The offset from UTC, such as "+0900" (`%z`)
     Offset,
-    /// The offset with a colon, such as "-07:00" (`%:z`)
+    /// The offset with a colon, such as "+09:00" (`%:z`)
     OffsetColon,
-    /// The offset with seconds, such as "-07:00:00" (`%::z`)
+    /// The offset with seconds, such as "+09:00:00" (`%::z`)
     OffsetDoubleColon,
-    /// The offset in hours, such as "-07" (`%:::z`)
+    /// The offset in hours, such as "+09" (`%:::z`)
     OffsetTripleColon,
 }
 
@@ -387,7 +387,7 @@ impl From<DateFormat> for DateTimeFormat {
 
 impl MomentFormat {
     /// Day, month name, year, hour, minute and time zone:
-    /// "5 Qawl 183 09:05 MST" (`%-d %B %Y %H:%M %Z`)
+    /// "5 Qawl 183 09:05 JST" (`%-d %B %Y %H:%M %Z`)
     pub const DAY_MONTH_YEAR_TIME_ZONE: MomentFormat = MomentFormat {
         items: Cow::Borrowed(&[
             MomentItem::Date(DAY),

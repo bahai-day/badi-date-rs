@@ -1,98 +1,12 @@
-//! Shared by the tests: the World Centre table, locations, the sweep cases,
-//! and minutes around sunset.
+//! Shared by the tests: the World Centre table, dates and moments from text,
+//! locations, the sweep cases, and minutes around sunset.
 
-use jiff::{
-    SignedDuration, Span, Timestamp,
-    civil::{Date, DateTime, Time},
-    tz::TimeZone,
-};
+use jiff::{SignedDuration, Span, Timestamp, civil::Date};
 
 use crate::{BadiDate, BadiDateError, BadiMoment, BadiMonth, Coordinates, Location};
 
 pub fn days(days: u64) -> Span {
     Span::new().days(days as i64)
-}
-
-pub trait DateTestExt {
-    fn ymd(year: i32, month: u32, day: u32) -> Date;
-    fn iter_days(self) -> Box<dyn Iterator<Item = Date>>;
-}
-
-impl DateTestExt for Date {
-    fn ymd(year: i32, month: u32, day: u32) -> Date {
-        Date::new(year as i16, month as i8, day as i8).unwrap()
-    }
-
-    fn iter_days(self) -> Box<dyn Iterator<Item = Date>> {
-        Box::new(std::iter::successors(Some(self), |day| day.tomorrow().ok()))
-    }
-}
-
-pub trait TimeTestExt {
-    fn hms(hour: u32, minute: u32, second: u32) -> Time;
-}
-
-impl TimeTestExt for Time {
-    fn hms(hour: u32, minute: u32, second: u32) -> Time {
-        Time::new(hour as i8, minute as i8, second as i8, 0).unwrap()
-    }
-}
-
-pub trait TimeZoneTestExt {
-    fn at_ymd_hms(
-        &self,
-        year: i32,
-        month: u32,
-        day: u32,
-        hour: u32,
-        minute: u32,
-        second: u32,
-    ) -> Result<Timestamp, BadiDateError>;
-
-    /// The one moment this clock shows `civil`, as Jiff finds it.
-    fn only(&self, civil: DateTime) -> Timestamp;
-}
-
-impl TimeZoneTestExt for TimeZone {
-    fn at_ymd_hms(
-        &self,
-        year: i32,
-        month: u32,
-        day: u32,
-        hour: u32,
-        minute: u32,
-        second: u32,
-    ) -> Result<Timestamp, BadiDateError> {
-        let civil = Date::ymd(year, month, day).to_datetime(Time::hms(hour, minute, second));
-        self.to_timestamp(civil)
-            .map_err(|_| BadiDateError::DateNotSupported)
-    }
-
-    fn only(&self, civil: DateTime) -> Timestamp {
-        self.to_ambiguous_timestamp(civil)
-            .unambiguous()
-            .expect("the clock must show this time exactly once")
-    }
-}
-
-pub trait TimestampTestExt {
-    fn second(&self) -> u32;
-    fn nanosecond(&self) -> u32;
-    fn time(&self) -> Time;
-}
-
-impl TimestampTestExt for Timestamp {
-    fn second(&self) -> u32 {
-        self.as_second().rem_euclid(60) as u32
-    }
-
-    fn nanosecond(&self) -> u32 {
-        self.subsec_nanosecond() as u32
-    }
-
-    fn time(&self) -> Time {
-        self.to_zoned_datetime(TimeZone::UTC).time()
-    }
 }
 
 pub fn date(year: u16, month: BadiMonth, day: u16) -> BadiDate {
@@ -104,9 +18,32 @@ pub fn date_numbered(year: u16, month: u8, day: u16) -> BadiDate {
     date(year, BadiMonth::try_from(month).unwrap(), day)
 }
 
-/// Littleton, Colorado.
-pub fn littleton() -> Location {
-    location(39.613319, -105.016647, jiff::tz::get!("America/Denver"))
+/// A Gregorian day, from `YYYY-MM-DD`.
+pub fn gregorian(day: &str) -> Date {
+    day.parse().unwrap()
+}
+
+/// The Badí‘ date that ends on a Gregorian day (`YYYY-MM-DD`).
+pub fn ending(day: &str) -> BadiDate {
+    BadiDate::try_from(gregorian(day)).unwrap()
+}
+
+/// A moment, from a date, time and offset from UTC, such as
+/// `2026-03-20T21:00:00-03:00`.
+pub fn moment(text: &str) -> Timestamp {
+    text.parse().unwrap()
+}
+
+/// `found` is within a minute of `usno`, a time from the US Naval
+/// Observatory (<https://aa.usno.navy.mil/api/rstt/oneday>), which rounds to
+/// the minute. `usno` is text for [`moment`].
+#[track_caller]
+pub fn near_usno(found: Timestamp, usno: &str) {
+    let gap = (found - moment(usno)).abs();
+    assert!(
+        gap <= SignedDuration::from_mins(1),
+        "{found}, {gap} from USNO's {usno}"
+    );
 }
 
 /// One year of the World Centre table (`docs/sources/README.md`): the Gregorian
@@ -122,7 +59,9 @@ pub struct OfficialYear {
 
 /// The World Centre table for 172–221 BE.
 pub fn official_years() -> Vec<OfficialYear> {
-    let mut lines = include_str!("../tests/data/world-centre-dates-172-221.tsv").lines();
+    let mut lines = include_str!("../tests/data/world-centre-dates-172-221.tsv")
+        .lines()
+        .skip_while(|line| line.starts_with('#'));
     assert_eq!(
         lines.next(),
         Some("year\tnaw_ruz\tbirth_bab\tbirth_bahaullah\tayyamiha_start\tayyamiha_end")
@@ -130,14 +69,13 @@ pub fn official_years() -> Vec<OfficialYear> {
     lines
         .map(|line| {
             let cols: Vec<&str> = line.split('\t').collect();
-            let date = |col: usize| cols[col].parse::<Date>().unwrap();
             OfficialYear {
                 year: cols[0].parse().unwrap(),
-                naw_ruz: date(1),
-                birth_bab: date(2),
-                birth_bahaullah: date(3),
-                ayyamiha_start: date(4),
-                ayyamiha_end: date(5),
+                naw_ruz: gregorian(cols[1]),
+                birth_bab: gregorian(cols[2]),
+                birth_bahaullah: gregorian(cols[3]),
+                ayyamiha_start: gregorian(cols[4]),
+                ayyamiha_end: gregorian(cols[5]),
             }
         })
         .collect()
@@ -188,232 +126,266 @@ pub fn cities() -> Vec<(&'static str, Location)> {
     ]
 }
 
-/// [`cities`], and every place in [`cases`]: the far north and south, and
-/// clocks that changed or have an uneven offset.
+/// [`cities`], and every place in [`case_places`]: the far north and south,
+/// and clocks that changed or have an uneven offset.
 pub fn world() -> Vec<(&'static str, Location)> {
     let mut places = cities();
-    for (name, place, _) in cases() {
-        if places.iter().all(|(_, seen)| *seen != place) {
-            places.push((name, place));
-        }
-    }
+    places.extend(
+        case_places()
+            .into_iter()
+            .map(|(name, place, _)| (name, place)),
+    );
     places
 }
 
 /// Locations and the Gregorian days whose Badí‘ dates are swept.
 pub fn cases() -> Vec<(&'static str, Location, &'static str)> {
-    let littleton = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
-    let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
-    let fairbanks = location(64.8378, -147.7164, jiff::tz::get!("America/Anchorage"));
-    let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
-    let murmansk = location(68.9585, 33.0827, jiff::tz::get!("Europe/Moscow"));
-    let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-    let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
-    let santiago = location(-33.4489, -70.6693, jiff::tz::get!("America/Santiago"));
-    let lord_howe = location(-31.5553, 159.0821, jiff::tz::get!("Australia/Lord_Howe"));
-    let troll = location(-72.0117, 2.5350, jiff::tz::get!("Antarctica/Troll"));
-    let mcmurdo = location(-77.8463, 166.6682, jiff::tz::get!("Antarctica/McMurdo"));
-    let casablanca = location(33.5731, -7.5898, jiff::tz::get!("Africa/Casablanca"));
-    let almaty = location(43.2220, 76.8512, jiff::tz::get!("Asia/Almaty"));
-    let cairo = location(30.0444, 31.2357, jiff::tz::get!("Africa/Cairo"));
-    let chatham = location(-43.9535, -176.5597, jiff::tz::get!("Pacific/Chatham"));
-    let pyongyang = location(39.0392, 125.7625, jiff::tz::get!("Asia/Pyongyang"));
-    let nuuk = location(64.1814, -51.6941, jiff::tz::get!("America/Nuuk"));
-    let manila = location(14.5995, 120.9842, jiff::tz::get!("Asia/Manila"));
-    let kiritimati = location(1.8721, -157.4278, jiff::tz::get!("Pacific/Kiritimati"));
+    case_places()
+        .into_iter()
+        .flat_map(|(name, place, days)| {
+            days.iter()
+                .map(move |day| (name, place.clone(), *day))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Each location of [`cases`], with its days. The clock changes are from
+/// Jiff's time zone data.
+fn case_places() -> Vec<(&'static str, Location, &'static [&'static str])> {
+    use jiff::tz::{TimeZone, get};
     vec![
-        // Sunsets getting later, and earlier (the design's examples).
-        ("Littleton", littleton.clone(), "2026-04-28"),
-        ("Littleton", littleton.clone(), "2026-09-27"),
-        // Daylight saving begins (02:00 skipped) and ends (01:00 repeated).
-        ("Littleton", littleton.clone(), "2026-03-08"),
-        ("Littleton", littleton.clone(), "2026-11-01"),
-        ("Littleton", littleton.clone(), "2026-12-21"),
-        ("Ṭihrán", Location::TEHRAN, "2026-03-21"),
+        // Sunsets getting later, and earlier. Daylight saving begins (02:00
+        // skipped) and ends (01:00 repeated).
+        (
+            "Littleton",
+            location(39.613319, -105.016647, get!("America/Denver")),
+            &[
+                "2026-04-28",
+                "2026-09-27",
+                "2026-03-08",
+                "2026-11-01",
+                "2026-12-21",
+            ],
+        ),
+        // Iran's clocks skipped midnight as daylight saving began, the night
+        // after Naw-Rúz 173 (20 March 2016), 177 (20 March 2020) and 179
+        // (21 March 2022); it last ended on 21 September 2022.
+        (
+            "Ṭihrán",
+            Location::TEHRAN,
+            &[
+                "2026-03-21",
+                "2016-03-20",
+                "2016-03-21",
+                "2020-03-20",
+                "2020-03-21",
+                "2022-03-21",
+                "2022-03-22",
+                "2022-09-22",
+            ],
+        ),
         // Southern hemisphere, with its daylight-saving changes.
-        ("Sydney", sydney.clone(), "2026-04-05"),
-        ("Sydney", sydney.clone(), "2026-10-04"),
-        ("Sydney", sydney.clone(), "2026-12-21"),
+        (
+            "Sydney",
+            location(-33.8688, 151.2093, get!("Australia/Sydney")),
+            &["2026-04-05", "2026-10-04", "2026-12-21"],
+        ),
         (
             "Quito",
-            location(-0.1807, -78.4678, jiff::tz::get!("America/Guayaquil")),
-            "2026-06-21",
+            location(-0.1807, -78.4678, get!("America/Guayaquil")),
+            &["2026-06-21"],
         ),
-        // Beyond 60°: Fairbanks (no rule found) at 18:00; Finland at 19:00
-        // in summer, 18:00 in winter, sunset around ‘Alá (2–20 March 2027);
-        // Norway at 18:00.
-        ("Fairbanks", fairbanks.clone(), "2026-06-22"),
-        ("Fairbanks", fairbanks.clone(), "2026-12-21"),
-        ("Helsinki", helsinki.clone(), "2026-06-21"),
-        ("Helsinki", helsinki.clone(), "2027-03-02"),
-        ("Helsinki", helsinki.clone(), "2027-03-21"),
-        ("Tromsø", tromso.clone(), "2026-06-21"),
-        ("Tromsø", tromso.clone(), "2026-03-20"),
+        // Beyond 60°. Alaska and Finland at 18:00 standard time, 19:00 in
+        // summer, also on the days the clocks change; Finland at sunset
+        // around ‘Alá (2–20 March 2027). Norway at 18:00.
+        (
+            "Fairbanks",
+            location(64.8378, -147.7164, get!("America/Anchorage")),
+            &["2026-06-22", "2026-12-21", "2026-03-08", "2026-11-01"],
+        ),
+        (
+            "Helsinki",
+            location(60.1699, 24.9384, get!("Europe/Helsinki")),
+            &[
+                "2026-06-21",
+                "2027-03-02",
+                "2027-03-21",
+                "2026-03-29",
+                "2026-10-25",
+            ],
+        ),
+        (
+            "Tromsø",
+            location(69.6492, 18.9553, get!("Europe/Oslo")),
+            &["2026-06-21", "2026-03-20"],
+        ),
         // Outside the regions beyond 60°: 18:00, with and without a sunset.
-        ("Murmansk", murmansk.clone(), "2026-03-20"),
-        ("Murmansk", murmansk.clone(), "2026-06-21"),
-        // Far from the zone's meridian: solar noon near 15:00 on the clock;
-        // and a zone at UTC+14.
+        (
+            "Murmansk",
+            location(68.9585, 33.0827, get!("Europe/Moscow")),
+            &["2026-03-20", "2026-06-21"],
+        ),
+        // Far from the zone's meridian: solar noon near 15:00 on the clock.
         (
             "Kashgar",
-            location(39.4704, 75.9898, jiff::tz::get!("Asia/Shanghai")),
-            "2026-06-21",
+            location(39.4704, 75.9898, get!("Asia/Shanghai")),
+            &["2026-06-21"],
         ),
-        (
-            "Kiritimati",
-            location(1.8721, -157.4278, jiff::tz::get!("Pacific/Kiritimati")),
-            "2026-03-20",
-        ),
-        // Samoa skipped 30 December 2011, going from UTC−10 to UTC+14.
-        ("Apia", apia.clone(), "2011-12-29"),
-        ("Apia", apia.clone(), "2011-12-30"),
-        ("Apia", apia.clone(), "2011-12-31"),
-        // Ṭihrán's clocks skipped midnight the night after Naw-Rúz 177.
-        ("Ṭihrán", Location::TEHRAN, "2020-03-20"),
-        ("Ṭihrán", Location::TEHRAN, "2020-03-21"),
         // Daylight saving at midnight (Santiago), of 30 minutes (Lord Howe
         // Island), and of two hours beyond 60° S (Troll); NZ time beyond
         // 60° S (McMurdo).
-        ("Santiago", santiago.clone(), "2026-04-05"),
-        ("Santiago", santiago.clone(), "2026-09-06"),
-        ("Lord Howe", lord_howe.clone(), "2026-04-05"),
-        ("Lord Howe", lord_howe.clone(), "2026-10-04"),
-        ("Troll", troll.clone(), "2026-03-29"),
-        ("Troll", troll.clone(), "2026-10-25"),
-        ("McMurdo", mcmurdo.clone(), "2026-04-05"),
-        ("McMurdo", mcmurdo.clone(), "2026-09-27"),
-        // On the days the clocks change: Fairbanks at 18:00 on the clock;
-        // Europe/Helsinki at 18:00 standard time, 19:00 in daylight saving.
-        ("Fairbanks", fairbanks.clone(), "2026-03-08"),
-        ("Fairbanks", fairbanks.clone(), "2026-11-01"),
-        ("Helsinki", helsinki.clone(), "2026-03-29"),
-        ("Helsinki", helsinki.clone(), "2026-10-25"),
+        (
+            "Santiago",
+            location(-33.4489, -70.6693, get!("America/Santiago")),
+            &["2026-04-05", "2026-09-06"],
+        ),
+        (
+            "Lord Howe",
+            location(-31.5553, 159.0821, get!("Australia/Lord_Howe")),
+            &["2026-04-05", "2026-10-04"],
+        ),
+        (
+            "Troll",
+            location(-72.0117, 2.5350, get!("Antarctica/Troll")),
+            &["2026-03-29", "2026-10-25"],
+        ),
+        (
+            "McMurdo",
+            location(-77.8463, 166.6682, get!("Antarctica/McMurdo")),
+            &["2026-04-05", "2026-09-27"],
+        ),
         // The open Arctic Ocean, on UTC.
         (
             "Arctic Ocean",
-            location(85.0, 0.0, jiff::tz::TimeZone::UTC),
-            "2026-06-21",
+            location(85.0, 0.0, TimeZone::UTC),
+            &["2026-06-21", "2026-12-21"],
         ),
-        (
-            "Arctic Ocean",
-            location(85.0, 0.0, jiff::tz::TimeZone::UTC),
-            "2026-12-21",
-        ),
-        // Clock changes from the time zone database (tzdata 2025b, as in
-        // chrono-tz). Iran's daylight saving began at 24:00 the night after
-        // Naw-Rúz 173 (20 March 2016) and 179 (21 March 2022), and last
-        // ended on 21 September 2022.
-        ("Ṭihrán", Location::TEHRAN, "2016-03-20"),
-        ("Ṭihrán", Location::TEHRAN, "2016-03-21"),
-        ("Ṭihrán", Location::TEHRAN, "2022-03-21"),
-        ("Ṭihrán", Location::TEHRAN, "2022-03-22"),
-        ("Ṭihrán", Location::TEHRAN, "2022-09-22"),
         // Morocco moves its clock back an hour for Ramadan: 15 February to
         // 22 March 2026, and back on 14 March 2027, during the Fast.
-        ("Casablanca", casablanca.clone(), "2026-02-15"),
-        ("Casablanca", casablanca.clone(), "2026-03-22"),
-        ("Casablanca", casablanca.clone(), "2027-03-14"),
+        (
+            "Casablanca",
+            location(33.5731, -7.5898, get!("Africa/Casablanca")),
+            &["2026-02-15", "2026-03-22", "2027-03-14"],
+        ),
         // Kazakhstan went from UTC+6 to UTC+5 at midnight on 1 March 2024,
-        // as 1 ‘Alá 180 began: 23:00 came twice.
-        ("Almaty", almaty.clone(), "2024-02-29"),
-        ("Almaty", almaty.clone(), "2024-03-01"),
+        // as 1 ‘Alá’ 180 began: 23:00 came twice.
+        (
+            "Almaty",
+            location(43.2220, 76.8512, get!("Asia/Almaty")),
+            &["2024-02-29", "2024-03-01"],
+        ),
         // Daylight saving at midnight: Egypt (last Friday of April, last
         // Thursday of October at 24:00), Cuba, Lebanon.
-        ("Cairo", cairo.clone(), "2026-04-24"),
-        ("Cairo", cairo.clone(), "2026-10-29"),
-        ("Cairo", cairo.clone(), "2026-10-30"),
+        (
+            "Cairo",
+            location(30.0444, 31.2357, get!("Africa/Cairo")),
+            &["2026-04-24", "2026-10-29", "2026-10-30"],
+        ),
         (
             "Havana",
-            location(23.1136, -82.3666, jiff::tz::get!("America/Havana")),
-            "2026-03-08",
+            location(23.1136, -82.3666, get!("America/Havana")),
+            &["2026-03-08"],
         ),
         (
             "Beirut",
-            location(33.8938, 35.5018, jiff::tz::get!("Asia/Beirut")),
-            "2026-03-29",
+            location(33.8938, 35.5018, get!("Asia/Beirut")),
+            &["2026-03-29"],
         ),
         // Zones a quarter hour off: Chatham (UTC+12:45, daylight saving at
         // 02:45) and Kathmandu (UTC+5:45).
-        ("Chatham", chatham.clone(), "2026-04-05"),
-        ("Chatham", chatham.clone(), "2026-09-27"),
+        (
+            "Chatham",
+            location(-43.9535, -176.5597, get!("Pacific/Chatham")),
+            &["2026-04-05", "2026-09-27"],
+        ),
         (
             "Kathmandu",
-            location(27.7172, 85.324, jiff::tz::get!("Asia/Kathmandu")),
-            "2026-03-20",
+            location(27.7172, 85.324, get!("Asia/Kathmandu")),
+            &["2026-03-20"],
         ),
         // Zones that moved by half an hour: Caracas (to UTC−4 at 02:30 on
         // 1 May 2016), Pyongyang (to UTC+8:30 at midnight on 15 August
         // 2015, back to UTC+9 at 23:30 on 4 May 2018).
         (
             "Caracas",
-            location(10.4806, -66.9036, jiff::tz::get!("America/Caracas")),
-            "2016-05-01",
+            location(10.4806, -66.9036, get!("America/Caracas")),
+            &["2016-05-01"],
         ),
-        ("Pyongyang", pyongyang.clone(), "2015-08-14"),
-        ("Pyongyang", pyongyang.clone(), "2015-08-15"),
-        ("Pyongyang", pyongyang.clone(), "2018-05-04"),
+        (
+            "Pyongyang",
+            location(39.0392, 125.7625, get!("Asia/Pyongyang")),
+            &["2015-08-14", "2015-08-15", "2018-05-04"],
+        ),
         // Greenland beyond 60°, at 18:00: Nuuk moved to UTC−2 in 2023 and
         // took up daylight saving in 2024; Ittoqqortoormiit moved from
         // UTC−1 to UTC−2 as daylight saving began on 31 March 2024.
-        ("Nuuk", nuuk.clone(), "2023-03-25"),
-        ("Nuuk", nuuk.clone(), "2023-10-28"),
-        ("Nuuk", nuuk.clone(), "2024-03-30"),
+        (
+            "Nuuk",
+            location(64.1814, -51.6941, get!("America/Nuuk")),
+            &["2023-03-25", "2023-10-28", "2024-03-30"],
+        ),
         (
             "Ittoqqortoormiit",
-            location(70.4853, -21.9667, jiff::tz::get!("America/Scoresbysund")),
-            "2024-03-31",
+            location(70.4853, -21.9667, get!("America/Scoresbysund")),
+            &["2024-03-31"],
         ),
-        // One place, two clocks: Tuba City keeps Navajo Nation time
-        // (daylight saving), Arizona around it does not.
+        // Tuba City keeps Navajo Nation time (daylight saving); Arizona
+        // around it does not.
         (
             "Tuba City",
-            location(36.135, -111.2399, jiff::tz::get!("America/Denver")),
-            "2026-03-08",
+            location(36.135, -111.2399, get!("America/Denver")),
+            &["2026-03-08"],
         ),
+        // Whole days skipped by moving across the date line: Samoa on
+        // 30 December 2011, going from UTC−10 to UTC+14, and Tokelau; Manila
+        // on 31 December 1844 (1 BE, on local mean time); Kiritimati and
+        // Kanton on 31 December 1994; Kwajalein on 21 August 1993.
+        // Kiritimati has kept UTC+14 since.
         (
-            "Tuba City",
-            location(36.135, -111.2399, jiff::tz::get!("America/Phoenix")),
-            "2026-03-08",
-        ),
-        // Whole days skipped by moving across the date line: Manila on
-        // 31 December 1844 (1 BE, on local mean time), Kiritimati and
-        // Kanton on 31 December 1994, Kwajalein on 21 August 1993, Tokelau
-        // on 30 December 2011.
-        ("Manila", manila.clone(), "1844-12-30"),
-        ("Manila", manila.clone(), "1844-12-31"),
-        ("Manila", manila.clone(), "1845-01-01"),
-        ("Kiritimati", kiritimati.clone(), "1994-12-30"),
-        ("Kiritimati", kiritimati.clone(), "1994-12-31"),
-        ("Kiritimati", kiritimati.clone(), "1995-01-01"),
-        (
-            "Kanton",
-            location(-2.8106, -171.6810, jiff::tz::get!("Pacific/Kanton")),
-            "1994-12-31",
-        ),
-        (
-            "Kwajalein",
-            location(8.7167, 167.7333, jiff::tz::get!("Pacific/Kwajalein")),
-            "1993-08-21",
+            "Apia",
+            location(-13.8333, -171.7667, get!("Pacific/Apia")),
+            &["2011-12-29", "2011-12-30", "2011-12-31"],
         ),
         (
             "Tokelau",
-            location(-9.3803, -171.2188, jiff::tz::get!("Pacific/Fakaofo")),
-            "2011-12-30",
+            location(-9.3803, -171.2188, get!("Pacific/Fakaofo")),
+            &["2011-12-30"],
+        ),
+        (
+            "Manila",
+            location(14.5995, 120.9842, get!("Asia/Manila")),
+            &["1844-12-30", "1844-12-31", "1845-01-01"],
+        ),
+        (
+            "Kiritimati",
+            location(1.8721, -157.4278, get!("Pacific/Kiritimati")),
+            &["1994-12-30", "1994-12-31", "1995-01-01", "2026-03-20"],
+        ),
+        (
+            "Kanton",
+            location(-2.8106, -171.6810, get!("Pacific/Kanton")),
+            &["1994-12-31"],
+        ),
+        (
+            "Kwajalein",
+            location(8.7167, 167.7333, get!("Pacific/Kwajalein")),
+            &["1993-08-21"],
         ),
     ]
 }
 
 /// The Badí‘ date that ends on `day`, and its start and end at `location`.
-pub fn day_at(location: Location, day: &str) -> (BadiDate, Timestamp, Timestamp) {
-    let date = BadiDate::try_from(day.parse::<Date>().unwrap()).unwrap();
-    let start = date.start(&location).zoned().timestamp();
-    let end = date.end(&location).unwrap().zoned().timestamp();
+pub fn day_at(location: &Location, day: &str) -> (BadiDate, Timestamp, Timestamp) {
+    let date = ending(day);
+    let start = date.start(location).zoned().timestamp();
+    let end = date.end(location).unwrap().zoned().timestamp();
     (date, start, end)
 }
 
-/// A move of `from` gave `moved`: on
-/// `date`, between its sunsets, as far through it as `from` is through its
-/// own date (rounded down to the nanosecond), at the same location.
+/// A move of `from` gave `moved`: on `date`, between its sunsets, as far
+/// through it as `from` is through its own date (rounded down to the
+/// nanosecond), at the same location.
 pub fn assert_moved(
     context: &str,
     from: &BadiMoment,

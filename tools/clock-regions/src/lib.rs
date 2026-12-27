@@ -30,9 +30,10 @@ use crate::shape::Outline;
 /// the test places into `places`.
 pub fn run(config: &Path, data: &Path, output: &Path, places_path: &Path) -> Result<()> {
     let config = Config::read(config)?;
+    fetch::fetch_all(&config, data)?;
     let (built, found) = rayon::join(
         || build_all(&config, data),
-        || places::geonames(&config.places, &data.join("geonames")),
+        || places::geonames(&config.places, &data.join(places::FOLDER)),
     );
     let built = built?;
     let shapes: Vec<(&str, &MultiPolygon)> = config

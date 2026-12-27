@@ -16,11 +16,11 @@ fn place(latitude: f64, longitude: f64, tz: TimeZone) -> Location {
     Location::new(Coordinates::new(latitude, longitude).unwrap(), tz)
 }
 
-/// Where the day begins at sunset: Ṭihrán, Littleton, Sydney, Quito.
+/// Where the day begins at sunset: Ṭihrán, Kampala, Sydney, Quito.
 fn places() -> [Location; 4] {
     [
         Location::TEHRAN,
-        place(39.613319, -105.016647, tz::get!("America/Denver")),
+        place(0.3476, 32.5825, tz::get!("Africa/Kampala")),
         place(-33.8688, 151.2093, tz::get!("Australia/Sydney")),
         place(-0.1807, -78.4678, tz::get!("America/Guayaquil")),
     ]
@@ -48,14 +48,14 @@ fn sunset(c: &mut Criterion) {
 }
 
 /// Where the clock regions are looked up: Helsinki, Oslo, Anchorage,
-/// Iqaluit, Tromsø (beyond 60°, no region) and Stockholm (sunset).
+/// Iqaluit, Murmansk (beyond 60°, no region) and Stockholm (sunset).
 fn far_north(c: &mut Criterion) {
     let places = [
         place(60.1699, 24.9384, tz::get!("Europe/Helsinki")),
         place(59.9139, 10.7522, tz::get!("Europe/Oslo")),
         place(61.2181, -149.9003, tz::get!("America/Anchorage")),
         place(63.7467, -68.517, tz::get!("America/Iqaluit")),
-        place(69.6492, 18.9553, tz::get!("Europe/Oslo")),
+        place(68.9585, 33.0827, tz::get!("Europe/Moscow")),
         place(59.3293, 18.0686, tz::get!("Europe/Stockholm")),
     ];
     let evenings = evenings();
@@ -69,7 +69,7 @@ fn far_north(c: &mut Criterion) {
     });
 }
 
-fn date_time_at(c: &mut Criterion) {
+fn moment_at(c: &mut Criterion) {
     let places = places();
     let first = Date::new(2026, 1, 1).unwrap().at(0, 0, 0, 0);
     let first = TimeZone::UTC.to_timestamp(first).unwrap();
@@ -107,5 +107,5 @@ fn sunrise_and_moves(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, sunset, far_north, date_time_at, sunrise_and_moves);
+criterion_group!(benches, sunset, far_north, moment_at, sunrise_and_moves);
 criterion_main!(benches);

@@ -1,5 +1,4 @@
-// The methods every date type shares,
-// and their edges.
+//! The methods every date type shares, and their edges.
 
 use std::assert_matches;
 
@@ -74,9 +73,9 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
     Ok(())
 }
 
-// A month move goes through the nineteen months only:
-// from Ayyám-i-Há it counts as the end of Mulk
-// going forward and the start of ‘Alá’ going back, and never lands in it.
+// A month move goes through the nineteen months only: from Ayyám-i-Há it
+// counts as the end of Mulk going forward and the start of ‘Alá’ going back,
+// and never lands in it.
 #[test]
 fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
     let ayyamiha_3 = BadiDate::ayyamiha(183, 3)?;

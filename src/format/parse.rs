@@ -7,7 +7,8 @@
 use std::borrow::Cow;
 
 use super::{
-    DateItem, DateName, DateNumber, MomentItem, NameForm, Pad, TimeItem, TimeNumber, ZoneItem,
+    DateFormat, DateItem, DateName, DateNumber, MomentItem, NameForm, Pad, TimeItem, TimeNumber,
+    ZoneItem,
 };
 use crate::BadiDateError;
 
@@ -124,13 +125,10 @@ fn pieces(code: &Code) -> Option<Vec<MomentItem>> {
             };
             one(date(DateItem::Name(name, form.unwrap_or(NameForm::Name))))
         }
-        ('F', 0) if plain => Some(vec![
-            number(Year, Pad::Zero),
-            text("-"),
-            number(Month, Pad::Zero),
-            text("-"),
-            number(Day, Pad::Zero),
-        ]),
+        ('F', 0) if plain => {
+            let items = DateFormat::YEAR_MONTH_DAY.items;
+            Some(items.iter().cloned().map(date).collect())
+        }
         ('%', 0) if plain => one(text("%")),
         ('n', 0) if plain => one(text("\n")),
         ('t', 0) if plain => one(text("\t")),

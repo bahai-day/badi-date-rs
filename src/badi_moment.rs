@@ -84,7 +84,7 @@ impl BadiMoment {
         }
     }
 
-    /// The date time at `sunset`, the sunset of `evening` at `location`: the
+    /// The moment of `sunset`, the sunset of `evening` at `location`: the
     /// start of the date that ends on the next day the clock did not skip.
     fn at_sunset(
         location: &Location,

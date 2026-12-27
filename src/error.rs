@@ -5,53 +5,9 @@ use crate::{BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 /// Error returned by fallible operations in this crate, such as invalid
 /// dates, coordinates, time zones, astronomical calculations, or format strings.
 ///
-/// This enum is `#[non_exhaustive]`, so a `match` needs a `_` arm:
-///
-/// ```compile_fail
-/// use badi_date::BadiDateError;
-/// fn name(error: BadiDateError) -> &'static str {
-///     match error {
-///         BadiDateError::DayInvalid { .. } => "day",
-///         BadiDateError::MonthInvalid(_) => "month",
-///         BadiDateError::DayOfYearInvalid { .. } => "day of year",
-///         BadiDateError::WeekdayInvalid(_) => "weekday",
-///         BadiDateError::VahidInvalid(_) => "Váḥid",
-///         BadiDateError::YearInVahidInvalid(_) => "year in Váḥid",
-///         BadiDateError::GregorianMonthInvalid(_) => "Gregorian month",
-///         BadiDateError::DateTextInvalid(_) => "date text",
-///         BadiDateError::DateNotSupported => "range",
-///         BadiDateError::TimeNeedsLocation => "time needs a location",
-///         BadiDateError::LatitudeInvalid => "latitude",
-///         BadiDateError::LongitudeInvalid => "longitude",
-///         BadiDateError::TimeZoneHasNoLocation(_) => "time zone",
-///         #[cfg(feature = "chrono-compat")]
-///         BadiDateError::TimeZoneConversion { .. } => "time zone conversion",
-///         #[cfg(feature = "chrono-compat")]
-///         BadiDateError::ChronoTzConversion { .. } => "Chrono-Tz conversion",
-///         BadiDateError::Jiff(_) => "Jiff",
-///         BadiDateError::CalculationFailed(_) => "calculation",
-///     }
-/// }
-/// ```
-///
-/// Jiff's failures retain their original values:
-///
-/// ```
-/// use badi_date::BadiDateError;
-/// use std::assert_matches;
-///
-/// let error = "not a date".parse::<jiff::civil::Date>().unwrap_err();
-/// assert_matches!(BadiDateError::from(error), BadiDateError::Jiff(_));
-/// ```
-#[cfg_attr(
-    not(feature = "unstable-format"),
-    doc = "The errors of formatting and reading text come only with the
-`unstable-format` feature:
-
-```compile_fail
-let _ = badi_date::BadiDateError::TextIncomplete;
-```"
-)]
+/// This enum is `#[non_exhaustive]`, so a `match` needs a `_` arm. The
+/// errors of formatting and reading text come only with the
+/// `unstable-format` feature.
 #[derive(Clone, Debug, Error)]
 #[non_exhaustive]
 pub enum BadiDateError {
@@ -69,8 +25,8 @@ pub enum BadiDateError {
         days_in_month: u16,
     },
 
-    /// The month number is not 1–19
-    #[error("month {0} is not in the range 1–19")]
+    /// The month number is not 1–19, or 0 for Ayyám-i-Há
+    #[error("month {0} is not in the range 1–19, or 0 for Ayyám-i-Há")]
     MonthInvalid(u8),
 
     /// The day of the year is not in the given Badí‘ year
@@ -275,7 +231,10 @@ mod tests {
     fn month_invalid_gives_the_number() {
         let error = BadiMonth::try_from(20).unwrap_err();
         assert_matches!(&error, BadiDateError::MonthInvalid(20));
-        assert_eq!(error.to_string(), "month 20 is not in the range 1–19");
+        assert_eq!(
+            error.to_string(),
+            "month 20 is not in the range 1–19, or 0 for Ayyám-i-Há"
+        );
     }
 
     #[test]

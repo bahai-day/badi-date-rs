@@ -77,15 +77,15 @@ The padding signs work on the numbers, as on a date's.
 
 A `BadiMoment`'s format also takes chrono's time zone codes, which print
 as in chrono for its moment on the location's clock.[^chrono] Examples are
-for Littleton, Colorado (`America/Denver`) in November.
+for Tokyo (`Asia/Tokyo`).
 
 | Code    | Gives                       | Example   |
 |---------|-----------------------------|-----------|
-| `%Z`    | the zone's abbreviation     | MST       |
-| `%z`    | offset from UTC             | -0700     |
-| `%:z`   | offset with a colon         | -07:00    |
-| `%::z`  | offset with seconds         | -07:00:00 |
-| `%:::z` | offset in hours             | -07       |
+| `%Z`    | the zone's abbreviation     | JST       |
+| `%z`    | offset from UTC             | +0900     |
+| `%:z`   | offset with a colon         | +09:00    |
+| `%::z`  | offset with seconds         | +09:00:00 |
+| `%:::z` | offset in hours             | +09       |
 
 ## Errors
 

@@ -1,22 +1,11 @@
-use crate::test_support::TimeZoneTestExt as _;
-use jiff::{SignedDuration, Timestamp, civil::Time};
-// Naw-Rúz 183 at locations on very different clocks. The World Centre table
-// gives Naw-Rúz 183 as 21 March 2026, so it begins at sunset on 20 March at
-// each location. The sunsets are the US Naval Observatory's for 20 March 2026,
-// rounded to the minute (aa.usno.navy.mil/api/rstt/oneday, with each
-// location's coordinates and clock offset):
-//
-// | Location   | Clock offset | USNO sunset |
-// |------------|--------------|-------------|
-// | Ṭihrán     | +03:30       | 18:16       |
-// | Littleton  | −06:00 (DST) | 19:12       |
-// | Australia/Sydney     | +11:00 (DST) | 19:07       |
-// | Quito      | −05:00       | 18:24       |
-// | Kiritimati | +14:00       | 18:41       |
+//! Naw-Rúz 183 at locations on very different clocks. The World Centre table
+//! gives Naw-Rúz 183 as 21 March 2026, so it begins at sunset on 20 March at
+//! each location.
 
-use crate::{BadiDate, BadiMoment, BadiMonth, Location};
-
-use crate::test_support::location;
+use crate::{
+    BadiDate, BadiMoment, BadiMonth, Location,
+    test_support::{location, moment, near_usno},
+};
 
 fn naw_ruz() -> BadiDate {
     BadiDate::new(183, BadiMonth::Baha, 1).unwrap()
@@ -26,32 +15,34 @@ fn ala_19() -> BadiDate {
     BadiDate::new(182, BadiMonth::Ala, 19).unwrap()
 }
 
+/// Each location, and the US Naval Observatory's sunset there on 20 March
+/// 2026, on its clock.
 fn locations() -> [(&'static str, Location, &'static str); 5] {
     [
         (
             "Ṭihrán",
             location(35.6892, 51.389, jiff::tz::get!("Asia/Tehran")),
-            "18:16",
+            "2026-03-20T18:16+03:30",
         ),
         (
             "Littleton",
             location(39.613319, -105.016647, jiff::tz::get!("America/Denver")),
-            "19:12",
+            "2026-03-20T19:12-06:00",
         ),
         (
             "Sydney",
             location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney")),
-            "19:07",
+            "2026-03-20T19:07+11:00",
         ),
         (
             "Quito",
             location(-0.1807, -78.4678, jiff::tz::get!("America/Guayaquil")),
-            "18:24",
+            "2026-03-20T18:24-05:00",
         ),
         (
             "Kiritimati",
             location(1.8721, -157.4278, jiff::tz::get!("Pacific/Kiritimati")),
-            "18:41",
+            "2026-03-20T18:41+14:00",
         ),
     ]
 }
@@ -60,66 +51,48 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 #[test]
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
-        let start = naw_ruz().start(&location).zoned().timestamp();
-        let zoned = start.to_zoned_datetime(location.time_zone().clone());
-        assert_eq!(zoned.date().to_string(), "2026-03-20", "{name}");
-        let usno = zoned.date().to_datetime(usno.parse::<Time>().unwrap());
-        let off = zoned.datetime().duration_since(usno).abs();
-        assert!(
-            off <= SignedDuration::from_secs(60),
-            "{name}: {start}, USNO {usno}"
-        );
+        let start = naw_ruz().start(&location);
+        assert_eq!(start.zoned().date().to_string(), "2026-03-20", "{name}");
+        near_usno(start.zoned().timestamp(), usno);
     }
-}
-
-fn utc(d: u32, h: u32, mi: u32) -> Timestamp {
-    jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, d, h, mi, 0)
-        .unwrap()
 }
 
 // One moment is Naw-Rúz where the sun has set and still 19 ‘Alá’ where it
 // has not: worked out from each location's clock and the sunsets above.
 #[test]
 fn one_moment_at_five_places() {
-    let at =
-        |moment: Timestamp, location: Location| BadiMoment::at(moment, &location).unwrap().date();
+    let check = |text: &str, places: &[&Location], expected: BadiDate| {
+        for place in places {
+            let found = BadiMoment::at(moment(text), place).unwrap();
+            assert_eq!(found.date(), expected, "{text} {place:?}");
+        }
+    };
     let [tehran, littleton, sydney, quito, kiritimati] =
-        locations().map(|(_, location, _)| location);
+        &locations().map(|(_, location, _)| location);
 
     // 05:00 UTC: 19:00 on 20 March in Kiritimati, after its sunset; 08:30
-    // in Ṭihrán; 16:00 in Australia/Sydney; 23:00 the night before in Littleton and
-    // Quito.
-    let first = utc(20, 5, 0);
-    assert_eq!(at(first, kiritimati.clone()), naw_ruz());
-    for location in [
-        tehran.clone(),
-        sydney.clone(),
-        littleton.clone(),
-        quito.clone(),
-    ] {
-        assert_eq!(at(first, location.clone()), ala_19(), "{location:?}");
-    }
+    // in Ṭihrán; 16:00 in Sydney; 23:00 the night before in Littleton and
+    // midnight in Quito.
+    let first = "2026-03-20T05:00:00Z";
+    check(first, &[kiritimati], naw_ruz());
+    check(first, &[tehran, sydney, littleton, quito], ala_19());
 
     // Around Ṭihrán's sunset: 18:15 is still 19 ‘Alá’, 18:17 Naw-Rúz.
-    assert_eq!(at(utc(20, 14, 45), tehran.clone()), ala_19());
-    assert_eq!(at(utc(20, 14, 47), tehran.clone()), naw_ruz());
+    check("2026-03-20T14:45:00Z", &[tehran], ala_19());
+    check("2026-03-20T14:47:00Z", &[tehran], naw_ruz());
 
-    // 15:00 UTC: 18:30 in Ṭihrán, 02:00 on 21 March in Australia/Sydney, 05:00 on
+    // 15:00 UTC: 18:30 in Ṭihrán, 02:00 on 21 March in Sydney, 05:00 on
     // 21 March in Kiritimati: Naw-Rúz. 09:00 in Littleton, 10:00 in Quito:
     // still 19 ‘Alá’.
-    let second = utc(20, 15, 0);
-    for location in [tehran.clone(), sydney.clone(), kiritimati.clone()] {
-        assert_eq!(at(second, location.clone()), naw_ruz(), "{location:?}");
-    }
-    for location in [littleton.clone(), quito.clone()] {
-        assert_eq!(at(second, location.clone()), ala_19(), "{location:?}");
-    }
+    let second = "2026-03-20T15:00:00Z";
+    check(second, &[tehran, sydney, kiritimati], naw_ruz());
+    check(second, &[littleton, quito], ala_19());
 
     // 02:00 UTC on 21 March: 20:00 on 20 March in Littleton, 21:00 in
     // Quito, both after sunset: Naw-Rúz everywhere.
-    let third = utc(21, 2, 0);
-    for location in [tehran, sydney, kiritimati, littleton, quito] {
-        assert_eq!(at(third, location.clone()), naw_ruz(), "{location:?}");
-    }
+    check(
+        "2026-03-21T02:00:00Z",
+        &[tehran, sydney, kiritimati, littleton, quito],
+        naw_ruz(),
+    );
 }

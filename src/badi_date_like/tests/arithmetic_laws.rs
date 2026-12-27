@@ -1,15 +1,15 @@
-use crate::test_support::DateTestExt as _;
+//! Rules any calendar's arithmetic must keep, on every day from 168 BE to
+//! 222 BE: four years of fixed dates, the World Centre table and the year
+//! after it. A move there and back returns; two moves make one; a move of n
+//! days is n days on the Gregorian calendar; 19 months make a year. Then
+//! Feasts on Holy Days.
+
 use jiff::{ToSpan, civil::Date};
-// Rules any calendar's arithmetic must keep, on every day from 172 BE to
-// 222 BE, the World Centre table and the year after it.
-// A move there and back returns; two moves make one; a
-// move of n days is n days on the Gregorian calendar; 19 months make a
-// year. Then Feasts on Holy Days.
 
 use crate::{BadiDate, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay};
 
 fn every_day() -> impl Iterator<Item = BadiDate> {
-    BadiDate::new(172, BadiMonth::Baha, 1)
+    BadiDate::new(168, BadiMonth::Baha, 1)
         .unwrap()
         .iter_days()
         .take_while(|day| day.year() <= 222)
@@ -40,8 +40,8 @@ fn days_there_and_back_and_on_the_gregorian_calendar() {
         assert_eq!(day.next_day().unwrap().previous_day().unwrap(), day);
         count += 1;
     }
-    // 51 years of the table and the year after: 18,627 days.
-    let first = Date::ymd(2015, 3, 21);
+    // From Naw-Rúz 168, 21 March 2011.
+    let first = jiff::civil::date(2011, 3, 21);
     let last = Date::from(BadiDate::new(222, BadiMonth::Ala, 19).unwrap());
     assert_eq!(count, (last - first).get_days() + 1);
 }
@@ -136,7 +136,7 @@ fn a_feast_on_a_holy_day() {
             assert!(events.contains(&BahaiEvent::Feast), "{date}");
             assert!(events.contains(&BahaiEvent::HolyDay(holy_day)), "{date}");
             let (next, next_events) = date.previous_day().unwrap().next_day_with_events().unwrap();
-            assert_eq!((next, next_events), (date, events.clone()));
+            assert_eq!((next, next_events), (date, events));
             let (previous, previous_events) =
                 date.next_day().unwrap().previous_day_with_events().unwrap();
             assert_eq!(previous, date);

@@ -533,20 +533,25 @@ impl BadiDateTime {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{TimeTestExt as _, date};
-    use jiff::civil::Time;
-    use std::assert_matches;
-    // Reading dates from text.
-    //
-    // 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
-    // the Day of the Covenant (4 Qawl) in 183 B.E. as 26 November 2026. It is
-    // day 252 of the year (13 months of 19 days, then 5), and 183 BE is year 12
-    // (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1 (A. Bolhuis, "The First
-    // Kull-i-S͟hay’ of the Bahá’í Era",
-    // <https://bahai-library.com/bolhuis_kull_shay>).
+    //! Reading dates from text.
+    //!
+    //! 5 Qawl 183 ends on Friday 27 November 2026 (Istiqlál): bahai.org gives
+    //! the Day of the Covenant (4 Qawl) in 183 B.E. as 26 November 2026. It is
+    //! day 252 of the year (13 months of 19 days, then 5), and 183 BE is year
+    //! 12 (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1 (A. Bolhuis, "The First
+    //! Kull-i-S͟hay’ of the Bahá’í Era",
+    //! <https://bahai-library.com/bolhuis_kull_shay>).
 
-    use crate::format::{DateFormat, DateTimeFormat};
-    use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, langid};
+    use std::assert_matches;
+
+    use jiff::civil::Time;
+
+    use crate::{
+        BadiDate, BadiDateError, BadiDateLike, BadiMonth,
+        format::{DateFormat, DateTimeFormat},
+        langid,
+        test_support::date,
+    };
 
     fn qawl_5() -> BadiDate {
         date(183, BadiMonth::Qawl, 5)
@@ -949,7 +954,7 @@ mod tests {
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format).unwrap(),
-            qawl_5().and_time(Time::hms(14, 5, 0))
+            qawl_5().and_time(jiff::civil::time(14, 5, 0, 0))
         );
         let format = DateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
         assert_eq!(
@@ -982,7 +987,7 @@ mod tests {
                 &langid!("ar")
             )
             .unwrap(),
-            qawl_5().and_time(Time::hms(14, 5, 0))
+            qawl_5().and_time(jiff::civil::time(14, 5, 0, 0))
         );
     }
 

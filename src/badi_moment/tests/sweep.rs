@@ -1,22 +1,20 @@
-use jiff::{
-    SignedDuration, Timestamp,
-    civil::{Date, Time},
-};
-// At several locations and seasons, every
-// minute across sunset.
+//! At several locations and seasons, every minute across sunset.
 
 use std::collections::BTreeSet;
 
-use crate::{BadiDate, BadiMoment, Location};
+use jiff::{SignedDuration, Timestamp, civil::Time};
 
-use crate::test_support::{cases, day_at, minutes_around};
+use crate::{
+    BadiDate, BadiMoment, Location,
+    test_support::{cases, day_at, gregorian, minutes_around},
+};
 
 /// The date `days` (1 or −1) from the one ending on `day`, among the dates
-/// that happen at the location: those ending on a day its clock did not skip (Samoa
-/// skipped 30 December 2011).
-fn neighbour(location: Location, day: &str, days: i64) -> BadiDate {
+/// that happen at the location: those ending on a day its clock did not skip
+/// (Samoa skipped 30 December 2011).
+fn neighbour(location: &Location, day: &str, days: i64) -> BadiDate {
     let tz = location.time_zone();
-    let mut day = day.parse::<Date>().unwrap() + SignedDuration::from_hours(24 * (days));
+    let mut day = gregorian(day) + SignedDuration::from_hours(24 * (days));
     // Jiff moves a time the clock skipped past the change, here to the next day.
     while tz.to_zoned_datetime(day.at(12, 0, 0, 0)).unwrap().date() != day {
         day += SignedDuration::from_hours(24 * (days));
@@ -31,9 +29,9 @@ fn neighbour(location: Location, day: &str, days: i64) -> BadiDate {
 #[test]
 fn moment_to_date() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(location.clone(), day);
-        let before = neighbour(location.clone(), day, -1);
-        let after = neighbour(location.clone(), day, 1);
+        let (date, start, end) = day_at(&location, day);
+        let before = neighbour(&location, day, -1);
+        let after = neighbour(&location, day, 1);
         for moment in minutes_around(start).chain(minutes_around(end)) {
             let got = BadiMoment::at(moment, &location).unwrap().date();
             let expected = if moment < start {
@@ -68,7 +66,7 @@ fn moment_to_date() {
 #[test]
 fn round_trip() {
     for (name, location, day) in cases() {
-        let (_, start, end) = day_at(location.clone(), day);
+        let (_, start, end) = day_at(&location, day);
         for moment in minutes_around(start).chain(minutes_around(end)) {
             let badi = BadiMoment::at(moment, &location).unwrap();
             let back = badi.local().and_location(&location).unwrap();
@@ -89,24 +87,21 @@ fn round_trip() {
 #[test]
 fn through_one_day() {
     for (name, location, day) in cases() {
-        let (date, start, end) = day_at(location.clone(), day);
-        let first_clock = start
+        let (date, start, end) = day_at(&location, day);
+        let start_shown = start
             .to_zoned_datetime(location.time_zone().clone())
-            .time()
+            .datetime();
+        let start_minute = start_shown
             .with()
             .second(0)
-            .build()
-            .unwrap()
-            .with()
             .subsec_nanosecond(0)
             .build()
             .unwrap();
-        let first_clock =
-            if first_clock < start.to_zoned_datetime(location.time_zone().clone()).time() {
-                first_clock + SignedDuration::from_mins(1)
-            } else {
-                first_clock
-            };
+        let first_clock = if start_minute < start_shown {
+            start_minute.time() + SignedDuration::from_mins(1)
+        } else {
+            start_minute.time()
+        };
         let mut previous: Option<Timestamp> = None;
         let mut returned = BTreeSet::new();
         for minute in 0..24 * 60 {
@@ -134,11 +129,7 @@ fn through_one_day() {
             returned.extend(moments);
         }
         let mut every_minute = BTreeSet::new();
-        let civil = start
-            .to_zoned_datetime(location.time_zone().clone())
-            .datetime();
-        let truncated = civil.with().second(0).subsec_nanosecond(0).build().unwrap();
-        let mut moment = location.time_zone().to_timestamp(truncated).unwrap();
+        let mut moment = location.time_zone().to_timestamp(start_minute).unwrap();
         while moment < start {
             moment += SignedDuration::from_mins(1);
         }

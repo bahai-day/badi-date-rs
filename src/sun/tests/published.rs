@@ -1,27 +1,24 @@
-use crate::test_support::TimeZoneTestExt as _;
+//! Sunrise and sunset against the US Naval Observatory's published times, in
+//! 68 cities: the large US cities, the capitals and large cities of other
+//! countries, and places with odd clocks (St. John's, Kathmandu, Chatham,
+//! Kiritimati), on days of the Fast (2015, 2026, 2045, 2064), the solstices,
+//! and the days US clocks change in 2026. The day begins at sunset there,
+//! and the Fast is kept from sunrise to sunset. USNO rounds to the minute, so
+//! each time is within half a minute of it, and a few seconds. Data:
+//! `tests/data/usno-sun-times.tsv`.
+
 use jiff::{
     SignedDuration, Timestamp,
     civil::{Date, Time},
+    tz::{Offset, TimeZone},
 };
-// Sunrise and sunset against the US Naval Observatory's published times, in
-// 68 cities: the large US cities, the capitals and large cities of other
-// countries, and places with odd clocks (St. John's, Kathmandu, Chatham,
-// Kiritimati), on days of the Fast (2015, 2026, 2045, 2064), the solstices,
-// and the days US clocks change in 2026. The day begins at sunset there,
-// and the Fast is kept from sunrise to sunset.
-// USNO rounds to the minute, so each time is within half
-// a minute of it, and a few seconds. Data: tests/data/usno-sun-times.tsv.
 
-use crate::{BadiDate, BadiMoment, LocalMoments};
-
-use crate::test_support::location;
+use crate::{BadiDate, BadiMoment, LocalMoments, Location, test_support::location};
 
 struct Row {
     city: String,
-    latitude: f64,
-    longitude: f64,
-    time_zone: jiff::tz::TimeZone,
-    offset: jiff::tz::TimeZone,
+    place: Location,
+    offset: Offset,
     date: Date,
     sunrise: Time,
     sunset: Time,
@@ -37,12 +34,12 @@ fn rows() -> Vec<Row> {
             let time = |col: usize| cols[col].parse::<Time>().unwrap();
             Row {
                 city: cols[0].to_string(),
-                latitude: cols[1].parse().unwrap(),
-                longitude: cols[2].parse().unwrap(),
-                time_zone: jiff::tz::TimeZone::get(cols[3]).unwrap(),
-                offset: jiff::tz::TimeZone::fixed(
-                    jiff::tz::Offset::from_seconds((hours * 3600.0) as i32).unwrap(),
+                place: location(
+                    cols[1].parse().unwrap(),
+                    cols[2].parse().unwrap(),
+                    TimeZone::get(cols[3]).unwrap(),
                 ),
+                offset: Offset::from_seconds((hours * 3600.0) as i32).unwrap(),
                 date: cols[5].parse().unwrap(),
                 sunrise: time(6),
                 sunset: time(7),
@@ -59,7 +56,7 @@ fn allowed() -> SignedDuration {
 /// The moment of the USNO time `time` on the row's date, on the city's
 /// standard time.
 fn published(row: &Row, time: Time) -> Timestamp {
-    row.offset.only(row.date.to_datetime(time))
+    row.offset.to_timestamp(row.date.to_datetime(time)).unwrap()
 }
 
 /// How far `moment` is from the USNO time `time` ([`published`]).
@@ -70,13 +67,11 @@ fn gap(moment: Timestamp, row: &Row, time: Time) -> SignedDuration {
 #[test]
 fn sunsets_match_the_naval_observatory() {
     let rows = rows();
-    assert_eq!(rows.len(), 68 * 9);
-    let mut worst = SignedDuration::ZERO;
+    // Nine days in each city, and three more in Ushuaia.
+    assert_eq!(rows.len(), 68 * 9 + 3);
     for row in &rows {
-        let place = location(row.latitude, row.longitude, row.time_zone.clone());
-        let sunset = place.sunset(row.date).unwrap();
+        let sunset = row.place.sunset(row.date).unwrap();
         let off = gap(sunset.timestamp(), row, row.sunset);
-        worst = worst.max(off);
         assert!(
             off <= allowed(),
             "{} {}: {sunset}, {off}",
@@ -84,7 +79,6 @@ fn sunsets_match_the_naval_observatory() {
             row.date
         );
     }
-    println!("largest gap: {worst}");
 }
 
 // The Badí‘ date that ends on the day is in progress two minutes before the
@@ -93,12 +87,11 @@ fn sunsets_match_the_naval_observatory() {
 fn the_date_changes_at_the_published_sunset() {
     let margin = SignedDuration::from_mins(2);
     for row in &rows() {
-        let place = location(row.latitude, row.longitude, row.time_zone.clone());
         let ends = BadiDate::try_from(row.date).unwrap();
         let begins = BadiDate::try_from(row.date.tomorrow().unwrap()).unwrap();
         let sunset = published(row, row.sunset);
         for (moment, expected) in [(sunset - margin, ends), (sunset + margin, begins)] {
-            let badi = BadiMoment::at(moment, &place).unwrap();
+            let badi = BadiMoment::at(moment, &row.place).unwrap();
             assert_eq!(badi.date(), expected, "{} {moment}", row.city);
         }
     }
@@ -111,13 +104,14 @@ fn the_date_changes_at_the_published_sunset() {
 fn clock_times_two_hours_from_the_published_sunset_come_once() {
     let hours = SignedDuration::from_hours(2);
     for row in &rows() {
-        let place = location(row.latitude, row.longitude, row.time_zone.clone());
         let ends = BadiDate::try_from(row.date).unwrap();
         let begins = BadiDate::try_from(row.date.tomorrow().unwrap()).unwrap();
         let sunset = published(row, row.sunset);
         for (moment, date) in [(sunset - hours, ends), (sunset + hours, begins)] {
-            let clock = moment.to_zoned_datetime(row.time_zone.clone()).time();
-            let found = date.and_time(clock).and_location(&place).unwrap();
+            let clock = moment
+                .to_zoned_datetime(row.place.time_zone().clone())
+                .time();
+            let found = date.and_time(clock).and_location(&row.place).unwrap();
             let found = found.map(|badi| badi.zoned().timestamp());
             assert_eq!(found, LocalMoments::One(moment), "{} {date}", row.city);
         }
@@ -126,13 +120,10 @@ fn clock_times_two_hours_from_the_published_sunset_come_once() {
 
 #[test]
 fn sunrises_match_the_naval_observatory() {
-    let mut worst = SignedDuration::ZERO;
     for row in &rows() {
-        let place = location(row.latitude, row.longitude, row.time_zone.clone());
         let date = BadiDate::try_from(row.date).unwrap();
-        let sunrise = date.sunrise(&place).zoned().timestamp();
+        let sunrise = date.sunrise(&row.place).zoned().timestamp();
         let off = gap(sunrise, row, row.sunrise);
-        worst = worst.max(off);
         assert!(
             off <= allowed(),
             "{} {}: {sunrise}, {off}",
@@ -140,5 +131,4 @@ fn sunrises_match_the_naval_observatory() {
             row.date
         );
     }
-    println!("largest gap: {worst}");
 }

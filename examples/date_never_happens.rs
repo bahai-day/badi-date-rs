@@ -22,9 +22,7 @@
 //! - A clock time placed on that date at that place returns
 //!   `LocalMoments::None`.
 
-use std::assert_matches;
-
-use badi_date::{BadiDate, BadiDateLike, BadiMoment, Coordinates, Location};
+use badi_date::{BadiDate, BadiDateLike, BadiMoment, Coordinates, LocalMoments, Location};
 use jiff::{
     ToSpan,
     civil::{Date, Time},
@@ -95,7 +93,7 @@ fn main() {
         // A clock time on that date, at that place, never happens.
         let noon = Time::new(12, 0, 0, 0).unwrap();
         let placed = never.and_time(noon).and_location(&location).unwrap();
-        assert_matches!(placed, badi_date::LocalMoments::None);
+        assert_eq!(placed, LocalMoments::None);
         println!("  {noon} on {never} at {name}: none");
     }
 }

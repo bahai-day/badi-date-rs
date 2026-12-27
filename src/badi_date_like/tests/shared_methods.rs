@@ -1,15 +1,12 @@
-use crate::test_support::{TimeTestExt as _, cities, location};
-use jiff::{
-    SignedDuration, Timestamp, ToSpan,
-    civil::{Date, Time},
+use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
+
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
+    test_support::{assert_moved, cities, date_numbered as month, ending, location},
 };
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location};
-
-use crate::test_support::{assert_moved, date_numbered as month, littleton};
-
 fn noon() -> Time {
-    Time::hms(12, 0, 0)
+    jiff::civil::time(12, 0, 0, 0)
 }
 
 /// Dates to start from: Naw-Rúz, a plain day, Ayyám-i-Há, the last day of
@@ -127,29 +124,28 @@ fn wall_clock_date_time_matches_its_date() {
 // and keeps the share of the day and the `Location`.
 #[test]
 fn badi_moment_matches_its_date() {
-    for ((city, place), date) in cities()
-        .into_iter()
-        .flat_map(|city| dates().into_iter().map(move |date| (city.clone(), date)))
-    {
-        let value = date
-            .and_time(noon())
-            .and_location(&place)
-            .unwrap()
-            .one()
-            .unwrap();
-        same_parts(&value, &date);
-        for ((name, on_value), (_, on_date)) in
-            moves::<BadiMoment>().into_iter().zip(moves::<BadiDate>())
-        {
-            let moved = on_value(&value);
-            assert_eq!(
-                moved.as_ref().ok().map(BadiMoment::date),
-                on_date(&date).ok(),
-                "{name} on {date} in {city}"
-            );
-            if let Ok(target) = on_date(&date) {
-                let context = format!("{name} on {date} in {city}");
-                assert_moved(&context, &value, moved, &target);
+    for (city, place) in cities() {
+        for date in dates() {
+            let value = date
+                .and_time(noon())
+                .and_location(&place)
+                .unwrap()
+                .one()
+                .unwrap();
+            same_parts(&value, &date);
+            for ((name, on_value), (_, on_date)) in
+                moves::<BadiMoment>().into_iter().zip(moves::<BadiDate>())
+            {
+                let moved = on_value(&value);
+                assert_eq!(
+                    moved.as_ref().ok().map(BadiMoment::date),
+                    on_date(&date).ok(),
+                    "{name} on {date} in {city}"
+                );
+                if let Ok(target) = on_date(&date) {
+                    let context = format!("{name} on {date} in {city}");
+                    assert_moved(&context, &value, moved, &target);
+                }
             }
         }
     }
@@ -183,26 +179,36 @@ fn a_day_back_just_after_sunset() {
 }
 
 // Midnight on the Gregorian day the date ends on, 0:00 at the place's
-// standard offset from UTC (IANA): −07:00 in Littleton, in summer too. In
-// standard time it is what 0.2.7's `ToDateTime::midnight` gave; in daylight
-// saving time that gave 0:00 on the clock, an hour earlier.
+// standard offset from UTC (IANA), during daylight saving time too: New York,
+// Berlin and London keep it on these days.
 #[test]
 fn midnight_is_at_the_standard_offset() {
     let cases = [
-        (month(181, 1, 1), littleton(), "2024-03-20T00:00:00-07:00"),
-        (month(183, 4, 1), littleton(), "2026-05-17T00:00:00-07:00"),
-        (month(183, 11, 1), littleton(), "2026-09-27T00:00:00-07:00"),
+        (
+            month(181, 1, 1),
+            location(40.7128, -74.0060, jiff::tz::get!("America/New_York")),
+            "2024-03-20T00:00:00-05:00",
+        ),
+        (
+            month(183, 4, 1),
+            location(52.5200, 13.4050, jiff::tz::get!("Europe/Berlin")),
+            "2026-05-17T00:00:00+01:00",
+        ),
+        (
+            month(183, 11, 1),
+            location(51.5074, -0.1278, jiff::tz::get!("Europe/London")),
+            "2026-09-27T00:00:00+00:00",
+        ),
         (
             BadiDate::new(181, BadiMonth::AyyamIHa, 4).unwrap(),
-            littleton(),
-            "2025-02-28T00:00:00-07:00",
+            location(6.5244, 3.3792, jiff::tz::get!("Africa/Lagos")),
+            "2025-02-28T00:00:00+01:00",
         ),
         (
             month(182, 1, 1),
             Location::TEHRAN,
             "2025-03-20T00:00:00+03:30",
         ),
-        // Places not checked against 0.2.7.
         (
             month(182, 1, 1),
             location(27.7172, 85.324, jiff::tz::get!("Asia/Kathmandu")),
@@ -242,13 +248,12 @@ fn start_end_and_midnight_of_a_badi_moment() {
                 .unwrap()
                 .one()
                 .unwrap();
-            let place = || place.clone();
-            assert_eq!(value.start(), date.start(&place()), "{city}");
-            assert_eq!(value.sunrise(), date.sunrise(&place()), "{city}");
-            assert_eq!(value.end().unwrap(), date.end(&place()).unwrap(), "{city}");
+            assert_eq!(value.start(), date.start(&place), "{city}");
+            assert_eq!(value.sunrise(), date.sunrise(&place), "{city}");
+            assert_eq!(value.end().unwrap(), date.end(&place).unwrap(), "{city}");
             assert_eq!(
                 value.standard_midnight(),
-                date.standard_midnight(&place()),
+                date.standard_midnight(&place),
                 "{city}"
             );
         }
@@ -260,7 +265,6 @@ fn start_end_and_midnight_of_a_badi_moment() {
 // https://www.bahai.org/action/devotional-life/calendar.
 #[test]
 fn is_work_suspended() {
-    let day = |text: &str| BadiDate::try_from(text.parse::<Date>().unwrap()).unwrap();
     for suspended in [
         "2026-03-21", // Naw-Rúz
         "2026-04-21", // First Day of Riḍván
@@ -268,7 +272,7 @@ fn is_work_suspended() {
         "2026-11-10", // Birth of the Báb
         "2026-11-11", // Birth of Bahá’u’lláh
     ] {
-        assert!(day(suspended).is_work_suspended(), "{suspended}");
+        assert!(ending(suspended).is_work_suspended(), "{suspended}");
     }
     for not_suspended in [
         "2026-11-26", // Day of the Covenant
@@ -277,10 +281,17 @@ fn is_work_suspended() {
         "2027-03-05", // the Fast
         "2026-03-22", // no event
     ] {
-        assert!(!day(not_suspended).is_work_suspended(), "{not_suspended}");
+        assert!(
+            !ending(not_suspended).is_work_suspended(),
+            "{not_suspended}"
+        );
     }
     // The same on the other date types.
-    let naw_ruz = day("2026-03-21");
+    let naw_ruz = ending("2026-03-21");
     assert!(naw_ruz.and_time(Time::MIN).is_work_suspended());
-    assert!(naw_ruz.standard_midnight(&littleton()).is_work_suspended());
+    assert!(
+        naw_ruz
+            .standard_midnight(&Location::TEHRAN)
+            .is_work_suspended()
+    );
 }

@@ -1,76 +1,72 @@
+//! The Sun's rising and setting against the US Naval Observatory and against
+//! the full search.
+
 use std::assert_matches;
 
-use crate::test_support::{
-    DateTestExt as _, TimeTestExt as _, TimeZoneTestExt as _, TimestampTestExt as _,
-};
 use jiff::{
-    SignedDuration, Timestamp,
-    civil::{Date, Time},
+    SignedDuration, Timestamp, ToSpan,
+    civil::{date, time},
 };
-// The Sun's rising and setting against the US Naval Observatory and against
-// the full search.
 
 use super::{
     DAY_SECONDS, GUESS_MARGIN, SunEvent, UNIX_EPOCH_JULIAN_DAY, delta_t_seconds, from_julian_day,
     julian_day,
 };
-use crate::{BadiDate, BadiDateError, Coordinates, Location, test_support::location};
+use crate::{
+    BadiDate, BadiDateError, Coordinates, Location,
+    test_support::{location, moment, near_usno},
+};
 
 mod published;
 
 // Ṭihrán, 20 March 2026, sunset at 14:45:56 Universal Time, not rounded.
 #[test]
 fn tehran_sunset_20_march_2026() {
-    let date = Date::ymd(2026, 3, 20);
-    let sunset = Location::TEHRAN.sunset(date).unwrap().timestamp();
-    let second = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 20, 14, 45, 56)
-        .unwrap();
+    let evening = date(2026, 3, 20);
+    let sunset = Location::TEHRAN.sunset(evening).unwrap().timestamp();
+    let second = moment("2026-03-20T14:45:56Z");
     assert!(
         second <= sunset && sunset < second + SignedDuration::from_secs(1),
         "{sunset}"
     );
-    assert_ne!(sunset.nanosecond(), 0, "not rounded");
-}
-
-/// `moment` is within a minute of the USNO time `h:m` UT on 2026-03-`day`.
-fn near_usno(moment: Timestamp, day: u32, h: u32, m: u32) {
-    let usno = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, day, h, m, 0)
-        .unwrap();
-    let gap = (moment - usno).abs();
-    assert!(
-        gap <= SignedDuration::from_secs(60),
-        "{moment} vs USNO {usno}"
-    );
+    assert_ne!(sunset.subsec_nanosecond(), 0, "not rounded");
 }
 
 // Where the equator meets the prime meridian, and on the 180th meridian
 // from each side, at the equinox: the USNO times.
 #[test]
 fn null_island_and_the_date_line() {
-    let evening = Date::ymd(2026, 3, 20);
+    let evening = date(2026, 3, 20);
     let null_island = location(0.0, 0.0, jiff::tz::TimeZone::UTC);
-    near_usno(null_island.sunset(evening).unwrap().timestamp(), 20, 18, 11);
+    near_usno(
+        null_island.sunset(evening).unwrap().timestamp(),
+        "2026-03-20T18:11Z",
+    );
     let date = BadiDate::try_from(evening).unwrap();
-    near_usno(date.sunrise(&null_island).zoned().timestamp(), 20, 6, 4);
+    near_usno(
+        date.sunrise(&null_island).zoned().timestamp(),
+        "2026-03-20T06:04Z",
+    );
     // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.
     for longitude in [180.0, -180.0] {
         let line = location(0.0, longitude, jiff::tz::get!("Etc/GMT-12"));
-        near_usno(line.sunset(evening).unwrap().timestamp(), 20, 6, 11);
+        near_usno(
+            line.sunset(evening).unwrap().timestamp(),
+            "2026-03-20T06:11Z",
+        );
     }
 }
 
 /// Solar noon at `location`, on each 7th day of `year`, with the
 /// precise sunset from the full search to the next solar noon.
 fn full_search_sunsets(
-    year: i32,
-    location: Location,
+    year: i16,
+    location: &Location,
 ) -> impl Iterator<Item = (Timestamp, Timestamp)> {
-    let first = Date::ymd(year, 1, 1);
-    let noon = Time::hms(12, 0, 0);
-    (0..365).step_by(7).map(move |day| {
-        let date = first + SignedDuration::from_hours(24 * (day));
+    let first = date(year, 1, 1);
+    let noon = time(12, 0, 0, 0);
+    (0..365_i32).step_by(7).map(move |day| {
+        let date = first + day.days();
         let coordinates = location.coordinates();
         let start = coordinates
             .mean_solar_noon(location.on_clock(date, noon).unwrap())
@@ -112,7 +108,7 @@ fn sunsets_on_the_grid() {
     for year in [2015, 2064, 2800] {
         for location in grid() {
             let coordinates = location.coordinates();
-            for (start, precise) in full_search_sunsets(year, location.clone()) {
+            for (start, precise) in full_search_sunsets(year, &location) {
                 let from = julian_day(start);
                 let precise = julian_day(precise);
                 let guess = coordinates.estimated_sunset(from - GUESS_MARGIN).unwrap();
@@ -147,21 +143,15 @@ fn sunsets_on_the_grid() {
 
 // From a guess far from the sunset the search gives up: at sunrise the
 // Sun is rising, not setting; from solar noon or the early afternoon the
-// first straight line points far outside the 20 minutes allowed. A range that ends before the
-// evening's sunset has none.
+// first straight line points far outside the 20 minutes allowed. A range that
+// ends before the evening's sunset has none.
 #[test]
 fn the_search_from_a_wrong_guess_gives_up() {
     let tehran = Coordinates::TEHRAN;
-    let sunrise = julian_day(
-        jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 3, 20, 2, 38, 0)
-            .unwrap(),
-    );
+    let sunrise = julian_day(moment("2026-03-20T02:38:00Z"));
     let delta_t = delta_t_seconds(sunrise).unwrap();
     assert_eq!(tehran.sunset_near(sunrise, delta_t), None);
-    let noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 20, 8, 35, 0)
-        .unwrap();
+    let noon = moment("2026-03-20T08:35:00Z");
     assert_eq!(tehran.sunset_near(julian_day(noon), delta_t), None);
     // Two hours after noon the Sun is setting, but slowly: the first line
     // crosses the horizon hours away.
@@ -185,11 +175,7 @@ fn the_search_from_a_wrong_guess_gives_up() {
 // up or finds a true crossing, never a moment when the Sun is elsewhere.
 #[test]
 fn the_search_where_the_sun_grazes_the_horizon() {
-    let midnight = julian_day(
-        jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 6, 22, 0, 2, 0)
-            .unwrap(),
-    );
+    let midnight = julian_day(moment("2026-06-22T00:02:00Z"));
     let delta_t = delta_t_seconds(midnight).unwrap();
     let (mut found, mut gave_up) = (0, 0);
     for step in 0..2_000 {
@@ -212,11 +198,7 @@ fn the_search_where_the_sun_grazes_the_horizon() {
 #[test]
 fn no_estimate_without_a_sunset() {
     let north_pole = Coordinates::new(89.0, 0.0).unwrap();
-    let june = julian_day(
-        jiff::tz::TimeZone::UTC
-            .at_ymd_hms(2026, 6, 21, 12, 0, 0)
-            .unwrap(),
-    );
+    let june = julian_day(moment("2026-06-21T12:00:00Z"));
     assert_eq!(north_pole.estimated_sunset(june), None);
 }
 
@@ -225,9 +207,7 @@ fn no_estimate_without_a_sunset() {
 // `solar-positioning` for reasons this crate cannot rule out.
 #[test]
 fn a_reversed_internal_search_interval_is_an_error() {
-    let noon = jiff::tz::TimeZone::UTC
-        .at_ymd_hms(2026, 3, 20, 12, 0, 0)
-        .unwrap();
+    let noon = moment("2026-03-20T12:00:00Z");
     let later = noon + SignedDuration::from_hours(24);
     let reversed = Coordinates::TEHRAN.sunset_between(
         later.to_zoned_datetime(jiff::tz::TimeZone::UTC),
@@ -257,18 +237,15 @@ fn bad_astronomy_inputs_are_errors() {
     }
     assert_eq!(
         from_julian_day(UNIX_EPOCH_JULIAN_DAY).unwrap(),
-        jiff::tz::TimeZone::UTC
-            .at_ymd_hms(1970, 1, 1, 0, 0, 0)
-            .unwrap()
+        Timestamp::UNIX_EPOCH
     );
 }
 
 // A failure in the astronomy is an error, never a silent 18:00.
 #[test]
 fn sunset_outside_the_astronomy_range_is_err() {
-    let date = Date::ymd(7000, 3, 20);
     assert_matches!(
-        Location::TEHRAN.real_sunset(date),
+        Location::TEHRAN.real_sunset(date(7000, 3, 20)),
         Err(BadiDateError::DateNotSupported)
     );
 }

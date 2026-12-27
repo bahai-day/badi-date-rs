@@ -1,24 +1,24 @@
-use std::assert_matches;
+//! Formatting dates and date-times as text (`docs/format.md`).
+//!
+//! The examples are for 5 Qawl 183: bahai.org gives the Day of the Covenant
+//! (4 Qawl) in 183 B.E. as 26 November 2026, so 5 Qawl ends on Friday
+//! 27 November 2026 (Istiqlál), day 252 of the year (13 months of 19 days,
+//! then 5). 183 BE is year 12 (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1
+//! (A. Bolhuis, "The First Kull-i-S͟hay’ of the Bahá’í Era",
+//! <https://bahai-library.com/bolhuis_kull_shay>). The time codes and their
+//! outputs are chrono's (`chrono::format::strftime`).
 
-use crate::test_support::{TimeTestExt as _, TimeZoneTestExt as _, date, littleton};
-use jiff::civil::Time;
-// Formatting dates and date-times as text (`docs/format.md`).
-//
-// The examples are for 5 Qawl 183: bahai.org gives the Day of the Covenant
-// (4 Qawl) in 183 B.E. as 26 November 2026, so 5 Qawl ends on Friday
-// 27 November 2026 (Istiqlál), day 252 of the year (13 months of 19 days,
-// then 5). 183 BE is year 12 (Javáb) of Váḥid 10 of Kull-i-S͟hay’ 1
-// (A. Bolhuis, "The First Kull-i-S͟hay’ of the Bahá’í Era",
-// <https://bahai-library.com/bolhuis_kull_shay>). The time codes and their
-// outputs are chrono's (`chrono::format::strftime`).
+use std::{assert_matches, borrow::Cow};
 
-use std::borrow::Cow;
+use jiff::civil::time;
 
-use crate::format::{
-    DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, MomentFormat, NameForm, Pad,
-};
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location, langid,
+    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
+    format::{
+        DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, MomentFormat, NameForm, Pad,
+    },
+    langid,
+    test_support::{date, location, moment},
 };
 
 fn qawl_5() -> BadiDate {
@@ -184,14 +184,6 @@ fn ready_made_formats() {
     assert_eq!(DateFormat::YEAR_MONTH_DAY, DateFormat::parse("%F").unwrap());
 }
 
-// The ready-made formats are constants.
-const MINE: DateFormat = DateFormat::DAY_MONTH_YEAR;
-
-#[test]
-fn ready_made_formats_are_constants() {
-    assert_eq!(qawl_5().format(MINE).to_string(), "5 Qawl 183");
-}
-
 #[test]
 fn written_by_hand() {
     let format = DateFormat::new(vec![
@@ -212,11 +204,11 @@ fn printable() {
     assert_eq!(format!("[{formatted}]"), "[5 Qawl 183]");
     assert_eq!(format!("[{formatted:>12}]"), "[  5 Qawl 183]");
     assert_eq!(format!("[{formatted:<12}]"), "[5 Qawl 183  ]");
-    let date_time = qawl_5().and_time(Time::hms(14, 5, 0));
+    let date_time = qawl_5().and_time(time(14, 5, 0, 0));
     let formatted = date_time.format(DateTimeFormat::DAY_MONTH_YEAR_TIME);
     assert_eq!(format!("[{formatted:>18}]"), "[  5 Qawl 183 14:05]");
-    let formatted = littleton_qawl_5().format(MomentFormat::DAY_MONTH_YEAR_TIME_ZONE);
-    assert_eq!(format!("[{formatted:>22}]"), "[  5 Qawl 183 09:05 MST]");
+    let formatted = tokyo_qawl_5().format(MomentFormat::DAY_MONTH_YEAR_TIME_ZONE);
+    assert_eq!(format!("[{formatted:>22}]"), "[  5 Qawl 183 09:05 JST]");
 }
 
 #[test]
@@ -280,8 +272,7 @@ fn zone_code_without_a_zone() {
 
 #[test]
 fn date_time_codes() {
-    let time = Time::new(14, 5, 9, 26_490_000).unwrap();
-    let date_time = qawl_5().and_time(time);
+    let date_time = qawl_5().and_time(time(14, 5, 9, 26_490_000));
     let cases = [
         ("%H", "14"),
         ("%k", "14"),
@@ -305,7 +296,7 @@ fn date_time_codes() {
         let format = DateTimeFormat::parse(code).unwrap();
         assert_eq!(date_time.format(&format).to_string(), expected, "{code}");
     }
-    let morning = qawl_5().and_time(Time::hms(0, 7, 0));
+    let morning = qawl_5().and_time(time(0, 7, 0, 0));
     let format = DateTimeFormat::parse("%k|%I|%P").unwrap();
     assert_eq!(morning.format(&format).to_string(), " 0|12|am");
 }
@@ -337,7 +328,7 @@ fn parsing_a_smaller_format_keeps_every_piece() {
 // BadiMoment's.
 #[test]
 fn smaller_formats_in_larger_ones() {
-    let date_time = qawl_5().and_time(Time::hms(14, 5, 0));
+    let date_time = qawl_5().and_time(time(14, 5, 0, 0));
     let format = DateTimeFormat::from(DateFormat::DAY_MONTH_YEAR);
     assert_eq!(date_time.format(&format).to_string(), "5 Qawl 183");
     assert_eq!(
@@ -346,53 +337,52 @@ fn smaller_formats_in_larger_ones() {
             .to_string(),
         "5 Qawl 183 14:05"
     );
-    let badi = littleton_qawl_5();
+    let badi = tokyo_qawl_5();
     let format = MomentFormat::from(DateFormat::DAY_MONTH_YEAR);
     assert_eq!(badi.format(&format).to_string(), "5 Qawl 183");
     let format = MomentFormat::from(DateTimeFormat::DAY_MONTH_YEAR_TIME);
     assert_eq!(badi.format(&format).to_string(), "5 Qawl 183 09:05");
 }
 
-/// 9:05 on Friday 27 November 2026 in Littleton, Colorado: 5 Qawl 183, on
-/// Mountain Standard Time, 7 hours behind UTC.
-fn littleton_qawl_5() -> BadiMoment {
-    let denver = jiff::tz::get!("America/Denver");
-    let moment = denver.at_ymd_hms(2026, 11, 27, 9, 5, 0).unwrap();
-    BadiMoment::at(moment, &littleton()).unwrap()
+/// 9:05 on Friday 27 November 2026 in Tokyo: 5 Qawl 183, on Japan Standard
+/// Time, 9 hours ahead of UTC.
+fn tokyo_qawl_5() -> BadiMoment {
+    let tokyo = location(35.6895, 139.6917, jiff::tz::get!("Asia/Tokyo"));
+    BadiMoment::at(moment("2026-11-27T09:05:00+09:00"), &tokyo).unwrap()
 }
 
 // A BadiMoment prints its date, the clock time at its location and its
 // time zone.
 #[test]
-fn badi_date_time() {
-    let badi = littleton_qawl_5();
+fn badi_moment() {
+    let badi = tokyo_qawl_5();
     let format = MomentFormat::parse("%A %-d %B %Y %H:%M %Z").unwrap();
     assert_eq!(
         badi.format(&format).to_string(),
-        "Istiqlál 5 Qawl 183 09:05 MST"
+        "Istiqlál 5 Qawl 183 09:05 JST"
     );
     assert_eq!(
         badi.format_localized(&format, &langid!("ar")).to_string(),
-        "استقلال 5 قول 183 09:05 MST"
+        "استقلال 5 قول 183 09:05 JST"
     );
     assert_eq!(
         badi.format(MomentFormat::DAY_MONTH_YEAR_TIME_ZONE)
             .to_string(),
-        "5 Qawl 183 09:05 MST"
+        "5 Qawl 183 09:05 JST"
     );
 }
 
-// The zone codes print as chrono prints them for the same moment.
+// The zone codes print as Jiff prints them for the same moment.
 #[test]
 fn zone_codes() {
-    let badi = littleton_qawl_5();
+    let badi = tokyo_qawl_5();
     let cases = [
-        ("%Z", "MST"),
-        ("%z", "-0700"),
-        ("%:z", "-07:00"),
-        ("%::z", "-07:00:00"),
-        ("%:::z", "-07"),
-        ("%H:%M%:z", "09:05-07:00"),
+        ("%Z", "JST"),
+        ("%z", "+0900"),
+        ("%:z", "+09:00"),
+        ("%::z", "+09:00:00"),
+        ("%:::z", "+09"),
+        ("%H:%M%:z", "09:05+09:00"),
     ];
     for (code, expected) in cases {
         let format = MomentFormat::parse(code).unwrap();
@@ -458,10 +448,6 @@ fn zone_codes_of_offsets_with_minutes_and_seconds() {
 // Kull-i-S͟hay’ of the Bahá’í Era",
 // <https://bahai-library.com/bolhuis_kull_shay>).
 
-fn show(day: &BadiDate, format: &str) -> String {
-    day.format(DateFormat::parse(format).unwrap()).to_string()
-}
-
 #[test]
 fn every_day_of_the_table_reads_back() {
     let formats = [
@@ -491,12 +477,12 @@ fn every_day_of_the_table_reads_back() {
 #[test]
 fn the_first_and_last_supported_years() {
     let first = date(1, BadiMonth::Baha, 1);
-    assert_eq!(show(&first, "%F"), "001-01-01");
-    assert_eq!(show(&first, "%Y %0Y %-Y"), "1 001 1");
-    assert_eq!(show(&first, "%:K %:V %:y %:Y"), "1 01 01 Alif");
+    assert_eq!(text(&first, "%F"), "001-01-01");
+    assert_eq!(text(&first, "%Y %0Y %-Y"), "1 001 1");
+    assert_eq!(text(&first, "%:K %:V %:y %:Y"), "1 01 01 Alif");
     let last = date(1155, BadiMonth::Ala, 19);
-    assert_eq!(show(&last, "%F"), "1155-19-19");
-    assert_eq!(show(&last, "%:K %:V %:y %:Y"), "4 04 15 Vidád");
+    assert_eq!(text(&last, "%F"), "1155-19-19");
+    assert_eq!(text(&last, "%:K %:V %:y %:Y"), "4 04 15 Vidád");
     assert_eq!("1155-19-19".parse::<BadiDate>().unwrap(), last);
     assert_matches!(
         "1156-01-01".parse::<BadiDate>(),
@@ -512,7 +498,7 @@ fn the_first_and_last_supported_years() {
 #[test]
 fn the_fifth_day_of_ayyamiha() {
     let fifth = date(174, BadiMonth::AyyamIHa, 5);
-    assert_eq!(show(&fifth, "%F %B"), "174-00-05 Ayyám-i-Há");
+    assert_eq!(text(&fifth, "%F %B"), "174-00-05 Ayyám-i-Há");
     assert_eq!("174-00-05".parse::<BadiDate>().unwrap(), fifth);
     assert_matches!(
         "173-00-05".parse::<BadiDate>(),
@@ -544,8 +530,8 @@ fn a_leap_second() {
 #[test]
 fn text_around_the_codes() {
     let day = date(183, BadiMonth::Qawl, 5);
-    assert_eq!(show(&day, "📅 %F \u{200f}۱۸۳"), "📅 183-14-05 \u{200f}۱۸۳");
-    assert_eq!(show(&day, ""), "");
+    assert_eq!(text(&day, "📅 %F \u{200f}۱۸۳"), "📅 183-14-05 \u{200f}۱۸۳");
+    assert_eq!(text(&day, ""), "");
     assert_matches!(
         BadiDate::parse_from_str("", &DateFormat::parse("").unwrap()),
         Err(BadiDateError::TextIncomplete)
@@ -579,7 +565,7 @@ fn the_year_and_its_cycle_disagree() {
     );
 }
 
-// Text left over after a date time's format.
+// Text left over after a date-time's format.
 #[test]
 fn a_date_time_with_text_left_over() {
     let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;

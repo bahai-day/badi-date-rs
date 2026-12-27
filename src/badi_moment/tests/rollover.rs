@@ -1,20 +1,18 @@
+//! One nanosecond across the start of a Badí‘ date: at its starting sunset
+//! the date is the new one; a nanosecond before, the one before. Checked at
+//! Naw-Rúz (into the year before), at 1 ‘Alá (back into Ayyám-i-Há, 4 or 5
+//! days by the World Centre table), at 1 Ayyám-i-Há (back into Mulk), at
+//! each month, and at the ends of the supported range. Midnight and sunrise
+//! never change the date.
+
 use std::assert_matches;
 
-use crate::test_support::DateTestExt as _;
-use jiff::{
-    SignedDuration, ToSpan,
-    civil::{Date, Weekday},
+use jiff::{SignedDuration, ToSpan, civil::Date};
+
+use crate::{
+    BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location,
+    test_support::{date, gregorian, location, official_years},
 };
-// One nanosecond across the start of a Badí‘ date: at its starting sunset
-// the date is the new one; a nanosecond before, the one before. Checked at
-// Naw-Rúz (into the year before), at 1 ‘Alá (back into Ayyám-i-Há, 4 or 5
-// days by the World Centre table), at 1 Ayyám-i-Há (back into Mulk), at
-// each month, and at the ends of the supported range. Midnight and sunrise
-// never change the date.
-
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location};
-
-use crate::test_support::{date, location, official_years};
 
 fn ns(n: i64) -> SignedDuration {
     SignedDuration::from_nanos(n)
@@ -68,25 +66,11 @@ fn places() -> Vec<(&'static str, Location)> {
     ]
 }
 
-/// Jalál is Saturday … Istiqlál is Friday: the weekday of the Gregorian
-/// day a Badí‘ date ends on.
-fn badi_weekday(day: Date) -> BadiWeekday {
-    match day.weekday() {
-        Weekday::Saturday => BadiWeekday::Jalal,
-        Weekday::Sunday => BadiWeekday::Jamal,
-        Weekday::Monday => BadiWeekday::Kamal,
-        Weekday::Tuesday => BadiWeekday::Fidal,
-        Weekday::Wednesday => BadiWeekday::Idal,
-        Weekday::Thursday => BadiWeekday::Istijlal,
-        Weekday::Friday => BadiWeekday::Istiqlal,
-    }
-}
-
 /// At the moment `first` begins at `place`, the date is `first`; one
 /// nanosecond (and one second) earlier it is `before`, whose end is that
 /// same moment; one nanosecond later it is `first` again.
-fn assert_rolls(name: &str, place: Location, first: &BadiDate, before: &BadiDate) {
-    let start = first.start(&place);
+fn assert_rolls(name: &str, place: &Location, first: &BadiDate, before: &BadiDate) {
+    let start = first.start(place);
     assert_eq!(start.date(), *first, "{name} {first}");
     assert_eq!(start.after_sunset(), SignedDuration::ZERO, "{name} {first}");
 
@@ -106,7 +90,7 @@ fn assert_rolls(name: &str, place: Location, first: &BadiDate, before: &BadiDate
         just_before.day_duration() - ns(1),
         "{name} {first}"
     );
-    let same = BadiMoment::at(start.zoned().timestamp() - ns(1), &place).unwrap();
+    let same = BadiMoment::at(start.zoned().timestamp() - ns(1), place).unwrap();
     assert_eq!(same.date(), *before, "{name} {first} − 1 ns");
 
     let second_before = start.checked_sub(SignedDuration::from_secs(1)).unwrap();
@@ -133,17 +117,15 @@ fn a_nanosecond_before_naw_ruz_is_the_year_before() {
     for official in official_years() {
         let naw_ruz = date(official.year, BadiMonth::Baha, 1);
         let last = date(official.year - 1, BadiMonth::Ala, 19);
-        assert_eq!(naw_ruz.weekday(), badi_weekday(official.naw_ruz));
-        assert_eq!(
-            last.weekday(),
-            badi_weekday(official.naw_ruz.yesterday().unwrap())
-        );
+        let evening = official.naw_ruz.yesterday().unwrap();
+        assert_eq!(naw_ruz.weekday(), official.naw_ruz.weekday().into());
+        assert_eq!(last.weekday(), evening.weekday().into());
         for (name, place) in places() {
-            assert_rolls(name, place.clone(), &naw_ruz, &last);
+            assert_rolls(name, &place, &naw_ruz, &last);
             let start = naw_ruz.start(&place);
             assert_eq!(
                 start.zoned().date(),
-                official.naw_ruz.yesterday().unwrap(),
+                evening,
                 "{name} {}: Naw-Rúz begins the evening before",
                 official.year
             );
@@ -171,8 +153,8 @@ fn a_nanosecond_before_ala_is_the_last_day_of_ayyamiha() {
         assert_eq!(Date::from(first), official.ayyamiha_start);
         assert_eq!(Date::from(last), official.ayyamiha_end);
         for (name, place) in places() {
-            assert_rolls(name, place.clone(), &ala, &last);
-            assert_rolls(name, place.clone(), &first, &mulk);
+            assert_rolls(name, &place, &ala, &last);
+            assert_rolls(name, &place, &first, &mulk);
         }
     }
 }
@@ -186,14 +168,14 @@ fn a_nanosecond_before_each_month() {
         for &[previous, month] in months.array_windows() {
             let last = date(year, previous, previous.number_of_days(year).unwrap());
             for (name, place) in places() {
-                assert_rolls(name, place.clone(), &date(year, month, 1), &last);
+                assert_rolls(name, &place, &date(year, month, 1), &last);
             }
         }
         for day in 2..=BadiMonth::AyyamIHa.number_of_days(year).unwrap() {
             for (name, place) in places() {
                 assert_rolls(
                     name,
-                    place,
+                    &place,
                     &date(year, BadiMonth::AyyamIHa, day),
                     &date(year, BadiMonth::AyyamIHa, day - 1),
                 );
@@ -206,15 +188,19 @@ fn a_nanosecond_before_each_month() {
 // local mean time on the clocks) through 171 BE, and from 171 into 172.
 #[test]
 fn a_nanosecond_before_naw_ruz_in_early_years() {
-    for year in [2, 57, 100, 157, 171, 172] {
+    for (year, day) in [
+        (2, "1845-03-21"),
+        (57, "1900-03-21"),
+        (100, "1943-03-21"),
+        (157, "2000-03-21"),
+        (171, "2014-03-21"),
+        (172, "2015-03-21"),
+    ] {
         let naw_ruz = date(year, BadiMonth::Baha, 1);
-        assert_eq!(
-            Date::from(naw_ruz),
-            Date::ymd(1843 + i32::from(year), 3, 21)
-        );
+        assert_eq!(Date::from(naw_ruz), gregorian(day));
         let last = date(year - 1, BadiMonth::Ala, 19);
         for (name, place) in places() {
-            assert_rolls(name, place.clone(), &naw_ruz, &last);
+            assert_rolls(name, &place, &naw_ruz, &last);
         }
     }
 }
@@ -253,7 +239,7 @@ fn the_ends_of_the_range() {
 // supported, in every kind of place.
 #[test]
 fn no_evening_before_the_first_year() {
-    let first_evening = Date::ymd(1844, 3, 20);
+    let first_evening = gregorian("1844-03-20");
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
         assert_eq!(
@@ -261,10 +247,9 @@ fn no_evening_before_the_first_year() {
             first.start(&place).zoned().timestamp(),
             "{name}"
         );
-        for (y, m, d) in [(1844, 3, 19), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
-            let evening = Date::ymd(y, m, d);
+        for evening in ["1844-03-19", "1843-03-21", "1800-06-21", "0001-01-01"] {
             assert_matches!(
-                place.sunset(evening),
+                place.sunset(gregorian(evening)),
                 Err(BadiDateError::DateNotSupported),
                 "{name} {evening}"
             );
@@ -277,7 +262,7 @@ fn no_evening_before_the_first_year() {
 // of place.
 #[test]
 fn no_sunrise_or_solar_noon_before_the_first_year() {
-    let first_day = Date::ymd(1844, 3, 21);
+    let first_day = gregorian("1844-03-21");
     let first = date(1, BadiMonth::Baha, 1);
     for (name, place) in places() {
         let start = first.start(&place).zoned().timestamp();
@@ -286,9 +271,9 @@ fn no_sunrise_or_solar_noon_before_the_first_year() {
             let moment = moment.unwrap().timestamp();
             assert!(start < moment && moment < end, "{name} {moment}");
         }
-        for (y, m, d) in [(1844, 3, 20), (1843, 3, 21), (1800, 6, 21), (1, 1, 1)] {
-            let day = Date::ymd(y, m, d);
-            for result in [place.sunrise(day), place.solar_noon(day)] {
+        for day in ["1844-03-20", "1843-03-21", "1800-06-21", "0001-01-01"] {
+            let date = gregorian(day);
+            for result in [place.sunrise(date), place.solar_noon(date)] {
                 assert_matches!(
                     result,
                     Err(BadiDateError::DateNotSupported),
@@ -351,7 +336,7 @@ fn the_week_rolls_over_at_sunset() {
 // second around it, the date changes once, at the sunset.
 #[test]
 fn every_nanosecond_step_near_sunset_changes_the_date_once() {
-    let place = location(39.613319, -105.016647, jiff::tz::get!("America/Denver"));
+    let place = location(1.3521, 103.8198, jiff::tz::get!("Asia/Singapore"));
     let naw_ruz = date(183, BadiMonth::Baha, 1);
     let sunset = naw_ruz.start(&place).zoned().timestamp();
     let mut changes = 0;
@@ -368,7 +353,7 @@ fn every_nanosecond_step_near_sunset_changes_the_date_once() {
     assert_eq!(changes, 1);
 }
 
-// Moving a date time back a day from just after a Naw-Rúz sunset lands in
+// Moving a moment back a day from just after a Naw-Rúz sunset lands in
 // ‘Alá of the year before; forward a day from just before it lands on
 // Naw-Rúz.
 #[test]
