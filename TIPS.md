@@ -63,6 +63,11 @@
   `display_with_offset` rounds an offset's seconds but not the clock time, so
   parsing it back moves the moment: round the offset first. An overflow is
   not `is_range()`.
+- **Standard time during daylight saving:** Jiff has no field for it.
+  `TimeZone::following` and `preceding` list the clock changes; those where
+  `dst()` is `Dst::No` are standard time, and `offset()` gives their hours
+  from UTC. The standard times before and after can differ:
+  `Location::in_standard_time` in `src/location.rs` picks the right one.
 - **Clock changes at noon:** Khartoum 15 January 2000, Casablanca 3 June 1967,
   and many first moves to standard time (Puerto Rico 28 March 1899).
 - **`-00` in the time zone data:** no clock there then; UTC is a placeholder

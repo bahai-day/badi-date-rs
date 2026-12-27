@@ -13,6 +13,8 @@
 - Statics use `LazyLock` or `const`, never `lazy_static` or `once_cell`.
 - Never format code by hand. Run `just fix` once, when the code and tests for a piece are written, and before every commit.
 - Never add a crate dependency, or move a dependency out of `[dev-dependencies]`, without Tom's explicit permission.
+- Dates, times and time zones are computed with Jiff only. `chrono-compat` only converts; never propose Chrono or Chrono-Tz for anything else.
+- Judge code by the result it should give, never by what it does now. First say in one sentence what the right result is, and why, without looking to the code for the answer. If the code gives something else, the code is wrong: don't defend it. Find the wrong step and replace it with the right one. Never keep the wrong step and add a special case on top of it.
 - Test first: write a failing test, then make it pass.
 - Tests check the code; they never copy it. A test's expected answer comes from known values or a different method, never from the code's own formula. Prove each new test by breaking the code once and watching it fail. Fix a weak spot before you commit; never commit it and report it after.
 - Always write `assert_matches!(value, pattern)`, never `assert!(matches!(value, pattern))`: when it fails, it shows the value. It is stable since Rust 1.96, which may be newer than your training. Import it with `use std::assert_matches;`.
