@@ -14,10 +14,12 @@ What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - BREAKING: `Coordinates` are checked, and rounded to 0.00001° (about 1 m).
 - BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`.
 - BREAKING: `BadiDateError` holds every error, `CoordinatesError` included.
+- BREAKING: `standard_midnight` replaces `midnight`: 0:00 standard time, so 1:00 on the clock during daylight saving time, not 0:00.
 - ADD: years to 1155 BE (2999 CE), from published astronomy. 0.2 stopped at 221 BE.
 - ADD: `ClockRegion`: where the Bahá’ís keep clock times instead of sunset, by each country's rule. Outside them, clock times begin beyond 60° north and south, not 66°.
 - ADD: `BadiDateTime`, a date with a clock time, and `LocalMoments`, for a clock time that happens once, twice or never on a date.
-- ADD: sunrise, solar noon and sunset, as observed and as the real Sun.
+- ADD: sunrise and sunset, as observed and as the real Sun; `solar_noon` and `solar_midnight`, the Sun's everywhere.
+- ADD: `standard_noon`: 12:00 standard time, so 13:00 on the clock during daylight saving time.
 - ADD: `BahaiEvent`: the Feasts, Holy Days, Fast and Ayyám-i-Há in a month or between two dates.
 - ADD: weekdays (`BadiWeekday`), and the Váḥid, Kull-i-S͟hay’ and year names (`BadiCycle`, `YearName`).
 - ADD: approximate locations from a time zone, `Location::approximate_from_time_zone`.

@@ -102,10 +102,9 @@ fn rule(rule: &Rule) -> String {
 /// The times as Rust, a field to a line, indented by `indent`.
 fn times(times: &SunTimes, indent: &str) -> String {
     format!(
-        "SunTimes {{\n{indent}    sunset: {},\n{indent}    sunrise: {},\n{indent}    noon: {},\n{indent}}}",
+        "SunTimes {{\n{indent}    sunset: {},\n{indent}    sunrise: {},\n{indent}}}",
         rule(&times.sunset),
-        rule(&times.sunrise),
-        rule(&times.noon)
+        rule(&times.sunrise)
     )
 }
 

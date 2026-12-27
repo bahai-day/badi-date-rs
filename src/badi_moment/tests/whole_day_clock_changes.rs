@@ -53,7 +53,10 @@ fn the_skipped_date_never_happens() {
     let start = date.start(&apia());
     assert_eq!(start, date.end(&apia()).unwrap());
     assert_eq!(start.sunrise(), sharaf_1().sunrise(&apia()));
-    assert_eq!(start.midnight(), sharaf_1().midnight(&apia()));
+    assert_eq!(
+        start.standard_midnight(),
+        sharaf_1().standard_midnight(&apia())
+    );
     for hour in [0, 6, 12, 18, 21] {
         let time = Time::hms(hour, 0, 0);
         let moments = date.and_time(time).and_location(&apia()).unwrap();

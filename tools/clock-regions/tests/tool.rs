@@ -180,15 +180,15 @@ fn reads_clock_times() {
     let read = |text: &str| toml::from_str::<SunTimes>(text);
     let times = read(
         "sunset = { clock = \"18:00\", standard_time = true, sun_in_fast = true }\n\
-         sunrise = { clock = \"06:30\" }\n\
-         noon = \"sun\"",
+         sunrise = { clock = \"06:30\" }",
     )
     .unwrap();
     assert_eq!(times.sunset, clock(1080, true, true));
     assert_eq!(times.sunrise, clock(390, false, false));
-    assert_eq!(times.noon, SUN);
+    let sun = read("sunset = \"sun\"\nsunrise = \"sun\"").unwrap();
+    assert_eq!((sun.sunset, sun.sunrise), (SUN, SUN));
     for bad in ["24:00", "6:30", "06:60", "noon"] {
-        let text = format!("sunset = {{ clock = \"{bad}\" }}\nsunrise = \"sun\"\nnoon = \"sun\"");
+        let text = format!("sunset = {{ clock = \"{bad}\" }}\nsunrise = \"sun\"");
         assert_matches!(read(&text), Err(_), "{bad}");
     }
 }
@@ -409,7 +409,7 @@ fn project(name: &str, sources: &[(&str, Bounds)], regions: &str) -> std::path::
     let folder = std::env::temp_dir().join(format!("clock-regions-{name}"));
     let _ = std::fs::remove_dir_all(&folder);
     let mut toml = String::from(
-        "[fallback]\nlatitude = 60\ntimes = { sunset = \"sun\", sunrise = \"sun\", noon = \"sun\" }\n\
+        "[fallback]\nlatitude = 60\ntimes = { sunset = \"sun\", sunrise = \"sun\" }\n\
          [tolerance]\nnear = 3_000\nborder = 1\nsea = 1\n\
          [crs]\nutm = \"+proj=utm +zone=31 +ellps=WGS84 +units=m +no_defs\"\n\
          [neighbours]\nsource = \"countries\"\nfield = \"ADM0_A3\"\n\
@@ -445,7 +445,7 @@ fn project(name: &str, sources: &[(&str, Bounds)], regions: &str) -> std::path::
         let region = &line["name = ".len()..];
         toml.push_str(&format!(
             "[[rulings]]\ncountry = {region}\nrule = \"\"\nthe_crate = \"\"\nregion = {region}\n\
-             area = \"\"\ntimes = {{ sunset = \"sun\", sunrise = \"sun\", noon = \"sun\" }}\nsources = []\n"
+             area = \"\"\ntimes = {{ sunset = \"sun\", sunrise = \"sun\" }}\nsources = []\n"
         ));
     }
     let path = folder.join("clock-regions.toml");
@@ -706,7 +706,7 @@ rule = "18:00"
 the_crate = "the rule"
 region = "Finland"
 area = "Finland"
-times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:00" }, noon = { clock = "12:00" } }
+times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:00" } }
 sources = []
 
 [[rulings]]
@@ -715,7 +715,7 @@ rule = "18:00"
 the_crate = "the rule"
 region = "Canada"
 area = "Canada"
-times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:30" }, noon = { clock = "12:00" } }
+times = { sunset = { clock = "18:00" }, sunrise = { clock = "06:30" } }
 sources = []
 "#
     ))
@@ -787,7 +787,6 @@ area = "Ruritania"
 note = "Its land only."
 times.sunset = { clock = "18:00", standard_time = true, sun_in_fast = true }
 times.sunrise = { clock = "06:30", sun_in_fast = true }
-times.noon = "sun"
 sources = [
     { kind = "rule", text = "The National Spiritual Assembly, 1 May 2020: \"at 18:00\"", url = "https://example.org/rule", retrieved = "2 May 2026" },
     { kind = "boundary", text = "Ruritania Act 1900, section 1", url = "https://example.org/act" },
@@ -812,7 +811,7 @@ fn writes_a_region_s_docs() {
     assert_eq!(
         docs::region(&rulings[0]),
         "Ruritania: the day begins at 18:00 standard time (19:00 during \
-         daylight saving), sunrise 06:30, the real noon; the real sunset and \
+         daylight saving), sunrise 06:30; the real sunset and \
          sunrise during ‘Alá. Its land only.\n\
          \n\
          - Rule: The National Spiritual Assembly, 1 May 2020: \"at 18:00\", \
@@ -825,9 +824,8 @@ fn writes_a_region_s_docs() {
         docs::times(&SunTimes {
             sunset: SUN,
             sunrise: SUN,
-            noon: SUN,
         }),
-        "the day begins at sunset, the real sunrise, the real noon"
+        "the day begins at sunset, the real sunrise"
     );
     assert_eq!(docs::variant("United Kingdom"), "UnitedKingdom");
 }
@@ -842,7 +840,6 @@ fn writes_the_table_of_countries() {
         times: SunTimes {
             sunset: clock(1080, false, false),
             sunrise: clock(360, false, false),
-            noon: clock(720, false, false),
         },
     };
     assert_eq!(
@@ -853,7 +850,7 @@ fn writes_the_table_of_countries() {
          | Borduria | none found | the fallback |\n\
          \n\
          The fallback, outside every region beyond 60° north or south: the \
-         day begins at 18:00, sunrise 06:00, noon 12:00.\n\
+         day begins at 18:00, sunrise 06:00.\n\
          \n\
          Sources for the countries without a region:\n\
          \n\
@@ -933,7 +930,7 @@ fn regions_file_is_complete() {
     );
     // A region's ruling needs its times and area.
     let finland = text.find("region = \"Finland\"").unwrap();
-    for field in ["times.noon", "area"] {
+    for field in ["times.sunrise", "area"] {
         let at = finland + text[finland..].find(&format!("\n{field} = ")).unwrap();
         let end = at + 1 + text[at + 1..].find('\n').unwrap();
         let path = std::env::temp_dir().join("clock-regions-no-field.toml");

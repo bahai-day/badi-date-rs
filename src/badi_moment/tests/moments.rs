@@ -329,8 +329,8 @@ fn day_duration() {
 }
 
 // Finland keeps clock times, and the Sun in the Fast. There as elsewhere,
-// every sunrise and noon is on the Badí‘ date it is asked of, which is the
-// one in progress at that moment.
+// every sunrise, noon and midnight, the Sun's too, is on the Badí‘ date it is
+// asked of, which is the one in progress at that moment.
 #[test]
 fn sunrise_and_noon_are_on_the_date_in_progress() {
     let oulu = location(65.0121, 25.4651, jiff::tz::get!("Europe/Helsinki"));
@@ -338,7 +338,13 @@ fn sunrise_and_noon_are_on_the_date_in_progress() {
     let last_of_ayyamiha = BadiDate::new(182, BadiMonth::AyyamIHa, 5).unwrap();
     for place in [oulu, auckland, littleton(), Location::TEHRAN] {
         for day in last_of_ayyamiha.iter_days().take(30) {
-            for found in [day.sunrise(&place), day.solar_noon(&place)] {
+            for found in [
+                day.sunrise(&place),
+                day.standard_midnight(&place),
+                day.standard_noon(&place),
+                day.solar_midnight(&place),
+                day.solar_noon(&place),
+            ] {
                 assert_eq!(found.date(), day, "{}", found.zoned());
                 let there = BadiMoment::at(found.zoned().timestamp(), &place).unwrap();
                 assert_eq!(found.date(), there.date(), "{}", found.zoned());

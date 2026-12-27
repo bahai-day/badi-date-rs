@@ -320,7 +320,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
             place.sunset(day).map(Some),
             place.sunrise(day).map(Some),
             place.solar_noon(day).map(Some),
-            place.real_solar_noon(day).map(Some),
+            place.solar_midnight(day).map(Some),
             place.real_sunset(day),
             place.real_sunrise(day),
         ] {
@@ -339,7 +339,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
 fn a_clock_change_at_noon_does_not_skip_the_day() {
     let khartoum = Location::approximate_from_time_zone(tz::get!("Africa/Khartoum")).unwrap();
     let date = BadiDate::try_from(Date::new(2000, 1, 15).unwrap()).unwrap();
-    let midnight = date.midnight(&khartoum);
+    let midnight = date.standard_midnight(&khartoum);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),
         "2000-01-14T22:00:00Z"
@@ -354,7 +354,7 @@ fn a_clock_change_at_noon_does_not_skip_the_day() {
 fn midnight_in_a_gap_is_the_first_moment_after_it() {
     let abidjan = Location::approximate_from_time_zone(tz::get!("Africa/Abidjan")).unwrap();
     let date = BadiDate::try_from(Date::new(1912, 1, 1).unwrap()).unwrap();
-    let midnight = date.midnight(&abidjan);
+    let midnight = date.standard_midnight(&abidjan);
     assert_eq!(
         midnight.zoned().timestamp().to_string(),
         "1912-01-01T00:16:08Z"

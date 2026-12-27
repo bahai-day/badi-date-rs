@@ -51,14 +51,13 @@ pub struct Fallback {
     pub times: SunTimes,
 }
 
-/// The times a place keeps: its sunset, when the day begins; its sunrise;
-/// and its noon.
+/// The times a place keeps: its sunset, when the day begins, and its
+/// sunrise.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SunTimes {
     pub sunset: Rule,
     pub sunrise: Rule,
-    pub noon: Rule,
 }
 
 /// One time: the real sun (`"sun"`), or a clock time.
@@ -69,7 +68,7 @@ pub enum Rule {
     Clock(Clock),
 }
 
-/// The word `"sun"`: the real sunset, sunrise or noon.
+/// The word `"sun"`: the real sunset or sunrise.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 pub enum SunWord {
     #[serde(rename = "sun")]
@@ -78,8 +77,8 @@ pub enum SunWord {
 
 /// A clock time, `"HH:MM"`; in standard time, an hour later during
 /// daylight saving; the real sun instead during the Fast: for sunset, the
-/// sunsets that begin and end each day of ‘Alá, and for sunrise and noon,
-/// each day of ‘Alá.
+/// sunsets that begin and end each day of ‘Alá, and for sunrise, each
+/// day of ‘Alá.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Clock {

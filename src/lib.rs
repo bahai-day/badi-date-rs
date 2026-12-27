@@ -162,14 +162,18 @@
 //!   (US Naval Observatory definition: Sun's center 50′ below a sea-level
 //!   horizon). Solar noon is when the Sun crosses the north-south line, close to
 //!   its highest point of the day.
-//! - **Observed or real:** `sunset`, `sunrise`, and `solar_noon` give the times
-//!   the Bahá’ís at a location observe, which may be clock times. `real_sunset`,
-//!   `real_sunrise`, and `real_solar_noon` always give the actual Sun.
+//! - **Observed or real:** `sunset` and `sunrise` give the times the Bahá’ís at
+//!   a location observe, which may be clock times. `real_sunset` and
+//!   `real_sunrise` always give the actual Sun.
+//! - **Noon and midnight:** `standard_noon` and `standard_midnight` are 12:00
+//!   and 0:00 in standard time, the clock without daylight saving, everywhere:
+//!   so 13:00 and 1:00 on the clock during daylight saving time. `solar_noon` and `solar_midnight` are the Sun's everywhere. All four
+//!   fall on the Badí‘ date asked for: its midnight first, then its noon.
 //! - **Clock regions:** Locations inside a [`ClockRegion`] (such as Alaska,
 //!   northern Canada, Finland, Iceland, Norway, or Shetland) follow that
 //!   region's National Spiritual Assembly rule. Outside those regions and
-//!   beyond 60° N or S, the crate falls back to 18:00 for day start, 06:00 for
-//!   sunrise, and 12:00 for noon.
+//!   beyond 60° N or S, the crate falls back to 18:00 for day start and 06:00
+//!   for sunrise.
 //!
 //! ## Edge cases
 //!

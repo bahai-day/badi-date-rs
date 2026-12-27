@@ -428,8 +428,15 @@ fn a_date_that_never_happened_moves_to_the_next_real_day() {
     assert_eq!(skipped.start(&place), next.start(&place));
     assert_eq!(skipped.sunrise(&place), next.sunrise(&place));
     assert_eq!(skipped.solar_noon(&place), next.solar_noon(&place));
-    assert_eq!(skipped.midnight(&place), next.midnight(&place));
-    assert_eq!(clock(&skipped.midnight(&place)), "2011-12-31T00:00:00");
+    assert_eq!(
+        skipped.standard_midnight(&place),
+        next.standard_midnight(&place)
+    );
+    // 0:00 standard time: Samoa was on daylight saving time.
+    assert_eq!(
+        clock(&skipped.standard_midnight(&place)),
+        "2011-12-31T01:00:00"
+    );
 }
 
 // As Jiff reads it.

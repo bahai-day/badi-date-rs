@@ -121,9 +121,20 @@ fn a_day_skipped_at_the_date_line() {
         assert_eq!(never.start(&place).date(), next, "{name}");
         assert_eq!(never.sunrise(&place), next.sunrise(&place), "{name}");
         assert_eq!(never.solar_noon(&place), next.solar_noon(&place), "{name}");
+        // Samoa was on daylight saving time then.
+        let midnight = if name == "Apia" {
+            "01:00:00"
+        } else {
+            "00:00:00"
+        };
         assert_eq!(
-            clock(&never.midnight(&place)),
-            format!("{after}T00:00:00"),
+            clock(&never.standard_midnight(&place)),
+            format!("{after}T{midnight}"),
+            "{name}"
+        );
+        assert_eq!(
+            never.standard_noon(&place),
+            next.standard_noon(&place),
             "{name}"
         );
         for hour in 0..24 {
@@ -235,11 +246,229 @@ fn both_60th_parallels_all_the_way_round() {
                 format!("{day}T18:00:00")
             );
             assert_eq!(clock(&date.sunrise(&beyond)), format!("{day}T06:00:00"));
-            assert_eq!(clock(&date.solar_noon(&beyond)), format!("{day}T12:00:00"));
+            assert_eq!(
+                clock(&date.standard_noon(&beyond)),
+                format!("{day}T12:00:00")
+            );
             // The real Sun is still there to ask for, a metre away.
             let real = beyond.real_sunset(day.parse().unwrap()).unwrap().unwrap();
             let apart = (real.timestamp() - sunset).abs();
             assert!(apart < SignedDuration::from_secs(1), "{context}: {apart}");
+        }
+    }
+}
+
+/// Places that keep the real Sun, on both sides of the equator.
+fn sun_places() -> [Location; 6] {
+    [
+        Location::TEHRAN,
+        place(39.613319, -105.016647, "America/Denver"),
+        place(-1.2921, 36.8219, "Africa/Nairobi"),
+        place(-36.8485, 174.7633, "Pacific/Auckland"),
+        place(-54.8019, -68.3030, "America/Argentina/Ushuaia"),
+        place(51.5074, -0.1278, "Europe/London"),
+    ]
+}
+
+// `standard_midnight` and `standard_noon` are 0:00 and 12:00 standard time on the same Badí‘
+// date, so 12 hours apart, and later on the clock by what daylight saving
+// adds. The clocks are IANA's.
+#[test]
+fn midnight_and_noon_are_in_standard_time() {
+    let tromso = place(69.6492, 18.9553, "Europe/Oslo");
+    let auckland = place(-36.8485, 174.7633, "Pacific/Auckland");
+    let nairobi = place(-1.2921, 36.8219, "Africa/Nairobi");
+    for (place, day, midnight, noon) in [
+        // Winter and summer; then the days the clock goes from 2:00 to 3:00,
+        // and from 3:00 to 2:00, between midnight and noon.
+        (&tromso, "2026-12-21", "00:00:00", "12:00:00"),
+        (&tromso, "2026-06-21", "01:00:00", "13:00:00"),
+        (&tromso, "2026-03-29", "00:00:00", "13:00:00"),
+        (&tromso, "2026-10-25", "01:00:00", "12:00:00"),
+        // South of the equator, summer is in March.
+        (&auckland, "2026-03-21", "01:00:00", "13:00:00"),
+        (&auckland, "2026-06-21", "00:00:00", "12:00:00"),
+        // No daylight saving, on the first and last supported dates too.
+        (&nairobi, "1844-03-21", "00:00:00", "12:00:00"),
+        (&nairobi, "2026-06-21", "00:00:00", "12:00:00"),
+        (&nairobi, "2999-03-19", "00:00:00", "12:00:00"),
+        // Daylight saving begins at 0:00, which the clock jumps over.
+        (
+            &place(30.0444, 31.2357, "Africa/Cairo"),
+            "2026-04-24",
+            "01:00:00",
+            "13:00:00",
+        ),
+        // Daylight saving of 30 minutes, and of 2 hours.
+        (
+            &place(-31.5553, 159.0821, "Australia/Lord_Howe"),
+            "2026-01-15",
+            "00:30:00",
+            "12:30:00",
+        ),
+        (
+            &place(-72.0117, 2.5350, "Antarctica/Troll"),
+            "2026-06-21",
+            "02:00:00",
+            "14:00:00",
+        ),
+        // The standard time itself changed, from 12:00 to 13:00.
+        (
+            &place(15.5007, 32.5599, "Africa/Khartoum"),
+            "2000-01-15",
+            "00:00:00",
+            "13:00:00",
+        ),
+        // The clock crossed the date line during daylight saving, so the
+        // standard time before it is a day off.
+        (
+            &place(-13.8333, -171.7667, "Pacific/Apia"),
+            "2011-12-31",
+            "01:00:00",
+            "13:00:00",
+        ),
+        // Turkey's last daylight saving: that September it became the
+        // standard time.
+        (
+            &place(41.0082, 28.9784, "Europe/Istanbul"),
+            "2016-07-15",
+            "01:00:00",
+            "13:00:00",
+        ),
+    ] {
+        let date = ending(day);
+        let start = date.start(place);
+        for (found, time) in [
+            (date.standard_midnight(place), midnight),
+            (start.standard_midnight(), midnight),
+            (date.standard_noon(place), noon),
+            (start.standard_noon(), noon),
+        ] {
+            assert_eq!(clock(&found), format!("{day}T{time}"), "{place:?}");
+            assert_eq!(found.date(), date, "{place:?} {day}");
+        }
+        assert_eq!(
+            date.standard_noon(place).zoned().timestamp()
+                - date.standard_midnight(place).zoned().timestamp(),
+            SignedDuration::from_hours(12),
+            "{place:?} {day}"
+        );
+    }
+}
+
+// The solar midnight is halfway between the solar noons on each side of it.
+// The Sun's noon moves by at most 30 seconds a day, and that movement changes
+// slowly, so the halfway point is right to within 2 seconds.
+#[test]
+fn solar_midnight_is_halfway_between_the_noons() {
+    for place in sun_places() {
+        for day in ["2026-02-11", "2026-03-21", "2026-06-21", "2026-12-21"] {
+            let date = ending(day);
+            let before = (date - 1.day()).solar_noon(&place).zoned().timestamp();
+            let after = date.solar_noon(&place).zoned().timestamp();
+            let halfway = before + (after - before) / 2;
+            let midnight = date.solar_midnight(&place);
+            let off = (midnight.zoned().timestamp() - halfway).abs();
+            assert!(off < SignedDuration::from_secs(2), "{place:?} {day}: {off}");
+            assert_eq!(midnight.date(), date, "{place:?} {day}");
+            let start = date.start(&place);
+            assert_eq!(start.solar_midnight(), midnight);
+        }
+    }
+}
+
+// The solar noon and midnight are the Sun's where clock times are kept too,
+// also in the polar day and night: each within 17 minutes (the most the Sun
+// runs ahead or behind) of the mean one, 4 minutes earlier for each degree
+// east. Tromsø at 18.9553° E: 10:44 and 22:44 UTC; Reykjavík at 21.9426° W:
+// 13:28 and 1:28 UTC. In Tromsø in winter, the solar midnight comes before
+// 0:00 on the clock (23:42 on 20 December), on the same Badí‘ date.
+#[test]
+fn solar_noon_and_midnight_where_clock_times_are_kept() {
+    let tromso = place(69.6492, 18.9553, "Europe/Oslo");
+    let reykjavik = place(64.1466, -21.9426, "Atlantic/Reykjavik");
+    for (place, day, midnight, noon) in [
+        (
+            &tromso,
+            "2026-06-21",
+            "2026-06-20T22:44:00Z",
+            "2026-06-21T10:44:00Z",
+        ),
+        (
+            &tromso,
+            "2026-12-21",
+            "2026-12-20T22:44:00Z",
+            "2026-12-21T10:44:00Z",
+        ),
+        (
+            &reykjavik,
+            "2026-06-21",
+            "2026-06-21T01:28:00Z",
+            "2026-06-21T13:28:00Z",
+        ),
+        (
+            &reykjavik,
+            "2026-12-21",
+            "2026-12-21T01:28:00Z",
+            "2026-12-21T13:28:00Z",
+        ),
+    ] {
+        let date = ending(day);
+        for (found, mean) in [
+            (date.solar_midnight(place), midnight),
+            (date.solar_noon(place), noon),
+        ] {
+            let mean: Timestamp = mean.parse().unwrap();
+            let off = (found.zoned().timestamp() - mean).abs();
+            assert!(off <= SignedDuration::from_mins(17), "{day}: {found:?}");
+            assert_eq!(found.date(), date, "{day}: {found:?}");
+        }
+    }
+    let before_zero = ending("2026-12-21").solar_midnight(&tromso);
+    assert_eq!(
+        before_zero.zoned().date(),
+        "2026-12-20".parse::<Date>().unwrap()
+    );
+}
+
+// The first supported solar midnight is that of 1 Bahá 1 BE; the last, of
+// 19 ‘Alá’ 1155 BE.
+#[test]
+fn solar_midnight_outside_the_calendar_is_an_error() {
+    let ushuaia = place(-54.8019, -68.3030, "America/Argentina/Ushuaia");
+    for (day, supported) in [
+        ("1844-03-20", false),
+        ("1844-03-21", true),
+        ("2999-03-19", true),
+        ("2999-03-20", false),
+    ] {
+        let found = ushuaia.solar_midnight(day.parse().unwrap());
+        assert_eq!(found.is_ok(), supported, "{day}: {found:?}");
+    }
+    assert_matches!(
+        ushuaia.solar_midnight(Date::new(3001, 6, 1).unwrap()),
+        Err(BadiDateError::DateNotSupported)
+    );
+}
+
+// Kanton's clock is on UTC in the time zone data until people settled there in
+// 1937, so 1 Bahá 1 BE begins there about 05:30 on 21 March 1844, and the 0:00
+// on that date is 22 March's.
+#[test]
+fn midnight_at_kanton() {
+    let kanton = place(-2.8106, -171.6810, "Pacific/Kanton");
+    for (date, expected) in [
+        (first_date(), "1844-03-22T00:00:00"),
+        (ending("1900-06-21"), "1900-06-22T00:00:00"),
+        (ending("1937-09-02"), "1937-09-02T00:00:00"),
+        (ending("2026-06-21"), "2026-06-21T00:00:00"),
+    ] {
+        for midnight in [
+            date.standard_midnight(&kanton),
+            date.start(&kanton).standard_midnight(),
+        ] {
+            assert_eq!(clock(&midnight), expected);
+            assert_eq!(midnight.date(), date);
         }
     }
 }
@@ -285,7 +514,8 @@ fn the_real_sun_at_the_ends_of_jiff_is_an_error() {
             for result in [
                 place.real_sunset(day),
                 place.real_sunrise(day),
-                place.real_solar_noon(day).map(Some),
+                place.solar_noon(day).map(Some),
+                place.solar_midnight(day).map(Some),
             ] {
                 assert_matches!(
                     result,

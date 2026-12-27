@@ -137,16 +137,16 @@ fn sunrise_of_a_badi_date_time() {
     assert!((tomorrow.zoned().timestamp() - usno).abs() <= SignedDuration::from_mins(1));
 }
 
-// The real solar noon against the US Naval Observatory's upper transit
+// The solar noon against the US Naval Observatory's upper transit
 // (rounded to the minute, standard time, retrieved 23 December 2026 from
 // https://aa.usno.navy.mil/api/rstt/oneday?date=DATE&coords=LAT,LON&tz=OFFSET&dst=false):
 // Ṭihrán 20 March 2026 12:12 (+03:30), Littleton 27 April 2026 11:58
 // (−07:00), Australia/Sydney 21 June 2026 11:57 (+10:00). Where the Sun does not
 // rise, noon still comes: Tromsø, 21 December 2026, civil twilight 09:31
-// to 13:53 (+01:00), noon midway, 11:42, while the kept noon is 12:00 on
-// the clock.
+// to 13:53 (+01:00), noon midway, 11:42, while `standard_noon` is 12:00 on the
+// clock.
 #[test]
-fn real_solar_noon() {
+fn solar_noon() {
     let near = |moment: Timestamp, usno: Timestamp| {
         assert!(
             (moment - usno).abs() <= SignedDuration::from_mins(1),
@@ -167,33 +167,26 @@ fn real_solar_noon() {
         at(jiff::tz::get!("Asia/Tehran"), 2026, 3, 20, 12, 12),
     );
     assert_eq!(noon.date(), moment.date());
-    let real = moment.real_solar_noon();
-    assert_eq!(real.timestamp(), noon.zoned().timestamp());
-    let there = BadiMoment::at(real, &Location::TEHRAN).unwrap();
-    assert_eq!(there.date(), moment.date());
 
-    let littleton = littleton().real_solar_noon(day(2026, 4, 27)).unwrap();
+    let littleton = littleton().solar_noon(day(2026, 4, 27)).unwrap();
     near(
         littleton.timestamp(),
         at(jiff::tz::get!("Etc/GMT+7"), 2026, 4, 27, 11, 58),
     );
     let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
     near(
-        sydney
-            .real_solar_noon(day(2026, 6, 21))
-            .unwrap()
-            .timestamp(),
+        sydney.solar_noon(day(2026, 6, 21)).unwrap().timestamp(),
         at(jiff::tz::get!("Australia/Sydney"), 2026, 6, 21, 11, 57),
     );
 
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let moment = BadiMoment::at(at(jiff::tz::TimeZone::UTC, 2026, 12, 21, 12, 0), &tromso).unwrap();
     near(
-        moment.real_solar_noon().timestamp(),
+        moment.solar_noon().zoned().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 11, 42),
     );
     assert_eq!(
-        moment.solar_noon().zoned().timestamp(),
+        moment.standard_noon().zoned().timestamp(),
         at(jiff::tz::get!("Europe/Oslo"), 2026, 12, 21, 12, 0)
     );
 }
@@ -244,7 +237,7 @@ fn real_sun_times_on_the_last_supported_date() {
     assert_eq!(sunset, end);
 
     let tromso = last.start(&location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")));
-    let noon: Timestamp = tromso.real_solar_noon().into();
+    let noon = tromso.solar_noon().zoned().timestamp();
     let mean_noon = jiff::tz::TimeZone::UTC
         .at_ymd_hms(2999, 3, 19, 10, 44, 0)
         .unwrap();

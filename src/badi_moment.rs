@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location,
-    badi_year::last_day,
+    badi_year::last_day, location::NOON,
 };
 
 #[cfg(test)]
@@ -236,11 +236,8 @@ impl BadiMoment {
             .expect("real sunrise search cannot fail for a valid location and date")
     }
 
-    /// Returns the local solar noon for this Badí‘ date as observed at this
-    /// location (real solar noon, or a fixed clock time in a [`ClockRegion`](crate::ClockRegion)
-    /// or beyond 60°).
-    ///
-    /// For the astronomical solar noon everywhere, use [`Self::real_solar_noon`].
+    /// Returns the Sun's noon during this moment's Badí‘ date
+    /// ([`Location::solar_noon`]).
     pub fn solar_noon(&self) -> BadiMoment {
         self.at_same_location(
             self.location
@@ -248,17 +245,6 @@ impl BadiMoment {
                 .expect("solar noon is always defined for a valid Badí‘ date and location"),
         )
         .expect("solar noon is always within the supported range")
-    }
-
-    /// Returns the astronomical solar noon on the Gregorian day this Badí‘
-    /// date ends on, ignoring any fixed clock-time rule, on the location's
-    /// clock. For the Badí‘ date in progress then, pass it to [`Self::at`].
-    ///
-    /// Solar noon occurs every day, even during polar day or polar night.
-    pub fn real_solar_noon(&self) -> ZonedDateTime {
-        self.location
-            .real_solar_noon(Date::from(self.date))
-            .expect("real solar noon is always defined for a valid location and date")
     }
 
     /// Returns the astronomical sunset in the evening of the Gregorian day
@@ -274,16 +260,29 @@ impl BadiMoment {
             .expect("real sunset search cannot fail for a valid location and date")
     }
 
-    /// Returns midnight (`00:00:00`) at the start of the Gregorian day this
-    /// Badí‘ date ends on, on the location's clock.
-    ///
-    /// See [`BadiDate::midnight`] for daylight saving time.
-    ///
-    /// # Panics
-    ///
-    /// Panics when [`BadiDate::midnight`] does.
-    pub fn midnight(&self) -> BadiMoment {
-        self.date.midnight(&self.location)
+    /// Returns the Sun's midnight during this moment's Badí‘ date
+    /// ([`Location::solar_midnight`]).
+    pub fn solar_midnight(&self) -> BadiMoment {
+        self.at_same_location(
+            self.location
+                .solar_midnight(Date::from(self.date))
+                .expect("solar midnight is always defined for a valid Badí‘ date and location"),
+        )
+        .expect("solar midnight is always within the supported range")
+    }
+
+    /// Returns noon in standard time on this moment's Badí‘ date: 12:00, or
+    /// 13:00 on the clock during daylight saving time
+    /// ([`BadiDate::standard_noon`]).
+    pub fn standard_noon(&self) -> BadiMoment {
+        self.date.standard_noon(&self.location)
+    }
+
+    /// Returns midnight in standard time on this moment's Badí‘ date: 0:00, or
+    /// 1:00 on the clock during daylight saving time
+    /// ([`BadiDate::standard_midnight`]).
+    pub fn standard_midnight(&self) -> BadiMoment {
+        self.date.standard_midnight(&self.location)
     }
 }
 
@@ -331,11 +330,9 @@ impl BadiDate {
         self.start(location).sunrise()
     }
 
-    /// Returns the local solar noon during this Badí‘ date at `location`, as
-    /// observed there (real solar noon, or a fixed clock time in a [`ClockRegion`](crate::ClockRegion)
-    /// or beyond 60°).
+    /// Returns the Sun's noon during this Badí‘ date at `location`
+    /// ([`Location::solar_noon`]).
     ///
-    /// For the astronomical solar noon everywhere, see [`Location::real_solar_noon`].
     /// If this date never happens at `location`, returns the solar noon of the
     /// next date that does ([`Self::start`]).
     pub fn solar_noon(&self, location: &Location) -> BadiMoment {
@@ -362,26 +359,63 @@ impl BadiDate {
             .map_err(BadiDateError::from_jiff_range)
     }
 
-    /// Returns midnight (`00:00:00`) at the start of the Gregorian day this
-    /// Badí‘ date ends on, on `location`'s clock.
+    /// Returns the Sun's midnight during this Badí‘ date at `location`
+    /// ([`Location::solar_midnight`]).
     ///
-    /// If a daylight saving time change skips `00:00:00`, returns the first
-    /// valid moment of that day. If the clock skipped the whole day, returns
-    /// midnight of the next day it did not skip.
+    /// If this date never happens at `location`, returns the solar midnight of
+    /// the next date that does ([`Self::start`]).
+    pub fn solar_midnight(&self, location: &Location) -> BadiMoment {
+        self.start(location).solar_midnight()
+    }
+
+    /// Returns noon in standard time: 12:00, or 13:00 on the clock during
+    /// daylight saving time. For the Sun's noon, see [`Self::solar_noon`].
     ///
-    /// # Panics
+    /// "Standard" is standard time, the clock without daylight saving. It is
+    /// the same rule everywhere, on this Badí‘ date at `location`: the one the
+    /// National Spiritual Assembly of Norway gives for noon
+    /// ([`ClockRegion::Norway`](crate::ClockRegion::Norway)). Where daylight
+    /// saving is not an hour, the clock is ahead by what it is: 12:30 on Lord
+    /// Howe Island.
     ///
-    /// Panics on 1 Bahá 1 BE if the date begins after midnight, which this
-    /// crate [does not represent](crate#edge-cases). In the time zone data only
-    /// `Pacific/Kanton` before 31 August 1937 does this: nobody lived there, so
-    /// the [database](https://github.com/eggert/tz/blob/main/australasia) gives
-    /// it no local time and puts it on UTC.
-    pub fn midnight(&self, location: &Location) -> BadiMoment {
-        location
-            .this_or_next_day_not_skipped(Date::from(*self))
-            .and_then(|day| location.on_clock(day, Time::MIN))
-            .and_then(|midnight| BadiMoment::at(midnight, location))
+    /// If the clock jumped over 12:00 to a new standard time (as in Khartoum on
+    /// 15 January 2000), returns the first moment after the jump. If this date
+    /// never happens at `location`, returns noon on the next date that does
+    /// ([`Self::start`]).
+    pub fn standard_noon(&self, location: &Location) -> BadiMoment {
+        self.at_standard_time(NOON, location)
+            .expect("noon is within the calendar")
+    }
+
+    /// Returns midnight in standard time: 0:00, or 1:00 on the clock during
+    /// daylight saving time. For the Sun's midnight, see
+    /// [`Self::solar_midnight`].
+    ///
+    /// It is on this Badí‘ date at `location`, before the date's noon, by the
+    /// same rule as [`Self::standard_noon`].
+    ///
+    /// If the clock jumped over 0:00 to a new standard time (as in Abidjan on
+    /// 1 January 1912), returns the first moment after the jump. If this date
+    /// never happens at `location`, returns midnight on the next date that does
+    /// ([`Self::start`]).
+    pub fn standard_midnight(&self, location: &Location) -> BadiMoment {
+        self.at_standard_time(Time::MIN, location)
             .expect("midnight is within the calendar")
+    }
+
+    /// This date at `time` in standard time, or the first moment after a jump
+    /// over it.
+    fn at_standard_time(
+        &self,
+        time: Time,
+        location: &Location,
+    ) -> Result<BadiMoment, BadiDateError> {
+        let date = self.checked_start(location)?.date;
+        let moment = match date.and_time(time).and_location(location)?.earliest() {
+            Some(moment) => moment.moment,
+            None => location.on_clock(Date::from(date), time)?,
+        };
+        BadiMoment::at(location.in_standard_time(moment, time)?, location)
     }
 }
 

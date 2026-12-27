@@ -58,14 +58,13 @@ These `BadiMoment` methods return their value directly, so remove the `?` or
 
 | Method | Returns |
 |--------|---------|
-| `now`, `sunrise`, `solar_noon`, `midnight` | `BadiMoment` |
-| `real_solar_noon` | `ZonedDateTime` |
+| `now`, `sunrise`, `standard_midnight`, `standard_noon`, `solar_midnight`, `solar_noon` | `BadiMoment` |
 | `real_sunrise`, `real_sunset` | `Option<ZonedDateTime>`: `None` on a day the Sun does not rise or set |
 
-So do `start`, `sunrise`, `solar_noon` and `midnight` of a `BadiDate`, each with
-a `&Location`.
+So do `start`, `sunrise`, `standard_midnight`, `standard_noon`, `solar_midnight` and `solar_noon`
+of a `BadiDate`, each with a `&Location`.
 
-For the Badí‘ date at a real sunrise, sunset or solar noon, pass the time to
+For the Badí‘ date at a real sunrise or sunset, pass the time to
 `BadiMoment::at`. `Location::now()` is a shorthand for `BadiMoment::now`.
 
 For values you know are good, `BadiDate::constant` and
@@ -119,7 +118,8 @@ the sunset that begins it.
 | `LocalBadiDate::from_datetime(now, Some(coordinates))` | `BadiMoment::at(now, &location)` |
 | `LocalBadiDate::from_datetime(now, None)` | the same, with `Location::approximate_from_time_zone(zone)?` |
 | `LocalBadiDate::new(year, month, day, zone, coordinates)` | `BadiDate::new(year, month, day)`, with the `Location` kept beside it |
-| `date.start()`, `date.midnight()` | `date.start(&location)`, `date.midnight(&location)` |
+| `date.start()` | `date.start(&location)` |
+| `date.midnight()` | `date.standard_midnight(&location)`: now 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(time).and_location(&location)?` |
 | `date.end()` | `date.end(&location)?` |
 | `date.timezone()`, `date.coordinates()` | `location.time_zone()`, `location.coordinates()` |
 | `BadiDateOps`, `HolyDayProviding` | `BadiDateLike` |

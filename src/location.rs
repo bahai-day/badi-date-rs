@@ -19,7 +19,7 @@ use crate::{
 
 /// Noon on the clock: each evening's sunset is searched for from the mean
 /// solar noon nearest it to the next.
-const NOON: Time = Time::constant(12, 0, 0, 0);
+pub(crate) const NOON: Time = Time::constant(12, 0, 0, 0);
 
 /// [`BadiDateError::DateNotSupported`] for a `day` before `first`, or after
 /// the last supported day.
@@ -226,12 +226,12 @@ impl Location {
         SunEvent::Sunrise.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
-    /// Returns the solar noon on Gregorian `day` as observed at this location
-    /// (real solar noon, or a fixed clock time in a [`ClockRegion`] or beyond
-    /// 60° N/S).
+    /// Returns the solar noon on Gregorian `day`: when the Sun crosses the
+    /// local meridian, the north-south line, close to its highest point.
     ///
-    /// If the location's clock skipped `day`, returns the next non-skipped
-    /// day's solar noon.
+    /// It is the Sun's everywhere, and comes every day, even during polar day
+    /// or polar night. If the location's clock skipped `day`, returns the next
+    /// non-skipped day's solar noon.
     ///
     /// # Errors
     ///
@@ -241,7 +241,28 @@ impl Location {
     ///   fails.
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         check_day(day, naw_ruz(1)?)?;
-        SunEvent::Noon.at(self, self.this_or_next_day_not_skipped(day)?)
+        let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?;
+        self.crossing_near(SunEvent::Noon, mean, day)
+    }
+
+    /// Returns the solar midnight in the night before Gregorian `day`'s solar
+    /// noon: when the Sun crosses the opposite side of the local meridian,
+    /// close to its lowest point.
+    ///
+    /// It is the Sun's everywhere, and comes every day, even during polar day
+    /// or polar night. It can come before 0:00 on the clock. If the location's
+    /// clock skipped `day`, returns the next non-skipped day's solar midnight.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::solar_noon`].
+    pub fn solar_midnight(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+        check_day(day, naw_ruz(1)?)?;
+        let mean = self
+            .mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?
+            .checked_sub(SignedDuration::from_hours(12))
+            .map_err(BadiDateError::from_jiff_range)?;
+        self.crossing_near(SunEvent::Midnight, mean, day)
     }
 
     /// Returns the astronomical sunset in the evening of Gregorian `date`
@@ -284,20 +305,14 @@ impl Location {
         self.coordinates.sunrise_between(start, end)
     }
 
-    /// Returns the astronomical solar noon (when the Sun crosses the local
-    /// meridian, the north-south line) on Gregorian `date`, ignoring any fixed
-    /// clock-time rule.
-    ///
-    /// Solar noon occurs every day, even during polar day or polar night.
-    ///
-    /// # Errors
-    ///
-    /// - [`BadiDateError::DateNotSupported`] outside the same years as
-    ///   [`Self::real_sunset`].
-    /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
-    ///   fails.
-    pub fn real_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
-        let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(date)?)?;
+    /// The Sun's crossing of the meridian nearest `mean`, the mean solar noon
+    /// or midnight of `date`.
+    fn crossing_near(
+        &self,
+        event: SunEvent,
+        mean: ZonedDateTime,
+        date: Date,
+    ) -> Result<ZonedDateTime, BadiDateError> {
         let margin = SignedDuration::from_mins(30);
         let start = mean
             .checked_sub(margin)
@@ -305,12 +320,12 @@ impl Location {
         let end = mean
             .checked_add(margin)
             .map_err(BadiDateError::from_jiff_range)?;
-        // Not expected: the Sun crosses the meridian once a day, within 17
-        // minutes of the mean solar noon. An error, not a panic, as the
-        // search runs inside `solar-positioning`.
-        self.coordinates
-            .noon_between(start, end)?
-            .ok_or_else(|| self.no_sun_event(SunEvent::Noon, date))
+        // Not expected: the Sun crosses each side of the meridian once a day,
+        // within 17 minutes of the mean solar noon or midnight. An error, not
+        // a panic, as the search runs inside `solar-positioning`.
+        event
+            .find(self.coordinates, start, end)?
+            .ok_or_else(|| self.no_sun_event(event, date))
     }
 
     /// The error for no `event` at this location on the Gregorian `day`.
@@ -325,6 +340,9 @@ impl Location {
                 format!("no sunset at {coordinates} in the evening of {day} ({time_zone})")
             }
             SunEvent::Noon => format!("no solar noon at {coordinates} on {day} ({time_zone})"),
+            SunEvent::Midnight => {
+                format!("no solar midnight at {coordinates} before {day} ({time_zone})")
+            }
         })
     }
 
@@ -421,6 +439,41 @@ impl Location {
             .next()
             .map(|change| change.timestamp().to_zoned_datetime(self.time_zone.clone()))
             .ok_or(BadiDateError::DateNotSupported)
+    }
+
+    /// `time` in standard time on the day of `moment`, which is `time` as this
+    /// location's clock shows it ([`Self::on_clock`]): during daylight saving,
+    /// later on the clock by as much as the clock is ahead, usually an hour.
+    pub(crate) fn in_standard_time(
+        &self,
+        moment: ZonedDateTime,
+        time: Time,
+    ) -> Result<ZonedDateTime, BadiDateError> {
+        let now = moment.timestamp();
+        if !self.time_zone.to_offset_info(now).dst().is_dst() {
+            return Ok(moment);
+        }
+        // The standard time before daylight saving began, or the one after it
+        // ends where the first puts the time on another day: Samoa's clock
+        // crossed the date line during daylight saving. A zone can stay on
+        // daylight saving for good, so the search ahead has an end.
+        let before = self
+            .time_zone
+            .preceding(now)
+            .find(|change| !change.dst().is_dst());
+        let after = self
+            .time_zone
+            .following(now)
+            .take(4)
+            .find(|change| !change.dst().is_dst());
+        let civil = moment.date().to_datetime(time);
+        for change in [before, after].into_iter().flatten() {
+            let standard = self.at_offset(civil, change.offset())?;
+            if standard.date() == moment.date() {
+                return Ok(standard);
+            }
+        }
+        Ok(moment)
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
@@ -1013,9 +1066,9 @@ mod tests {
     }
 
     // The same with clock times: no region's clock skipped a day, so the
-    // South Pole, which keeps the fallback's 06:00 sunrise and 12:00 noon,
-    // on Samoa's clock. The skipped day has Saturday's sunrise and noon at
-    // those clock times, as the real ones do; the sunset is Thursday's.
+    // South Pole, which keeps the fallback's 06:00 sunrise, on Samoa's clock.
+    // The skipped day has Saturday's sunrise at that clock time, as the real
+    // one does; the sunset is Thursday's.
     #[test]
     fn clock_times_on_a_day_the_clock_skipped() {
         let pole = location(-90.0, 0.0, jiff::tz::get!("Pacific/Apia"));
@@ -1026,7 +1079,6 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(pole.sunrise(day(30)).unwrap().timestamp(), at(31, 6));
-        assert_eq!(pole.solar_noon(day(30)).unwrap().timestamp(), at(31, 12));
         assert_eq!(pole.sunset(day(30)).unwrap().timestamp(), at(29, 18));
     }
 

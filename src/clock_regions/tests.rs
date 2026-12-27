@@ -231,77 +231,43 @@ fn clock(location: Location, y: i32, m: u32, d: u32, hour: u32) -> Timestamp {
         .unwrap()
 }
 
-/// The solar noon kept at `location` on the Badí‘ date that ends on `y-m-d`.
-fn noon(location: Location, y: i32, m: u32, d: u32) -> Timestamp {
-    BadiDate::try_from(Date::ymd(y, m, d))
-        .unwrap()
-        .solar_noon(&location)
-        .zoned()
-        .timestamp()
-}
-
-// The kept noon by each rule (each region's rule on `ClockRegion`). Finland:
-// the morning ends at 12:00 in winter time, 13:00 in summer time; during
-// ‘Alá the real noon, as badiDate gives it. Norway: the noon prayer from
-// 12:00, 13:00 in summer time. Alaska: 12:00 standard time, as badiDate.
-// Canada sets no noon, nor does any rule elsewhere beyond 60°: 12:00 on the
-// clock, as badiDate. Shetland keeps the real sun.
+// Noon and midnight are one rule in every region, in the fallback (Nuuk) and
+// with the real sun (Denver): 12:00 and 0:00 standard time, an hour later on
+// the clock in summer time; Iceland has none. The solar noon is the Sun's in
+// all of them, never on the hour. 5 March 2025 is in ‘Alá, when Finland keeps
+// the real sunset and sunrise.
 #[test]
-fn noon_by_each_rule() {
-    let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
-    assert_eq!(
-        noon(helsinki.clone(), 2026, 12, 21),
-        clock(helsinki.clone(), 2026, 12, 21, 12)
-    );
-    assert_eq!(
-        noon(helsinki.clone(), 2026, 6, 21),
-        clock(helsinki.clone(), 2026, 6, 21, 13)
-    );
-    let ala_9 = noon(helsinki.clone(), 2027, 3, 10);
-    assert!(is_real(ala_9), "{ala_9}");
-    assert_eq!(
-        ala_9,
-        helsinki
-            .real_solar_noon(Date::ymd(2027, 3, 10))
-            .unwrap()
-            .timestamp()
-    );
-    let oslo = location(59.9139, 10.7522, jiff::tz::get!("Europe/Oslo"));
-    assert_eq!(
-        noon(oslo.clone(), 2026, 12, 21),
-        clock(oslo.clone(), 2026, 12, 21, 12)
-    );
-    assert_eq!(
-        noon(oslo.clone(), 2026, 6, 21),
-        clock(oslo.clone(), 2026, 6, 21, 13)
-    );
-    // Norway's rule is for all of Norway: Tromsø, 69.6° N, too.
-    let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
-    assert_eq!(
-        noon(tromso.clone(), 2026, 6, 21),
-        clock(tromso.clone(), 2026, 6, 21, 13)
-    );
-    let yellowknife = location(62.454, -114.3718, jiff::tz::get!("America/Edmonton"));
-    for (m, d) in [(6, 21), (12, 21)] {
-        assert_eq!(
-            noon(yellowknife.clone(), 2026, m, d),
-            clock(yellowknife.clone(), 2026, m, d, 12)
-        );
+fn noon_is_one_rule_in_every_region() {
+    let places = [
+        location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki")),
+        location(59.9139, 10.7522, jiff::tz::get!("Europe/Oslo")),
+        location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")),
+        location(62.454, -114.3718, jiff::tz::get!("America/Edmonton")),
+        location(61.2181, -149.9003, jiff::tz::get!("America/Anchorage")),
+        location(60.155, -1.145, jiff::tz::get!("Europe/London")),
+        location(64.1466, -21.9426, jiff::tz::get!("Atlantic/Reykjavik")),
+        location(64.18, -51.72, jiff::tz::get!("America/Nuuk")),
+        location(39.7392, -104.9903, jiff::tz::get!("America/Denver")),
+    ];
+    for place in places {
+        let summer = u32::from(place.clock_region() != Some(ClockRegion::Iceland));
+        for (y, m, d, later) in [(2025, 6, 21, summer), (2025, 12, 21, 0), (2025, 3, 5, 0)] {
+            let date = BadiDate::try_from(Date::ymd(y, m, d)).unwrap();
+            for (found, hour) in [
+                (date.standard_midnight(&place), 0),
+                (date.standard_noon(&place), 12),
+            ] {
+                assert_eq!(
+                    found.zoned().timestamp(),
+                    clock(place.clone(), y, m, d, hour + later),
+                    "{place:?} {y}-{m}-{d}"
+                );
+                assert_eq!(found.date(), date, "{place:?}");
+            }
+            let solar = date.solar_noon(&place).zoned().timestamp();
+            assert!(is_real(solar), "{place:?} {solar}");
+        }
     }
-    let anchorage = location(61.2181, -149.9003, jiff::tz::get!("America/Anchorage"));
-    assert_eq!(
-        noon(anchorage.clone(), 2026, 6, 21),
-        clock(anchorage.clone(), 2026, 6, 21, 13)
-    );
-    let nuuk = location(64.18, -51.72, jiff::tz::get!("America/Nuuk"));
-    assert_eq!(
-        noon(nuuk.clone(), 2026, 6, 21),
-        clock(nuuk.clone(), 2026, 6, 21, 12)
-    );
-    let lerwick = location(60.155, -1.145, jiff::tz::get!("Europe/London"));
-    let real = lerwick.real_solar_noon(Date::ymd(2026, 6, 21)).unwrap();
-    assert!(is_real(real.timestamp()));
-    assert_eq!(noon(lerwick.clone(), 2026, 6, 21), real.timestamp());
 }
 
 /// A real sunset or sunrise: never exactly on the hour.
@@ -356,13 +322,12 @@ fn finland_around_the_fast() {
     );
 }
 
-// Finland's sunrise and noon around the Fast: the real ones on each day of
-// ‘Alá only, not on the day before it, whose ending sunset is real, nor on
-// Naw-Rúz, whose starting sunset is real. Otherwise 06:00 and 12:00 in
-// winter time (the rule on `ClockRegion::Finland`). Days as in
-// `finland_around_the_fast`.
+// Finland's sunrise around the Fast: the real one on each day of ‘Alá only,
+// not on the day before it, whose ending sunset is real, nor on Naw-Rúz,
+// whose starting sunset is real. Otherwise 06:00 in winter time (the rule on
+// `ClockRegion::Finland`). Days as in `finland_around_the_fast`.
 #[test]
-fn finland_sunrise_and_noon_around_the_fast() {
+fn finland_sunrise_around_the_fast() {
     let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
     let ending = |m, d| BadiDate::try_from(Date::ymd(2027, m, d)).unwrap();
     for (m, d) in [(3, 1), (3, 21)] {
@@ -372,16 +337,11 @@ fn finland_sunrise_and_noon_around_the_fast() {
             date.sunrise(&helsinki).zoned().timestamp(),
             clock(helsinki.clone(), 2027, m, d, 6)
         );
-        assert_eq!(
-            noon(helsinki.clone(), 2027, m, d),
-            clock(helsinki.clone(), 2027, m, d, 12)
-        );
     }
     for (m, d) in [(3, 2), (3, 20)] {
         let date = ending(m, d);
         assert_eq!(date.month(), BadiMonth::Ala);
         let sunrise = date.sunrise(&helsinki).zoned().timestamp();
         assert!(is_real(sunrise), "{sunrise}");
-        assert!(is_real(noon(helsinki.clone(), 2027, m, d)), "{m}-{d}");
     }
 }

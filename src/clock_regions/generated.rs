@@ -33,14 +33,14 @@ use super::{Polygon, Region, Rule, SunTimes, clock};
 /// | Country | Rule found | The crate |
 /// |---|---|---|
 /// | Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024 | the rule ([`ClockRegion::Finland`]) |
-/// | Iceland | 18:00: the national community; sunrise 06:00 and noon 13:00: badiDate | the rule, and badiDate's sunrise and noon ([`ClockRegion::Iceland`]) |
+/// | Iceland | 18:00: the national community; sunrise 06:00: badiDate | the rule, and badiDate's sunrise ([`ClockRegion::Iceland`]) |
 /// | Norway, Svalbard included | 18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher | the rule ([`ClockRegion::Norway`]) |
 /// | Canada at and north of 60° | 18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south | the rule ([`ClockRegion::Canada`]) |
 /// | Sweden | sunset, the national leaflet, 2007; nothing for Norrland | the fallback: Norrland, wholly beyond 60° (south to 60.19° N, Gävleborg), at 18:00 |
 /// | Alaska | 06:00 and 18:00 Alaska Standard Time: badiDate, 2015, "in accordance with local observance"; no Bahá’í document found | badiDate's times ([`ClockRegion::Alaska`]) |
 /// | United Kingdom, Shetland included | sunset, with no exception for the north: the National Spiritual Assembly | the rule: sunset (region beyond 60°) ([`ClockRegion::UnitedKingdom`]) |
 ///
-/// The fallback, outside every region beyond 60° north or south: the day begins at 18:00, sunrise 06:00, noon 12:00.
+/// The fallback, outside every region beyond 60° north or south: the day begins at 18:00, sunrise 06:00.
 ///
 /// Sources for the countries without a region:
 ///
@@ -50,7 +50,7 @@ use super::{Polygon, Region, Rule, SunTimes, clock};
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]
 #[non_exhaustive]
 pub enum ClockRegion {
-    /// Alaska: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving), noon 12:00 standard time (13:00 during daylight saving).
+    /// Alaska: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving).
     ///
     /// - Rule: badiDate's author, badi-calendar.com changelog, 15 February 2015: "For locations in Alaska, all sunrise and sunset times are now taken to be 06:00 and 18:00 Alaska Standard Time in accordance with local observance"; no document cited, <https://www.dev.badi-calendar.com/>.
     /// - Rule: badiDate, `DOCUMENTATION.md`: "USA: 06:00, 12:00, 18:00 local standard time (i.e. 07:00, 13:00, 19:00 in local time when DST is in effect) in Alaska", <https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md>, downloaded 23 December 2026.
@@ -60,7 +60,7 @@ pub enum ClockRegion {
     /// - Rule: Nothing on times, <https://akbnc.org>.
     Alaska,
 
-    /// Canada at and north of 60°: the day begins at 18:00, sunrise 06:30, noon 12:00. Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian.
+    /// Canada at and north of 60°: the day begins at 18:00, sunrise 06:30. Its land with its territorial sea; in the Beaufort Sea, to Canada's line, the 141st meridian.
     ///
     /// - Rule: The National Spiritual Assembly of Canada, after the Spiritual Assembly of Whitehorse asked: "the National Spiritual Assembly has decided that the hours for sunrise and sunset will be 0630h and 1800h respectively. As there are only a few days each year that do not have great inequalities in the hours of daylight and darkness, these hours will apply year-round at and north of 60 degrees latitude", *Bahá’í Canada* 12:9, January 2000; again in 12:10, February 2000, <https://bahai.works/Bahá’í_Canada/Volume_12/Issue_9>.
     /// - Rule: *Bahá’í Canada* 22:5, 2010: "the National Spiritual Assembly has set the hours for sunrise and sunset for the purposes of both prayer and fasting at 0630h and 1800h respectively. These hours apply year-round at and north of 60 degrees latitude", <https://bahai.works/Bahá’í_Canada/Volume_22/Issue_5/Text>.
@@ -70,13 +70,13 @@ pub enum ClockRegion {
     /// - Data: Natural Resources Canada, CanVec 1:1M, Administrative; Canada's land, with its territorial sea added, <https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Admin/canvec_1M_CA_Admin_shp.zip>, downloaded 19 December 2026. Contains information licensed under the Open Government Licence – Canada.
     Canada,
 
-    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving), noon 12:00 standard time (13:00 during daylight saving); the real sunset, sunrise and noon during ‘Alá.
+    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving); the real sunset and sunrise during ‘Alá.
     ///
     /// - Rule: The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00, in summer time at 19:00); the morning "talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá "aamulla auringonnoususta" (in the morning from sunrise), <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>.
     /// - Data: National Land Survey of Finland (Maanmittauslaitos), municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000, to the territorial-sea line, <https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip>, downloaded 19 December 2026. Contains data from the National Land Survey of Finland, Kuntajako 1:10 000, 2026 edition, CC BY 4.0.
     Finland,
 
-    /// Iceland: the day begins at 18:00, sunrise 06:00, noon 13:00.
+    /// Iceland: the day begins at 18:00, sunrise 06:00.
     ///
     /// - Rule: The Bahá’ís of Iceland, "Bahá’í tímatalið": "hefst því nýr dagur kl. 18:00 á öllum árstíðum" (a new day begins at 18:00 in all seasons), <https://www.bahai.is/baha-i-timatalid>, downloaded 23 December 2026.
     /// - Rule: badiDate, `DOCUMENTATION.md`: "Iceland: 06:00, 13:00, 18:00" (sunrise, noon, day start); no source cited, <https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md>, downloaded 23 December 2026.
@@ -84,7 +84,7 @@ pub enum ClockRegion {
     /// - Data: Landhelgisgæslan (Icelandic Coast Guard), layer `LHG:landhelgi_12_milur_lina`, "Landhelgi Íslands skal afmörkuð af línu sem alls staðar er 12 sjómílur frá grunnlínu" (Iceland's territorial sea is bounded by a line 12 nautical miles from the baseline everywhere); the area it closes, <https://gis.is/geoserver/LHG/wfs?request=getcapabilities>, downloaded 23 December 2026. © Landhelgisgæslan.
     Iceland,
 
-    /// Norway, Svalbard and Jan Mayen included: the day begins at 18:00, sunrise 06:00, noon 12:00 standard time (13:00 during daylight saving).
+    /// Norway, Svalbard and Jan Mayen included: the day begins at 18:00, sunrise 06:00.
     ///
     /// - Rule: The National Spiritual Assembly of Norway to all Bahá’ís in Norway, 26 March 2021, after asking the Universal House of Justice about "sommertid på klokkeslett som er brukt i Norge ifm. bønn, faste og bahá’í-døgnet" (summer time and the clock times used in Norway for prayer, the Fast and the Bahá’í day): "«middagstid» eller «noon» på engelsk, skal nå være kl. 13:00 ved sommertid, slik at det gjenspeiler «standardtid»" (noon shall now be 13:00 during summer time, so that it reflects standard time); morning 06:00–12:00 (summer time 06:00–13:00), noon 12:00–18:00 (13:00–18:00), evening 18:00–20:00; "Starten på bahá’í-døgnet forblir uforandret" (the start of the Bahá’í day remains unchanged), <https://bibliotek.bahai.no/s/Sommertid-og-tider-for-obligatorisk-bnn.pdf>.
     /// - Rule: The national publisher's school book (Bahá’í Forlag, 2020): "Ny dag begynner ved solnedgang eller kl. 18 kvelden før" (a new day begins at sunset or at 18:00 the evening before); the Fast "fra soloppgang til solnedgang, eller fra kl. 06:00 til kl. 18:00", <https://bibliotek.bahai.no/s/Bahai-Skolebok-nett.pdf>.
@@ -93,7 +93,7 @@ pub enum ClockRegion {
     /// - Data: Kartverket, Norges maritime grenser, Geonorge dataset `e106adf4-c9d8-4fce-a9b5-7886a4126d23`, layer `Territorialområde`, ordered through Geonorge's download API; Bouvetøya left out, <https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23>, downloaded 23 December 2026. © Kartverket.
     Norway,
 
-    /// Shetland, in the United Kingdom, north of 59.9° N: the day begins at sunset, the real sunrise, the real noon. Also beyond 60°.
+    /// Shetland, in the United Kingdom, north of 59.9° N: the day begins at sunset, the real sunrise. Also beyond 60°.
     ///
     /// - Rule: The National Spiritual Assembly of the Bahá’ís of the United Kingdom gives the Holy Days and the Fast by sunset, with no exception for the north: "Commemorated at about two hours after sunset on 23 May"; the Fast "between sunrise and sunset", <https://www.bahai.org.uk/calendar>.
     /// - Boundary: Shetland Islands is a council area of Scotland (Local Government etc. (Scotland) Act 1994, Schedule 1), whose "boundaries … shall be mered by Ordnance Survey" (Part II), <https://www.legislation.gov.uk/ukpga/1994/39/schedule/1>.
@@ -112,7 +112,6 @@ pub(crate) const FALLBACK_LATITUDE: f64 = 60.0;
 pub(crate) const FALLBACK: SunTimes = SunTimes {
     sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
     sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
-    noon: Rule::Clock { time: clock(12, 0), standard_time: false, sun_in_fast: false },
 };
 
 /// The regions, in the order of `docs/clock-regions.toml`: each one's
@@ -126,7 +125,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Clock { time: clock(18, 0), standard_time: true, sun_in_fast: false },
             sunrise: Rule::Clock { time: clock(6, 0), standard_time: true, sun_in_fast: false },
-            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: false },
         },
         bounds: [-17923023, 5117509, 17985968, 7143979],
         polygons: &[
@@ -187,7 +185,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Clock { time: clock(18, 0), standard_time: true, sun_in_fast: true },
             sunrise: Rule::Clock { time: clock(6, 0), standard_time: true, sun_in_fast: true },
-            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: true },
         },
         bounds: [1908320, 5945666, 3158670, 7009210],
         polygons: &[
@@ -199,7 +196,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
             sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: clock(12, 0), standard_time: true, sun_in_fast: false },
         },
         bounds: [-968347, 5775897, 3468891, 8102742],
         polygons: &[
@@ -217,7 +213,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
             sunrise: Rule::Clock { time: clock(6, 30), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: clock(12, 0), standard_time: false, sun_in_fast: false },
         },
         bounds: [-14100000, 5999999, -5971076, 8332518],
         polygons: &[
@@ -234,7 +229,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Sun,
             sunrise: Rule::Sun,
-            noon: Rule::Sun,
         },
         bounds: [-251698, 5990000, -32156, 6105990],
         polygons: &[
@@ -246,7 +240,6 @@ pub(crate) static REGIONS: &[Region] = &[
         times: SunTimes {
             sunset: Rule::Clock { time: clock(18, 0), standard_time: false, sun_in_fast: false },
             sunrise: Rule::Clock { time: clock(6, 0), standard_time: false, sun_in_fast: false },
-            noon: Rule::Clock { time: clock(13, 0), standard_time: false, sun_in_fast: false },
         },
         bounds: [-2501520, 6309830, -1281460, 6734900],
         polygons: &[

@@ -56,7 +56,7 @@ fn clock(clock: &Clock) -> String {
     }
 }
 
-/// The times in words: when the day begins, sunrise and noon, then those
+/// The times in words: when the day begins and sunrise, then those
 /// that are the real sun during ‘Alá.
 pub fn times(times: &SunTimes) -> String {
     let sunset = match &times.sunset {
@@ -67,20 +67,12 @@ pub fn times(times: &SunTimes) -> String {
         Rule::Sun(_) => "the real sunrise".to_string(),
         Rule::Clock(c) => format!("sunrise {}", clock(c)),
     };
-    let noon = match &times.noon {
-        Rule::Sun(_) => "the real noon".to_string(),
-        Rule::Clock(c) => format!("noon {}", clock(c)),
-    };
-    let mut text = format!("{sunset}, {sunrise}, {noon}");
-    let in_fast: Vec<&str> = [
-        (times.sunset, "sunset"),
-        (times.sunrise, "sunrise"),
-        (times.noon, "noon"),
-    ]
-    .iter()
-    .filter(|(rule, _)| matches!(rule, Rule::Clock(c) if c.sun_in_fast))
-    .map(|(_, name)| *name)
-    .collect();
+    let mut text = format!("{sunset}, {sunrise}");
+    let in_fast: Vec<&str> = [(times.sunset, "sunset"), (times.sunrise, "sunrise")]
+        .iter()
+        .filter(|(rule, _)| matches!(rule, Rule::Clock(c) if c.sun_in_fast))
+        .map(|(_, name)| *name)
+        .collect();
     if let Some((last, first)) = in_fast.split_last() {
         let names = if first.is_empty() {
             last.to_string()

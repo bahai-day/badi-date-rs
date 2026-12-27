@@ -171,7 +171,7 @@ unsimplified borders. Places within 30 m of a border (closer than the shapes
 are kept to) are left out, and so are places whose country in GeoNames
 disagrees with the official borders: errors in the gazetteer, such as
 rounded coordinates. `src/clock_regions/tests/borders.rs` checks each one's
-start of day, sunrise and noon on three evenings.
+region, and its start of day and sunrise on three evenings.
 
 ## Which boundary
 
@@ -267,11 +267,12 @@ the clock may also fix "the ending of each day in the Bahá’í
 calendar".[^uhj-1976-1978] No official source gives a latitude.
 
 Where a national rule sets clock times, they are kept: when the day
-begins, sunrise and noon. Where no rule is found, the fallback beyond 60°
-north or south, and the real sun closer to the equator. All three are found
+begins, and sunrise. Where no rule is found, the fallback beyond 60°
+north or south, and the real sun closer to the equator. Both are found
 the same way: the time kept for the place, then either that clock time on
 the Gregorian day the date ends on (for when the day begins, in its
-evening) or the real sunset, sunrise or solar noon of that day.
+evening) or the real sunset or sunrise of that day. Noon and midnight are
+one rule everywhere, so no region sets them: `BadiDate::standard_noon`.
 
 The generated file is Rust source, which the crate compiles: nothing is read
 or can fail at run time. The crate checks that data as it compiles (`src/clock_regions.rs`): every
@@ -283,14 +284,15 @@ each region's shape to draw on a map, cannot panic.
 country's rule found, the times kept, and the sources: "Every country's
 rule" on `ClockRegion`.
 
-The times kept, as the Bahá’ís there keep them, are `sunrise()` and
-`solar_noon()`, each on the Badí‘ date in progress
-at that moment, as badiDate's `sunrise` and `solarNoon` are. The real ones everywhere are `real_sunrise()` and
-`real_sunset()`, measured as sunset is, `None` where the sun does not
-rise or set, and `real_solar_noon()`: when the Sun crosses the meridian,
-from `solar-positioning`, which happens every day. They are times on the location's clock,
-without a Badí‘ date: the sunset that ends the last supported date begins a
-date the crate does not have.
+The sunrise kept, as the Bahá’ís there keep it, is `sunrise()`, on the
+Badí‘ date in progress at that moment, as badiDate's `sunrise` is. The real
+ones everywhere are `real_sunrise()` and `real_sunset()`, measured as sunset
+is, `None` where the sun does not rise or set. They are times on the
+location's clock, without a Badí‘ date: the sunset that ends the last
+supported date begins a date the crate does not have. `solar_noon()` and
+`solar_midnight()` are the Sun's everywhere, from `solar-positioning`: when
+it crosses the meridian, and the opposite side, which happens every day.
+badiDate's `solarNoon` is a clock time in its clock regions.
 
 Prayer and daily devotion follow the sun: the short obligatory prayer
 "between noon and sunset", the medium one "in the morning, at noon, and in

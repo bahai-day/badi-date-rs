@@ -82,18 +82,20 @@ fn solar_location(coordinates: Coordinates) -> SolarLocation {
 
 /// Which of the Sun's events: its crossing of the horizon, the Sun's centre
 /// 50′ below a sea-level horizon, rising or setting; or of the meridian, the
-/// solar noon. The crate's one name for each of the three, real or kept.
+/// solar noon, or its lower crossing, the solar midnight. The crate's one name
+/// for each of the four, real or kept.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SunEvent {
     Sunrise,
     Sunset,
     Noon,
+    Midnight,
 }
 
 impl SunEvent {
     /// The Sun's first crossing at `coordinates` after `start`, up to and
     /// including `end`, by `solar-positioning`'s search. On `start`'s clock.
-    fn find(
+    pub(crate) fn find(
         self,
         coordinates: Coordinates,
         start: ZonedDateTime,
@@ -119,6 +121,11 @@ impl SunEvent {
             SunEvent::Noon => {
                 events.next_transit_from_julian(start_day, end_day, location.longitude, delta_t)
             }
+            // The solar midnight is the solar noon half the world around.
+            SunEvent::Midnight => {
+                let opposite = location.longitude - 180.0_f64.copysign(location.longitude);
+                events.next_transit_from_julian(start_day, end_day, opposite, delta_t)
+            }
         };
         found
             .map_err(|error| BadiDateError::CalculationFailed(error.to_string()))?
@@ -135,16 +142,6 @@ impl Coordinates {
         end: ZonedDateTime,
     ) -> Result<Option<ZonedDateTime>, BadiDateError> {
         SunEvent::Sunrise.find(self, start, end)
-    }
-
-    /// The Sun's first upper crossing of the meridian here after `start`,
-    /// up to and including `end`: the solar noon.
-    pub(crate) fn noon_between(
-        self,
-        start: ZonedDateTime,
-        end: ZonedDateTime,
-    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
-        SunEvent::Noon.find(self, start, end)
     }
 
     /// The Sun's first set here after `start`, up to and including `end`.

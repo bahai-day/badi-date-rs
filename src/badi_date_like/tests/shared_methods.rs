@@ -182,14 +182,16 @@ fn a_day_back_just_after_sunset() {
     }
 }
 
-// Midnight that begins the Gregorian day the date ends on, as 0.2.7's
-// `ToDateTime::midnight` gave it.
+// Midnight on the Gregorian day the date ends on, 0:00 at the place's
+// standard offset from UTC (IANA): −07:00 in Littleton, in summer too. In
+// standard time it is what 0.2.7's `ToDateTime::midnight` gave; in daylight
+// saving time that gave 0:00 on the clock, an hour earlier.
 #[test]
-fn midnight_matches_0_2_7() {
+fn midnight_is_at_the_standard_offset() {
     let cases = [
-        (month(181, 1, 1), littleton(), "2024-03-20T00:00:00-06:00"),
-        (month(183, 4, 1), littleton(), "2026-05-17T00:00:00-06:00"),
-        (month(183, 11, 1), littleton(), "2026-09-27T00:00:00-06:00"),
+        (month(181, 1, 1), littleton(), "2024-03-20T00:00:00-07:00"),
+        (month(183, 4, 1), littleton(), "2026-05-17T00:00:00-07:00"),
+        (month(183, 11, 1), littleton(), "2026-09-27T00:00:00-07:00"),
         (
             BadiDate::new(181, BadiMonth::AyyamIHa, 4).unwrap(),
             littleton(),
@@ -200,7 +202,7 @@ fn midnight_matches_0_2_7() {
             Location::TEHRAN,
             "2025-03-20T00:00:00+03:30",
         ),
-        // Not from 0.2.7: the clock's own midnight on the same days.
+        // Places not checked against 0.2.7.
         (
             month(182, 1, 1),
             location(27.7172, 85.324, jiff::tz::get!("Asia/Kathmandu")),
@@ -218,7 +220,7 @@ fn midnight_matches_0_2_7() {
         ),
     ];
     for (date, location, expected) in cases {
-        let midnight = date.midnight(&location);
+        let midnight = date.standard_midnight(&location);
         assert_eq!(
             midnight.zoned().timestamp(),
             expected.parse::<Timestamp>().unwrap(),
@@ -244,7 +246,11 @@ fn start_end_and_midnight_of_a_badi_moment() {
             assert_eq!(value.start(), date.start(&place()), "{city}");
             assert_eq!(value.sunrise(), date.sunrise(&place()), "{city}");
             assert_eq!(value.end().unwrap(), date.end(&place()).unwrap(), "{city}");
-            assert_eq!(value.midnight(), date.midnight(&place()), "{city}");
+            assert_eq!(
+                value.standard_midnight(),
+                date.standard_midnight(&place()),
+                "{city}"
+            );
         }
     }
 }
@@ -276,5 +282,5 @@ fn is_work_suspended() {
     // The same on the other date types.
     let naw_ruz = day("2026-03-21");
     assert!(naw_ruz.and_time(Time::MIN).is_work_suspended());
-    assert!(naw_ruz.midnight(&littleton()).is_work_suspended());
+    assert!(naw_ruz.standard_midnight(&littleton()).is_work_suspended());
 }

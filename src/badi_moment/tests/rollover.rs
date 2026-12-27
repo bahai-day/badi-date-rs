@@ -311,7 +311,7 @@ fn midnight_and_sunrise_do_not_change_the_date() {
             date(year, BadiMonth::Ala, 19),
         ] {
             for (name, place) in places() {
-                for moment in [day.midnight(&place), day.sunrise(&place)] {
+                for moment in [day.standard_midnight(&place), day.sunrise(&place)] {
                     for delta in [ns(-1), ns(0), ns(1), SignedDuration::from_secs(1)] {
                         let near = moment.checked_add(delta).unwrap();
                         assert_eq!(near.date(), day, "{name} {day} {delta}");

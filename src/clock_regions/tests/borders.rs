@@ -13,20 +13,18 @@ use jiff::{
 // What each rule means on the clock, three evenings in 2026: 10 March
 // (‘Alá 182; daylight saving not yet in Europe), 21 June (summer) and
 // 21 December (winter).
-// - Sunset: a real sunset, sunrise and noon, never on the hour.
-// - Clock (beyond 60° where no rule is known): 18:00, sunrise 06:00, noon
-//   12:00.
-// - Iceland: 18:00, sunrise 06:00, noon 13:00.
+// - Sunset: a real sunset and sunrise, never on the hour.
+// - Clock (beyond 60° where no rule is known): 18:00, sunrise 06:00.
+// - Iceland: 18:00, sunrise 06:00.
 // - Norway, all of it, Svalbard and Jan Mayen included: 18:00, sunrise
-//   06:00, noon 12:00 standard time, so 13:00 during summer time.
-// - Canada: 18:00, sunrise 06:30, noon 12:00.
+//   06:00.
+// - Canada: 18:00, sunrise 06:30.
 // - Finland: 18:00 standard time, so 19:00 during daylight saving; sunrise
-//   06:00 or 07:00; noon 12:00 or 13:00; in ‘Alá the real sunset,
-//   sunrise and noon.
-// - Alaska, all of it: 18:00, sunrise 06:00, noon 12:00 standard time, so
-//   19:00, 07:00 and 13:00 during daylight saving.
+//   06:00 or 07:00; in ‘Alá the real sunset and sunrise.
+// - Alaska, all of it: 18:00, sunrise 06:00 standard time, so 19:00 and
+//   07:00 during daylight saving.
 
-use crate::BadiDate;
+use crate::{BadiDate, ClockRegion};
 
 use crate::test_support::location;
 
@@ -777,9 +775,23 @@ fn places_near_the_borders() {
     assert!(count > 4_000, "{count}");
 }
 
-/// The day at `place` begins, and its sunrise and noon come, as `rule`
-/// says on each of the three evenings.
+/// `place` is in `rule`'s region, and its day begins, and its sunrise comes,
+/// as `rule` says on each of the three evenings.
 fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
+    // Some rules keep the same times, so the times alone do not tell every
+    // region apart.
+    let region = place.clock_region();
+    let expected = match rule {
+        // Shetland's region keeps the real sun too.
+        Sunset if region == Some(ClockRegion::UnitedKingdom) => region,
+        Sunset | Clock => None,
+        Norway => Some(ClockRegion::Norway),
+        Canada => Some(ClockRegion::Canada),
+        Finland => Some(ClockRegion::Finland),
+        Alaska => Some(ClockRegion::Alaska),
+        Iceland => Some(ClockRegion::Iceland),
+    };
+    assert_eq!(region, expected, "{name}");
     for (y, m, d, in_ala) in EVENINGS {
         let evening = Date::ymd(y, m, d);
         // Whether the place's own clock keeps summer time at noon that day.
@@ -789,27 +801,19 @@ fn assert_keeps(name: &str, place: crate::Location, rule: Rule) {
         let start = start_zoned.timestamp();
         let date = BadiDate::try_from(evening).unwrap();
         let sunrise = date.sunrise(&place);
-        let noon = date.solar_noon(&place);
         assert_eq!(start_zoned.date(), evening, "{name}: {start}");
         assert_eq!(sunrise.zoned().date(), evening, "{name} {evening}");
         // Each clock time, or `None` for the real sun.
-        let (begins, rises, noon_at) = match rule {
-            Sunset => (None, None, None),
-            Clock => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
-            Norway if dst => (Some(at(18, 0)), Some(at(6, 0)), Some(at(13, 0))),
-            Norway => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
-            Canada => (Some(at(18, 0)), Some(at(6, 30)), Some(at(12, 0))),
-            Finland if in_ala => (None, None, None),
-            Finland if dst => (Some(at(19, 0)), Some(at(7, 0)), Some(at(13, 0))),
-            Finland => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
-            Alaska if dst => (Some(at(19, 0)), Some(at(7, 0)), Some(at(13, 0))),
-            Alaska => (Some(at(18, 0)), Some(at(6, 0)), Some(at(12, 0))),
-            Iceland => (Some(at(18, 0)), Some(at(6, 0)), Some(at(13, 0))),
+        let (begins, rises) = match rule {
+            Sunset => (None, None),
+            Finland if in_ala => (None, None),
+            Finland | Alaska if dst => (Some(at(19, 0)), Some(at(7, 0))),
+            Canada => (Some(at(18, 0)), Some(at(6, 30))),
+            Clock | Norway | Finland | Alaska | Iceland => (Some(at(18, 0)), Some(at(6, 0))),
         };
         for (what, moment, expected) in [
             ("start", start, begins),
             ("sunrise", sunrise.zoned().timestamp(), rises),
-            ("noon", noon.zoned().timestamp(), noon_at),
         ] {
             match expected {
                 Some(time) => assert_eq!(

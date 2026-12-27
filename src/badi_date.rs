@@ -1,6 +1,6 @@
 //! [`BadiDate`]. As in chrono, a method that produces another type
 //! lives in that type's module: `and_time` in `badi_date_time.rs`;
-//! `start`, `end`, `sunrise`, `solar_noon` and `midnight` in
+//! `start`, `end`, `sunrise`, `solar_noon` and `standard_midnight` in
 //! `badi_moment.rs`; `format` in `format.rs` and `parse_from_str` in
 //! `format/read.rs`.
 
