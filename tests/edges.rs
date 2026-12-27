@@ -11,7 +11,7 @@ use badi_date::{
 use jiff::{
     SignedDuration, Timestamp, ToSpan, ZonedDateTime,
     civil::{Date, Time},
-    tz::{Offset, TimeZone},
+    tz::{self, Offset, TimeZone},
 };
 
 mod common;
@@ -451,26 +451,73 @@ fn solar_midnight_outside_the_calendar_is_an_error() {
     );
 }
 
-// Kanton's clock is on UTC in the time zone data until people settled there in
-// 1937, so 1 Bahá 1 BE begins there about 05:30 on 21 March 1844, and the 0:00
-// on that date is 22 March's.
+// Before a place had a clock (`-00` in the time zone data, which puts it on
+// UTC), its first real standard time is its clock: Kanton's is −12:00, from
+// 31 August 1937; Casey's +08:00, from 1969; Vostok's +07:00, from 1957, and
+// again after it closed from February to October 1994; Iqaluit's −05:00,
+// though its first clock, on 1 August 1942, was an hour ahead of that (IANA,
+// `australasia`, `antarctica` and `northamerica`). So every date begins in
+// the evening, and its midnights and noons are its own.
 #[test]
-fn midnight_at_kanton() {
+fn before_a_place_had_a_clock() {
     let kanton = place(-2.8106, -171.6810, "Pacific/Kanton");
-    for (date, expected) in [
-        (first_date(), "1844-03-22T00:00:00"),
-        (ending("1900-06-21"), "1900-06-22T00:00:00"),
-        (ending("1937-09-02"), "1937-09-02T00:00:00"),
-        (ending("2026-06-21"), "2026-06-21T00:00:00"),
+    let casey = place(-66.2833, 110.5167, "Antarctica/Casey");
+    let vostok = place(-78.4000, 106.9000, "Antarctica/Vostok");
+    let iqaluit = place(63.7333, -68.4667, "America/Iqaluit");
+    for (place, day, midnight) in [
+        (&kanton, "1844-03-21", "1844-03-21T12:00:00Z"),
+        (&kanton, "1900-06-21", "1900-06-21T12:00:00Z"),
+        (&kanton, "1937-08-30", "1937-08-30T12:00:00Z"),
+        (&kanton, "1937-08-31", "1937-08-31T12:00:00Z"),
+        (&kanton, "1937-09-02", "1937-09-02T12:00:00Z"),
+        (&casey, "1844-03-21", "1844-03-20T16:00:00Z"),
+        (&casey, "1969-01-01", "1968-12-31T16:00:00Z"),
+        (&vostok, "1844-03-21", "1844-03-20T17:00:00Z"),
+        (&vostok, "1994-02-01", "1994-01-31T17:00:00Z"),
+        (&vostok, "1994-06-21", "1994-06-20T17:00:00Z"),
+        (&iqaluit, "1900-06-21", "1900-06-21T05:00:00Z"),
+        (&iqaluit, "1942-08-01", "1942-08-01T05:00:00Z"),
     ] {
-        for midnight in [
-            date.standard_midnight(&kanton),
-            date.start(&kanton).standard_midnight(),
+        let date = ending(day);
+        let start = date.start(place);
+        let began = start.zoned();
+        assert_eq!(Some(began.date()), Date::from(date).yesterday().ok());
+        assert!((17..=18).contains(&began.hour()), "{place:?} {began}");
+        let expected: Timestamp = midnight.parse().unwrap();
+        let noon = expected + SignedDuration::from_hours(12);
+        assert_eq!(date.standard_midnight(place).zoned().timestamp(), expected);
+        assert_eq!(date.standard_noon(place).zoned().timestamp(), noon);
+        for found in [
+            start.standard_midnight(),
+            start.standard_noon(),
+            start.solar_midnight(),
+            start.solar_noon(),
+            start.sunrise(),
         ] {
-            assert_eq!(clock(&midnight), expected);
-            assert_eq!(midnight.date(), date);
+            assert_eq!(found.date(), date, "{place:?} {found:?}");
+            let again = BadiMoment::at(found.zoned(), place).unwrap();
+            assert_eq!(again.zoned().offset(), found.zoned().offset(), "{found:?}");
         }
     }
+    // The clock shows its own midnight, not UTC's.
+    let midnight = ending("1900-06-21").standard_midnight(&kanton);
+    assert_eq!(clock(&midnight), "1900-06-21T00:00:00");
+
+    // Kanton's clock did not jump when it began, so 13:00 the day before came
+    // once. Iqaluit's jumped from 19:00 to 20:00.
+    let time = |hour, minute| Time::new(hour, minute, 0, 0).unwrap();
+    let once = ending("1937-08-30").and_time(time(13, 0));
+    let LocalMoments::One(once) = once.and_location(&kanton).unwrap() else {
+        panic!("13:00 must come once")
+    };
+    let expected: Timestamp = "1937-08-31T01:00:00Z".parse().unwrap();
+    assert_eq!(once.zoned().timestamp(), expected);
+    // The Sun set there after that jump, so on the new clock.
+    let july_31 = "1942-07-31".parse().unwrap();
+    let sunset = iqaluit.real_sunset(july_31).unwrap().unwrap();
+    assert_eq!(sunset.offset(), tz::offset(-4), "{sunset}");
+    let never = ending("1942-08-01").and_time(time(19, 30));
+    assert_eq!(never.and_location(&iqaluit).unwrap(), LocalMoments::None);
 }
 
 // The first and last moments Jiff holds, thousands of years outside the

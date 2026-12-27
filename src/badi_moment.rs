@@ -50,9 +50,7 @@ impl BadiMoment {
     ///   outside 1–1155 BE.
     /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn at(moment: impl Into<Timestamp>, location: &Location) -> Result<Self, BadiDateError> {
-        let moment = moment
-            .into()
-            .to_zoned_datetime(location.time_zone().clone());
+        let moment = location.zoned(moment.into());
         // The evening whose sunset began the date in progress: the clock's
         // day once its sunset has come, else the one before.
         let mut evening = moment.date();
@@ -104,7 +102,7 @@ impl BadiMoment {
     fn at_same_location(&self, moment: ZonedDateTime) -> Result<Self, BadiDateError> {
         if self.start <= moment && moment < self.end {
             Ok(Self {
-                moment,
+                moment: self.location.zoned(moment.timestamp()),
                 ..self.clone()
             })
         } else {
@@ -410,12 +408,9 @@ impl BadiDate {
         time: Time,
         location: &Location,
     ) -> Result<BadiMoment, BadiDateError> {
-        let date = self.checked_start(location)?.date;
-        let moment = match date.and_time(time).and_location(location)?.earliest() {
-            Some(moment) => moment.moment,
-            None => location.on_clock(Date::from(date), time)?,
-        };
-        BadiMoment::at(location.in_standard_time(moment, time)?, location)
+        let start = self.checked_start(location)?;
+        let moment = location.on_clock(Date::from(start.date), time)?;
+        start.at_same_location(location.in_standard_time(moment, time)?)
     }
 }
 
@@ -442,10 +437,8 @@ impl BadiDateLike for BadiMoment {
         if !amount.has_time() {
             return Ok(moved);
         }
-        let moment = amount
-            .move_timestamp(moved.moment.timestamp())?
-            .to_zoned_datetime(self.location.time_zone().clone());
-        moved.at_same_location(moment)
+        let moment = amount.move_timestamp(moved.moment.timestamp())?;
+        moved.at_same_location(self.location.zoned(moment))
     }
 
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(
@@ -467,6 +460,7 @@ impl BadiDateLike for BadiMoment {
             .start
             .checked_add(SignedDuration::from_nanos(offset))
             .map_err(BadiDateError::from_jiff_range)?;
+        let moment = self.location.zoned(moment.timestamp());
         Ok(Self { moment, ..day })
     }
 }

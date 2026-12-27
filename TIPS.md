@@ -65,6 +65,9 @@
   not `is_range()`.
 - **Clock changes at noon:** Khartoum 15 January 2000, Casablanca 3 June 1967,
   and many first moves to standard time (Puerto Rico 28 March 1899).
+- **`-00` in the time zone data:** no clock there then; UTC is a placeholder
+  (`NO_CLOCK` in `src/location.rs`). 17 places: Kanton, Arctic Canada,
+  Antarctic stations. Vostok, Davis and Macquarie return to it for some years.
 - **Places for tests:** `cities()` and `world()` in `src/test_support.rs`.
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
   fails with "detected conflict: libLLVM.dylib", delete the old link

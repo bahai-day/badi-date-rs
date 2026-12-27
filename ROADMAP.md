@@ -34,6 +34,10 @@ What is left to do.
 ## Features
 
 - Holy Day commemoration times, in the events API.
+- `Location::from_coordinates(coordinates)`: a place's own time zone found from
+  its coordinates, with [`tzf-rs`](https://github.com/ringsaturn/tzf-rs). A
+  feature, off by default, as its map adds about 4 MB to a program; it adds
+  this function and changes no other.
 - More languages: Persian, Chinese and Russian, from the official sources in
   `TRANSLATIONS.md`.
 - Names a program supplies, as ICU4X's formatters take a program's own data:

@@ -73,8 +73,6 @@ impl SunTimes {
         match event {
             SunEvent::Sunset => self.sunset,
             SunEvent::Sunrise => self.sunrise,
-            // The solar noon and midnight are the Sun's everywhere.
-            SunEvent::Noon | SunEvent::Midnight => Rule::Sun,
         }
     }
 }
@@ -89,8 +87,7 @@ impl SunEvent {
     /// kept "with the real sun in the Fast": then the real Sun on each day
     /// of ‘Alá, and for the sunset also on the evening before the first, so
     /// the sunsets that begin and end each day of ‘Alá are real. The real
-    /// Sun is [`Location::real_sunrise`] or [`Location::real_sunset`]; the
-    /// solar noon and midnight are always the Sun's.
+    /// Sun is [`Location::real_sunrise`] or [`Location::real_sunset`].
     pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // A day outside the supported range is in no month.
         let in_ala = |day: Option<Date>| {
@@ -120,8 +117,6 @@ impl SunEvent {
         let sun = match self {
             SunEvent::Sunrise => location.real_sunrise(day)?,
             SunEvent::Sunset => location.real_sunset(day)?,
-            SunEvent::Noon => return location.solar_noon(day),
-            SunEvent::Midnight => return location.solar_midnight(day),
         };
         sun.ok_or_else(|| location.no_sun_event(self, day))
     }

@@ -91,7 +91,9 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
 
     fn try_from(moment: BadiMoment) -> Result<Self, Self::Error> {
         let timestamp = moment.zoned().timestamp();
-        let jiff_zone = moment.zoned().time_zone();
+        // The location's zone: before a place had a clock, the moment's own is
+        // only an offset.
+        let jiff_zone = moment.location().time_zone();
         let name = jiff_zone
             .iana_name()
             .ok_or_else(|| BadiDateError::ChronoTzConversion {
@@ -116,6 +118,22 @@ mod tests {
     use std::error::Error as _;
 
     use super::*;
+
+    // Casey, in 1900: 0:00 at +08:00, its first real clock, which it had from
+    // 1969 (IANA, `antarctica`).
+    #[test]
+    fn a_moment_before_the_place_had_a_clock() {
+        let casey = Location::new(
+            crate::Coordinates::new(-66.2833, 110.5167).unwrap(),
+            jiff::tz::get!("Antarctica/Casey"),
+        );
+        let expected: Timestamp = "1900-06-20T16:00:00Z".parse().unwrap();
+        let moment = BadiMoment::at(expected, &casey).unwrap();
+        assert_eq!(moment.time(), jiff::civil::Time::MIN);
+        let chrono = DateTime::<Tz>::try_from(moment).unwrap();
+        assert_eq!(chrono.timestamp(), expected.as_second());
+        assert_eq!(chrono.timezone(), Tz::Antarctica__Casey);
+    }
 
     #[test]
     fn jiff_zone_conversion_retains_name_source_and_clone() {

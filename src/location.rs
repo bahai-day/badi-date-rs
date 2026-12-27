@@ -4,7 +4,7 @@ use std::{
 };
 
 use jiff::{
-    SignedDuration, ZonedDateTime,
+    SignedDuration, Timestamp, ZonedDateTime,
     civil::{Date, DateTime, Time},
     tz::{self, AmbiguousOffset, TimeZone, TimeZoneDatabase},
 };
@@ -20,6 +20,13 @@ use crate::{
 /// Noon on the clock: each evening's sunset is searched for from the mean
 /// solar noon nearest it to the next.
 pub(crate) const NOON: Time = Time::constant(12, 0, 0, 0);
+
+/// The time zone data's abbreviation for a place with no clock: UTC stands in
+/// for "locations while uninhabited", an offset "in some sense undefined"
+/// (IANA, "Theory and pragmatics of the tz code and data",
+/// <https://github.com/eggert/tz/blob/main/theory.html>, retrieved
+/// 26 December 2026).
+const NO_CLOCK: &str = "-00";
 
 /// [`BadiDateError::DateNotSupported`] for a `day` before `first`, or after
 /// the last supported day.
@@ -242,7 +249,8 @@ impl Location {
     pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         check_day(day, naw_ruz(1)?)?;
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?;
-        self.crossing_near(SunEvent::Noon, mean, day)
+        let noon = self.coordinates.solar_noon_near(mean)?;
+        Ok(self.zoned(noon.timestamp()))
     }
 
     /// Returns the solar midnight in the night before Gregorian `day`'s solar
@@ -262,7 +270,8 @@ impl Location {
             .mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?
             .checked_sub(SignedDuration::from_hours(12))
             .map_err(BadiDateError::from_jiff_range)?;
-        self.crossing_near(SunEvent::Midnight, mean, day)
+        let midnight = self.coordinates.solar_midnight_near(mean)?;
+        Ok(self.zoned(midnight.timestamp()))
     }
 
     /// Returns the astronomical sunset in the evening of Gregorian `date`
@@ -282,7 +291,8 @@ impl Location {
     /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
-        self.coordinates.sunset_between(start, end)
+        let sunset = self.coordinates.sunset_between(start, end)?;
+        Ok(sunset.map(|sunset| self.zoned(sunset.timestamp())))
     }
 
     /// Returns the astronomical sunrise in the morning of Gregorian `date`
@@ -302,30 +312,8 @@ impl Location {
         let date = self.this_or_next_day_not_skipped(date)?;
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
         let end = self.mean_solar_noon(date)?;
-        self.coordinates.sunrise_between(start, end)
-    }
-
-    /// The Sun's crossing of the meridian nearest `mean`, the mean solar noon
-    /// or midnight of `date`.
-    fn crossing_near(
-        &self,
-        event: SunEvent,
-        mean: ZonedDateTime,
-        date: Date,
-    ) -> Result<ZonedDateTime, BadiDateError> {
-        let margin = SignedDuration::from_mins(30);
-        let start = mean
-            .checked_sub(margin)
-            .map_err(BadiDateError::from_jiff_range)?;
-        let end = mean
-            .checked_add(margin)
-            .map_err(BadiDateError::from_jiff_range)?;
-        // Not expected: the Sun crosses each side of the meridian once a day,
-        // within 17 minutes of the mean solar noon or midnight. An error, not
-        // a panic, as the search runs inside `solar-positioning`.
-        event
-            .find(self.coordinates, start, end)?
-            .ok_or_else(|| self.no_sun_event(event, date))
+        let sunrise = self.coordinates.sunrise_between(start, end)?;
+        Ok(sunrise.map(|sunrise| self.zoned(sunrise.timestamp())))
     }
 
     /// The error for no `event` at this location on the Gregorian `day`.
@@ -338,10 +326,6 @@ impl Location {
             }
             SunEvent::Sunset => {
                 format!("no sunset at {coordinates} in the evening of {day} ({time_zone})")
-            }
-            SunEvent::Noon => format!("no solar noon at {coordinates} on {day} ({time_zone})"),
-            SunEvent::Midnight => {
-                format!("no solar midnight at {coordinates} before {day} ({time_zone})")
             }
         })
     }
@@ -381,6 +365,61 @@ impl Location {
         }
     }
 
+    /// Whether the place had a clock at `timestamp` ([`NO_CLOCK`]).
+    fn has_clock(&self, timestamp: Timestamp) -> bool {
+        self.time_zone.to_offset_info(timestamp).abbreviation() != NO_CLOCK
+    }
+
+    /// This location's clock at `timestamp`: its time zone, or, before the
+    /// place had a clock ([`NO_CLOCK`]), the first real standard time it gets.
+    fn clock_at(&self, timestamp: Timestamp) -> TimeZone {
+        if self.has_clock(timestamp) {
+            return self.time_zone.clone();
+        }
+        self.time_zone
+            .following(timestamp)
+            .find(|change| change.abbreviation() != NO_CLOCK && !change.dst().is_dst())
+            .map_or_else(
+                || self.time_zone.clone(),
+                |change| TimeZone::fixed(change.offset()),
+            )
+    }
+
+    /// `timestamp` on this location's clock ([`Self::clock_at`]).
+    pub(crate) fn zoned(&self, timestamp: Timestamp) -> ZonedDateTime {
+        timestamp.to_zoned_datetime(self.clock_at(timestamp))
+    }
+
+    /// How this location's clock shows `civil`: once, twice or never. The
+    /// time zone's own answer, except near the years without a clock, where
+    /// it is found from [`Self::clock_at`] before and after.
+    fn offsets(&self, civil: DateTime) -> Result<AmbiguousOffset, BadiDateError> {
+        // Every clock is within 14 hours of UTC.
+        let near = |hours| {
+            tz::Offset::UTC
+                .to_timestamp(civil)
+                .and_then(|utc| utc.checked_add(SignedDuration::from_hours(hours)))
+                .map_err(BadiDateError::from_jiff_range)
+        };
+        let (earlier, later) = (near(-14)?, near(14)?);
+        if self.has_clock(earlier) && self.has_clock(later) {
+            return Ok(self.time_zone.to_ambiguous_timestamp(civil).offset());
+        }
+        let offset_at = |timestamp| self.clock_at(timestamp).to_offset(timestamp);
+        let (before, after) = (offset_at(earlier), offset_at(later));
+        // A real clock begins at its standard time, or ahead of it on
+        // daylight saving, so it can jump ahead but never back.
+        let shown = [before, after].into_iter().find(|offset| {
+            offset
+                .to_timestamp(civil)
+                .is_ok_and(|timestamp| offset_at(timestamp) == *offset)
+        });
+        Ok(match shown {
+            Some(offset) => AmbiguousOffset::Unambiguous { offset },
+            None => AmbiguousOffset::Gap { before, after },
+        })
+    }
+
     /// The moment this location's clock shows `civil`, at `offset` from UTC.
     fn at_offset(
         &self,
@@ -389,7 +428,7 @@ impl Location {
     ) -> Result<ZonedDateTime, BadiDateError> {
         offset
             .to_timestamp(civil)
-            .map(|timestamp| timestamp.to_zoned_datetime(self.time_zone.clone()))
+            .map(|timestamp| self.zoned(timestamp))
             .map_err(BadiDateError::from_jiff_range)
     }
 
@@ -401,18 +440,16 @@ impl Location {
     ) -> Result<LocalMoments<ZonedDateTime>, BadiDateError> {
         let civil = date.to_datetime(time);
         let at = |offset| self.at_offset(civil, offset);
-        Ok(
-            match self.time_zone.to_ambiguous_timestamp(civil).offset() {
-                AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
-                AmbiguousOffset::Gap { .. } => LocalMoments::None,
-                // The clock moved back, so its offset before is the larger,
-                // and gives the earlier moment.
-                AmbiguousOffset::Fold { before, after } => LocalMoments::Two {
-                    earlier: at(before)?,
-                    later: at(after)?,
-                },
+        Ok(match self.offsets(civil)? {
+            AmbiguousOffset::Unambiguous { offset } => LocalMoments::One(at(offset)?),
+            AmbiguousOffset::Gap { .. } => LocalMoments::None,
+            // The clock moved back, so its offset before is the larger,
+            // and gives the earlier moment.
+            AmbiguousOffset::Fold { before, after } => LocalMoments::Two {
+                earlier: at(before)?,
+                later: at(after)?,
             },
-        )
+        })
     }
 
     /// The moment `time` on `date` on this location's clock. If a
@@ -424,7 +461,7 @@ impl Location {
         // Moving past a gap belongs only to clock-based sunrise, noon and
         // midnight. Ordinary local resolution returns `LocalMoments::None`.
         let civil = date.to_datetime(time);
-        let after = match self.time_zone.to_ambiguous_timestamp(civil).offset() {
+        let after = match self.offsets(civil)? {
             AmbiguousOffset::Unambiguous { offset }
             | AmbiguousOffset::Fold { before: offset, .. } => {
                 return self.at_offset(civil, offset);
@@ -455,8 +492,8 @@ impl Location {
         }
         // The standard time before daylight saving began, or the one after it
         // ends where the first puts the time on another day: Samoa's clock
-        // crossed the date line during daylight saving. A zone can stay on
-        // daylight saving for good, so the search ahead has an end.
+        // crossed the date line during daylight saving.
+        let day = moment.date();
         let before = self
             .time_zone
             .preceding(now)
@@ -464,16 +501,13 @@ impl Location {
         let after = self
             .time_zone
             .following(now)
-            .take(4)
             .find(|change| !change.dst().is_dst());
-        let civil = moment.date().to_datetime(time);
-        for change in [before, after].into_iter().flatten() {
-            let standard = self.at_offset(civil, change.offset())?;
-            if standard.date() == moment.date() {
-                return Ok(standard);
-            }
-        }
-        Ok(moment)
+        [before, after]
+            .into_iter()
+            .flatten()
+            .map(|change| self.at_offset(day.to_datetime(time), change.offset()))
+            .find(|standard| standard.as_ref().is_ok_and(|moment| moment.date() == day))
+            .expect("daylight saving is always beside a standard time on the same day")
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
@@ -481,12 +515,10 @@ impl Location {
     /// Thursday 29 December 2011 to Saturday 31 December. A shorter change
     /// at noon, as Khartoum's hour on 15 January 2000, skips no day.
     pub(crate) fn clock_skipped(&self, date: Date) -> bool {
-        match self
-            .time_zone
-            .to_ambiguous_timestamp(date.to_datetime(NOON))
-            .offset()
-        {
-            AmbiguousOffset::Gap { before, after } => after.seconds() - before.seconds() >= 86_400,
+        match self.offsets(date.to_datetime(NOON)) {
+            Ok(AmbiguousOffset::Gap { before, after }) => {
+                after.seconds() - before.seconds() >= 86_400
+            }
             _ => false,
         }
     }

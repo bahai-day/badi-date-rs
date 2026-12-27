@@ -187,6 +187,9 @@
 //!   (for example, Samoa skipping 30 December 2011), the Badí‘ date that would
 //!   end on that day never happens at that location. A [`BadiMoment`] moved
 //!   onto that date goes to the next date that does happen there.
+//! - **Before a place had a clock:** Where the time zone data has none, as in
+//!   Antarctica before a station opened, the crate uses the first real
+//!   standard time the place gets, so the Badí‘ day still begins in the evening.
 //! - **Leap seconds:** As in Jiff, second `60` becomes `59`.
 //! - **Sunset after midnight:** By design, this crate does not represent it: a
 //!   Badí‘ day begins in the evening, before midnight. Where people live, the

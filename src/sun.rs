@@ -1,9 +1,11 @@
-//! Where the Sun is: its rising, setting and solar noon at a point on Earth,
-//! and the mean solar noon, from `solar-positioning`.
+//! Where the Sun is: its rising, setting, solar noon and solar midnight at a
+//! point on Earth, and the mean solar noon, from `solar-positioning`.
 //! [`Location`](crate::Location) decides which evening
 //! or morning is wanted; this module finds the crossing in it.
 
-use jiff::{Timestamp, ZonedDateTime};
+use std::fmt::Display;
+
+use jiff::{SignedDuration, Timestamp, ZonedDateTime};
 use solar_positioning::{
     Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
 };
@@ -80,16 +82,54 @@ fn solar_location(coordinates: Coordinates) -> SolarLocation {
     }
 }
 
-/// Which of the Sun's events: its crossing of the horizon, the Sun's centre
-/// 50′ below a sea-level horizon, rising or setting; or of the meridian, the
-/// solar noon, or its lower crossing, the solar midnight. The crate's one name
-/// for each of the four, real or kept.
+/// The first moment `search` finds after `start`, up to and including `end`,
+/// on `start`'s clock. `search` is one of `solar-positioning`'s, given the
+/// start and end as Julian days and ΔT.
+fn first_between<E: Display>(
+    start: ZonedDateTime,
+    end: ZonedDateTime,
+    search: impl FnOnce(SolarEvents, f64, f64, f64) -> Result<Option<f64>, E>,
+) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    let start_day = julian_day(start.timestamp());
+    let end_day = julian_day(end.timestamp());
+    let delta_t = delta_t_seconds(start_day)?;
+    // Coordinates and ΔT are checked before this internal search; its
+    // callers always pass a start before the end.
+    // The search can still fail inside `solar-positioning` (a non-finite
+    // position, its evaluation limit), which this crate cannot rule out.
+    search(SolarEvents::new(), start_day, end_day, delta_t)
+        .map_err(|error| BadiDateError::CalculationFailed(error.to_string()))?
+        .map(|day| Ok(from_julian_day(day)?.to_zoned_datetime(start.time_zone().clone())))
+        .transpose()
+}
+
+/// When the Sun crosses the meridian at `longitude` nearest `mean`, when the
+/// mean Sun does. The Sun is always within 17 minutes of the mean one, so it
+/// always crosses in the half hour on each side.
+fn meridian_crossing_near(
+    longitude: f64,
+    mean: ZonedDateTime,
+) -> Result<ZonedDateTime, BadiDateError> {
+    let margin = SignedDuration::from_mins(30);
+    let start = mean
+        .checked_sub(margin)
+        .map_err(BadiDateError::from_jiff_range)?;
+    let end = mean
+        .checked_add(margin)
+        .map_err(BadiDateError::from_jiff_range)?;
+    let crossing = first_between(start, end, |events, from, to, delta_t| {
+        events.next_transit_from_julian(from, to, longitude, delta_t)
+    })?;
+    Ok(crossing.expect("the Sun crosses every meridian once a day"))
+}
+
+/// Which of the Sun's crossings of the horizon, the Sun's centre 50′ below a
+/// sea-level horizon: rising or setting. The crate's one name for each, real
+/// or kept.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SunEvent {
     Sunrise,
     Sunset,
-    Noon,
-    Midnight,
 }
 
 impl SunEvent {
@@ -101,40 +141,34 @@ impl SunEvent {
         start: ZonedDateTime,
         end: ZonedDateTime,
     ) -> Result<Option<ZonedDateTime>, BadiDateError> {
-        let start_day = julian_day(start.timestamp());
-        let end_day = julian_day(end.timestamp());
-        let delta_t = delta_t_seconds(start_day)?;
-        let events = SolarEvents::new();
         let location = solar_location(coordinates);
         let horizon = Horizon::SunriseSunset;
-        // Coordinates and ΔT are checked before this internal search; its
-        // callers always pass a whole evening or morning in the right order.
-        // The search can still fail inside `solar-positioning` (a non-finite
-        // position, its evaluation limit), which this crate cannot rule out.
-        let found = match self {
-            SunEvent::Sunrise => {
-                events.next_rise_from_julian(start_day, end_day, location, delta_t, horizon)
-            }
-            SunEvent::Sunset => {
-                events.next_set_from_julian(start_day, end_day, location, delta_t, horizon)
-            }
-            SunEvent::Noon => {
-                events.next_transit_from_julian(start_day, end_day, location.longitude, delta_t)
-            }
-            // The solar midnight is the solar noon half the world around.
-            SunEvent::Midnight => {
-                let opposite = location.longitude - 180.0_f64.copysign(location.longitude);
-                events.next_transit_from_julian(start_day, end_day, opposite, delta_t)
-            }
-        };
-        found
-            .map_err(|error| BadiDateError::CalculationFailed(error.to_string()))?
-            .map(|day| Ok(from_julian_day(day)?.to_zoned_datetime(start.time_zone().clone())))
-            .transpose()
+        first_between(start, end, |events, from, to, delta_t| match self {
+            SunEvent::Sunrise => events.next_rise_from_julian(from, to, location, delta_t, horizon),
+            SunEvent::Sunset => events.next_set_from_julian(from, to, location, delta_t, horizon),
+        })
     }
 }
 
 impl Coordinates {
+    /// The solar noon here nearest `mean`, the mean one.
+    pub(crate) fn solar_noon_near(
+        self,
+        mean: ZonedDateTime,
+    ) -> Result<ZonedDateTime, BadiDateError> {
+        meridian_crossing_near(self.longitude(), mean)
+    }
+
+    /// The solar midnight here nearest `mean`, the mean one: the solar noon
+    /// half the world around.
+    pub(crate) fn solar_midnight_near(
+        self,
+        mean: ZonedDateTime,
+    ) -> Result<ZonedDateTime, BadiDateError> {
+        let longitude = self.longitude();
+        meridian_crossing_near(longitude - 180.0_f64.copysign(longitude), mean)
+    }
+
     /// The Sun's first rise here after `start`, up to and including `end`.
     pub(crate) fn sunrise_between(
         self,
