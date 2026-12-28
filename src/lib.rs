@@ -82,10 +82,20 @@
 //!
 //! ## Scheduling a local time
 //!
-//! A clock time near sunset can occur **twice** on one Badí‘ date. If the
-//! date begins at 19:00 and ends at 19:02 the next evening, 19:01 occurs
-//! on both evenings. Reverse the two sunset times and 19:01 never occurs.
-//! Daylight saving transitions can also repeat or skip a time.
+//! A Badí‘ date starts at sunset and ends at the next sunset, so most dates
+//! are a little longer or shorter than 24 hours.
+//!
+//! - **In spring, the sun sets later each day.** If sunset is at 19:00 today
+//!   and 19:02 tomorrow, the date lasts 24 hours and 2 minutes. It has two
+//!   19:01s: one today, just after it starts, and one tomorrow, just before
+//!   it ends.
+//! - **In fall, the sun sets earlier each day.** If sunset is at 19:02 today
+//!   and 19:00 tomorrow, the date lasts 23 hours and 58 minutes. It has no
+//!   19:01: today, 19:01 is just before the date starts, and tomorrow, 19:01
+//!   is just after it ends.
+//!
+//! When clocks change for daylight saving time, an hour is missing in spring
+//! and happens twice in fall.
 //!
 //! That's why [`BadiDateTime::and_location`] and its shorthand [`Location::at`]
 //! return [`LocalMoments`]. Use `one()` if you need exactly one match:
