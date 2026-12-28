@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    BadiArithmetic, BadiCycle, BadiDate, BadiDateError, BadiMonth, BadiWeekday, BahaiEvent,
+    BadiArithmetic, BadiCycle, BadiDate, Error, BadiMonth, BadiWeekday, BahaiEvent,
     BahaiHolyDay, YearName, badi_year::LAST_YEAR_CONFIRMED,
 };
 
@@ -34,7 +34,7 @@ mod tests;
 ///     date.checked_add_gregorian(1.month())?,
 ///     BadiDate::new(183, BadiMonth::Ala, 15)?,
 /// );
-/// # Ok::<(), badi_date::BadiDateError>(())
+/// # Ok::<(), badi_date::Error>(())
 /// ```
 ///
 /// - **Day, week:** 1 day, 7 days. Days of Ayyám-i-Há count.
@@ -68,7 +68,7 @@ mod tests;
 ///   (for example, Samoa on 30 December 2011), it moves to the next date that
 ///   happens there.
 ///
-/// All fallible move methods return [`BadiDateError::DateNotSupported`] if the
+/// All fallible move methods return [`Error::DateNotSupported`] if the
 /// result falls outside 1–1155 BE.
 pub trait BadiDateLike: Clone {
     /// Returns the underlying [`BadiDate`].
@@ -79,8 +79,8 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// For [`BadiMoment`](crate::BadiMoment), returns
-    /// [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
-    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError>;
+    /// [`Error::CalculationFailed`] if the sunset calculation fails.
+    fn with_date(&self, date: BadiDate) -> Result<Self, Error>;
 
     /// Adds Jiff's units, read in the Badí‘ calendar, such as `1.month()`:
     /// what each unit means is under
@@ -97,14 +97,14 @@ pub trait BadiDateLike: Clone {
     /// assert_eq!(date.checked_add(1.day())?, BadiDate::new(183, BadiMonth::AyyamIHa, 1)?);
     /// assert_eq!(date.checked_add(1.year())?, BadiDate::new(184, BadiMonth::Mulk, 19)?);
     /// assert!(date.checked_add(1000.years()).is_err());
-    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if the result is outside
+    /// Returns [`Error::DateNotSupported`] if the result is outside
     /// 1–1155 BE.
-    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError>;
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error>;
 
     /// Subtracts Jiff's units, read in the Badí‘ calendar: the same as
     /// [`Self::checked_add`] with the amount negated.
@@ -112,7 +112,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_add`].
-    fn checked_sub<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+    fn checked_sub<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         self.checked_add(amount.into().negated())
     }
 
@@ -131,7 +131,7 @@ pub trait BadiDateLike: Clone {
     /// let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1)?;
     /// let later = naw_ruz.checked_add_gregorian(1.month())?;
     /// assert_eq!(later, BadiDate::new(183, BadiMonth::Jalal, 13)?);
-    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///
     /// # Errors
@@ -140,7 +140,7 @@ pub trait BadiDateLike: Clone {
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(
         &self,
         amount: A,
-    ) -> Result<Self, BadiDateError>;
+    ) -> Result<Self, Error>;
 
     /// Subtracts Jiff's units, read in the **Gregorian** calendar: the same as
     /// [`Self::checked_add_gregorian`] with the amount negated.
@@ -151,7 +151,7 @@ pub trait BadiDateLike: Clone {
     fn checked_sub_gregorian<A: Into<BadiArithmetic>>(
         &self,
         amount: A,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         self.checked_add_gregorian(amount.into().negated())
     }
 
@@ -245,10 +245,10 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    /// - [`BadiDateError::DayInvalid`] if that date does not exist in `year`
+    /// - [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`Error::DayInvalid`] if that date does not exist in `year`
     ///   (for example, 5 Ayyám-i-Há in a 4-day Ayyám-i-Há year).
-    fn with_year(&self, year: u16) -> Result<Self, BadiDateError> {
+    fn with_year(&self, year: u16) -> Result<Self, Error> {
         self.with_year_month_day(year, self.month(), self.day())
     }
 
@@ -256,9 +256,9 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DayInvalid`] if `month` does not have this day
+    /// Returns [`Error::DayInvalid`] if `month` does not have this day
     /// (for example, day 19 in [`BadiMonth::AyyamIHa`]).
-    fn with_month(&self, month: BadiMonth) -> Result<Self, BadiDateError> {
+    fn with_month(&self, month: BadiMonth) -> Result<Self, Error> {
         self.with_year_month_day(self.year(), month, self.day())
     }
 
@@ -266,8 +266,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DayInvalid`] if `day` is not valid for this month.
-    fn with_day(&self, day: u16) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DayInvalid`] if `day` is not valid for this month.
+    fn with_day(&self, day: u16) -> Result<Self, Error> {
         self.with_year_month_day(self.year(), self.month(), day)
     }
 
@@ -281,7 +281,7 @@ pub trait BadiDateLike: Clone {
         year: u16,
         month: BadiMonth,
         day: u16,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         self.with_date(BadiDate::new(year, month, day)?)
     }
 
@@ -290,7 +290,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`BadiDate::from_day_of_year`] and [`Self::with_date`].
-    fn with_day_of_year(&self, year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
+    fn with_day_of_year(&self, year: u16, day_of_year: u16) -> Result<Self, Error> {
         self.with_date(BadiDate::from_day_of_year(year, day_of_year)?)
     }
 
@@ -299,8 +299,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if the next Feast is past 1155 BE.
-    fn next_feast(&self) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if the next Feast is past 1155 BE.
+    fn next_feast(&self) -> Result<Self, Error> {
         self.with_date(self.date().next_month()?.first_of_month())
     }
 
@@ -309,8 +309,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
-    fn previous_feast(&self) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if called on 1 Bahá 1 BE.
+    fn previous_feast(&self) -> Result<Self, Error> {
         if self.is_feast() || self.month() == BadiMonth::AyyamIHa {
             self.with_date(self.date().previous_month()?.first_of_month())
         } else {
@@ -319,7 +319,7 @@ pub trait BadiDateLike: Clone {
     }
 
     /// Returns `self` if this date is a Feast, otherwise [`Self::previous_feast`].
-    fn previous_or_current_feast(&self) -> Result<Self, BadiDateError> {
+    fn previous_or_current_feast(&self) -> Result<Self, Error> {
         if self.is_feast() {
             Ok(self.clone())
         } else {
@@ -331,8 +331,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called in 1155 BE.
-    fn next_naw_ruz(&self) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if called in 1155 BE.
+    fn next_naw_ruz(&self) -> Result<Self, Error> {
         self.with_year_month_day(self.year() + 1, BadiMonth::Baha, 1)
     }
 
@@ -341,8 +341,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
-    fn previous_naw_ruz(&self) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if called on 1 Bahá 1 BE.
+    fn previous_naw_ruz(&self) -> Result<Self, Error> {
         // Year 0 is not supported, so from 1 Bahá 1 BE this is an error.
         let year = if self.day_of_year() > 1 {
             self.year()
@@ -357,7 +357,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_add`].
-    fn next_month(&self) -> Result<Self, BadiDateError> {
+    fn next_month(&self) -> Result<Self, Error> {
         self.with_date(self.date().plus_years_and_months(0, 1)?)
     }
 
@@ -366,7 +366,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_sub`].
-    fn previous_month(&self) -> Result<Self, BadiDateError> {
+    fn previous_month(&self) -> Result<Self, Error> {
         self.with_date(self.date().plus_years_and_months(0, -1)?)
     }
 
@@ -375,7 +375,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_add`].
-    fn next_day(&self) -> Result<Self, BadiDateError> {
+    fn next_day(&self) -> Result<Self, Error> {
         self.with_date(self.date().plus_days(1)?)
     }
 
@@ -384,7 +384,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_sub`].
-    fn previous_day(&self) -> Result<Self, BadiDateError> {
+    fn previous_day(&self) -> Result<Self, Error> {
         self.with_date(self.date().plus_days(-1)?)
     }
 
@@ -402,9 +402,9 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if no Holy Day follows
+    /// Returns [`Error::DateNotSupported`] if no Holy Day follows
     /// within 1–1155 BE.
-    fn next_holy_day(&self) -> Result<Self, BadiDateError> {
+    fn next_holy_day(&self) -> Result<Self, Error> {
         let year = self.year();
         let next = BahaiHolyDay::days_of_year(year)?
             .into_iter()
@@ -420,8 +420,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called on 1 Bahá 1 BE.
-    fn previous_holy_day(&self) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if called on 1 Bahá 1 BE.
+    fn previous_holy_day(&self) -> Result<Self, Error> {
         let year = self.year();
         let previous = BahaiHolyDay::days_of_year(year)?
             .into_iter()
@@ -464,9 +464,9 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called on the last
+    /// Returns [`Error::DateNotSupported`] if called on the last
     /// supported date (19 ‘Alá’ 1155 BE).
-    fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
+    fn next_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), Error> {
         // The search runs on the date alone; only the day found is moved to.
         let (date, events) = first_with_events(self.date().iter_days().skip(1))?;
         Ok((self.with_date(date)?, events))
@@ -477,9 +477,9 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if called on the first
+    /// Returns [`Error::DateNotSupported`] if called on the first
     /// supported date (1 Bahá 1 BE).
-    fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), BadiDateError> {
+    fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), Error> {
         // The search runs on the date alone; only the day found is moved to.
         let (date, events) = first_with_events(self.date().iter_days().rev().skip(1))?;
         Ok((self.with_date(date)?, events))
@@ -487,13 +487,13 @@ pub trait BadiDateLike: Clone {
 }
 
 /// The first of `days` with Bahá’í events, and its events;
-/// [`BadiDateError::DateNotSupported`] if the supported days end first.
+/// [`Error::DateNotSupported`] if the supported days end first.
 fn first_with_events(
     mut days: impl Iterator<Item = BadiDate>,
-) -> Result<(BadiDate, BTreeSet<BahaiEvent>), BadiDateError> {
+) -> Result<(BadiDate, BTreeSet<BahaiEvent>), Error> {
     days.find_map(|day| {
         let events = day.events();
         (!events.is_empty()).then_some((day, events))
     })
-    .ok_or(BadiDateError::DateNotSupported)
+    .ok_or(Error::DateNotSupported)
 }

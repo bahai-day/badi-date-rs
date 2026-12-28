@@ -13,7 +13,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
+    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
     badi_year::{days_before_year, year_and_day_of_year},
 };
 
@@ -112,7 +112,7 @@ impl BadiArithmetic {
     }
 
     /// The whole 24-hour days in the hours and smaller units.
-    pub(crate) fn whole_days_of_time(self) -> Result<i64, BadiDateError> {
+    pub(crate) fn whole_days_of_time(self) -> Result<i64, Error> {
         let duration = match self.time() {
             Amount::Span(span) => span.to_duration(SpanRelativeTo::days_are_24_hours())?,
             Amount::Duration(duration) => duration,
@@ -123,7 +123,7 @@ impl BadiArithmetic {
     /// `date` moved by the years, months, weeks and days, in the Badí‘
     /// calendar. In Jiff's order: years and months together, then weeks and
     /// days.
-    pub(crate) fn move_date(self, date: BadiDate) -> Result<BadiDate, BadiDateError> {
+    pub(crate) fn move_date(self, date: BadiDate) -> Result<BadiDate, Error> {
         let Amount::Span(span) = self.0 else {
             return Ok(date);
         };
@@ -132,50 +132,50 @@ impl BadiArithmetic {
     }
 
     /// `timestamp` moved by the hours and smaller units, as exact time.
-    pub(crate) fn move_timestamp(self, timestamp: Timestamp) -> Result<Timestamp, BadiDateError> {
+    pub(crate) fn move_timestamp(self, timestamp: Timestamp) -> Result<Timestamp, Error> {
         match self.time() {
             Amount::Span(span) => timestamp.checked_add(span),
             Amount::Duration(duration) => timestamp.checked_add(duration),
         }
         // Jiff's overflow is not a range error to it, but is one here.
-        .map_err(|_| BadiDateError::DateNotSupported)
+        .map_err(|_| Error::DateNotSupported)
     }
 
     /// `civil` moved by the hours and smaller units, on a clock that never
     /// changes.
-    pub(crate) fn move_clock(self, civil: DateTime) -> Result<DateTime, BadiDateError> {
+    pub(crate) fn move_clock(self, civil: DateTime) -> Result<DateTime, Error> {
         match self.time() {
             Amount::Span(span) => civil.checked_add(span),
             Amount::Duration(duration) => civil.checked_add(duration),
         }
-        .map_err(|_| BadiDateError::DateNotSupported)
+        .map_err(|_| Error::DateNotSupported)
     }
 
     /// `date` moved in the Gregorian calendar, by Jiff.
-    pub(crate) fn move_gregorian_date(self, date: Date) -> Result<Date, BadiDateError> {
+    pub(crate) fn move_gregorian_date(self, date: Date) -> Result<Date, Error> {
         match self.0 {
             Amount::Span(span) => date.checked_add(span),
             Amount::Duration(duration) => date.checked_add(duration),
         }
-        .map_err(|_| BadiDateError::DateNotSupported)
+        .map_err(|_| Error::DateNotSupported)
     }
 
     /// `moment` moved in the Gregorian calendar, by Jiff.
     pub(crate) fn move_gregorian_moment(
         self,
         moment: &ZonedDateTime,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         match self.0 {
             Amount::Span(span) => moment.checked_add(span),
             Amount::Duration(duration) => moment.checked_add(duration),
         }
-        .map_err(|_| BadiDateError::DateNotSupported)
+        .map_err(|_| Error::DateNotSupported)
     }
 }
 
 impl BadiDate {
     /// The date `days` later, or earlier if negative.
-    pub(crate) fn plus_days(self, days: i64) -> Result<Self, BadiDateError> {
+    pub(crate) fn plus_days(self, days: i64) -> Result<Self, Error> {
         let count = days_before_year(self.year())? + i64::from(self.day_of_year()) - 1 + days;
         let (year, day_of_year) = year_and_day_of_year(count)?;
         Self::from_day_of_year(year, day_of_year)
@@ -190,7 +190,7 @@ impl BadiDate {
         self,
         years: i64,
         months: i64,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         let years = i64::from(self.year()) + years;
         let (year, month) = if months == 0 {
             (years, self.month())
@@ -210,7 +210,7 @@ impl BadiDate {
                 BadiMonth::try_from(count.rem_euclid(19) as u8 + 1)?,
             )
         };
-        let year = u16::try_from(year).map_err(|_| BadiDateError::DateNotSupported)?;
+        let year = u16::try_from(year).map_err(|_| Error::DateNotSupported)?;
         let day = self.day().min(month.number_of_days(year)?);
         Self::new(year, month, day)
     }

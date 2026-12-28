@@ -8,7 +8,7 @@
 use jiff::civil::Date;
 
 use crate::{
-    BadiDateError,
+    Error,
     error::InRange,
     year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, NAW_RUZ_DAY_IN_MARCH},
 };
@@ -17,7 +17,7 @@ use crate::{
 /// 2014; earlier years keep fixed Gregorian dates.
 pub(crate) use crate::year_table::FIRST_TABLE_YEAR;
 
-type Result<T> = std::result::Result<T, BadiDateError>;
+type Result<T> = std::result::Result<T, Error>;
 
 /// Naw-Rúz of 1 BE was in 1844, so a Badí‘ year's Gregorian year is this
 /// plus the year.
@@ -116,13 +116,13 @@ pub(crate) fn check_year(year: u16, last: u16) -> Result<()> {
     if (1..=last).contains(&year) {
         Ok(())
     } else {
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     }
 }
 
 /// The Gregorian day on which Naw-Rúz of `year` ends; it begins at sunset
 /// the evening before. Up to 1156 BE, whose Naw-Rúz ends the last supported
-/// year; other years return [`BadiDateError::DateNotSupported`].
+/// year; other years return [`Error::DateNotSupported`].
 pub(crate) fn naw_ruz(year: u16) -> Result<Date> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
     Ok(Date::new(
@@ -140,7 +140,7 @@ pub(crate) fn last_day() -> Result<Date> {
 }
 
 /// [`ayyamiha_days_in`] for any `year`.
-/// [`BadiDateError::DateNotSupported`] outside the supported years.
+/// [`Error::DateNotSupported`] outside the supported years.
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
     Ok(ayyamiha_days_in(year))
@@ -184,7 +184,7 @@ pub(crate) fn birth_of_bahaullah(year: u16) -> Result<u16> {
     Ok(birth_of_bab + 1)
 }
 
-/// [`days_to_naw_ruz`] for any `year`. [`BadiDateError::DateNotSupported`]
+/// [`days_to_naw_ruz`] for any `year`. [`Error::DateNotSupported`]
 /// outside 1 to `LAST_YEAR_SUPPORTED + 1`.
 pub(crate) fn days_before_year(year: u16) -> Result<i64> {
     check_year(year, LAST_YEAR_SUPPORTED + 1)?;
@@ -195,7 +195,7 @@ pub(crate) fn days_before_year(year: u16) -> Result<i64> {
 /// Naw-Rúz 1 BE.
 pub(crate) fn year_and_day_of_year(days: i64) -> Result<(u16, u16)> {
     if days < 0 || days >= days_before_year(LAST_YEAR_SUPPORTED + 1)? {
-        return Err(BadiDateError::DateNotSupported);
+        return Err(Error::DateNotSupported);
     }
     // Years average 365.2425 days, and no Naw-Rúz comes a whole day later
     // than that average gives, so the guess is never past the year; the
@@ -216,7 +216,7 @@ mod tests {
     use std::assert_matches;
 
     use super::{ayyamiha_days, birth_of_bab, naw_ruz};
-    use crate::BadiDateError;
+    use crate::Error;
 
     // The 2026 equinox comes 1 s after sunset in Ṭihrán, so Naw-Rúz 183 is
     // 21 March.
@@ -242,8 +242,8 @@ mod tests {
     #[test]
     fn naw_ruz_range() {
         assert_matches!(naw_ruz(1156), Ok(_));
-        assert_matches!(naw_ruz(1157), Err(BadiDateError::DateNotSupported));
-        assert_matches!(naw_ruz(0), Err(BadiDateError::DateNotSupported));
+        assert_matches!(naw_ruz(1157), Err(Error::DateNotSupported));
+        assert_matches!(naw_ruz(0), Err(Error::DateNotSupported));
     }
 
     // Ayyám-i-Há fills the days up to the next Naw-Rúz. World Centre
@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(ayyamiha_days(170).unwrap(), 4);
         assert_eq!(ayyamiha_days(168).unwrap(), 5);
         assert_matches!(ayyamiha_days(1155), Ok(_));
-        assert_matches!(ayyamiha_days(1156), Err(BadiDateError::DateNotSupported));
+        assert_matches!(ayyamiha_days(1156), Err(Error::DateNotSupported));
     }
 
     // World Centre table: the Birth of the Báb on 21 October 2017 (174 BE)

@@ -3,7 +3,7 @@ use std::assert_matches;
 use jiff::{ToSpan, civil::Date};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
+    BadiDate, Error, BadiDateLike, BadiMonth, BadiWeekday,
     test_support::{date, date_numbered as month, gregorian},
 };
 
@@ -23,7 +23,7 @@ fn last_supported_year_is_1155() {
     assert_matches!(BadiDate::new(1155, BadiMonth::AyyamIHa, 1), Ok(_));
     assert_matches!(
         BadiDate::new(1156, BadiMonth::Baha, 1),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -34,11 +34,11 @@ fn naw_ruz_and_ayyamiha_of_an_unsupported_year() {
     for year in [0, 1156] {
         assert_matches!(
             BadiDate::naw_ruz(year),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
         assert_matches!(
             BadiDate::ayyamiha(year, 1),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
     }
 }
@@ -78,20 +78,20 @@ fn ayyam_i_ha_between_mulk_and_ala() {
 fn with_fields_at_their_edges() {
     let ayyamiha = BadiMonth::AyyamIHa;
     let d = date(182, ayyamiha, 5);
-    assert_matches!(d.with_year(183), Err(BadiDateError::DayInvalid { .. }));
+    assert_matches!(d.with_year(183), Err(Error::DayInvalid { .. }));
     assert_eq!(d.with_year(187).unwrap(), date(187, ayyamiha, 5));
     assert_eq!(d.with_year(182).unwrap(), d);
-    assert_matches!(d.with_year(0), Err(BadiDateError::DateNotSupported));
-    assert_matches!(d.with_year(1156), Err(BadiDateError::DateNotSupported));
-    assert_matches!(d.with_year(u16::MAX), Err(BadiDateError::DateNotSupported));
+    assert_matches!(d.with_year(0), Err(Error::DateNotSupported));
+    assert_matches!(d.with_year(1156), Err(Error::DateNotSupported));
+    assert_matches!(d.with_year(u16::MAX), Err(Error::DateNotSupported));
 
-    assert_matches!(d.with_day(0), Err(BadiDateError::DayInvalid { .. }));
+    assert_matches!(d.with_day(0), Err(Error::DayInvalid { .. }));
     assert_eq!(d.with_day(1).unwrap(), date(182, ayyamiha, 1));
-    assert_matches!(d.with_day(6), Err(BadiDateError::DayInvalid { .. }));
-    assert_matches!(d.with_day(u16::MAX), Err(BadiDateError::DayInvalid { .. }));
+    assert_matches!(d.with_day(6), Err(Error::DayInvalid { .. }));
+    assert_matches!(d.with_day(u16::MAX), Err(Error::DayInvalid { .. }));
     assert_matches!(
         date(183, ayyamiha, 1).with_day(5),
-        Err(BadiDateError::DayInvalid { .. })
+        Err(Error::DayInvalid { .. })
     );
 
     assert_eq!(
@@ -101,7 +101,7 @@ fn with_fields_at_their_edges() {
     let mulk_19 = date(183, BadiMonth::Mulk, 19);
     assert_matches!(
         mulk_19.with_month(ayyamiha),
-        Err(BadiDateError::DayInvalid { .. })
+        Err(Error::DayInvalid { .. })
     );
     assert_eq!(
         mulk_19.with_month(BadiMonth::Ala).unwrap(),
@@ -130,19 +130,19 @@ fn with_fields_at_their_edges() {
     );
     assert_matches!(
         d.with_day_of_year(183, 366),
-        Err(BadiDateError::DayOfYearInvalid { .. })
+        Err(Error::DayOfYearInvalid { .. })
     );
     assert_matches!(
         d.with_day_of_year(182, 367),
-        Err(BadiDateError::DayOfYearInvalid { .. })
+        Err(Error::DayOfYearInvalid { .. })
     );
     assert_matches!(
         d.with_day_of_year(182, 0),
-        Err(BadiDateError::DayOfYearInvalid { .. })
+        Err(Error::DayOfYearInvalid { .. })
     );
     assert_matches!(
         d.with_day_of_year(182, u16::MAX),
-        Err(BadiDateError::DayOfYearInvalid { .. })
+        Err(Error::DayOfYearInvalid { .. })
     );
 }
 
@@ -236,7 +236,7 @@ fn first_and_last_supported_days() {
     check(month(1155, 19, 19), gregorian("2999-03-19"));
     assert_matches!(
         BadiDate::try_from(gregorian("2999-03-20")),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -251,7 +251,7 @@ fn outside_the_range_is_err() {
     ] {
         assert_matches!(
             BadiDate::try_from(day),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{day}"
         );
     }
@@ -274,7 +274,7 @@ fn chrono_years_outside_jiff_are_not_wrapped() {
     ] {
         assert_matches!(
             BadiDate::try_from(day),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{day}"
         );
     }
@@ -379,16 +379,16 @@ fn plain_text_form_errors() {
         "01830-14-05",
     ] {
         let error = text.parse::<BadiDate>().unwrap_err();
-        assert_matches!(error, BadiDateError::DateTextInvalid(actual) if actual == text,
+        assert_matches!(error, Error::DateTextInvalid(actual) if actual == text,
             "{text:?}");
     }
     assert_matches!(
         "183-25-05".parse::<BadiDate>(),
-        Err(BadiDateError::MonthInvalid(25))
+        Err(Error::MonthInvalid(25))
     );
     assert_matches!(
         "183-14-20".parse::<BadiDate>(),
-        Err(BadiDateError::DayInvalid {
+        Err(Error::DayInvalid {
             month: BadiMonth::Qawl,
             day: 20,
             days_in_month: 19,
@@ -396,7 +396,7 @@ fn plain_text_form_errors() {
     );
     assert_matches!(
         "1200-01-01".parse::<BadiDate>(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_eq!(
         "183/14/05".parse::<BadiDate>().unwrap_err().to_string(),
@@ -464,7 +464,7 @@ fn every_date_follows_the_gregorian_calendar() {
         }
     }
     assert_eq!(gregorian, jiff::civil::date(2999, 3, 20));
-    assert_matches!(next, Err(BadiDateError::DateNotSupported));
+    assert_matches!(next, Err(Error::DateNotSupported));
 }
 
 #[test]

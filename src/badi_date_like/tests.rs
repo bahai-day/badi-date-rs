@@ -5,7 +5,7 @@ use std::assert_matches;
 use jiff::ToSpan;
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BahaiHolyDay, test_support::date_numbered as date,
+    BadiDate, Error, BadiDateLike, BahaiHolyDay, test_support::date_numbered as date,
 };
 
 mod arithmetic_laws;
@@ -30,7 +30,7 @@ fn is_feast() {
 }
 
 #[test]
-fn previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
+fn previous_and_previous_or_current_feast() -> Result<(), Error> {
     let badi = date(181, 19, 2).previous_feast()?;
     assert_eq!(badi, date(181, 19, 1));
     assert_eq!(badi.previous_feast()?, date(181, 18, 1));
@@ -46,7 +46,7 @@ fn previous_and_previous_or_current_feast() -> Result<(), BadiDateError> {
 }
 
 #[test]
-fn add_subtract_next_previous() -> Result<(), BadiDateError> {
+fn add_subtract_next_previous() -> Result<(), Error> {
     let badi = date(181, 1, 2);
     assert_eq!(badi.next_day()?, date(181, 1, 3));
     assert_eq!(badi.checked_sub(2.days())?, date(180, 19, 19));
@@ -77,7 +77,7 @@ fn add_subtract_next_previous() -> Result<(), BadiDateError> {
 // counts as the end of Mulk going forward and the start of ‘Alá’ going back,
 // and never lands in it.
 #[test]
-fn month_moves_pass_over_ayyamiha() -> Result<(), BadiDateError> {
+fn month_moves_pass_over_ayyamiha() -> Result<(), Error> {
     let ayyamiha_3 = BadiDate::ayyamiha(183, 3)?;
     assert_eq!(date(183, 18, 19).checked_add(1.month())?, date(183, 19, 19));
     assert_eq!(ayyamiha_3.checked_add(1.month())?, date(183, 19, 3));
@@ -140,11 +140,11 @@ fn next_and_previous_holy_day() {
 fn events_and_holy_days_at_the_ends_of_the_range() {
     assert_matches!(
         last_day().next_day_with_events(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         first_day().previous_day_with_events(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     let ascension = date(1155, 14, 6);
     assert_eq!(
@@ -153,11 +153,11 @@ fn events_and_holy_days_at_the_ends_of_the_range() {
     );
     assert_matches!(
         ascension.next_holy_day(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         first_day().previous_holy_day(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -166,13 +166,13 @@ fn events_and_holy_days_at_the_ends_of_the_range() {
 fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
     assert_matches!(
         last_day().next_naw_ruz(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_eq!(date(1154, 5, 5).next_naw_ruz().unwrap(), date(1155, 1, 1));
     assert_eq!(date(221, 5, 5).next_naw_ruz().unwrap(), date(222, 1, 1));
     assert_matches!(
         first_day().previous_naw_ruz(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_eq!(date(2, 1, 1).previous_naw_ruz().unwrap(), first_day());
     assert_eq!(
@@ -181,11 +181,11 @@ fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
     );
     assert_matches!(
         first_day().previous_feast(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         last_day().next_feast(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -194,18 +194,18 @@ fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
 fn extreme_moves_are_err() {
     assert_matches!(
         first_day().checked_add(7_304_484.days()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         last_day().checked_add((-7_304_484).days()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         first_day().checked_add(239_976.months()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         last_day().checked_add((-239_976).months()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }

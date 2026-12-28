@@ -3,7 +3,7 @@
 use std::{assert_matches, error::Error as _};
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Location,
+    BadiDate, Error, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Location,
     chrono_compat,
 };
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
@@ -24,7 +24,7 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
     assert_eq!(NaiveDate::from(badi), naive);
     assert_matches!(
         BadiDate::try_from(NaiveDate::from_ymd_opt(3000, 3, 21).unwrap()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 
     let days = [
@@ -182,7 +182,7 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .and_utc();
     assert_matches!(
         BadiMoment::at_chrono(late, &Location::TEHRAN),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -224,7 +224,7 @@ fn chrono_moments_outside_jiff_are_out_of_range() {
     for moment in [DateTime::<Utc>::MIN_UTC, DateTime::<Utc>::MAX_UTC] {
         assert_matches!(
             BadiMoment::at_chrono(moment, &Location::TEHRAN),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{moment}"
         );
     }
@@ -276,7 +276,7 @@ fn chrono_tz_conversion_retains_optional_source() {
     let named = moment_at(jiff::tz::TimeZone::get("Factory").unwrap());
     let error = DateTime::<Tz>::try_from(named).unwrap_err();
     let inner = match &error {
-        BadiDateError::ChronoTzConversion { name, source } => {
+        Error::ChronoTzConversion { name, source } => {
             assert_eq!(name, "Factory");
             source.as_ref().expect("Chrono-Tz rejected Factory")
         }
@@ -287,12 +287,12 @@ fn chrono_tz_conversion_retains_optional_source() {
         .and_then(|source| source.downcast_ref::<chrono_tz::ParseError>())
         .expect("the Chrono-Tz source must be exposed");
     assert!(std::ptr::eq(inner, exposed));
-    assert_matches!(error.clone(), BadiDateError::ChronoTzConversion { .. });
+    assert_matches!(error.clone(), Error::ChronoTzConversion { .. });
 
     let unnamed = moment_at(jiff::tz::TimeZone::fixed(jiff::tz::offset(1)));
     let error = DateTime::<Tz>::try_from(unnamed).unwrap_err();
     match &error {
-        BadiDateError::ChronoTzConversion { name, source } => {
+        Error::ChronoTzConversion { name, source } => {
             assert!(!name.is_empty());
             assert_matches!(source, None);
         }

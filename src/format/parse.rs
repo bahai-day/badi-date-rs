@@ -10,7 +10,7 @@ use super::{
     DateFormat, DateItem, DateName, DateNumber, MomentItem, NameForm, Pad, TimeItem, TimeNumber,
     ZoneItem,
 };
-use crate::BadiDateError;
+use crate::Error;
 
 /// Which format a string is parsed for: what it can hold.
 #[derive(Clone, Copy, PartialEq)]
@@ -194,10 +194,10 @@ fn push(items: &mut Vec<MomentItem>, item: MomentItem) {
 }
 
 /// The pieces of a format string for a format of this `kind`. A time code
-/// where no time is held is [`BadiDateError::FormatTimeCodeInDate`]; a time
+/// where no time is held is [`Error::FormatTimeCodeInDate`]; a time
 /// zone code where none is held,
-/// [`BadiDateError::FormatZoneCodeWithoutZone`].
-pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<MomentItem>, BadiDateError> {
+/// [`Error::FormatZoneCodeWithoutZone`].
+pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<MomentItem>, Error> {
     let mut items = Vec::new();
     let mut rest = format;
     let push_text = |items: &mut Vec<MomentItem>, text: &str| {
@@ -210,14 +210,14 @@ pub(super) fn parse(format: &str, kind: FormatKind) -> Result<Vec<MomentItem>, B
         let after = &rest[start + 1..];
         let (code, length) = Code::read(after);
         let written = || rest[start..start + 1 + length].to_string();
-        let pieces = pieces(&code).ok_or_else(|| BadiDateError::FormatCodeInvalid(written()))?;
+        let pieces = pieces(&code).ok_or_else(|| Error::FormatCodeInvalid(written()))?;
         for piece in pieces {
             match piece {
                 MomentItem::Time(_) if kind == FormatKind::Date => {
-                    return Err(BadiDateError::FormatTimeCodeInDate(written()));
+                    return Err(Error::FormatTimeCodeInDate(written()));
                 }
                 MomentItem::Zone(_) if kind != FormatKind::Moment => {
-                    return Err(BadiDateError::FormatZoneCodeWithoutZone(written()));
+                    return Err(Error::FormatZoneCodeWithoutZone(written()));
                 }
                 piece => push(&mut items, piece),
             }

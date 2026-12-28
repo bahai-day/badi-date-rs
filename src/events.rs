@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use jiff::civil::Date;
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, error::InRange};
+use crate::{BadiDate, Error, BadiDateLike, BadiMonth, BahaiHolyDay, error::InRange};
 
 /// A Bahá’í observance occurring on a date (returned by [`BadiDateLike::events`]).
 ///
@@ -40,11 +40,11 @@ impl BahaiEvent {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
     pub fn in_month(
         year: u16,
         month: BadiMonth,
-    ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
+    ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, Error> {
         let first = BadiDate::new(year, month, 1)?;
         Ok(Self::between(first, first.last_of_month()))
     }
@@ -55,15 +55,15 @@ impl BahaiEvent {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::GregorianMonthInvalid`] if `month` is outside `1..=12`.
-    /// - [`BadiDateError::DateNotSupported`] if any day of that Gregorian month
+    /// - [`Error::GregorianMonthInvalid`] if `month` is outside `1..=12`.
+    /// - [`Error::DateNotSupported`] if any day of that Gregorian month
     ///   falls outside 1–1155 BE.
     pub fn in_gregorian_month(
         year: i16,
         month: i8,
-    ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, BadiDateError> {
+    ) -> Result<Vec<(BadiDate, BTreeSet<BahaiEvent>)>, Error> {
         if !(1..=12).contains(&month) {
-            return Err(BadiDateError::GregorianMonthInvalid(month));
+            return Err(Error::GregorianMonthInvalid(month));
         }
         let first = Date::new(year, month, 1).in_range()?;
         Ok(Self::between(
@@ -84,7 +84,7 @@ mod tests {
     use jiff::civil::Date;
 
     use crate::{
-        BadiDateError, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay,
+        Error, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay,
         test_support::{date, gregorian},
     };
 
@@ -225,11 +225,11 @@ mod tests {
     fn bad_input_is_err() {
         assert_matches!(
             BahaiEvent::in_gregorian_month(2026, 13),
-            Err(BadiDateError::GregorianMonthInvalid(13))
+            Err(Error::GregorianMonthInvalid(13))
         );
         assert_matches!(
             BahaiEvent::in_gregorian_month(1844, 3),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
     }
 

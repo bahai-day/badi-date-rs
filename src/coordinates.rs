@@ -3,7 +3,7 @@ use std::fmt;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::BadiDateError;
+use crate::Error;
 
 /// A geographic point on Earth in WGS-84 latitude and longitude (as used by GPS).
 ///
@@ -86,13 +86,13 @@ impl Coordinates {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::LatitudeInvalid`] if `latitude` is outside `-90.0..=90.0`,
+    /// - [`Error::LatitudeInvalid`] if `latitude` is outside `-90.0..=90.0`,
     ///   `NaN`, or infinite.
-    /// - [`BadiDateError::LongitudeInvalid`] if `longitude` is outside `-180.0..=180.0`,
+    /// - [`Error::LongitudeInvalid`] if `longitude` is outside `-180.0..=180.0`,
     ///   `NaN`, or infinite.
-    pub fn new(latitude: f64, longitude: f64) -> Result<Self, BadiDateError> {
-        let latitude = rounded(latitude, 90.0).ok_or(BadiDateError::LatitudeInvalid)?;
-        let longitude = rounded(longitude, 180.0).ok_or(BadiDateError::LongitudeInvalid)?;
+    pub fn new(latitude: f64, longitude: f64) -> Result<Self, Error> {
+        let latitude = rounded(latitude, 90.0).ok_or(Error::LatitudeInvalid)?;
+        let longitude = rounded(longitude, 180.0).ok_or(Error::LongitudeInvalid)?;
         Ok(Self {
             latitude,
             longitude,
@@ -149,30 +149,30 @@ mod tests {
 
     use jiff::civil::{Date, date};
 
-    use crate::{BadiDate, BadiDateError, Coordinates, Location, test_support::location};
+    use crate::{BadiDate, Coordinates, Error, Location, test_support::location};
 
     // Range checks for finite values are in `the_limits_are_inside`.
     #[test]
     fn rejects_nan_and_infinity() {
         assert_matches!(
             Coordinates::new(0.0, f64::NAN),
-            Err(BadiDateError::LongitudeInvalid)
+            Err(Error::LongitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(f64::INFINITY, 0.0),
-            Err(BadiDateError::LatitudeInvalid)
+            Err(Error::LatitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(f64::NEG_INFINITY, 0.0),
-            Err(BadiDateError::LatitudeInvalid)
+            Err(Error::LatitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(0.0, f64::INFINITY),
-            Err(BadiDateError::LongitudeInvalid)
+            Err(Error::LongitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(0.0, f64::NEG_INFINITY),
-            Err(BadiDateError::LongitudeInvalid)
+            Err(Error::LongitudeInvalid)
         );
     }
 
@@ -212,19 +212,19 @@ mod tests {
         }
         assert_matches!(
             Coordinates::new(90.0_f64.next_up(), 0.0),
-            Err(BadiDateError::LatitudeInvalid)
+            Err(Error::LatitudeInvalid)
         );
         assert_matches!(
             Coordinates::new((-90.0_f64).next_down(), 0.0),
-            Err(BadiDateError::LatitudeInvalid)
+            Err(Error::LatitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(0.0, 180.0_f64.next_up()),
-            Err(BadiDateError::LongitudeInvalid)
+            Err(Error::LongitudeInvalid)
         );
         assert_matches!(
             Coordinates::new(0.0, (-180.0_f64).next_down()),
-            Err(BadiDateError::LongitudeInvalid)
+            Err(Error::LongitudeInvalid)
         );
     }
 

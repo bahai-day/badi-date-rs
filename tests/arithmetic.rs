@@ -5,7 +5,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
+    BadiArithmetic, BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
     Location,
 };
 use jiff::{
@@ -100,7 +100,7 @@ fn the_ends_of_the_calendar_are_errors() {
         ] {
             assert_matches!(
                 result,
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{span}: {result:?}"
             );
         }
@@ -108,20 +108,20 @@ fn the_ends_of_the_calendar_are_errors() {
     for duration in [SignedDuration::MAX, SignedDuration::MIN] {
         assert_matches!(
             first.checked_add(duration),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
         assert_matches!(
             first.checked_sub(duration),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
     }
     assert_matches!(
         first.checked_add(std::time::Duration::MAX),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         last.checked_sub(std::time::Duration::MAX),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -283,7 +283,7 @@ fn hours_on_a_date_time_past_the_calendar_are_errors() {
         last.checked_add(SignedDuration::MAX),
         first.checked_add(SignedDuration::MIN),
     ] {
-        assert_matches!(result, Err(BadiDateError::DateNotSupported), "{result:?}");
+        assert_matches!(result, Err(Error::DateNotSupported), "{result:?}");
     }
 }
 
@@ -440,7 +440,7 @@ fn a_length_of_time_on_the_gregorian_calendar() {
     }
     assert_matches!(
         naw_ruz.checked_add_gregorian(SignedDuration::MAX),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 

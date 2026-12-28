@@ -3,7 +3,7 @@ use std::assert_matches;
 use jiff::{SignedDuration, Timestamp, ZonedDateTime, civil::Date};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, Location,
+    BadiDate, Error, BadiDateLike, BadiMoment, BadiMonth, Location,
     test_support::{cities, date_numbered as month, ending, gregorian, location, moment, world},
 };
 
@@ -396,7 +396,7 @@ fn outside_the_range_is_err() {
         for result in [before, after, BadiMoment::at(far, &place)] {
             assert_matches!(
                 result,
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{name}: {result:?}"
             );
         }

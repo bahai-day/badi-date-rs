@@ -5,7 +5,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BahaiEvent, LocalMoments,
+    BadiDate, Error, BadiDateLike, BadiMoment, BadiMonth, BahaiEvent, LocalMoments,
     Location,
 };
 use jiff::{
@@ -512,7 +512,7 @@ fn solar_midnight_outside_the_calendar_is_an_error() {
     }
     assert_matches!(
         ushuaia.solar_midnight(Date::new(3001, 6, 1).unwrap()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -597,7 +597,7 @@ fn moments_at_the_ends_of_jiff_are_not_supported() {
         for moment in [Timestamp::MIN, Timestamp::MAX] {
             assert_matches!(
                 BadiMoment::at(moment, &place),
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{moment} at {place:?}"
             );
         }
@@ -631,7 +631,7 @@ fn the_real_sun_at_the_ends_of_jiff_is_an_error() {
             ] {
                 assert_matches!(
                     result,
-                    Err(BadiDateError::DateNotSupported),
+                    Err(Error::DateNotSupported),
                     "{day} at {place:?}"
                 );
             }
@@ -647,16 +647,16 @@ fn stepping_at_the_ends_of_the_calendar() {
     let (first, last) = (first_date().start(&auckland), last_date().start(&auckland));
     assert_matches!(
         last.next_day_with_events(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         first.previous_day_with_events(),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
-    assert_matches!(last.end(), Err(BadiDateError::DateNotSupported));
+    assert_matches!(last.end(), Err(Error::DateNotSupported));
     assert_matches!(
         last_date().end(&auckland),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_eq!(last.previous_day().unwrap().date(), last_date() - 1.day());
     assert_eq!(first.next_day().unwrap().date(), first_date() + 1.day());
@@ -668,16 +668,16 @@ fn stepping_at_the_ends_of_the_calendar() {
 fn events_outside_the_calendar_are_errors() {
     assert_matches!(
         BahaiEvent::in_month(0, BadiMonth::Baha),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         BahaiEvent::in_month(1156, BadiMonth::Baha),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     for (year, month) in [(10_000, 1), (1844, 2), (1844, 3), (2999, 3), (2999, 4)] {
         assert_matches!(
             BahaiEvent::in_gregorian_month(year, month),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{year}-{month}"
         );
     }
@@ -756,7 +756,7 @@ fn an_unnamed_zone_has_no_city() {
     ] {
         assert_matches!(
             Location::approximate_from_time_zone(zone),
-            Err(BadiDateError::TimeZoneHasNoLocation(name)) if !name.is_empty()
+            Err(Error::TimeZoneHasNoLocation(name)) if !name.is_empty()
         );
     }
 }

@@ -1,7 +1,7 @@
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
-    BadiDateError, Named,
+    Error, Named,
     badi_year::{LAST_YEAR_SUPPORTED, ayyamiha_days_in, check_year},
     names::{Names, private::Sealed, with_number},
 };
@@ -180,12 +180,12 @@ impl Sealed for BadiMonth {
 }
 
 /// The month with this number: 1–19, or 0 for Ayyám-i-Há. Otherwise
-/// [`BadiDateError::MonthInvalid`].
+/// [`Error::MonthInvalid`].
 impl TryFrom<u8> for BadiMonth {
-    type Error = BadiDateError;
+    type Error = Error;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        with_number(Self::ALL, number, Self::number).ok_or(BadiDateError::MonthInvalid(number))
+        with_number(Self::ALL, number, Self::number).ok_or(Error::MonthInvalid(number))
     }
 }
 
@@ -243,8 +243,8 @@ impl BadiMonth {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    pub fn number_of_days(&self, year: u16) -> Result<u16, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn number_of_days(&self, year: u16) -> Result<u16, Error> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         Ok(self.days_in(year))
     }
@@ -273,7 +273,7 @@ mod tests {
     //! <https://www.bahai.org/action/devotional-life/calendar>: "1.1 Bahá" to
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
-    use crate::{BadiDateError, BadiMonth, Named};
+    use crate::{Error, BadiMonth, Named};
     use std::assert_matches;
 
     // Every month, not only Ayyám-i-Há, has days only in a supported year.
@@ -283,7 +283,7 @@ mod tests {
             for year in [0, 1156, u16::MAX] {
                 assert_matches!(
                     month.number_of_days(year),
-                    Err(BadiDateError::DateNotSupported),
+                    Err(Error::DateNotSupported),
                     "{month:?} {year}"
                 );
             }
@@ -344,7 +344,7 @@ mod tests {
         assert_eq!(BadiMonth::try_from(0).unwrap(), BadiMonth::AyyamIHa);
         assert_matches!(
             BadiMonth::try_from(20),
-            Err(BadiDateError::MonthInvalid(20))
+            Err(Error::MonthInvalid(20))
         );
     }
 

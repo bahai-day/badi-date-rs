@@ -5,7 +5,7 @@ use icu_locale_core::{
 use jiff::civil::Date;
 
 use crate::{
-    BadiDate, BadiDateError,
+    BadiDate, Error,
     badi_year::{
         LAST_YEAR_SUPPORTED, birth_of_bab, birth_of_bahaullah, check_year, declaration_of_the_bab,
         martyrdom_of_the_bab,
@@ -121,8 +121,8 @@ impl BahaiHolyDay {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    pub fn day_of_year(&self, year: u16) -> Result<u16, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn day_of_year(&self, year: u16) -> Result<u16, Error> {
         check_year(year, LAST_YEAR_SUPPORTED)?;
         Ok(match self {
             BahaiHolyDay::NawRuz => 1,
@@ -148,13 +148,13 @@ impl BahaiHolyDay {
     ///     BahaiHolyDay::Ridvan1st.badi_date(183)?,
     ///     BadiDate::new(183, BadiMonth::Jalal, 13)?,
     /// );
-    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    pub fn badi_date(&self, year: u16) -> Result<BadiDate, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn badi_date(&self, year: u16) -> Result<BadiDate, Error> {
         BadiDate::from_day_of_year(year, self.day_of_year(year)?)
     }
 
@@ -163,8 +163,8 @@ impl BahaiHolyDay {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    pub fn gregorian_date(&self, year: u16) -> Result<Date, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn gregorian_date(&self, year: u16) -> Result<Date, Error> {
         self.badi_date(year).map(Date::from)
     }
 
@@ -180,7 +180,7 @@ impl BahaiHolyDay {
     }
 
     /// The day of the year of each Holy Day in `year`, in order.
-    pub(crate) fn days_of_year(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, BadiDateError> {
+    pub(crate) fn days_of_year(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, Error> {
         Self::ALL
             .iter()
             .map(|holy_day| Ok((holy_day.day_of_year(year)?, *holy_day)))
@@ -199,7 +199,7 @@ mod tests {
     use jiff::{ToSpan, civil::Date};
 
     use crate::{
-        BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay,
+        BadiDate, BadiDateLike, BadiMonth, BahaiHolyDay, Error,
         test_support::{ending, gregorian, official_years},
     };
 
@@ -211,7 +211,7 @@ mod tests {
             for year in [0, 1156, u16::MAX] {
                 assert_matches!(
                     holy_day.day_of_year(year),
-                    Err(BadiDateError::DateNotSupported),
+                    Err(Error::DateNotSupported),
                     "{holy_day:?} {year}"
                 );
             }
@@ -276,7 +276,7 @@ mod tests {
         for year in [0, 1156] {
             assert_matches!(
                 BahaiHolyDay::NawRuz.badi_date(year),
-                Err(BadiDateError::DateNotSupported)
+                Err(Error::DateNotSupported)
             );
         }
     }
@@ -362,7 +362,7 @@ mod tests {
         for year in [0, 1156] {
             assert_matches!(
                 BahaiHolyDay::NawRuz.gregorian_date(year),
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{year}"
             );
         }

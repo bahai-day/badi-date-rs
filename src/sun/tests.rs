@@ -13,7 +13,7 @@ use super::{
     julian_day,
 };
 use crate::{
-    BadiDate, BadiDateError, Coordinates, Location,
+    BadiDate, Error, Coordinates, Location,
     test_support::{location, moment, near_usno},
 };
 
@@ -213,7 +213,7 @@ fn a_reversed_internal_search_interval_is_an_error() {
         later.to_zoned_datetime(jiff::tz::TimeZone::UTC),
         noon.to_zoned_datetime(jiff::tz::TimeZone::UTC),
     );
-    assert_matches!(&reversed, Err(BadiDateError::CalculationFailed(message)) if !message.is_empty(),
+    assert_matches!(&reversed, Err(Error::CalculationFailed(message)) if !message.is_empty(),
         "{reversed:?}");
 }
 
@@ -224,14 +224,14 @@ fn bad_astronomy_inputs_are_errors() {
     for day in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_matches!(
             from_julian_day(day),
-            Err(BadiDateError::CalculationFailed(_)),
+            Err(Error::CalculationFailed(_)),
             "{day}"
         );
     }
     for day in [1e100, -1e100] {
         assert_matches!(
             from_julian_day(day),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{day}"
         );
     }
@@ -246,6 +246,6 @@ fn bad_astronomy_inputs_are_errors() {
 fn sunset_outside_the_astronomy_range_is_err() {
     assert_matches!(
         Location::TEHRAN.real_sunset(date(7000, 3, 20)),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }

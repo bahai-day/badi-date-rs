@@ -14,7 +14,7 @@ use std::{collections::HashMap, sync::LazyLock};
 
 use jiff::tz::TimeZone;
 
-use crate::{BadiDateError, Coordinates};
+use crate::{Error, Coordinates};
 
 struct Tables {
     /// `zone.tab`: zone name to coordinates.
@@ -109,7 +109,7 @@ fn parse_links(text: &'static str) -> HashMap<&'static str, &'static str> {
 /// The coordinates of the zone's main city: from `zone.tab`, or
 /// `zone1970.tab` for zones `zone.tab` does not list; another name is
 /// looked up as the zone it links to.
-pub(crate) fn zone_coordinates(time_zone: &TimeZone) -> Result<Coordinates, BadiDateError> {
+pub(crate) fn zone_coordinates(time_zone: &TimeZone) -> Result<Coordinates, Error> {
     let tables = &*TABLES;
     let find = |name: &str| {
         tables
@@ -120,10 +120,10 @@ pub(crate) fn zone_coordinates(time_zone: &TimeZone) -> Result<Coordinates, Badi
     };
     let name = time_zone
         .iana_name()
-        .ok_or_else(|| BadiDateError::TimeZoneHasNoLocation(format!("{time_zone:?}")))?;
+        .ok_or_else(|| Error::TimeZoneHasNoLocation(format!("{time_zone:?}")))?;
     find(name)
         .or_else(|| tables.links.get(name).and_then(|zone| find(zone)))
-        .ok_or_else(|| BadiDateError::TimeZoneHasNoLocation(name.to_string()))
+        .ok_or_else(|| Error::TimeZoneHasNoLocation(name.to_string()))
 }
 
 #[cfg(test)]

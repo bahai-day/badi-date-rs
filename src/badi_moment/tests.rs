@@ -8,7 +8,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiDate, BadiDateError, BadiMoment, BadiMonth, Location,
+    BadiDate, Error, BadiMoment, BadiMonth, Location,
     test_support::{location, moment, near_usno, world},
 };
 
@@ -40,7 +40,7 @@ fn after_the_last_supported_year_is_err() {
     ] {
         assert_matches!(
             BadiMoment::at(moment(after), &Location::TEHRAN),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{after}"
         );
     }

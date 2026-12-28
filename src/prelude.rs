@@ -3,7 +3,7 @@
 //! Import everything needed for everyday use with `use badi_date::prelude::*;`.
 
 pub use crate::{
-    BadiCycle, BadiDate, BadiDateDaysIterator, BadiDateError, BadiDateLike, BadiDateTime,
+    BadiCycle, BadiDate, BadiDateDaysIterator, Error, BadiDateLike, BadiDateTime,
     BadiMoment, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Coordinates, LocalMoments,
     Location, Named, YearName,
 };

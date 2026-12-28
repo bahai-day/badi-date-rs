@@ -13,7 +13,7 @@ use std::assert_matches;
 use jiff::{SignedDuration, Timestamp, ToSpan};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMoment, Location,
+    BadiDate, Error, BadiDateLike, BadiMoment, Location,
     test_support::{assert_moved, cases, day_at},
 };
 
@@ -122,8 +122,8 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
 // date the same move gives on `BadiDate`, with the same share.
 #[test]
 fn every_move_keeps_the_share() {
-    type Move = fn(&BadiMoment) -> Result<BadiMoment, crate::BadiDateError>;
-    type NaiveMove = fn(&BadiDate) -> Result<BadiDate, crate::BadiDateError>;
+    type Move = fn(&BadiMoment) -> Result<BadiMoment, crate::Error>;
+    type NaiveMove = fn(&BadiDate) -> Result<BadiDate, crate::Error>;
     let moves: [(&str, Move, NaiveMove); 12] = [
         (
             "+19 days",
@@ -187,7 +187,7 @@ fn every_move_keeps_the_share() {
                 let Ok(target) = move_naive(&date) else {
                     assert_matches!(
                         move_it(&from),
-                        Err(BadiDateError::DateNotSupported),
+                        Err(Error::DateNotSupported),
                         "{context}"
                     );
                     continue;

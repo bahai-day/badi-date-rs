@@ -46,7 +46,7 @@ use std::{
 use icu_locale_core::{LanguageIdentifier, langid};
 use jiff::civil::Time;
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, Named};
+use crate::{BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, Named};
 use parse::FormatKind;
 
 mod parse;
@@ -283,11 +283,11 @@ impl DateFormat {
     }
 
     /// A format from a format string, such as `"%-d %B %Y"`
-    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
-    /// formatting doesn't have, [`BadiDateError::FormatTimeCodeInDate`] for
-    /// a time code, [`BadiDateError::FormatZoneCodeWithoutZone`] for a time
+    /// (`docs/format.md`). [`Error::FormatCodeInvalid`] for a code
+    /// formatting doesn't have, [`Error::FormatTimeCodeInDate`] for
+    /// a time code, [`Error::FormatZoneCodeWithoutZone`] for a time
     /// zone code.
-    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
+    pub fn parse(format: &str) -> Result<Self, Error> {
         // Only date pieces come back: `parse` refused the others.
         let items = parse::parse(format, FormatKind::Date)?
             .into_iter()
@@ -306,7 +306,7 @@ impl DateFormat {
 }
 
 impl FromStr for DateFormat {
-    type Err = BadiDateError;
+    type Err = Error;
 
     fn from_str(format: &str) -> Result<Self, Self::Err> {
         Self::parse(format)
@@ -341,10 +341,10 @@ impl DateTimeFormat {
     }
 
     /// A format from a format string, such as `"%-d %B %Y %H:%M"`
-    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
-    /// formatting doesn't have, [`BadiDateError::FormatZoneCodeWithoutZone`]
+    /// (`docs/format.md`). [`Error::FormatCodeInvalid`] for a code
+    /// formatting doesn't have, [`Error::FormatZoneCodeWithoutZone`]
     /// for a time zone code.
-    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
+    pub fn parse(format: &str) -> Result<Self, Error> {
         // Only date and time pieces come back: `parse` refused zone pieces.
         let items = parse::parse(format, FormatKind::DateTime)?
             .into_iter()
@@ -364,7 +364,7 @@ impl DateTimeFormat {
 }
 
 impl FromStr for DateTimeFormat {
-    type Err = BadiDateError;
+    type Err = Error;
 
     fn from_str(format: &str) -> Result<Self, Self::Err> {
         Self::parse(format)
@@ -412,9 +412,9 @@ impl MomentFormat {
     }
 
     /// A format from a format string, such as `"%-d %B %Y %H:%M %Z"`
-    /// (`docs/format.md`). [`BadiDateError::FormatCodeInvalid`] for a code
+    /// (`docs/format.md`). [`Error::FormatCodeInvalid`] for a code
     /// formatting doesn't have.
-    pub fn parse(format: &str) -> Result<Self, BadiDateError> {
+    pub fn parse(format: &str) -> Result<Self, Error> {
         Ok(Self::new(parse::parse(format, FormatKind::Moment)?))
     }
 
@@ -425,7 +425,7 @@ impl MomentFormat {
 }
 
 impl FromStr for MomentFormat {
-    type Err = BadiDateError;
+    type Err = Error;
 
     fn from_str(format: &str) -> Result<Self, Self::Err> {
         Self::parse(format)

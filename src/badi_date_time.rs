@@ -4,7 +4,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location,
+    BadiArithmetic, BadiDate, Error, BadiDateLike, BadiMoment, LocalMoments, Location,
     clock_regions::DEFAULT_SUNSET, error::InRange,
 };
 
@@ -48,12 +48,12 @@ impl BadiDateTime {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::CalculationFailed`] if the sunset calculation
+    /// Returns [`Error::CalculationFailed`] if the sunset calculation
     /// fails.
     pub fn and_location(
         &self,
         location: &Location,
-    ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
+    ) -> Result<LocalMoments<BadiMoment>, Error> {
         let (start, end) = self.date.sunsets(location)?;
         // The clock time on each day the clock did not skip, from the start to the
         // end: two days, or three across a day the clock skipped.
@@ -90,11 +90,11 @@ impl BadiDateLike for BadiDateTime {
         BadiDateTime::date(self)
     }
 
-    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
+    fn with_date(&self, date: BadiDate) -> Result<Self, Error> {
         Ok(Self::new(date, self.time))
     }
 
-    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         let amount = amount.into();
         self.with_date(amount.move_date(self.date)?)?
             .plus_time(amount)
@@ -103,7 +103,7 @@ impl BadiDateLike for BadiDateTime {
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(
         &self,
         amount: A,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         let amount = amount.into();
         self.with_date(self.date.checked_add_gregorian(amount.calendar())?)?
             .plus_time(amount)
@@ -113,7 +113,7 @@ impl BadiDateLike for BadiDateTime {
 impl BadiDateTime {
     /// This date and time moved by the hours and smaller units of `amount`,
     /// with the date changing at [`DEFAULT_SUNSET`].
-    fn plus_time(self, amount: BadiArithmetic) -> Result<Self, BadiDateError> {
+    fn plus_time(self, amount: BadiArithmetic) -> Result<Self, Error> {
         if !amount.has_time() {
             return Ok(self);
         }
@@ -149,7 +149,7 @@ mod tests {
     use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
 
     use crate::{
-        BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, LocalMoments,
+        BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, LocalMoments,
         Location,
         test_support::{cities, date_numbered as month, ending, location, moment, world},
     };
@@ -213,7 +213,7 @@ mod tests {
     fn at_invalid() {
         assert_matches!(
             Location::TEHRAN.at(183, BadiMonth::Jamal, 20, time(19, 0)),
-            Err(BadiDateError::DayInvalid { day: 20, .. })
+            Err(Error::DayInvalid { day: 20, .. })
         );
     }
 

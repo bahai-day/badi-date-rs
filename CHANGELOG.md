@@ -14,7 +14,7 @@ What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - BREAKING: `Coordinates` are checked, and rounded to 0.00001° (about 1 m).
 - BREAKING: saving and reading with serde is behind the new `serde` feature.
 - BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`.
-- BREAKING: `BadiDateError` holds every error, `CoordinatesError` included.
+- BREAKING: `BadiDateError` renamed to `Error`; holds every error; old `CoordinatesError` gone and folded in.
 - BREAKING: `standard_midnight` replaces `midnight`: 0:00 standard time, so 1:00 on the clock during daylight saving time, not 0:00.
 - ADD: years to 1155 BE (2999 CE), from published astronomy. 0.2 stopped at 221 BE.
 - ADD: `ClockRegion`: where the Bahá’ís keep clock times instead of sunset, by each country's rule. Outside them, clock times begin beyond 60° north and south, not 66°.

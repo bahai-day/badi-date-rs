@@ -9,7 +9,7 @@
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
-    BadiDateError, Named,
+    Error, Named,
     names::{Names, private::Sealed, with_number},
 };
 
@@ -121,13 +121,13 @@ pub enum YearName {
 }
 
 /// The year with this number, 1–19. Otherwise
-/// [`BadiDateError::YearInVahidInvalid`].
+/// [`Error::YearInVahidInvalid`].
 impl TryFrom<u8> for YearName {
-    type Error = BadiDateError;
+    type Error = Error;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
         with_number(Self::ALL, number, Self::number)
-            .ok_or(BadiDateError::YearInVahidInvalid(number))
+            .ok_or(Error::YearInVahidInvalid(number))
     }
 }
 

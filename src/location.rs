@@ -13,7 +13,7 @@ use jiff::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
+    BadiDate, Error, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
     badi_year::{last_day, naw_ruz},
     error::InRange,
     sun::SunEvent,
@@ -31,13 +31,13 @@ pub(crate) const NOON: Time = Time::constant(12, 0, 0, 0);
 /// 26 December 2026).
 const NO_CLOCK: &str = "-00";
 
-/// [`BadiDateError::DateNotSupported`] for a `day` before `first`, or after
+/// [`Error::DateNotSupported`] for a `day` before `first`, or after
 /// the last supported day.
-fn check_day(day: Date, first: Date) -> Result<(), BadiDateError> {
+fn check_day(day: Date, first: Date) -> Result<(), Error> {
     if (first..=last_day()?).contains(&day) {
         Ok(())
     } else {
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     }
 }
 
@@ -124,10 +124,10 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::TimeZoneHasNoLocation`] for zones with no
+    /// Returns [`Error::TimeZoneHasNoLocation`] for zones with no
     /// geographic city, such as `UTC` or fixed offsets (`Etc/GMT-14` through
     /// `Etc/GMT+12`).
-    pub fn approximate_from_time_zone(time_zone: TimeZone) -> Result<Self, BadiDateError> {
+    pub fn approximate_from_time_zone(time_zone: TimeZone) -> Result<Self, Error> {
         Ok(Self::new_approximate(
             zone_coordinates(&time_zone)?,
             time_zone,
@@ -173,16 +173,16 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] or [`BadiDateError::DayInvalid`]
+    /// - [`Error::DateNotSupported`] or [`Error::DayInvalid`]
     ///   if the date is invalid.
-    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
+    /// - [`Error::CalculationFailed`] if the sunset calculation fails.
     pub fn at(
         &self,
         year: u16,
         month: BadiMonth,
         day: u16,
         time: Time,
-    ) -> Result<LocalMoments<BadiMoment>, BadiDateError> {
+    ) -> Result<LocalMoments<BadiMoment>, Error> {
         BadiDate::new(year, month, day)?
             .and_time(time)
             .and_location(self)
@@ -212,10 +212,10 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `day` is before 20 March 1844
+    /// - [`Error::DateNotSupported`] if `day` is before 20 March 1844
     ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
-    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
-    pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunset calculation fails.
+    pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, Error> {
         // The first evening is the one that begins 1 Bahá 1 BE.
         let first = naw_ruz(1)?.yesterday().in_range()?;
         check_day(day, first)?;
@@ -231,10 +231,10 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
+    /// - [`Error::DateNotSupported`] if `day` is before 21 March 1844
     ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
-    /// - [`BadiDateError::CalculationFailed`] if the sunrise calculation fails.
-    pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunrise calculation fails.
+    pub fn sunrise(&self, day: Date) -> Result<ZonedDateTime, Error> {
         check_day(day, naw_ruz(1)?)?;
         SunEvent::Sunrise.at(self, self.this_or_next_day_not_skipped(day)?)
     }
@@ -248,11 +248,11 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `day` is before 21 March 1844
+    /// - [`Error::DateNotSupported`] if `day` is before 21 March 1844
     ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
-    /// - [`BadiDateError::CalculationFailed`] if the solar noon calculation
+    /// - [`Error::CalculationFailed`] if the solar noon calculation
     ///   fails.
-    pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    pub fn solar_noon(&self, day: Date) -> Result<ZonedDateTime, Error> {
         check_day(day, naw_ruz(1)?)?;
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?;
         let noon = self.coordinates.solar_noon_near(mean)?;
@@ -270,7 +270,7 @@ impl Location {
     /// # Errors
     ///
     /// Same as [`Self::solar_noon`].
-    pub fn solar_midnight(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    pub fn solar_midnight(&self, day: Date) -> Result<ZonedDateTime, Error> {
         check_day(day, naw_ruz(1)?)?;
         let mean = self
             .mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?
@@ -291,11 +291,11 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `date` is before about the year
+    /// - [`Error::DateNotSupported`] if `date` is before about the year
     ///   −500 or after the first days of the year 3000, where the estimate of
     ///   the Earth's rotation ends.
-    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
-    pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunset calculation fails.
+    pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, Error> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         let sunset = self.coordinates.sunset_between(start, end)?;
         Ok(sunset.map(|sunset| self.zoned(sunset.timestamp())))
@@ -311,10 +311,10 @@ impl Location {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] outside the same years as
+    /// - [`Error::DateNotSupported`] outside the same years as
     ///   [`Self::real_sunset`].
-    /// - [`BadiDateError::CalculationFailed`] if the sunrise calculation fails.
-    pub fn real_sunrise(&self, date: Date) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunrise calculation fails.
+    pub fn real_sunrise(&self, date: Date) -> Result<Option<ZonedDateTime>, Error> {
         let date = self.this_or_next_day_not_skipped(date)?;
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
         let end = self.mean_solar_noon(date)?;
@@ -323,10 +323,10 @@ impl Location {
     }
 
     /// The error for no `event` at this location on the Gregorian `day`.
-    pub(crate) fn no_sun_event(&self, event: SunEvent, day: Date) -> BadiDateError {
+    pub(crate) fn no_sun_event(&self, event: SunEvent, day: Date) -> Error {
         let coordinates = self.coordinates;
         let time_zone = self.time_zone.iana_name().unwrap_or("fixed offset");
-        BadiDateError::CalculationFailed(match event {
+        Error::CalculationFailed(match event {
             SunEvent::Sunrise => {
                 format!("no sunrise at {coordinates} in the morning of {day} ({time_zone})")
             }
@@ -338,7 +338,7 @@ impl Location {
 
     /// The evening of `date`: from its mean solar noon to the mean solar noon
     /// of the next day the clock did not skip.
-    fn evening(&self, date: Date) -> Result<(ZonedDateTime, ZonedDateTime), BadiDateError> {
+    fn evening(&self, date: Date) -> Result<(ZonedDateTime, ZonedDateTime), Error> {
         Ok((
             self.mean_solar_noon(date)?,
             self.mean_solar_noon(self.next_day_not_skipped(date)?)?,
@@ -347,13 +347,13 @@ impl Location {
 
     /// The mean solar noon at this location nearest to noon on its clock on
     /// `date` ([`Coordinates::mean_solar_noon`]).
-    fn mean_solar_noon(&self, date: Date) -> Result<ZonedDateTime, BadiDateError> {
+    fn mean_solar_noon(&self, date: Date) -> Result<ZonedDateTime, Error> {
         self.coordinates.mean_solar_noon(self.on_clock(date, NOON)?)
     }
 
     /// `date` if this location's clock did not skip it, or else the next day
     /// it did not skip.
-    pub(crate) fn this_or_next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+    pub(crate) fn this_or_next_day_not_skipped(&self, date: Date) -> Result<Date, Error> {
         if self.clock_skipped(date) {
             self.next_day_not_skipped(date)
         } else {
@@ -363,7 +363,7 @@ impl Location {
 
     /// `date` if this location's clock did not skip it, or else the last day
     /// before it that it did not skip.
-    fn this_or_previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+    fn this_or_previous_day_not_skipped(&self, date: Date) -> Result<Date, Error> {
         if self.clock_skipped(date) {
             self.previous_day_not_skipped(date)
         } else {
@@ -401,7 +401,7 @@ impl Location {
     /// near the years without a clock, they are found from
     /// [`Self::clock_at`]. Each counts only if the clock is at it at the
     /// moment it gives.
-    fn offsets(&self, civil: DateTime) -> Result<AmbiguousOffset, BadiDateError> {
+    fn offsets(&self, civil: DateTime) -> Result<AmbiguousOffset, Error> {
         // Every clock is within 14 hours of UTC.
         let near = |hours| {
             tz::Offset::UTC
@@ -441,7 +441,7 @@ impl Location {
         &self,
         civil: DateTime,
         offset: tz::Offset,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         offset
             .to_timestamp(civil)
             .map(|timestamp| self.zoned(timestamp))
@@ -453,7 +453,7 @@ impl Location {
         &self,
         date: Date,
         time: Time,
-    ) -> Result<LocalMoments<ZonedDateTime>, BadiDateError> {
+    ) -> Result<LocalMoments<ZonedDateTime>, Error> {
         let civil = date.to_datetime(time);
         let at = |offset| self.at_offset(civil, offset);
         Ok(match self.offsets(civil)? {
@@ -471,9 +471,9 @@ impl Location {
     /// The moment `time` on `date` on this location's clock. If a
     /// daylight-saving change skips that time, the first valid time after
     /// it. `date` must be a day the clock did not skip
-    /// ([`Self::clock_skipped`]). [`BadiDateError::DateNotSupported`] past
+    /// ([`Self::clock_skipped`]). [`Error::DateNotSupported`] past
     /// the end of Jiff's range.
-    pub(crate) fn on_clock(&self, date: Date, time: Time) -> Result<ZonedDateTime, BadiDateError> {
+    pub(crate) fn on_clock(&self, date: Date, time: Time) -> Result<ZonedDateTime, Error> {
         // Moving past a gap belongs only to clock-based sunrise, noon and
         // midnight. Ordinary local resolution returns `LocalMoments::None`.
         let civil = date.to_datetime(time);
@@ -491,7 +491,7 @@ impl Location {
             .following(before_change)
             .next()
             .map(|change| change.timestamp().to_zoned_datetime(self.time_zone.clone()))
-            .ok_or(BadiDateError::DateNotSupported)
+            .ok_or(Error::DateNotSupported)
     }
 
     /// `time` in standard time on the day of `moment`, which is `time` as this
@@ -503,7 +503,7 @@ impl Location {
         &self,
         moment: ZonedDateTime,
         time: Time,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         let now = moment.timestamp();
         let zone = &self.time_zone;
         let standard = if zone.to_offset_info(now).dst().is_dst() {
@@ -552,7 +552,7 @@ impl Location {
     }
 
     /// The first day after `date` that this location's clock did not skip.
-    pub(crate) fn next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+    pub(crate) fn next_day_not_skipped(&self, date: Date) -> Result<Date, Error> {
         let mut next = date.tomorrow().in_range()?;
         while self.clock_skipped(next) {
             next = next.tomorrow().in_range()?;
@@ -561,7 +561,7 @@ impl Location {
     }
 
     /// The last day before `date` that this location's clock did not skip.
-    pub(crate) fn previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
+    pub(crate) fn previous_day_not_skipped(&self, date: Date) -> Result<Date, Error> {
         let mut previous = date.yesterday().in_range()?;
         while self.clock_skipped(previous) {
             previous = previous.yesterday().in_range()?;
@@ -652,7 +652,7 @@ mod tests {
 
     use super::BUNDLED;
     use crate::{
-        BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, Location,
+        BadiDate, Error, BadiMoment, BadiMonth, ClockRegion, Coordinates, Location,
         test_support::{ending, location, moment, near_usno},
     };
 
@@ -821,7 +821,7 @@ mod tests {
             let time_zone = BUNDLED.get(name.as_str()).unwrap();
             match Location::approximate_from_time_zone(time_zone) {
                 Ok(_) => {}
-                Err(BadiDateError::TimeZoneHasNoLocation(zone)) => {
+                Err(Error::TimeZoneHasNoLocation(zone)) => {
                     assert_eq!(zone, name.as_str());
                     none.push(zone);
                 }
@@ -1056,7 +1056,7 @@ mod tests {
                 ] {
                     assert_matches!(
                         found,
-                        Err(BadiDateError::DateNotSupported),
+                        Err(Error::DateNotSupported),
                         "{place:?} {after} {found:?}"
                     );
                 }
@@ -1066,7 +1066,7 @@ mod tests {
             assert_eq!(moment.date(), last_date, "{place:?}");
             assert_matches!(
                 BadiMoment::at(sunset.timestamp(), &place),
-                Err(BadiDateError::DateNotSupported)
+                Err(Error::DateNotSupported)
             );
         }
     }

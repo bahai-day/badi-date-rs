@@ -1,7 +1,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
+    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
     LocalMoments, Location,
 };
 use jiff::{
@@ -45,7 +45,7 @@ fn civil_date_conversions_round_trip_and_check_the_range() {
     ] {
         assert_matches!(
             BadiDate::try_from(date),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
     }
 }
@@ -99,11 +99,11 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
         let first = BadiDate::new(1, BadiMonth::Baha, 1).unwrap().start(&place);
         assert_matches!(
             first.checked_sub(SignedDuration::from_nanos(1)),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
         assert_matches!(
             first.checked_add(SignedDuration::MAX),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
     }
 }
@@ -331,7 +331,7 @@ fn a_move_too_long_for_jiff_is_out_of_range() {
         moment.checked_add_gregorian(SignedDuration::MAX),
         moment.checked_sub_gregorian(SignedDuration::MAX),
     ] {
-        assert_matches!(result, Err(BadiDateError::DateNotSupported), "{result:?}");
+        assert_matches!(result, Err(Error::DateNotSupported), "{result:?}");
     }
 }
 
@@ -355,7 +355,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
         ] {
             assert_matches!(
                 result,
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{day}: {result:?}"
             );
         }

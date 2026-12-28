@@ -127,8 +127,8 @@ the sunset that begins it.
 | `holy_day.english()`, `holy_day.name("en")` | `holy_day.name(&langid!("en"))` |
 | `coordinates.latitude`, `coordinates.longitude` | `coordinates.latitude()`, `coordinates.longitude()` |
 | `const` with `Coordinates { latitude, longitude }` | `Coordinates::constant(latitude, longitude)` |
-| `CoordinatesError` | `BadiDateError::LatitudeInvalid`, `LongitudeInvalid` |
-| `BadiDateError::DayInvalid(month, day, max_day)` | `BadiDateError::DayInvalid { month, day, days_in_month }` |
+| `CoordinatesError` | `Error::LatitudeInvalid`, `LongitudeInvalid` |
+| `BadiDateError::DayInvalid(month, day, max_day)` | `Error::DayInvalid { month, day, days_in_month }` |
 | `BadiDateError::MonthInvalid(month)` | the same, with the number instead of a `BadiMonth` |
 | `error.message()` | `error.to_string()` |
 
@@ -233,14 +233,14 @@ A leap second, `23:59:60`, becomes `23:59:59`, as in Jiff.
 
 ## Error sources and equality
 
-`BadiDateError` now implements `std::error::Error` and `Clone`. It does not
+`Error` now implements `std::error::Error` and `Clone`. It does not
 implement `Eq` or `PartialEq`, as `CoordinatesError` did: its wrapped
 `jiff::Error` values do not support equality. Match error variants and compare
 their domain fields instead of comparing whole errors or their display text. A
 `match` needs a `_` arm.
 
 Expected Badí‘ outcomes keep their specific domain variants. Otherwise,
-`BadiDateError::Jiff` retains an unclassified Jiff failure, and the timezone conversion variants retain both the zone name and their source.
+`Error::Jiff` retains an unclassified Jiff failure, and the timezone conversion variants retain both the zone name and their source.
 `CalculationFailed` holds the message of a failed astronomical calculation,
 whether from this crate or from `solar-positioning`. Use
 `std::error::Error::source()` to inspect a wrapped source.

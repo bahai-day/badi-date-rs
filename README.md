@@ -129,7 +129,7 @@ assert_eq!(meeting.zoned().date(), Date::new(2026, 3, 20)?);
   In a `const`, [`BadiDate::constant`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html#method.constant) and [`Coordinates::constant`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html#method.constant)
   reject invalid values at compile time. Called at runtime, they panic
   on invalid input.
-- `checked_add` and `checked_sub` return a [`BadiDateError`](https://docs.rs/badi-date/latest/badi_date/enum.BadiDateError.html) if the result
+- `checked_add` and `checked_sub` return a [`Error`](https://docs.rs/badi-date/latest/badi_date/enum.Error.html) if the result
   falls outside the supported range. The `+` and `-` operators panic.
 - `holy_day()` returns `None` on an ordinary day. If the Sun never sets,
   `Location::real_sunset` returns `Ok(None)`.

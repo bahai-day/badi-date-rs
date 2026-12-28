@@ -8,7 +8,7 @@ use jiff::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location, error::InRange,
+    BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, Error, Location, error::InRange,
     location::NOON,
 };
 
@@ -47,10 +47,10 @@ impl BadiMoment {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if the local Badí‘ date falls
+    /// - [`Error::DateNotSupported`] if the local Badí‘ date falls
     ///   outside 1–1155 BE.
-    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
-    pub fn at(moment: impl Into<Timestamp>, location: &Location) -> Result<Self, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunset calculation fails.
+    pub fn at(moment: impl Into<Timestamp>, location: &Location) -> Result<Self, Error> {
         let moment = location.zoned(moment.into());
         // The evening whose sunset began the date in progress: the clock's
         // day once its sunset has come, else the one before.
@@ -76,11 +76,7 @@ impl BadiMoment {
 
     /// The moment of `sunset`, the sunset of `evening` at `location`: the
     /// start of the date that ends on the next day the clock did not skip.
-    fn at_sunset(
-        location: &Location,
-        evening: Date,
-        sunset: ZonedDateTime,
-    ) -> Result<Self, BadiDateError> {
+    fn at_sunset(location: &Location, evening: Date, sunset: ZonedDateTime) -> Result<Self, Error> {
         let ends_on = location.next_day_not_skipped(evening)?;
         let date = BadiDate::try_from(ends_on)?;
         let end = location.sunset(ends_on)?;
@@ -89,7 +85,7 @@ impl BadiMoment {
 
     /// `moment` at this location: on this date from its start to its end,
     /// else on the date in progress then.
-    fn at_same_location(&self, moment: ZonedDateTime) -> Result<Self, BadiDateError> {
+    fn at_same_location(&self, moment: ZonedDateTime) -> Result<Self, Error> {
         if self.start <= moment && moment < self.end {
             Ok(Self {
                 moment: self.location.zoned(moment.timestamp()),
@@ -102,10 +98,7 @@ impl BadiMoment {
 
     /// The moment `find` gives at this location for this Badí‘ date, such as
     /// its sunrise ([`Location::sunrise`]).
-    fn sun_time(
-        &self,
-        find: fn(&Location, Date) -> Result<ZonedDateTime, BadiDateError>,
-    ) -> BadiMoment {
+    fn sun_time(&self, find: fn(&Location, Date) -> Result<ZonedDateTime, Error>) -> BadiMoment {
         find(&self.location, Date::from(self.date))
             .and_then(|moment| self.at_same_location(moment))
             .expect("the Sun's times are defined on every supported date")
@@ -206,9 +199,9 @@ impl BadiMoment {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if this moment is on the
+    /// Returns [`Error::DateNotSupported`] if this moment is on the
     /// last supported date (19 ‘Alá’ 1155 BE).
-    pub fn end(&self) -> Result<BadiMoment, BadiDateError> {
+    pub fn end(&self) -> Result<BadiMoment, Error> {
         Self::at_sunset(&self.location, Date::from(self.date()), self.end.clone())
     }
 
@@ -286,7 +279,7 @@ impl BadiDate {
     }
 
     /// [`Self::start`], with a failed calculation as an error.
-    fn checked_start(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
+    fn checked_start(&self, location: &Location) -> Result<BadiMoment, Error> {
         let begins_on = self.evening_before()?;
         let sunset = location.sunset(begins_on)?;
         BadiMoment::at_sunset(location, begins_on, sunset)
@@ -297,10 +290,10 @@ impl BadiDate {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] for the last supported date
+    /// - [`Error::DateNotSupported`] for the last supported date
     ///   (19 ‘Alá’ 1155 BE), because the next date is outside the supported range.
-    /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
-    pub fn end(&self, location: &Location) -> Result<BadiMoment, BadiDateError> {
+    /// - [`Error::CalculationFailed`] if the sunset calculation fails.
+    pub fn end(&self, location: &Location) -> Result<BadiMoment, Error> {
         let ends_on = Date::from(*self);
         let sunset = location.sunset(ends_on)?;
         BadiMoment::at_sunset(location, ends_on, sunset)
@@ -331,7 +324,7 @@ impl BadiDate {
     pub(crate) fn sunsets(
         &self,
         location: &Location,
-    ) -> Result<(ZonedDateTime, ZonedDateTime), BadiDateError> {
+    ) -> Result<(ZonedDateTime, ZonedDateTime), Error> {
         Ok((
             location.sunset(self.evening_before()?)?,
             location.sunset(Date::from(*self))?,
@@ -340,7 +333,7 @@ impl BadiDate {
 
     /// The Gregorian day before the one this date ends on: the evening its
     /// starting sunset falls in.
-    fn evening_before(&self) -> Result<Date, BadiDateError> {
+    fn evening_before(&self) -> Result<Date, Error> {
         Date::from(*self).yesterday().in_range()
     }
 
@@ -397,11 +390,7 @@ impl BadiDate {
 
     /// This date at `time` in standard time, or the first moment after a jump
     /// over it.
-    fn at_standard_time(
-        &self,
-        time: Time,
-        location: &Location,
-    ) -> Result<BadiMoment, BadiDateError> {
+    fn at_standard_time(&self, time: Time, location: &Location) -> Result<BadiMoment, Error> {
         let start = self.checked_start(location)?;
         let moment = location.on_clock(Date::from(start.date), time)?;
         start.at_same_location(location.in_standard_time(moment, time)?)
@@ -420,7 +409,7 @@ impl BadiDateLike for BadiMoment {
         BadiMoment::date(self)
     }
 
-    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         let amount = amount.into();
         let date = amount.move_date(self.date)?;
         let moved = if date == self.date {
@@ -435,14 +424,11 @@ impl BadiDateLike for BadiMoment {
         moved.at_same_location(self.location.zoned(moment))
     }
 
-    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
-        &self,
-        amount: A,
-    ) -> Result<Self, BadiDateError> {
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         self.at_same_location(amount.into().move_gregorian_moment(&self.moment)?)
     }
 
-    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
+    fn with_date(&self, date: BadiDate) -> Result<Self, Error> {
         let day = date.checked_start(&self.location)?;
         // `after_sunset` is less than `day_duration`, so the moment lands
         // before the new date's end.

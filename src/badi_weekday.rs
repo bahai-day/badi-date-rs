@@ -11,7 +11,7 @@ use jiff::civil::Weekday;
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
-    BadiDateError, Named,
+    Error, Named,
     names::{Names, private::Sealed, with_number},
 };
 
@@ -88,12 +88,12 @@ pub enum BadiWeekday {
 }
 
 /// The weekday with this number, 1–7. Otherwise
-/// [`BadiDateError::WeekdayInvalid`].
+/// [`Error::WeekdayInvalid`].
 impl TryFrom<u8> for BadiWeekday {
-    type Error = BadiDateError;
+    type Error = Error;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        with_number(Self::ALL, number, Self::number).ok_or(BadiDateError::WeekdayInvalid(number))
+        with_number(Self::ALL, number, Self::number).ok_or(Error::WeekdayInvalid(number))
     }
 }
 
@@ -173,7 +173,7 @@ mod tests {
     };
 
     use crate::{
-        BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, test_support::date,
+        Error, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, test_support::date,
     };
 
     // The source's table: each Badí‘ weekday and its Gregorian day.
@@ -201,14 +201,14 @@ mod tests {
         assert_eq!(BadiWeekday::try_from(1).unwrap(), BadiWeekday::Jalal);
         assert_matches!(
             BadiWeekday::try_from(0),
-            Err(BadiDateError::WeekdayInvalid(0))
+            Err(Error::WeekdayInvalid(0))
         );
         assert_matches!(
             BadiWeekday::try_from(8),
-            Err(BadiDateError::WeekdayInvalid(8))
+            Err(Error::WeekdayInvalid(8))
         );
         assert_eq!(
-            BadiDateError::WeekdayInvalid(8).to_string(),
+            Error::WeekdayInvalid(8).to_string(),
             "weekday 8 is not in the range 1–7",
         );
     }

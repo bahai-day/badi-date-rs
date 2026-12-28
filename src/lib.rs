@@ -123,7 +123,7 @@
 //!   In a `const`, [`BadiDate::constant`] and [`Coordinates::constant`]
 //!   reject invalid values at compile time. Called at runtime, they panic
 //!   on invalid input.
-//! - `checked_add` and `checked_sub` return a [`BadiDateError`] if the result
+//! - `checked_add` and `checked_sub` return a [`Error`] if the result
 //!   falls outside the supported range. The `+` and `-` operators panic.
 //! - `holy_day()` returns `None` on an ordinary day. If the Sun never sets,
 //!   `Location::real_sunset` returns `Ok(None)`.
@@ -327,7 +327,7 @@ pub use badi_weekday::BadiWeekday;
 pub use bahai_holy_day::BahaiHolyDay;
 pub use clock_regions::ClockRegion;
 pub use coordinates::Coordinates;
-pub use error::BadiDateError;
+pub use error::Error;
 pub use events::BahaiEvent;
 pub use local_moments::LocalMoments;
 pub use location::Location;

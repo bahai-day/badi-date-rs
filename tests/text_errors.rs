@@ -8,16 +8,16 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, BadiDateError, BadiDateTime, BadiMonth,
+    BadiDate, Error, BadiDateTime, BadiMonth,
     format::{DateFormat, DateTimeFormat},
 };
 use jiff::civil::Time;
 
-fn read_date(text: &str, format: &str) -> Result<BadiDate, BadiDateError> {
+fn read_date(text: &str, format: &str) -> Result<BadiDate, Error> {
     BadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
 }
 
-fn read_date_time(text: &str, format: &str) -> Result<BadiDateTime, BadiDateError> {
+fn read_date_time(text: &str, format: &str) -> Result<BadiDateTime, Error> {
     BadiDateTime::parse_from_str(text, &DateTimeFormat::parse(format).unwrap())
 }
 
@@ -44,7 +44,7 @@ fn a_part_given_twice_must_agree() {
         let conflicting = format!("183-14-05 {value} {other}");
         assert_matches!(
             read_date(&conflicting, &format),
-            Err(BadiDateError::TextConflicting),
+            Err(Error::TextConflicting),
             "{code}"
         );
     }
@@ -65,7 +65,7 @@ fn a_part_that_is_not_the_dates_is_a_conflict() {
     ] {
         assert_matches!(
             read_date(text, format),
-            Err(BadiDateError::TextConflicting),
+            Err(Error::TextConflicting),
             "{text}"
         );
     }
@@ -76,35 +76,35 @@ fn a_part_that_is_not_the_dates_is_a_conflict() {
 fn numbers_out_of_range_are_named() {
     assert_matches!(
         read_date("183-20-05", "%F"),
-        Err(BadiDateError::MonthInvalid(20))
+        Err(Error::MonthInvalid(20))
     );
     assert_matches!(
         read_date("183-14-05 8", "%F %u"),
-        Err(BadiDateError::WeekdayInvalid(8))
+        Err(Error::WeekdayInvalid(8))
     );
     assert_matches!(
         read_date("183-14-05 20", "%F %:y"),
-        Err(BadiDateError::YearInVahidInvalid(20))
+        Err(Error::YearInVahidInvalid(20))
     );
     assert_matches!(
         read_date("1 20 12 14-05", "%:K %:V %:y %m-%d"),
-        Err(BadiDateError::VahidInvalid(20))
+        Err(Error::VahidInvalid(20))
     );
     // 183 BE has 365 days: 361 in its months and 4 of Ayyám-i-Há.
     assert_matches!(
         read_date("183 366", "%Y %j"),
-        Err(BadiDateError::DayOfYearInvalid {
+        Err(Error::DayOfYearInvalid {
             day_of_year: 366,
             days_in_year: 365
         })
     );
     assert_matches!(
         read_date_time("183-14-20 09:05", "%F %R"),
-        Err(BadiDateError::DayInvalid { day: 20, .. })
+        Err(Error::DayInvalid { day: 20, .. })
     );
     assert_matches!(
         read_date("1156-01-01", "%F"),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -113,7 +113,7 @@ fn numbers_out_of_range_are_named() {
 fn letters_in_place_of_a_number() {
     assert_matches!(
         read_date("183-xx-05", "%F"),
-        Err(BadiDateError::TextNotMatching(4))
+        Err(Error::TextNotMatching(4))
     );
     for (text, format) in [
         ("183-14-05 x", "%F %f"),
@@ -123,7 +123,7 @@ fn letters_in_place_of_a_number() {
     ] {
         assert_matches!(
             read_date_time(text, format),
-            Err(BadiDateError::TextNotMatching(10)),
+            Err(Error::TextNotMatching(10)),
             "{text}"
         );
     }
@@ -139,7 +139,7 @@ fn clock_parts_that_disagree() {
     ] {
         assert_matches!(
             read_date_time(text, format),
-            Err(BadiDateError::TextConflicting),
+            Err(Error::TextConflicting),
             "{text}"
         );
     }

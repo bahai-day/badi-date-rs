@@ -10,7 +10,7 @@ use solar_positioning::{
     Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
 };
 
-use crate::{BadiDateError, Coordinates, error::InRange};
+use crate::{Error, Coordinates, error::InRange};
 
 #[cfg(test)]
 mod tests;
@@ -51,9 +51,9 @@ fn julian_day(timestamp: Timestamp) -> f64 {
 }
 
 /// The moment at a Julian day in UT.
-fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
+fn from_julian_day(julian_day: f64) -> Result<Timestamp, Error> {
     if !julian_day.is_finite() {
-        return Err(BadiDateError::CalculationFailed(format!(
+        return Err(Error::CalculationFailed(format!(
             "Julian day {julian_day} is not a number"
         )));
     }
@@ -66,11 +66,11 @@ fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.
-/// [`BadiDateError::DateNotSupported`] before the year −500 and from the
+/// [`Error::DateNotSupported`] before the year −500 and from the
 /// start of the year 3000, where its estimate ends: its only errors.
-fn delta_t_seconds(julian_day: f64) -> Result<f64, BadiDateError> {
+fn delta_t_seconds(julian_day: f64) -> Result<f64, Error> {
     let decimal_year = 2000.0 + (julian_day - J2000) / 365.25;
-    delta_t::estimate(decimal_year).map_err(|_| BadiDateError::DateNotSupported)
+    delta_t::estimate(decimal_year).map_err(|_| Error::DateNotSupported)
 }
 
 /// The coordinates as `solar-positioning` takes them. A function, not a
@@ -89,7 +89,7 @@ fn first_between<E: Display>(
     start: ZonedDateTime,
     end: ZonedDateTime,
     search: impl FnOnce(SolarEvents, f64, f64, f64) -> Result<Option<f64>, E>,
-) -> Result<Option<ZonedDateTime>, BadiDateError> {
+) -> Result<Option<ZonedDateTime>, Error> {
     let start_day = julian_day(start.timestamp());
     let end_day = julian_day(end.timestamp());
     let delta_t = delta_t_seconds(start_day)?;
@@ -98,7 +98,7 @@ fn first_between<E: Display>(
     // The search can still fail inside `solar-positioning` (a non-finite
     // position, its evaluation limit), which this crate cannot rule out.
     search(SolarEvents::new(), start_day, end_day, delta_t)
-        .map_err(|error| BadiDateError::CalculationFailed(error.to_string()))?
+        .map_err(|error| Error::CalculationFailed(error.to_string()))?
         .map(|day| Ok(from_julian_day(day)?.to_zoned_datetime(start.time_zone().clone())))
         .transpose()
 }
@@ -109,7 +109,7 @@ fn first_between<E: Display>(
 fn meridian_crossing_near(
     longitude: f64,
     mean: ZonedDateTime,
-) -> Result<ZonedDateTime, BadiDateError> {
+) -> Result<ZonedDateTime, Error> {
     let margin = SignedDuration::from_mins(30);
     let start = mean.checked_sub(margin).in_range()?;
     let end = mean.checked_add(margin).in_range()?;
@@ -136,7 +136,7 @@ impl SunEvent {
         coordinates: Coordinates,
         start: ZonedDateTime,
         end: ZonedDateTime,
-    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    ) -> Result<Option<ZonedDateTime>, Error> {
         let location = solar_location(coordinates);
         let horizon = Horizon::SunriseSunset;
         first_between(start, end, |events, from, to, delta_t| match self {
@@ -151,7 +151,7 @@ impl Coordinates {
     pub(crate) fn solar_noon_near(
         self,
         mean: ZonedDateTime,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         meridian_crossing_near(self.longitude(), mean)
     }
 
@@ -160,7 +160,7 @@ impl Coordinates {
     pub(crate) fn solar_midnight_near(
         self,
         mean: ZonedDateTime,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         let longitude = self.longitude();
         meridian_crossing_near(longitude - 180.0_f64.copysign(longitude), mean)
     }
@@ -170,7 +170,7 @@ impl Coordinates {
         self,
         start: ZonedDateTime,
         end: ZonedDateTime,
-    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    ) -> Result<Option<ZonedDateTime>, Error> {
         SunEvent::Sunrise.find(self, start, end)
     }
 
@@ -182,7 +182,7 @@ impl Coordinates {
         self,
         start: ZonedDateTime,
         end: ZonedDateTime,
-    ) -> Result<Option<ZonedDateTime>, BadiDateError> {
+    ) -> Result<Option<ZonedDateTime>, Error> {
         let from = julian_day(start.timestamp());
         if self.latitude().abs() <= GUESS_LATITUDE
             && let Some(guess) = self.estimated_sunset(from - GUESS_MARGIN)
@@ -206,7 +206,7 @@ impl Coordinates {
     pub(crate) fn mean_solar_noon(
         self,
         clock_noon: ZonedDateTime,
-    ) -> Result<ZonedDateTime, BadiDateError> {
+    ) -> Result<ZonedDateTime, Error> {
         // J2000 is noon at Greenwich; the meridian at `longitude` sees it
         // `longitude / 360` of a day earlier.
         let days = (julian_day(clock_noon.timestamp()) - J2000 + self.longitude() / 360.0).round();

@@ -13,7 +13,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, sun::SunEvent,
+    BadiDate, Error, BadiDateLike, BadiMonth, Coordinates, Location, sun::SunEvent,
 };
 
 mod generated;
@@ -95,7 +95,7 @@ impl SunEvent {
     /// ‘Alá, and for the sunset also on the evening before the first, so the
     /// sunsets that begin and end each day of ‘Alá are real. The real Sun is
     /// [`Location::real_sunrise`] or [`Location::real_sunset`].
-    pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
+    pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, Error> {
         if let Rule::Clock {
             time,
             standard_time,

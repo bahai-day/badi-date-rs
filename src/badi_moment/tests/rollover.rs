@@ -10,7 +10,7 @@ use std::assert_matches;
 use jiff::{SignedDuration, ToSpan, civil::Date};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location,
+    BadiDate, Error, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location,
     test_support::{date, gregorian, location, official_years},
 };
 
@@ -146,7 +146,7 @@ fn a_nanosecond_before_ala_is_the_last_day_of_ayyamiha() {
         let last = date(year, BadiMonth::AyyamIHa, days);
         assert_matches!(
             BadiDate::new(year, BadiMonth::AyyamIHa, days + 1),
-            Err(BadiDateError::DayInvalid { .. })
+            Err(Error::DayInvalid { .. })
         );
         let first = date(year, BadiMonth::AyyamIHa, 1);
         let mulk = date(year, BadiMonth::Mulk, 19);
@@ -217,20 +217,20 @@ fn the_ends_of_the_range() {
         assert_eq!(start.date(), first, "{name}");
         assert_matches!(
             start.checked_sub(ns(1)),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{name}"
         );
-        assert_matches!(first.previous_day(), Err(BadiDateError::DateNotSupported));
+        assert_matches!(first.previous_day(), Err(Error::DateNotSupported));
 
         let end = Date::from(last);
         let at_end = BadiMoment::at(place.sunset(end).unwrap() - ns(1), &place).unwrap();
         assert_eq!(at_end.date(), last, "{name}");
         assert_matches!(
             at_end.checked_add(ns(1)),
-            Err(BadiDateError::DateNotSupported),
+            Err(Error::DateNotSupported),
             "{name}"
         );
-        assert_matches!(last.next_day(), Err(BadiDateError::DateNotSupported));
+        assert_matches!(last.next_day(), Err(Error::DateNotSupported));
     }
 }
 
@@ -250,7 +250,7 @@ fn no_evening_before_the_first_year() {
         for evening in ["1844-03-19", "1843-03-21", "1800-06-21", "0001-01-01"] {
             assert_matches!(
                 place.sunset(gregorian(evening)),
-                Err(BadiDateError::DateNotSupported),
+                Err(Error::DateNotSupported),
                 "{name} {evening}"
             );
         }
@@ -276,7 +276,7 @@ fn no_sunrise_or_solar_noon_before_the_first_year() {
             for result in [place.sunrise(date), place.solar_noon(date)] {
                 assert_matches!(
                     result,
-                    Err(BadiDateError::DateNotSupported),
+                    Err(Error::DateNotSupported),
                     "{name} {day}: {result:?}"
                 );
             }

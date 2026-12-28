@@ -3,6 +3,7 @@
     "files.exclude": {
         "target/**": true,
         "backups/**": true,
+        "research/**": true,
         ".rumdl_cache/**": true
     }
 }

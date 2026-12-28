@@ -1,7 +1,7 @@
 use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
+    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
     test_support::{assert_moved, cities, date_numbered as month, ending, location},
 };
 
@@ -22,7 +22,7 @@ fn dates() -> Vec<BadiDate> {
     ]
 }
 
-type Move<T> = (&'static str, Box<dyn Fn(&T) -> Result<T, BadiDateError>>);
+type Move<T> = (&'static str, Box<dyn Fn(&T) -> Result<T, Error>>);
 
 /// Every method that returns a moved copy.
 fn moves<T: BadiDateLike + 'static>() -> Vec<Move<T>> {

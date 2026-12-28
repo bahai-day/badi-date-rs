@@ -7,7 +7,7 @@ use std::assert_matches;
 use jiff::ToSpan;
 
 use crate::{
-    BadiDate, BadiDateError, BadiDateLike, BadiMonth,
+    BadiDate, Error, BadiDateLike, BadiMonth,
     test_support::{date_numbered as date, gregorian},
 };
 
@@ -133,11 +133,11 @@ fn add_days_to_the_last_supported_day() {
     check_days(date(1155, 1, 1), i32::from(length) - 1, date(1155, 19, 19));
     assert_matches!(
         date(1155, 1, 1).checked_add((i32::from(length)).days()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         date(1, 1, 1).checked_sub(1.day()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -341,19 +341,19 @@ fn add_years_from_the_fifth_day_of_ayyamiha() {
 fn add_years_outside_the_range_is_err() {
     assert_matches!(
         date(1155, 1, 1).checked_add(1.year()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         date(1, 1, 1).checked_sub(1.year()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         date(1, 1, 1).checked_add(19_998.years()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         date(1155, 1, 1).checked_add((-19_998).years()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 
@@ -414,11 +414,11 @@ fn add_months_at_the_ends_of_the_range() {
     check_months(date(1155, 18, 1), 1, date(1155, 19, 1));
     assert_matches!(
         date(1155, 19, 1).checked_add(1.month()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
     assert_matches!(
         date(1, 1, 1).checked_sub(1.month()),
-        Err(BadiDateError::DateNotSupported)
+        Err(Error::DateNotSupported)
     );
 }
 

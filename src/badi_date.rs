@@ -11,7 +11,7 @@ use jiff::{Span, civil::Date};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiArithmetic, BadiDateError, BadiDateLike, BadiMonth, BadiWeekday,
+    BadiArithmetic, Error, BadiDateLike, BadiMonth, BadiWeekday,
     badi_year::{
         LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, days_to_naw_ruz, naw_ruz,
         year_and_day_of_year,
@@ -76,12 +76,12 @@ impl BadiDate {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    /// - [`BadiDateError::DayInvalid`] if `day` is outside `1..=19` (or
+    /// - [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`Error::DayInvalid`] if `day` is outside `1..=19` (or
     ///   `1..=4` / `1..=5` for [`BadiMonth::AyyamIHa`]).
-    pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, BadiDateError> {
+    pub fn new(year: u16, month: BadiMonth, day: u16) -> Result<Self, Error> {
         let days_in_month = month.number_of_days(year)?;
-        Self::checked(year, month, day).ok_or(BadiDateError::DayInvalid {
+        Self::checked(year, month, day).ok_or(Error::DayInvalid {
             month,
             day,
             days_in_month,
@@ -97,13 +97,13 @@ impl BadiDate {
     /// use badi_date::{BadiDate, BadiMonth};
     ///
     /// assert_eq!(BadiDate::naw_ruz(183)?, BadiDate::new(183, BadiMonth::Baha, 1)?);
-    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    pub fn naw_ruz(year: u16) -> Result<Self, BadiDateError> {
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn naw_ruz(year: u16) -> Result<Self, Error> {
         Self::new(year, BadiMonth::Baha, 1)
     }
 
@@ -114,13 +114,13 @@ impl BadiDate {
     /// use badi_date::{BadiDate, BadiMonth};
     ///
     /// assert_eq!(BadiDate::ayyamiha(182, 5)?, BadiDate::new(182, BadiMonth::AyyamIHa, 5)?);
-    /// # Ok::<(), badi_date::BadiDateError>(())
+    /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///
     /// # Errors
     ///
     /// Same as [`Self::new`].
-    pub fn ayyamiha(year: u16, day: u16) -> Result<Self, BadiDateError> {
+    pub fn ayyamiha(year: u16, day: u16) -> Result<Self, Error> {
         Self::new(year, BadiMonth::AyyamIHa, day)
     }
 
@@ -181,14 +181,14 @@ impl BadiDate {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if `year` is outside 1–1155 BE.
-    /// - [`BadiDateError::DayOfYearInvalid`] if `day_of_year` is `0` or past
+    /// - [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    /// - [`Error::DayOfYearInvalid`] if `day_of_year` is `0` or past
     ///   the last day of `year` (`365` or `366`).
-    pub fn from_day_of_year(year: u16, day_of_year: u16) -> Result<Self, BadiDateError> {
+    pub fn from_day_of_year(year: u16, day_of_year: u16) -> Result<Self, Error> {
         let ayyamiha = ayyamiha_days(year)?;
         let days_in_year = AYYAMIHA_DAY_1 - 1 + ayyamiha + 19;
         if !(1..=days_in_year).contains(&day_of_year) {
-            return Err(BadiDateError::DayOfYearInvalid {
+            return Err(Error::DayOfYearInvalid {
                 day_of_year,
                 days_in_year,
             });
@@ -235,7 +235,7 @@ impl Iterator for BadiDateDaysIterator {
         let current = self.value.take()?;
         self.value = match current.next_day() {
             Ok(next) => Some(next),
-            Err(BadiDateError::DateNotSupported) => None,
+            Err(Error::DateNotSupported) => None,
             Err(error) => {
                 unreachable!("only the end of the supported range can stop a day walk: {error}")
             }
@@ -249,7 +249,7 @@ impl DoubleEndedIterator for BadiDateDaysIterator {
         let current = self.value.take()?;
         self.value = match current.previous_day() {
             Ok(previous) => Some(previous),
-            Err(BadiDateError::DateNotSupported) => None,
+            Err(Error::DateNotSupported) => None,
             Err(error) => unreachable!(
                 "only the start of the supported range can stop a reverse day walk: {error}"
             ),
@@ -265,11 +265,11 @@ impl BadiDateLike for BadiDate {
         *self
     }
 
-    fn with_date(&self, date: BadiDate) -> Result<Self, BadiDateError> {
+    fn with_date(&self, date: BadiDate) -> Result<Self, Error> {
         Ok(date)
     }
 
-    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
+    fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         let amount = amount.into();
         amount
             .move_date(*self)?
@@ -279,7 +279,7 @@ impl BadiDateLike for BadiDate {
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(
         &self,
         amount: A,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         amount
             .into()
             .move_gregorian_date(Date::from(*self))?
@@ -316,9 +316,9 @@ impl From<BadiDate> for Date {
 }
 
 /// The Badí‘ date that ends on the Gregorian day. Outside the supported
-/// range, [`BadiDateError::DateNotSupported`].
+/// range, [`Error::DateNotSupported`].
 impl TryFrom<Date> for BadiDate {
-    type Error = BadiDateError;
+    type Error = Error;
 
     fn try_from(date: Date) -> Result<Self, Self::Error> {
         let days = i64::from((date - naw_ruz(1)?).get_days());
@@ -338,13 +338,13 @@ impl From<BadiDate> for chrono::NaiveDate {
 
 #[cfg(feature = "chrono-compat")]
 impl TryFrom<chrono::NaiveDate> for BadiDate {
-    type Error = BadiDateError;
+    type Error = Error;
 
     fn try_from(date: chrono::NaiveDate) -> Result<Self, Self::Error> {
         use crate::error::InRange;
         use chrono::Datelike;
 
-        let year = i16::try_from(date.year()).map_err(|_| BadiDateError::DateNotSupported)?;
+        let year = i16::try_from(date.year()).map_err(|_| Error::DateNotSupported)?;
         let date = Date::new(year, date.month() as i8, date.day() as i8).in_range()?;
         Self::try_from(date)
     }
@@ -373,10 +373,10 @@ pub(crate) fn digits<T: FromStr>(part: Option<&str>, width: usize) -> Option<T> 
 /// Reads the plain text form that `Display` writes, such as `"183-14-05"`:
 /// the year, the month (0 for Ayyám-i-Há) and the day, each from 1 digit up
 /// to its width (4, 2, 2). Text in another form is
-/// [`BadiDateError::DateTextInvalid`]; a date the calendar doesn't have is
+/// [`Error::DateTextInvalid`]; a date the calendar doesn't have is
 /// the error of [`BadiDate::new`].
 impl FromStr for BadiDate {
-    type Err = BadiDateError;
+    type Err = Error;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let mut parts = text.split('-');
@@ -386,7 +386,7 @@ impl FromStr for BadiDate {
             digits::<u16>(parts.next(), 2),
             parts.next(),
         ) else {
-            return Err(BadiDateError::DateTextInvalid(text.to_string()));
+            return Err(Error::DateTextInvalid(text.to_string()));
         };
         Self::new(year, BadiMonth::try_from(month)?, day)
     }

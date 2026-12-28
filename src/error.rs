@@ -10,7 +10,7 @@ use crate::{BadiMonth, badi_year::LAST_YEAR_SUPPORTED};
 /// `unstable-format` feature.
 #[derive(Clone, Debug, Error)]
 #[non_exhaustive]
-pub enum BadiDateError {
+pub enum Error {
     // The calendar
     /// The day is not in the month
     #[error("day {day} is not in {name}, which has days 1–{days_in_month}", name = .month.description())]
@@ -153,18 +153,18 @@ pub enum BadiDateError {
 
 /// Turns Jiff's own range failure into this crate's.
 pub(crate) trait InRange<T> {
-    /// [`BadiDateError::DateNotSupported`] if Jiff's value was out of range;
+    /// [`Error::DateNotSupported`] if Jiff's value was out of range;
     /// any other Jiff error is kept.
-    fn in_range(self) -> Result<T, BadiDateError>;
+    fn in_range(self) -> Result<T, Error>;
 }
 
 impl<T> InRange<T> for Result<T, jiff::Error> {
-    fn in_range(self) -> Result<T, BadiDateError> {
+    fn in_range(self) -> Result<T, Error> {
         self.map_err(|error| {
             if error.is_range() {
-                BadiDateError::DateNotSupported
+                Error::DateNotSupported
             } else {
-                BadiDateError::Jiff(error)
+                Error::Jiff(error)
             }
         })
     }
@@ -178,14 +178,14 @@ mod tests {
     use std::assert_matches;
 
     use super::InRange;
-    use crate::{BadiDate, BadiDateError, BadiMonth, Coordinates};
+    use crate::{BadiDate, BadiMonth, Coordinates, Error};
 
     #[test]
     fn errors_are_cloneable_and_keep_domain_meaning() {
         let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
         assert_matches!(
             error.clone(),
-            BadiDateError::DayInvalid {
+            Error::DayInvalid {
                 month: BadiMonth::Baha,
                 day: 20,
                 days_in_month: 19,
@@ -193,12 +193,9 @@ mod tests {
         );
         assert_matches!(
             BadiDate::new(1156, BadiMonth::Baha, 1),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
-        assert_matches!(
-            Coordinates::new(91.0, 0.0),
-            Err(BadiDateError::LatitudeInvalid)
-        );
+        assert_matches!(Coordinates::new(91.0, 0.0), Err(Error::LatitudeInvalid));
         assert_eq!(
             Coordinates::new(91.0, 0.0).unwrap_err().to_string(),
             "latitude must be from -90 to 90",
@@ -214,7 +211,7 @@ mod tests {
         let error = BadiDate::new(181, BadiMonth::Baha, 20).unwrap_err();
         assert_matches!(
             &error,
-            BadiDateError::DayInvalid {
+            Error::DayInvalid {
                 month: BadiMonth::Baha,
                 day: 20,
                 days_in_month: 19,
@@ -234,7 +231,7 @@ mod tests {
     #[test]
     fn month_invalid_gives_the_number() {
         let error = BadiMonth::try_from(20).unwrap_err();
-        assert_matches!(&error, BadiDateError::MonthInvalid(20));
+        assert_matches!(&error, Error::MonthInvalid(20));
         assert_eq!(
             error.to_string(),
             "month 20 is not in the range 1–19, or 0 for Ayyám-i-Há"
@@ -245,7 +242,7 @@ mod tests {
     fn expected_jiff_range_failure_is_a_domain_error() {
         let no_such_day = Date::new(2026, 2, 29);
         assert_matches!(&no_such_day, Err(source) if source.is_range());
-        assert_matches!(no_such_day.in_range(), Err(BadiDateError::DateNotSupported));
+        assert_matches!(no_such_day.in_range(), Err(Error::DateNotSupported));
     }
 
     #[test]
@@ -254,16 +251,16 @@ mod tests {
         assert_matches!(&no_system_zone, Err(source) if source.is_crate_feature());
         let error = no_system_zone.in_range().unwrap_err();
         match &error {
-            BadiDateError::Jiff(source) => assert!(source.is_crate_feature()),
+            Error::Jiff(source) => assert!(source.is_crate_feature()),
             other => panic!("expected a Jiff error, got {other:?}"),
         }
-        assert_matches!(error.clone(), BadiDateError::Jiff(_));
+        assert_matches!(error.clone(), Error::Jiff(_));
     }
 
     #[test]
     fn date_not_supported_gives_the_range() {
         assert_eq!(
-            BadiDateError::DateNotSupported.to_string(),
+            Error::DateNotSupported.to_string(),
             "the date is not supported: years must be 1–1155 BE",
         );
     }

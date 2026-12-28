@@ -3,7 +3,7 @@
 
 use jiff::{SignedDuration, Span, Timestamp, civil::Date};
 
-use crate::{BadiDate, BadiDateError, BadiMoment, BadiMonth, Coordinates, Location};
+use crate::{BadiDate, Error, BadiMoment, BadiMonth, Coordinates, Location};
 
 pub fn days(days: u64) -> Span {
     Span::new().days(days as i64)
@@ -389,7 +389,7 @@ pub fn day_at(location: &Location, day: &str) -> (BadiDate, Timestamp, Timestamp
 pub fn assert_moved(
     context: &str,
     from: &BadiMoment,
-    moved: Result<BadiMoment, BadiDateError>,
+    moved: Result<BadiMoment, Error>,
     date: &BadiDate,
 ) {
     let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));

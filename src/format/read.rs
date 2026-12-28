@@ -12,7 +12,7 @@ use super::{
     TimeNumber,
 };
 use crate::{
-    BadiCycle, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Named,
+    BadiCycle, BadiDate, Error, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Named,
     YearName,
 };
 
@@ -30,9 +30,9 @@ struct Fields {
 }
 
 /// Sets a part, or checks it against the same part read before.
-fn set<T: PartialEq>(slot: &mut Option<T>, value: T) -> Result<(), BadiDateError> {
+fn set<T: PartialEq>(slot: &mut Option<T>, value: T) -> Result<(), Error> {
     match slot {
-        Some(before) if *before != value => Err(BadiDateError::TextConflicting),
+        Some(before) if *before != value => Err(Error::TextConflicting),
         _ => {
             *slot = Some(value);
             Ok(())
@@ -41,16 +41,16 @@ fn set<T: PartialEq>(slot: &mut Option<T>, value: T) -> Result<(), BadiDateError
 }
 
 /// Checks a part read against the date's.
-fn agrees<T: PartialEq>(read: Option<T>, date: T) -> Result<(), BadiDateError> {
+fn agrees<T: PartialEq>(read: Option<T>, date: T) -> Result<(), Error> {
     match read {
-        Some(read) if read != date => Err(BadiDateError::TextConflicting),
+        Some(read) if read != date => Err(Error::TextConflicting),
         _ => Ok(()),
     }
 }
 
 impl Fields {
     /// The date the parts give, if they give one and agree.
-    fn date(&self) -> Result<BadiDate, BadiDateError> {
+    fn date(&self) -> Result<BadiDate, Error> {
         let cycle_year = match (self.kull_i_shay, self.vahid, self.year_in_vahid) {
             (Some(kull_i_shay), Some(vahid), Some(year_in_vahid)) => {
                 Some(BadiCycle::new(kull_i_shay, vahid, year_in_vahid)?.year())
@@ -59,15 +59,15 @@ impl Fields {
         };
         let year = match (self.year, cycle_year) {
             (Some(year), Some(cycle_year)) if year != cycle_year => {
-                return Err(BadiDateError::TextConflicting);
+                return Err(Error::TextConflicting);
             }
             (Some(year), _) | (None, Some(year)) => year,
-            (None, None) => return Err(BadiDateError::TextIncomplete),
+            (None, None) => return Err(Error::TextIncomplete),
         };
         let date = match (self.month, self.day, self.day_of_year) {
             (Some(month), Some(day), _) => BadiDate::new(year, month, day)?,
             (_, _, Some(day_of_year)) => BadiDate::from_day_of_year(year, day_of_year)?,
-            _ => return Err(BadiDateError::TextIncomplete),
+            _ => return Err(Error::TextIncomplete),
         };
         agrees(self.month, date.month())?;
         agrees(self.day, date.day())?;
@@ -287,8 +287,8 @@ impl DateItem {
         at: usize,
         language: &LanguageIdentifier,
         fields: &mut Fields,
-    ) -> Result<usize, BadiDateError> {
-        let no_match = || BadiDateError::TextNotMatching(at);
+    ) -> Result<usize, Error> {
+        let no_match = || Error::TextNotMatching(at);
         match self {
             DateItem::Text(fixed) => read_text(text, fixed).ok_or_else(no_match),
             DateItem::Number(number, _) => {
@@ -344,14 +344,14 @@ impl DateItem {
 fn read_items<I>(
     text: &str,
     items: &[I],
-    mut read: impl FnMut(&I, &str, usize) -> Result<usize, BadiDateError>,
-) -> Result<(), BadiDateError> {
+    mut read: impl FnMut(&I, &str, usize) -> Result<usize, Error>,
+) -> Result<(), Error> {
     let mut at = 0;
     for item in items {
         at += read(item, &text[at..], at)?;
     }
     if at < text.len() {
-        return Err(BadiDateError::TextTooLong(at));
+        return Err(Error::TextTooLong(at));
     }
     Ok(())
 }
@@ -370,22 +370,22 @@ impl TimeFields {
     /// The clock time the parts give, by chrono's rules: a 12-hour clock
     /// needs am or pm, the minute is always needed, and a fraction needs
     /// its second. Parts that disagree are an error.
-    fn time(&self) -> Result<Time, BadiDateError> {
+    fn time(&self) -> Result<Time, Error> {
         let hour = match (self.hour, self.hour12, self.pm) {
             (Some(hour), hour12, pm) => {
                 if hour12.is_some_and(|hour12| hour12 % 12 != hour % 12)
                     || pm.is_some_and(|pm| pm != (hour >= 12))
                 {
-                    return Err(BadiDateError::TextConflicting);
+                    return Err(Error::TextConflicting);
                 }
                 hour
             }
             (None, Some(hour12), Some(pm)) => hour12 % 12 + if pm { 12 } else { 0 },
-            _ => return Err(BadiDateError::TextIncomplete),
+            _ => return Err(Error::TextIncomplete),
         };
-        let minute = self.minute.ok_or(BadiDateError::TextIncomplete)?;
+        let minute = self.minute.ok_or(Error::TextIncomplete)?;
         if self.second.is_none() && self.nanosecond.is_some() {
-            return Err(BadiDateError::TextIncomplete);
+            return Err(Error::TextIncomplete);
         }
         Ok(Time::new(
             hour,
@@ -412,8 +412,8 @@ fn read_fraction(text: &str, digits: Option<usize>) -> Option<(i32, usize)> {
 
 impl TimeItem {
     /// Reads this piece from the start of `text`. Returns the bytes taken.
-    fn read(self, text: &str, at: usize, fields: &mut TimeFields) -> Result<usize, BadiDateError> {
-        let no_match = || BadiDateError::TextNotMatching(at);
+    fn read(self, text: &str, at: usize, fields: &mut TimeFields) -> Result<usize, Error> {
+        let no_match = || Error::TextNotMatching(at);
         // A two-digit part of the clock time, within its range.
         let two_digits = |slot: &mut Option<i8>, range: RangeInclusive<i8>| {
             let (value, length) = read_number(text, 2)
@@ -470,10 +470,10 @@ impl BadiDate {
     ///
     /// # Errors
     ///
-    /// Returns [`BadiDateError::TextNotMatching`], [`BadiDateError::TextIncomplete`],
-    /// [`BadiDateError::TextConflicting`], [`BadiDateError::TextTooLong`], or
+    /// Returns [`Error::TextNotMatching`], [`Error::TextIncomplete`],
+    /// [`Error::TextConflicting`], [`Error::TextTooLong`], or
     /// the date validation errors of [`BadiDate::new`].
-    pub fn parse_from_str(text: &str, format: &DateFormat) -> Result<Self, BadiDateError> {
+    pub fn parse_from_str(text: &str, format: &DateFormat) -> Result<Self, Error> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
 
@@ -487,7 +487,7 @@ impl BadiDate {
         text: &str,
         format: &DateFormat,
         language: &LanguageIdentifier,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         let mut fields = Fields::default();
         read_items(text, format.items(), |item, text, at| {
             item.read(text, at, language, &mut fields)
@@ -504,7 +504,7 @@ impl BadiDateTime {
     /// # Errors
     ///
     /// Same as [`BadiDate::parse_from_str`]. Second `60` is read as `59`.
-    pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, BadiDateError> {
+    pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, Error> {
         Self::parse_from_str_localized(text, format, &langid!("en"))
     }
 
@@ -518,7 +518,7 @@ impl BadiDateTime {
         text: &str,
         format: &DateTimeFormat,
         language: &LanguageIdentifier,
-    ) -> Result<Self, BadiDateError> {
+    ) -> Result<Self, Error> {
         let mut fields = Fields::default();
         let mut time_fields = TimeFields::default();
         read_items(text, format.items(), |item, text, at| match item {
@@ -545,7 +545,7 @@ mod tests {
     use jiff::civil::Time;
 
     use crate::{
-        BadiDate, BadiDateError, BadiDateLike, BadiMonth,
+        BadiDate, Error, BadiDateLike, BadiMonth,
         format::{DateFormat, DateTimeFormat},
         langid,
         test_support::date,
@@ -556,7 +556,7 @@ mod tests {
     }
 
     /// Reads `text` with the format string `format`, in English.
-    fn read(text: &str, format: &str) -> Result<BadiDate, BadiDateError> {
+    fn read(text: &str, format: &str) -> Result<BadiDate, Error> {
         BadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
     }
 
@@ -708,7 +708,7 @@ mod tests {
         // "Istiklal" is one letter from Istiqlál and from Istijlál: unclear.
         assert_matches!(
             read("Istiklal 5 Qawl 183", "%A %-d %B %Y"),
-            Err(BadiDateError::TextNotMatching(0))
+            Err(Error::TextNotMatching(0))
         );
         assert_eq!(
             read("Javab 10 1 14 5", "%:Y %:V %:K %m %d").unwrap(),
@@ -724,14 +724,14 @@ mod tests {
         for text in ["5 Jabal 183", "5 Qxyz 183", "5 Masxyzl 183"] {
             assert_matches!(
                 read(text, "%-d %B %Y"),
-                Err(BadiDateError::TextNotMatching(2)),
+                Err(Error::TextNotMatching(2)),
                 "{text}"
             );
         }
         // Bá’ and Ab are 2 letters: "Bb" matches neither.
         assert_matches!(
             read("Bb 10 1 1 1", "%:Y %:V %:K %m %d"),
-            Err(BadiDateError::TextNotMatching(0))
+            Err(Error::TextNotMatching(0))
         );
     }
 
@@ -784,7 +784,7 @@ mod tests {
         assert_eq!(read("5 Qawl 183", "%-d %~B %Y").unwrap(), qawl_5());
         assert_matches!(
             read("5 Speech 183", "%-d %B %Y"),
-            Err(BadiDateError::TextNotMatching(2))
+            Err(Error::TextNotMatching(2))
         );
         assert_eq!(
             read("Independence 5 Qawl 183", "%=A %-d %B %Y").unwrap(),
@@ -858,7 +858,7 @@ mod tests {
         ] {
             assert_matches!(
                 read(text, format),
-                Err(BadiDateError::TextConflicting),
+                Err(Error::TextConflicting),
                 "{text}"
             );
         }
@@ -876,7 +876,7 @@ mod tests {
         ] {
             assert_matches!(
                 read(text, format),
-                Err(BadiDateError::TextIncomplete),
+                Err(Error::TextIncomplete),
                 "{text}"
             );
         }
@@ -893,7 +893,7 @@ mod tests {
         ] {
             assert_matches!(
                     read(text, format),
-                    Err(BadiDateError::TextNotMatching(actual)) if actual == at,
+                    Err(Error::TextNotMatching(actual)) if actual == at,
                 "{text}");
         }
     }
@@ -902,7 +902,7 @@ mod tests {
     fn too_long() {
         assert_matches!(
             read("5 Qawl 183 B.E.", "%-d %B %Y"),
-            Err(BadiDateError::TextTooLong(10))
+            Err(Error::TextTooLong(10))
         );
         assert_eq!(read("5 Qawl 183 B.E.", "%-d %B %Y B.E.").unwrap(), qawl_5());
     }
@@ -912,7 +912,7 @@ mod tests {
     fn out_of_range() {
         assert_matches!(
             read("20 Qawl 183", "%-d %B %Y"),
-            Err(BadiDateError::DayInvalid {
+            Err(Error::DayInvalid {
                 month: BadiMonth::Qawl,
                 day: 20,
                 days_in_month: 19,
@@ -920,11 +920,11 @@ mod tests {
         );
         assert_matches!(
             read("5 Qawl 1200", "%-d %B %Y"),
-            Err(BadiDateError::DateNotSupported)
+            Err(Error::DateNotSupported)
         );
         assert_matches!(
             read("5 25 183", "%d %m %Y"),
-            Err(BadiDateError::MonthInvalid(25))
+            Err(Error::MonthInvalid(25))
         );
     }
 
@@ -963,19 +963,19 @@ mod tests {
         let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
         assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183", &format),
-            Err(BadiDateError::TextIncomplete)
+            Err(Error::TextIncomplete)
         );
         // A 24-hour and a 12-hour clock that disagree.
         let format = DateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
         assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
-            Err(BadiDateError::TextConflicting)
+            Err(Error::TextConflicting)
         );
         // A clock time that doesn't fit.
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_matches!(
             crate::BadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
-            Err(BadiDateError::TextNotMatching(11))
+            Err(Error::TextNotMatching(11))
         );
         // Names in a chosen language.
         assert_eq!(
@@ -990,7 +990,7 @@ mod tests {
     }
 
     /// Reads "5 Qawl 183 " and `time` with "%-d %B %Y " and `format`.
-    fn read_time(format: &str, time: &str) -> Result<Time, BadiDateError> {
+    fn read_time(format: &str, time: &str) -> Result<Time, Error> {
         let format = DateTimeFormat::parse(&format!("%-d %B %Y {format}")).unwrap();
         crate::BadiDateTime::parse_from_str(&format!("5 Qawl 183 {time}"), &format)
             .map(|date_time| date_time.time())
@@ -1013,7 +1013,7 @@ mod tests {
             let read = read_time(format, time);
             assert_matches!(
                 read,
-                Err(BadiDateError::TextIncomplete),
+                Err(Error::TextIncomplete),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1030,7 +1030,7 @@ mod tests {
             let read = read_time(format, time);
             assert_matches!(
                 read,
-                Err(BadiDateError::TextConflicting),
+                Err(Error::TextConflicting),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1052,7 +1052,7 @@ mod tests {
             let read = read_time(format, time);
             assert_matches!(
                 read,
-                Err(BadiDateError::TextNotMatching(19)),
+                Err(Error::TextNotMatching(19)),
                 "{format} {time}: {read:?}"
             );
         }
@@ -1069,7 +1069,7 @@ mod tests {
             ("%I:%M %p", "00:30 PM", 11),
         ] {
             let read = read_time(format, time);
-            assert_matches!(read, Err(BadiDateError::TextNotMatching(at)) if at == position,
+            assert_matches!(read, Err(Error::TextNotMatching(at)) if at == position,
                 "{format} {time}: {read:?}");
         }
     }
