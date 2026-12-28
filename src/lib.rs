@@ -83,7 +83,7 @@
 //! ## Scheduling a local time
 //!
 //! A Badí‘ date starts at sunset and ends at the next sunset, so most dates
-//! are a little longer or shorter than 24 hours.
+//! are a little longer or shorter than 24 hours. It follows that:
 //!
 //! - **In spring, the sun sets later each day.** If sunset is at 19:00 today
 //!   and 19:02 tomorrow, the date lasts 24 hours and 2 minutes. It has two
@@ -93,9 +93,8 @@
 //!   and 19:00 tomorrow, the date lasts 23 hours and 58 minutes. It has no
 //!   19:01: today, 19:01 is just before the date starts, and tomorrow, 19:01
 //!   is just after it ends.
-//!
-//! When clocks change for daylight saving time, an hour is missing in spring
-//! and happens twice in fall.
+//! - **Where clocks change for daylight saving time**, an hour is missing on the
+//!   “spring forward” day and happens twice on the “fall back” day.
 //!
 //! That's why [`BadiDateTime::and_location`] and its shorthand [`Location::at`]
 //! return [`LocalMoments`]. Use `one()` if you need exactly one match:
