@@ -1,8 +1,12 @@
-use jiff::{ToSpan, ZonedDateTime, civil::Time};
+use jiff::{
+    ToSpan, ZonedDateTime,
+    civil::{Date, Time},
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location,
+    clock_regions::DEFAULT_SUNSET, error::InRange,
 };
 
 /// A Badí‘ date paired with a wall-clock time, without a location.
@@ -80,7 +84,7 @@ impl BadiDateTime {
     }
 }
 
-/// Moves keep the clock time.
+/// Moves by days and larger units keep the clock time.
 impl BadiDateLike for BadiDateTime {
     fn date(&self) -> BadiDate {
         BadiDateTime::date(self)
@@ -92,10 +96,8 @@ impl BadiDateLike for BadiDateTime {
 
     fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError> {
         let amount = amount.into();
-        if amount.has_time() {
-            return Err(BadiDateError::TimeNeedsLocation);
-        }
-        self.with_date(amount.move_date(self.date)?)
+        self.with_date(amount.move_date(self.date)?)?
+            .plus_time(amount)
     }
 
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(
@@ -103,10 +105,33 @@ impl BadiDateLike for BadiDateTime {
         amount: A,
     ) -> Result<Self, BadiDateError> {
         let amount = amount.into();
-        if amount.has_time() {
-            return Err(BadiDateError::TimeNeedsLocation);
+        self.with_date(self.date.checked_add_gregorian(amount.calendar())?)?
+            .plus_time(amount)
+    }
+}
+
+impl BadiDateTime {
+    /// This date and time moved by the hours and smaller units of `amount`,
+    /// with the date changing at [`DEFAULT_SUNSET`].
+    fn plus_time(self, amount: BadiArithmetic) -> Result<Self, BadiDateError> {
+        if !amount.has_time() {
+            return Ok(self);
         }
-        self.with_date(self.date.checked_add_gregorian(amount)?)
+        // From that time to midnight, the clock is still on the Gregorian day
+        // before the one the date ends on.
+        let ends_on = Date::from(self.date);
+        let day = if self.time < DEFAULT_SUNSET {
+            ends_on
+        } else {
+            ends_on.yesterday().in_range()?
+        };
+        let moved = amount.move_clock(day.to_datetime(self.time))?;
+        let ends_on = if moved.time() < DEFAULT_SUNSET {
+            moved.date()
+        } else {
+            moved.date().tomorrow().in_range()?
+        };
+        Ok(Self::new(ends_on.try_into()?, moved.time()))
     }
 }
 

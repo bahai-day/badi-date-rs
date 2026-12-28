@@ -7,7 +7,10 @@ use std::{
     time::Duration as UnsignedDuration,
 };
 
-use jiff::{SignedDuration, Span, SpanRelativeTo, Timestamp, ZonedDateTime, civil::Date};
+use jiff::{
+    SignedDuration, Span, SpanRelativeTo, Timestamp, ZonedDateTime,
+    civil::{Date, DateTime},
+};
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
@@ -89,6 +92,18 @@ impl BadiArithmetic {
         }
     }
 
+    /// The years, months, weeks and days alone. A duration has none.
+    pub(crate) fn calendar(self) -> Self {
+        Self(Amount::Span(match self.0 {
+            Amount::Span(span) => Span::new()
+                .years(span.get_years())
+                .months(span.get_months())
+                .weeks(span.get_weeks())
+                .days(span.get_days()),
+            Amount::Duration(_) => Span::new(),
+        }))
+    }
+
     pub(crate) fn has_time(self) -> bool {
         match self.time() {
             Amount::Span(span) => !span.is_zero(),
@@ -123,6 +138,16 @@ impl BadiArithmetic {
             Amount::Duration(duration) => timestamp.checked_add(duration),
         }
         // Jiff's overflow is not a range error to it, but is one here.
+        .map_err(|_| BadiDateError::DateNotSupported)
+    }
+
+    /// `civil` moved by the hours and smaller units, on a clock that never
+    /// changes.
+    pub(crate) fn move_clock(self, civil: DateTime) -> Result<DateTime, BadiDateError> {
+        match self.time() {
+            Amount::Span(span) => civil.checked_add(span),
+            Amount::Duration(duration) => civil.checked_add(duration),
+        }
         .map_err(|_| BadiDateError::DateNotSupported)
     }
 

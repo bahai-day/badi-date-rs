@@ -57,9 +57,10 @@ mod tests;
 ///
 /// - On [`BadiDate`]: moves directly to the new date. Hours count only in
 ///   whole days of 24, as on [`jiff::civil::Date`].
-/// - On [`BadiDateTime`](crate::BadiDateTime): keeps the same wall-clock time.
-///   Without a location sunset is unknown, so adding hours or smaller units
-///   is [`BadiDateError::TimeNeedsLocation`], and `+` panics.
+/// - On [`BadiDateTime`](crate::BadiDateTime): days and larger units keep the
+///   same wall-clock time. Hours and smaller units move the clock, and the date
+///   changes at 18:00, as there is no location to give the sunset: 17:00 on
+///   10 Mulk and 2 hours is 19:00 on 11 Mulk. 24 hours are 1 day.
 /// - On [`BadiMoment`](crate::BadiMoment): keeps the same [`Location`](crate::Location)
 ///   and the same proportional position within the Badí‘ day (between its
 ///   starting sunset and ending sunset). Hours and smaller units are exact
@@ -101,10 +102,8 @@ pub trait BadiDateLike: Clone {
     ///
     /// # Errors
     ///
-    /// - [`BadiDateError::DateNotSupported`] if the result is outside
-    ///   1–1155 BE.
-    /// - [`BadiDateError::TimeNeedsLocation`] for hours or smaller units on a
-    ///   [`BadiDateTime`](crate::BadiDateTime).
+    /// Returns [`BadiDateError::DateNotSupported`] if the result is outside
+    /// 1–1155 BE.
     fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, BadiDateError>;
 
     /// Subtracts Jiff's units, read in the Badí‘ calendar: the same as

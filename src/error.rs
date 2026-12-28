@@ -65,11 +65,6 @@ pub enum BadiDateError {
     DateNotSupported,
 
     // The location
-    /// Hours or smaller units were added to a `BadiDateTime`. It has no
-    /// location, so sunset, where its date ends, is unknown
-    #[error("hours and smaller units need a location: use a BadiMoment")]
-    TimeNeedsLocation,
-
     /// The latitude is not from -90 to 90
     #[error("latitude must be from -90 to 90")]
     LatitudeInvalid,

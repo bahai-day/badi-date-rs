@@ -175,29 +175,116 @@ fn a_date_time_keeps_its_clock_time() {
     );
 }
 
-// With no place, sunset is unknown, so hours cannot be added.
+/// `date` at `hour`:`minute`, with no place.
+fn date_time(date: BadiDate, hour: i8, minute: i8) -> BadiDateTime {
+    date.and_time(Time::constant(hour, minute, 0, 0))
+}
+
+// With no place, the date changes at 18:00: the evening comes first in a
+// Badí‘ day, then the morning and the afternoon.
 #[test]
-fn hours_on_a_date_time_are_an_error() {
-    let start = badi(183, 1, 1).and_time(Time::constant(12, 0, 0, 0));
-    let errors: Vec<Result<BadiDateTime, BadiDateError>> = vec![
-        start.checked_add(1.hour()),
-        start.checked_sub(1.minute()),
-        start.checked_add(24.hours()),
-        start.checked_add(1.day().hours(1)),
-        start.checked_add(SignedDuration::from_hours(24)),
-        start.checked_add_gregorian(1.hour()),
-        start.checked_sub_gregorian(1.day().minutes(1)),
-    ];
-    for result in errors {
-        assert_matches!(result, Err(BadiDateError::TimeNeedsLocation), "{result:?}");
+fn hours_on_a_date_time_change_the_date_at_18() {
+    let (tenth, eleventh) = (badi(183, 18, 10), badi(183, 18, 11));
+    for (start, span, end) in [
+        // Within a day, over midnight too.
+        (date_time(tenth, 12, 0), 1.hour(), date_time(tenth, 13, 0)),
+        (date_time(tenth, 19, 0), 6.hours(), date_time(tenth, 1, 0)),
+        // Over 18:00, which is in the new day.
+        (
+            date_time(tenth, 17, 0),
+            2.hours(),
+            date_time(eleventh, 19, 0),
+        ),
+        (
+            date_time(tenth, 17, 59),
+            1.minute(),
+            date_time(eleventh, 18, 0),
+        ),
+        // 24 hours are a day.
+        (
+            date_time(tenth, 17, 0),
+            24.hours(),
+            date_time(eleventh, 17, 0),
+        ),
+        (
+            date_time(tenth, 18, 0),
+            24.hours(),
+            date_time(eleventh, 18, 0),
+        ),
+        // Days first, then hours.
+        (
+            date_time(tenth, 17, 0),
+            1.day().hours(2),
+            date_time(badi(183, 18, 12), 19, 0),
+        ),
+    ] {
+        assert_eq!(start + span, end, "{start:?} + {span}");
+        assert_eq!(end - span, start, "{end:?} - {span}");
     }
-    assert_eq!(start.checked_add(SignedDuration::ZERO).unwrap(), start);
+    let start = date_time(tenth, 17, 0);
+    assert_eq!(start + SignedDuration::ZERO, start);
+    assert_eq!(
+        start + SignedDuration::from_hours(26),
+        date_time(badi(183, 18, 12), 19, 0)
+    );
+}
+
+// A month after 17:00 on 21 March 2026 is 17:00 on 21 April, 13 Jalál; 2
+// hours later is past 18:00. A month before is 21 February, 16 Mulk 182.
+#[test]
+fn hours_on_a_date_time_by_gregorian_units() {
+    let start = date_time(badi(183, 1, 1), 17, 0);
+    let span = 1.month().hours(2);
+    assert_eq!(
+        start.checked_add_gregorian(span).unwrap(),
+        date_time(badi(183, 2, 14), 19, 0)
+    );
+    assert_eq!(
+        start.checked_sub_gregorian(span).unwrap(),
+        date_time(badi(182, 18, 16), 15, 0)
+    );
+    assert_eq!(
+        start
+            .checked_add_gregorian(SignedDuration::from_hours(24))
+            .unwrap(),
+        date_time(badi(183, 1, 2), 17, 0)
+    );
+}
+
+// In Iceland the day begins at 18:00 all year and the clock never changes, so
+// a moment there, moved by exact time, shows the same date and time.
+#[test]
+fn hours_on_a_date_time_match_a_place_whose_day_begins_at_18() {
+    let reykjavik = place(64.1466, -21.9426, "Atlantic/Reykjavik");
+    for hour in 0..24 {
+        let start = moment(&reykjavik, gregorian(2026, 3, 20), hour);
+        for minutes in [1, 59, 60, 120, 360, 1_080, 1_439, 1_440, 1_441, 3_000] {
+            for span in [minutes.minutes(), -minutes.minutes()] {
+                assert_eq!(
+                    start.local() + span,
+                    (&start + span).local(),
+                    "{hour}:00 {span}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
-#[should_panic]
-fn plus_hours_on_a_date_time_panics() {
-    let _ = badi(183, 1, 1).and_time(Time::constant(12, 0, 0, 0)) + 1.hour();
+fn hours_on_a_date_time_past_the_calendar_are_errors() {
+    let first = date_time(badi(1, 1, 1), 18, 0);
+    let last = date_time(badi(1155, 19, 19), 17, 0);
+    assert_eq!(first + 6.hours(), date_time(badi(1, 1, 1), 0, 0));
+    assert_eq!(last + 59.minutes(), date_time(badi(1155, 19, 19), 17, 59));
+    for result in [
+        first.checked_sub(1.minute()),
+        last.checked_add(1.hour()),
+        last.checked_add_gregorian(1.hour()),
+        last.checked_add(SignedDuration::MAX),
+        first.checked_add(SignedDuration::MIN),
+    ] {
+        assert_matches!(result, Err(BadiDateError::DateNotSupported), "{result:?}");
+    }
 }
 
 /// Places on both sides of the equator and of the 60th parallels, with the

@@ -51,6 +51,13 @@ pub(crate) struct SunTimes {
     sunrise: Rule,
 }
 
+/// The clock time the day begins at where there is no place to give the
+/// sunset ([`BadiDateTime`](crate::BadiDateTime)): the fallback's.
+pub(crate) const DEFAULT_SUNSET: Time = match FALLBACK.sunset {
+    Rule::Clock { time, .. } => time,
+    Rule::Sun => panic!("the fallback's sunset must be a clock time"),
+};
+
 /// The real sun for every time.
 const SUN: SunTimes = SunTimes {
     sunset: Rule::Sun,
