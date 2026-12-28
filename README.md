@@ -22,16 +22,16 @@ Here is how it works:
 | Part | How it works |
 |---|---|
 | **Day** | Begins at **sunset** and ends at the next sunset, so it covers an evening and the daytime after it. It is matched to the Gregorian day it **ends** on, as on [bahai.org](https://www.bahai.org/action/devotional-life/calendar). |
-| **Week** | 7 days, from Jalál (Saturday) to Istiqlál (Friday). |
-| **Month** | 19 days. The 19 months, from Bahá (month 1) to ‘Alá’ (month 19), make 361 days. |
-| **Ayyám-i-Há** | 4 or 5 extra days that complete the solar year of 365 or 366 days. They come between Mulk (month 18) and ‘Alá’ and belong to no month. This crate numbers them month `0`. |
-| **New Year (Naw-Rúz)** | 1 Bahá, the day of the March equinox, counted from sunset to sunset in Ṭihrán, Iran. Usually 20 or 21 March, and rarely 19 March (first in 2092) or 22 March (first in 2303). |
+| **Week** | 7 days, from Jalál ("Glory"), Saturday, to Istiqlál ("Independence"), Friday. |
+| **Month** | 19 days. The 19 months, from Bahá ("Splendour") to ‘Alá’ ("Loftiness"), make 361 days. |
+| **New Year (Naw-Rúz)** | 1 Bahá, the day in March (19-22) the vernal equinox occurs before sunset in Ṭihrán, Iran. |
 | **Year** | Numbered in the Bahá’í Era (BE). Year 1 began at sunset on 20 March 1844, so its first day, 1 Bahá, is 21 March 1844. |
-| **Cycles of years** | 19 years make a **Váḥid**, and each year in it has a name, from Alif to Váḥid. 19 Váḥids make a **Kull-i-S͟hay’**, 361 years. |
-| **Feasts** | The first day of each of the 19 months. |
-| **The Fast** | All 19 days of ‘Alá’, the last month before Naw-Rúz. |
+| **Cycles of years** | 19 years make a **Váḥid**, and each year in it has a name, from Alif ("A") to Váḥid ("Unity"). 19 Váḥids make a **Kull-i-S͟hay’**, 361 years. |
+| **Feasts** | A feast is to be held in every Bahá’í community on the first day of each of the 19 months. |
+| **Festival of Ayyám-i-Há** | 4 or 5 intercalary days that complete the solar year of 365 or 366 days on which Bahá’ís celebrate the oneness of God and share fellowship and gifts. They come between Mulk ("Dominion") and ‘Alá’ ("Loftiness"), the month of fasting. |
+| **The Fast** | Bahá’ís fast (only from sunrise to sunset) during the 19 days of ‘Alá’, the last month before Naw-Rúz. |
 | **Holy Days** | 11 each year. Work is suspended on 9 of them. |
-| **Twin Holy Birthdays** | Two of the Holy Days, one after the other: the Birth of the Báb and the Birth of Bahá’u’lláh. They are the two days after the day, in Ṭihrán, of the eighth new moon after Naw-Rúz, so they move each year between mid-October and mid-November. |
+| **Twin Holy Birthdays** | The Births of the Báb and Bahá’u’lláh, celebrated on two consecutive days after the eighth new moon after Naw-Rúz, so they move each year between mid-October and mid-November. |
 | **Far north and south** | In summer the Sun sets very late or not at all, so days begin at a clock time, usually 18:00 (see **Clock regions** below). |
 
 Because Naw-Rúz and the Twin Holy Birthdays are fixed using Ṭihrán as the
