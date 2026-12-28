@@ -8,6 +8,10 @@ use rust_i18n::t;
 
 use crate::{HOLY_DAYS_FALLBACK, YEAR_SPECIFICS};
 
+/// The first year of the dates set by the Universal House of Justice letter
+/// of 10 July 2014: 172 BE, which began in March 2015.
+const FIRST_YEAR_OF_THE_NEW_DATES: u8 = 172;
+
 /// List of the 11 Bahá’í Holy Days (9 on which work is to be suspended)
 /// See <https://www.bahai.org/action/devotional-life/calendar>
 // Taken from: https://github.com/Soroosh/badi_date/blob/main/lib/bahai_holyday.dart
@@ -87,6 +91,18 @@ impl BahaiHolyDay {
                 None => day,
             };
         }
+        // Before 172 BE the West kept the Declaration of the Báb on 23 May,
+        // 7 ‘Aẓamat, and His Martyrdom on 9 July, 16 Raḥmat: a day earlier
+        // in the month than from 172 BE (The Bahá’í World, volume 17, p. 386).
+        if year < FIRST_YEAR_OF_THE_NEW_DATES
+            && [
+                BahaiHolyDay::DeclarationOfTheBab,
+                BahaiHolyDay::MartyrdomOfTheBab,
+            ]
+            .contains(self)
+        {
+            return day - 1;
+        }
         day
     }
 
@@ -100,20 +116,9 @@ impl BahaiHolyDay {
     }
 
     pub(crate) fn holy_days_for_year(year: u8) -> BTreeMap<u16, BahaiHolyDay> {
-        let specifics: Option<&crate::YearSpecifics> = YEAR_SPECIFICS.get(&year);
         HOLY_DAYS_FALLBACK
-            .iter()
-            .map(|(k, v)| {
-                let key = match specifics {
-                    Some(specifics) => match k {
-                        BahaiHolyDay::BirthOfTheBab => specifics.birth_of_bab,
-                        BahaiHolyDay::BirthOfBahaullah => specifics.birth_of_bab + 1,
-                        _ => *v,
-                    },
-                    None => *v,
-                };
-                (key, *k)
-            })
+            .keys()
+            .map(|holy_day| (holy_day.day_of_year(year), *holy_day))
             .collect()
     }
 }
