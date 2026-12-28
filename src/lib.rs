@@ -2,8 +2,8 @@
 //!
 //! Convert between Badí‘ and Gregorian dates, add months in either calendar,
 //! and calculate local sunset, sunrise, and solar noon. Look up Bahá’í Holy
-//! Days, Feasts, Ayyám-i-Há, and the Fast for years 1–1155 of the Bahá’í
-//! Era (BE), from March 1844 to March 2999.
+//! Days, Feasts, Ayyám-i-Há, and the Fast for years 1 to 1155 of the Bahá’í
+//! Era (March 1844 to March 2999).
 //!
 //! Upgrading from 0.2? See the [0.3 migration guide](migration_0_3).
 //! Why the switch to Jiff? Chrono is no longer maintained, see [`chrono-compat`](#Cargo-features)
