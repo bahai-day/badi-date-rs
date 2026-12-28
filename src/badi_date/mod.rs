@@ -32,12 +32,30 @@ use std::fmt;
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar without time zone or location info
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialOrd, PartialEq, Serialize)]
+#[serde(try_from = "SavedBadiDate")]
 pub struct BadiDate {
     year: u8,
     month: BadiMonth,
     day: u16,
     #[serde(skip)]
     day_of_year: u16,
+}
+
+/// The saved parts of a [`BadiDate`], read through [`BadiDate::new`], which
+/// checks them and finds the day of the year.
+#[derive(Deserialize)]
+struct SavedBadiDate {
+    year: u8,
+    month: BadiMonth,
+    day: u16,
+}
+
+impl TryFrom<SavedBadiDate> for BadiDate {
+    type Error = BadiDateError;
+
+    fn try_from(saved: SavedBadiDate) -> Result<Self, Self::Error> {
+        Self::new(saved.year, saved.month, saved.day)
+    }
 }
 
 impl BadiDate {

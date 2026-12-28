@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 /// A structure that holds a date in the Badí‘ (Bahá’í) calendar with associated time zone and optional coordinates
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(try_from = "SavedLocalBadiDate")]
 pub struct LocalBadiDate {
     year: u8,
     month: BadiMonth,
@@ -18,6 +19,31 @@ pub struct LocalBadiDate {
     day_of_year: u16,
     timezone: Tz,
     coordinates: Option<Coordinates>,
+}
+
+/// The saved parts of a [`LocalBadiDate`], read through
+/// [`LocalBadiDate::new`], which checks them and finds the day of the year.
+#[derive(Deserialize)]
+struct SavedLocalBadiDate {
+    year: u8,
+    month: BadiMonth,
+    day: u16,
+    timezone: Tz,
+    coordinates: Option<Coordinates>,
+}
+
+impl TryFrom<SavedLocalBadiDate> for LocalBadiDate {
+    type Error = BadiDateError;
+
+    fn try_from(saved: SavedLocalBadiDate) -> Result<Self, Self::Error> {
+        Self::new(
+            saved.year,
+            saved.month,
+            saved.day,
+            saved.timezone,
+            saved.coordinates,
+        )
+    }
 }
 
 impl Eq for LocalBadiDate {}
