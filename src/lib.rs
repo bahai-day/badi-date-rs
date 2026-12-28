@@ -6,13 +6,15 @@
 //! Era (BE), from March 1844 to March 2999.
 //!
 //! Upgrading from 0.2? See the [0.3 migration guide](migration_0_3).
+//! Why the switch to Jiff? Chrono was deprecated, see [`chrono-compat`](#Cargo-features)
+//! for interim compatibility.
 //!
 //! # Quick start
 //!
 //! Add `badi-date` and [Jiff](https://docs.rs/jiff) to your project:
 //!
 //! ```sh
-//! cargo add badi-date@0.3 jiff@1.1.1
+//! cargo add badi-date@0.3 jiff@1
 //! ```
 //!
 //! A Badí‘ day runs from **sunset to sunset**. Its Gregorian date is the day
