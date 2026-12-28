@@ -304,17 +304,20 @@ assert_eq!(back, badi);
 
 ## Cargo features
 
-- **`chrono-compat`**: Optional conversions with `chrono` and `chrono-tz`.
-  Adds `BadiMoment::at_chrono`,
-  `TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>`, and the
-  `chrono_compat` module for times, durations, and zones. Named zone
-  conversions use Jiff's bundled IANA rules while preserving the exact
-  instant.
 - **`serde`**: Saving and reading dates, places and moments (see
   **Serialization** above). Also turns on `serde` in every dependency that
   offers it, such as Jiff.
 - **`unstable-format`**: Formatting and parsing Badí‘ dates and times as
   text (`format` module). Opt-in while format codes may still change.
+- **`chrono-compat`**: Optional conversions with `chrono` and `chrono-tz`.
+  The `chrono` crate is deprecated and no longer maintained
+  ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)),
+  so this crate switched to `jiff` because it supports IANA time zones.
+  For backwards compatibility, `chrono-compat` adds `BadiMoment::at_chrono`,
+  `TryFrom<BadiMoment> for chrono::DateTime<chrono_tz::Tz>`, and the
+  `chrono_compat` module for times, durations, and zones. Named zone
+  conversions use Jiff's bundled IANA rules while preserving the exact
+  instant.
 
 By default, `chrono`, `chrono-tz` and `serde` are not in the dependency tree.
 Time zones loaded by name come from Jiff's bundled IANA database rather
