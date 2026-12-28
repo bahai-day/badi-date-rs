@@ -168,13 +168,14 @@ The Badí‘ calendar is a solar calendar. Year 1 BE began at sunset on
 
 ### How the dates are set
 
-Since 172 BE (2015), the worldwide calendar has used Ṭihrán, Iran, as
-its reference point, following the
+Since 172 BE (2015), the worldwide calendar has used Ṭihrán, Iran, the birthplace of
+Bahá’u’lláh, as its reference point, following the
 [Universal House of Justice's message of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
 
-- **Naw-Rúz** (1 Bahá) is the Badí‘ day that contains the March equinox
-  in Ṭihrán. If the equinox occurs at or after sunset, the new year
-  begins at that sunset.
+- **Naw-Rúz** (1 Bahá) is the Badí‘ day in Ṭihrán that contains the vernal
+  (March) equinox. If the equinox occurs before sunset, Naw-Rúz is the day
+  ending at that sunset; if at or after sunset, it is the day beginning at
+  that sunset.
 - **The Twin Holy Birthdays** celebrate the Birth of the Báb and the
   Birth of Bahá’u’lláh. They fall on the two days following the Badí‘
   day in Ṭihrán that contains the eighth new moon after Naw-Rúz.
