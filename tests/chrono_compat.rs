@@ -187,6 +187,36 @@ fn nanoseconds_and_supported_range_edges_survive() {
     );
 }
 
+// Before 1970, Jiff counts a moment's seconds and its fraction both below
+// zero; Chrono counts the fraction up from the second before. Half a second
+// before 1970, as Chrono's own parser reads it, and a sunset in 1943
+// (100 BE), which has a fraction as every computed sunset does, printed by
+// each library.
+#[test]
+fn a_fraction_of_a_second_before_1970_survives() {
+    let text = "1969-12-31T23:59:59.5Z";
+    let moment = BadiMoment::at(text.parse::<Timestamp>().unwrap(), &nairobi()).unwrap();
+    let chrono = DateTime::<Tz>::try_from(moment).unwrap();
+    assert_eq!(chrono, DateTime::parse_from_rfc3339(text).unwrap());
+    assert_eq!(
+        (chrono.timestamp(), chrono.timestamp_subsec_nanos()),
+        (-1, 500_000_000)
+    );
+
+    let sunset = BadiDate::new(100, BadiMonth::Baha, 1)
+        .unwrap()
+        .start(&nairobi());
+    assert_ne!(sunset.zoned().subsec_nanosecond(), 0);
+    let chrono = DateTime::<Tz>::try_from(sunset.clone()).unwrap();
+    assert_eq!(
+        chrono
+            .with_timezone(&Utc)
+            .to_rfc3339_opts(chrono::SecondsFormat::Nanos, true),
+        sunset.zoned().timestamp().to_string()
+    );
+    assert_eq!(BadiMoment::at_chrono(chrono, &nairobi()).unwrap(), sunset);
+}
+
 // Chrono's own range is far wider than Jiff's: its first and last moments,
 // about 262,000 years either way, are out of range, not a panic.
 #[test]

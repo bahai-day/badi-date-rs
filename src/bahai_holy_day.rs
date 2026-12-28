@@ -8,7 +8,10 @@ use strum::VariantArray;
 
 use crate::{
     BadiDate, BadiDateError,
-    badi_year::{LAST_YEAR_SUPPORTED, birth_of_bab, birth_of_bahaullah, check_year},
+    badi_year::{
+        LAST_YEAR_SUPPORTED, birth_of_bab, birth_of_bahaullah, check_year, declaration_of_the_bab,
+        martyrdom_of_the_bab,
+    },
     names::in_language,
 };
 
@@ -103,6 +106,9 @@ impl BahaiHolyDay {
     /// Nine Holy Days fall on fixed Badí‘ days every year; the Twin Holy
     /// Birthdays ([`Self::BirthOfTheBab`] and [`Self::BirthOfBahaullah`])
     /// depend on the lunar conjunction after Naw-Rúz (from 172 BE onward).
+    /// Before 172 BE, [`Self::DeclarationOfTheBab`] and
+    /// [`Self::MartyrdomOfTheBab`] fall a day earlier, on 7 ‘Aẓamat (23 May)
+    /// and 16 Raḥmat (9 July), as the West kept them.
     ///
     /// # Errors
     ///
@@ -114,9 +120,9 @@ impl BahaiHolyDay {
             BahaiHolyDay::Ridvan1st => 32,
             BahaiHolyDay::Ridvan9th => 40,
             BahaiHolyDay::Ridvan12th => 43,
-            BahaiHolyDay::DeclarationOfTheBab => 65,
+            BahaiHolyDay::DeclarationOfTheBab => declaration_of_the_bab(year)?,
             BahaiHolyDay::AscensionOfBahaullah => 70,
-            BahaiHolyDay::MartyrdomOfTheBab => 112,
+            BahaiHolyDay::MartyrdomOfTheBab => martyrdom_of_the_bab(year)?,
             BahaiHolyDay::BirthOfTheBab => birth_of_bab(year)?,
             BahaiHolyDay::BirthOfBahaullah => birth_of_bahaullah(year)?,
             BahaiHolyDay::DayOfTheCovenant => 251,
@@ -280,24 +286,65 @@ mod tests {
         }
     }
 
-    // Before 172 BE the Twin Holy Birthdays kept their Gregorian anniversaries,
-    // 20 October and 12 November. From 172 BE:
-    // `matches_official_dates_172_to_221`.
+    // Before 172 BE the West kept every Holy Day on a fixed Gregorian day:
+    // *The Bahá’í World*, volume 17, p. 386 (`docs/sources/README.md`), with
+    // the ninth and twelfth days of Riḍván counted from its first, 21 April.
+    // The Twin Holy Birthdays kept their Gregorian anniversaries. The
+    // Declaration of the Báb, 23 May, and His Martyrdom, 9 July, were
+    // 7 ‘Aẓamat and 16 Raḥmat by that page's first days of the months
+    // (17 May and 24 June, p. 388): a day earlier in the month than from
+    // 172 BE. From 172 BE: `matches_official_dates_172_to_221` and
+    // `all_holy_days_183`.
     #[test]
-    fn twin_birthdays_before_172() {
-        for (year, bab, bahaullah) in [
-            (1, "1844-10-20", "1844-11-12"),
-            (171, "2014-10-20", "2014-11-12"),
-        ] {
-            assert_eq!(
-                BahaiHolyDay::BirthOfTheBab.gregorian_date(year).unwrap(),
-                gregorian(bab)
-            );
-            assert_eq!(
-                BahaiHolyDay::BirthOfBahaullah.gregorian_date(year).unwrap(),
-                gregorian(bahaullah)
-            );
+    fn holy_days_before_172() {
+        let cases = [
+            (BahaiHolyDay::NawRuz, 3, 21),
+            (BahaiHolyDay::Ridvan1st, 4, 21),
+            (BahaiHolyDay::Ridvan9th, 4, 29),
+            (BahaiHolyDay::Ridvan12th, 5, 2),
+            (BahaiHolyDay::DeclarationOfTheBab, 5, 23),
+            (BahaiHolyDay::AscensionOfBahaullah, 5, 29),
+            (BahaiHolyDay::MartyrdomOfTheBab, 7, 9),
+            (BahaiHolyDay::BirthOfTheBab, 10, 20),
+            (BahaiHolyDay::BirthOfBahaullah, 11, 12),
+            (BahaiHolyDay::DayOfTheCovenant, 11, 26),
+            (BahaiHolyDay::AscensionOfAbdulBaha, 11, 28),
+        ];
+        // 1844, 1900, 2000 and 2014.
+        for year in [1_u16, 57, 157, 171] {
+            let gregorian_year = 1843 + year as i16;
+            for (holy_day, month, day) in cases {
+                let on = jiff::civil::date(gregorian_year, month, day);
+                assert_eq!(
+                    holy_day.gregorian_date(year).unwrap(),
+                    on,
+                    "{holy_day:?} {year}"
+                );
+                let date = BadiDate::try_from(on).unwrap();
+                assert_eq!(date.holy_day(), Some(holy_day), "{on}");
+            }
         }
+        for (holy_day, month, day) in [
+            (BahaiHolyDay::DeclarationOfTheBab, BadiMonth::Azamat, 7),
+            (BahaiHolyDay::MartyrdomOfTheBab, BadiMonth::Rahmat, 16),
+        ] {
+            let date = holy_day.badi_date(171).unwrap();
+            assert_eq!((date.month(), date.day()), (month, day), "{holy_day:?}");
+            // The day after, the Holy Day from 172 BE, is an ordinary day.
+            assert_eq!(date.next_day().unwrap().holy_day(), None, "{holy_day:?}");
+        }
+        // 2015, the first year of the letter of 10 July 2014, whose Naw-Rúz
+        // is 21 March: 8 ‘Aẓamat is 24 May and 17 Raḥmat is 10 July.
+        assert_eq!(
+            ending("2015-05-24").holy_day(),
+            Some(BahaiHolyDay::DeclarationOfTheBab)
+        );
+        assert_eq!(ending("2015-05-23").holy_day(), None);
+        assert_eq!(
+            ending("2015-07-10").holy_day(),
+            Some(BahaiHolyDay::MartyrdomOfTheBab)
+        );
+        assert_eq!(ending("2015-07-09").holy_day(), None);
     }
 
     // Outside 1–1155 BE, `DateNotSupported`.

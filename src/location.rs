@@ -392,9 +392,11 @@ impl Location {
         timestamp.to_zoned_datetime(self.clock_at(timestamp))
     }
 
-    /// How this location's clock shows `civil`: once, twice or never. The
-    /// time zone's own answer, except near the years without a clock, where
-    /// it is found from [`Self::clock_at`] before and after.
+    /// How this location's clock shows `civil`: once, twice or never. Around
+    /// a clock change, the time zone gives the offsets before and after it;
+    /// near the years without a clock, they are found from
+    /// [`Self::clock_at`]. Each counts only if the clock is at it at the
+    /// moment it gives.
     fn offsets(&self, civil: DateTime) -> Result<AmbiguousOffset, BadiDateError> {
         // Every clock is within 14 hours of UTC.
         let near = |hours| {
@@ -404,21 +406,29 @@ impl Location {
                 .in_range()
         };
         let (earlier, later) = (near(-14)?, near(14)?);
-        if self.has_clock(earlier) && self.has_clock(later) {
-            return Ok(self.time_zone.to_ambiguous_timestamp(civil).offset());
-        }
         let offset_at = |timestamp| self.clock_at(timestamp).to_offset(timestamp);
-        let (before, after) = (offset_at(earlier), offset_at(later));
-        // A real clock begins at its standard time, or ahead of it on
-        // daylight saving, so it can jump ahead but never back.
-        let shown = [before, after].into_iter().find(|offset| {
+        let (before, after) = if self.has_clock(earlier) && self.has_clock(later) {
+            match self.time_zone.to_ambiguous_timestamp(civil).offset() {
+                once @ AmbiguousOffset::Unambiguous { .. } => return Ok(once),
+                AmbiguousOffset::Gap { before, after }
+                | AmbiguousOffset::Fold { before, after } => (before, after),
+            }
+        } else {
+            (offset_at(earlier), offset_at(later))
+        };
+        // A time zone's rule for the years after its last listed change can
+        // name an hour as repeated that the clock showed once: Nuuk, 23:00 on
+        // 28 October 2023, in Jiff 1.1.1.
+        let shown = |offset: tz::Offset| {
             offset
                 .to_timestamp(civil)
-                .is_ok_and(|timestamp| offset_at(timestamp) == *offset)
-        });
-        Ok(match shown {
-            Some(offset) => AmbiguousOffset::Unambiguous { offset },
-            None => AmbiguousOffset::Gap { before, after },
+                .is_ok_and(|timestamp| offset_at(timestamp) == offset)
+        };
+        Ok(match (shown(before), shown(after)) {
+            (true, true) if before != after => AmbiguousOffset::Fold { before, after },
+            (true, _) => AmbiguousOffset::Unambiguous { offset: before },
+            (false, true) => AmbiguousOffset::Unambiguous { offset: after },
+            (false, false) => AmbiguousOffset::Gap { before, after },
         })
     }
 
@@ -481,33 +491,47 @@ impl Location {
     }
 
     /// `time` in standard time on the day of `moment`, which is `time` as this
-    /// location's clock shows it ([`Self::on_clock`]): during daylight saving,
-    /// later on the clock by as much as the clock is ahead, usually an hour.
+    /// location's clock shows it ([`Self::on_clock`]): while the clock is
+    /// ahead of standard time, later on the clock by as much as it is ahead,
+    /// usually an hour. Standard time is the clock when it is least ahead,
+    /// however the time zone data marks it ([`BadiDate::standard_noon`]).
     pub(crate) fn in_standard_time(
         &self,
         moment: ZonedDateTime,
         time: Time,
     ) -> Result<ZonedDateTime, BadiDateError> {
         let now = moment.timestamp();
-        if !self.time_zone.to_offset_info(now).dst().is_dst() {
-            return Ok(moment);
+        let zone = &self.time_zone;
+        let standard = if zone.to_offset_info(now).dst().is_dst() {
+            // The standard time the clock goes back to when daylight saving
+            // ends, as the standard time can change when it begins
+            // (Scoresbysund, March 2024). If the clock never goes back,
+            // because daylight saving became the standard time (Istanbul,
+            // 2016), the one before it.
+            zone.following(now)
+                .find(|change| !change.dst().is_dst())
+                .filter(|change| change.offset() < moment.offset())
+                .or_else(|| zone.preceding(now).find(|change| !change.dst().is_dst()))
+        } else {
+            // Marked as standard time, the clock is still the one ahead if
+            // the time it changes to next is marked as daylight saving and
+            // is behind the standard times on both sides of it. Behind only
+            // the one before it, it is a new standard time's daylight saving
+            // (Kyiv, September 1941, from Moscow time to German summer time).
+            let mut changes = zone.following(now);
+            changes
+                .next()
+                .filter(|next| next.dst().is_dst() && next.offset() < moment.offset())
+                .filter(|next| {
+                    changes
+                        .find(|change| !change.dst().is_dst())
+                        .is_some_and(|after| next.offset() < after.offset())
+                })
+        };
+        match standard.filter(|change| change.offset() < moment.offset()) {
+            Some(standard) => self.at_offset(moment.date().to_datetime(time), standard.offset()),
+            None => Ok(moment),
         }
-        // The standard time the clock goes back to when daylight saving ends,
-        // as the standard time can change when it begins (Scoresbysund, March
-        // 2024). If the clock never goes back, because daylight saving became
-        // the standard time (Istanbul, 2016), the one before it.
-        let standard = self
-            .time_zone
-            .following(now)
-            .find(|change| !change.dst().is_dst())
-            .filter(|change| change.offset() < moment.offset())
-            .or_else(|| {
-                self.time_zone
-                    .preceding(now)
-                    .find(|change| !change.dst().is_dst())
-            })
-            .expect("daylight saving is always beside a standard time");
-        self.at_offset(moment.date().to_datetime(time), standard.offset())
     }
 
     /// Whether this location's clock skipped `date`. A zone that moved
@@ -1050,5 +1074,50 @@ mod tests {
             serde_json::from_str::<Location>(&json.replace("Etc/Unknown", "Asia/Tehran")),
             Ok(_)
         );
+    }
+
+    // Every time zone with a city, at each change of its clock up to 2040:
+    // the clock times within an hour of the change, as the clock read before
+    // it and after it. Whatever the time zone data says, a moment found for
+    // a clock time shows that day and time on the place's clock, and of two
+    // moments the earlier comes first. One hour fails without the check in
+    // `offsets`: `an_hour_only_the_time_zone_rule_repeats_comes_once` in
+    // `tests/jiff_api.rs`.
+    #[test]
+    fn a_moment_found_for_a_clock_time_shows_it() {
+        let from: jiff::Timestamp = "1844-01-01T00:00:00Z".parse().unwrap();
+        let until: jiff::Timestamp = "2040-01-01T00:00:00Z".parse().unwrap();
+        let mut found = 0;
+        for name in BUNDLED.available() {
+            let zone = BUNDLED.get(name.as_str()).unwrap();
+            let Ok(place) = Location::approximate_from_time_zone(zone.clone()) else {
+                continue;
+            };
+            let mut before = zone.to_offset(from);
+            for change in zone
+                .following(from)
+                .take_while(|change| change.timestamp() < until)
+            {
+                for offset in [before, change.offset()] {
+                    let at_change = offset.to_datetime(change.timestamp());
+                    for minutes in [-60, -30, 0, 30, 60] {
+                        let civil = at_change
+                            .checked_add(SignedDuration::from_mins(minutes))
+                            .unwrap();
+                        let moments = place.resolve(civil.date(), civil.time()).unwrap();
+                        if let crate::LocalMoments::Two { earlier, later } = &moments {
+                            assert!(earlier < later, "{name} {civil}");
+                        }
+                        for moment in moments {
+                            assert_eq!(moment.datetime(), civil, "{name}");
+                            found += 1;
+                        }
+                    }
+                }
+                before = change.offset();
+            }
+        }
+        // Tens of thousands of clock changes; most clock times come once.
+        assert!(found > 100_000, "{found}");
     }
 }

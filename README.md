@@ -156,7 +156,8 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
   ([`BadiDateLike::is_confirmed`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html#tymethod.is_confirmed)).
 - **Historical years (1–171 BE):** Before the worldwide implementation in
   172 BE (2015), the crate uses the fixed Western dates (Naw-Rúz on
-  21 March; Birth of the Báb on 20 October; Birth of Bahá’u’lláh on
+  21 March; Declaration of the Báb on 23 May; Martyrdom of the Báb on
+  9 July; Birth of the Báb on 20 October; Birth of Bahá’u’lláh on
   12 November).
 - **Local sun times:** Sunset, sunrise, and solar noon are computed at
   runtime for a location's WGS-84 [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) using `solar-positioning`

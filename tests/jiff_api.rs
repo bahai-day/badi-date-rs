@@ -192,6 +192,44 @@ fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
     );
 }
 
+// When summer 2023 ended, Greenland kept its summer clock, UTC−2, as its
+// standard time: Nuuk's clocks did not go back on 28 October 2023 (time zone
+// database, `europe`, America/Nuuk: "-2:00 - -02 2023 Oct 29 1:00u"). Jiff
+// 1.1.1 reads 23:00 to 24:00 that evening as an hour that came twice, the
+// first time an hour ahead of the clock; each time came once. A year later
+// the clocks did go back, at 0:00 on 27 October 2024 to 23:00, and that hour
+// came twice. Beyond 60° the day begins at 18:00, so the evening is on the
+// date that ends the next day.
+#[test]
+fn an_hour_only_the_time_zone_rule_repeats_comes_once() {
+    let nuuk = place(64.1833, -51.7333, "America/Nuuk");
+    let at = |day: &str, hour, minute| {
+        ending(day)
+            .and_time(Time::new(hour, minute, 0, 0).unwrap())
+            .and_location(&nuuk)
+            .unwrap()
+            .map(|moment| moment.zoned().timestamp().to_string())
+    };
+    for (minute, utc) in [
+        (0, "2023-10-29T01:00:00Z"),
+        (30, "2023-10-29T01:30:00Z"),
+        (59, "2023-10-29T01:59:00Z"),
+    ] {
+        assert_eq!(
+            at("2023-10-29", 23, minute),
+            LocalMoments::One(utc.to_string()),
+            "23:{minute:02}"
+        );
+    }
+    assert_eq!(
+        at("2024-10-27", 23, 30),
+        LocalMoments::Two {
+            earlier: "2024-10-27T00:30:00Z".to_string(),
+            later: "2024-10-27T01:30:00Z".to_string(),
+        }
+    );
+}
+
 #[test]
 fn tehran_uses_the_bundled_zone() {
     assert_eq!(Location::TEHRAN.coordinates(), Coordinates::TEHRAN);

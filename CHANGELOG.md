@@ -28,6 +28,7 @@ What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - ADD: `checked_add_gregorian` and `checked_sub_gregorian`, for Gregorian months and years.
 - ADD: `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and `BahaiHolyDay::badi_date(year)`.
 - ADD: `BadiDate::constant` and `Coordinates::constant`, for fixed values in your code: an invalid one does not compile in a `const`.
+- FIX: before 172 BE, the Declaration of the Báb is 7 ‘Aẓamat (23 May) and the Martyrdom of the Báb is 16 Raḥmat (9 July), as the West kept them; both were a day late.
 
 ## 0.2.7
 

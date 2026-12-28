@@ -108,9 +108,15 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
                 name: name.to_string(),
                 source: Some(source),
             })?;
-        DateTime::from_timestamp(timestamp.as_second(), timestamp.subsec_nanosecond() as u32)
-            .map(|utc| utc.with_timezone(&zone))
-            .ok_or(BadiDateError::DateNotSupported)
+        // Before 1970, Jiff counts the seconds and the fraction both below
+        // zero; Chrono counts the fraction up from the second before.
+        let nanoseconds = timestamp.as_nanosecond();
+        DateTime::from_timestamp(
+            nanoseconds.div_euclid(1_000_000_000) as i64,
+            nanoseconds.rem_euclid(1_000_000_000) as u32,
+        )
+        .map(|utc| utc.with_timezone(&zone))
+        .ok_or(BadiDateError::DateNotSupported)
     }
 }
 

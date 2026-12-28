@@ -39,6 +39,23 @@ const BIRTH_OF_BAB_BEFORE_172: u16 = 214;
 /// Day of the year of 12 November, counted from 21 March.
 const BIRTH_OF_BAHAULLAH_BEFORE_172: u16 = 237;
 
+/// Day of the year of 23 May, counted from 21 March: 7 ‘Aẓamat, on which the
+/// West kept the Declaration of the Báb before 172 BE (*The Bahá’í World*,
+/// volume 17, p. 386; sources in `docs/sources/README.md`).
+const DECLARATION_OF_THE_BAB_BEFORE_172: u16 = 64;
+
+/// Day of the year of 8 ‘Aẓamat, the Declaration of the Báb from 172 BE
+/// (Universal House of Justice letter of 10 July 2014).
+const DECLARATION_OF_THE_BAB: u16 = 65;
+
+/// Day of the year of 9 July, counted from 21 March: 16 Raḥmat, on which the
+/// West kept the Martyrdom of the Báb before 172 BE (the same page).
+const MARTYRDOM_OF_THE_BAB_BEFORE_172: u16 = 111;
+
+/// Day of the year of 17 Raḥmat, the Martyrdom of the Báb from 172 BE (the
+/// same letter).
+const MARTYRDOM_OF_THE_BAB: u16 = 112;
+
 /// Ayyám-i-Há comes after 18 months of 19 days, and ‘Alá’ after it.
 const DAYS_IN_YEAR_WITHOUT_AYYAMIHA: i64 = 19 * 19;
 
@@ -127,6 +144,24 @@ pub(crate) fn last_day() -> Result<Date> {
 pub(crate) fn ayyamiha_days(year: u16) -> Result<u16> {
     check_year(year, LAST_YEAR_SUPPORTED)?;
     Ok(ayyamiha_days_in(year))
+}
+
+/// The day of the year of the Declaration of the Báb.
+pub(crate) fn declaration_of_the_bab(year: u16) -> Result<u16> {
+    check_year(year, LAST_YEAR_SUPPORTED)?;
+    if year < FIRST_TABLE_YEAR {
+        return Ok(DECLARATION_OF_THE_BAB_BEFORE_172);
+    }
+    Ok(DECLARATION_OF_THE_BAB)
+}
+
+/// The day of the year of the Martyrdom of the Báb.
+pub(crate) fn martyrdom_of_the_bab(year: u16) -> Result<u16> {
+    check_year(year, LAST_YEAR_SUPPORTED)?;
+    if year < FIRST_TABLE_YEAR {
+        return Ok(MARTYRDOM_OF_THE_BAB_BEFORE_172);
+    }
+    Ok(MARTYRDOM_OF_THE_BAB)
 }
 
 /// The day of the year of the Birth of the Báb: the day after the Badí‘ day,

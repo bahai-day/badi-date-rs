@@ -359,6 +359,13 @@ impl BadiDate {
     /// saving is not an hour, the clock is ahead by what it is: 12:30 on Lord
     /// Howe Island.
     ///
+    /// Standard time is the clock when it is least ahead, whichever half of
+    /// the year the time zone data marks as daylight saving: Jiff's data
+    /// marks Ireland's summer, an hour ahead; the main form of the IANA data
+    /// marks its winter, an hour behind. Either way, noon in Dublin is 12:00
+    /// in winter and 13:00 in summer. A clock that is always on daylight
+    /// saving is kept as it is.
+    ///
     /// If the clock jumped over 12:00 to a new standard time (as in Khartoum on
     /// 15 January 2000), returns the first moment after the jump. If this date
     /// never happens at `location`, returns noon on the next date that does

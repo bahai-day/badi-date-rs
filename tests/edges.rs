@@ -338,6 +338,16 @@ fn midnight_and_noon_are_in_standard_time() {
             "01:00:00",
             "13:00:00",
         ),
+        // Moscow time, the standard time until 20 September 1941. The clock
+        // changed next to German summer time, which is marked as daylight
+        // saving and is behind Moscow time, but belongs to a new standard
+        // time (IANA, `europe`, Europe/Kyiv).
+        (
+            &place(50.4501, 30.5234, "Europe/Kyiv"),
+            "1941-06-15",
+            "00:00:00",
+            "12:00:00",
+        ),
     ] {
         let date = ending(day);
         let start = date.start(place);
@@ -356,6 +366,58 @@ fn midnight_and_noon_are_in_standard_time() {
             SignedDuration::from_hours(12),
             "{place:?} {day}"
         );
+    }
+}
+
+// Ireland's clock is an hour ahead in summer. Jiff's time zone data marks
+// the summer as daylight saving; the main form of the IANA data marks the
+// winter instead, as an hour behind Irish Standard Time (`europe`, "Rule
+// Eire ... -1:00", whose rule for the years ahead is
+// `IST-1GMT0,M10.5.0,M3.5.0/1`). It is one clock, so standard time is the
+// same whichever half is marked: the clock when it is least ahead. Noon and
+// midnight are 12:00 and 0:00 in winter, 13:00 and 1:00 in summer, also on
+// the days the clock changes, at 1:00 UTC on 29 March and 25 October 2026.
+#[test]
+fn standard_time_is_the_same_whichever_half_is_marked_daylight_saving() {
+    let dublin = badi_date::Coordinates::new(53.3333, -6.25).unwrap();
+    let summer_marked = TimeZone::get("Europe/Dublin").unwrap();
+    let winter_marked = TimeZone::posix("IST-1GMT0,M10.5.0,M3.5.0/1").unwrap();
+    // One clock through the year, marked the opposite way.
+    for month in 1..=12 {
+        let moment: Timestamp = format!("2026-{month:02}-15T12:00:00Z").parse().unwrap();
+        let (ours, theirs) = (
+            summer_marked.to_offset_info(moment),
+            winter_marked.to_offset_info(moment),
+        );
+        assert_eq!(ours.offset(), theirs.offset(), "{month}");
+        assert_ne!(ours.dst(), theirs.dst(), "{month}");
+    }
+    for zone in [summer_marked, winter_marked] {
+        let place = Location::new(dublin, zone);
+        for (day, midnight, noon) in [
+            ("2026-01-15", "00:00:00", "12:00:00"),
+            ("2026-07-15", "01:00:00", "13:00:00"),
+            ("2026-03-29", "00:00:00", "13:00:00"),
+            ("2026-10-25", "01:00:00", "12:00:00"),
+        ] {
+            let date = ending(day);
+            let found = (date.standard_midnight(&place), date.standard_noon(&place));
+            assert_eq!(clock(&found.0), format!("{day}T{midnight}"), "{place:?}");
+            assert_eq!(clock(&found.1), format!("{day}T{noon}"), "{place:?}");
+            // Winter time is UTC, so they are 0:00 and 12:00 UTC all year.
+            assert_eq!(
+                found.0.zoned().timestamp().to_string(),
+                format!("{day}T00:00:00Z"),
+                "{place:?}"
+            );
+            assert_eq!(
+                found.1.zoned().timestamp().to_string(),
+                format!("{day}T12:00:00Z"),
+                "{place:?}"
+            );
+            assert_eq!(found.0.date(), date, "{place:?} {day}");
+            assert_eq!(found.1.date(), date, "{place:?} {day}");
+        }
     }
 }
 
