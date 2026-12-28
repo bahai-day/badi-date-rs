@@ -97,8 +97,9 @@ fn generates_and_reads_back() {
     );
 }
 
-// The enum's variants are in alphabetical order; the regions' data stays
-// in the file's order, Zeta before Alpha.
+// The enum's variants, and `ALL`, which lists each one once, are in
+// alphabetical order; the regions' data stays in the file's order, Zeta
+// before Alpha.
 #[test]
 fn variants_alphabetical_data_in_file_order() {
     let folder = project(
@@ -112,6 +113,11 @@ fn variants_alphabetical_data_in_file_order() {
     let text = generate::generate(&config, &[("Zeta", &square), ("Alpha", &square)]).unwrap();
     let position = |line: &str| text.lines().position(|l| l == line).unwrap();
     assert!(position("    Alpha,") < position("    Zeta,"));
+    let listed: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with("        Self::"))
+        .collect();
+    assert_eq!(listed, ["        Self::Alpha,", "        Self::Zeta,"]);
     assert!(
         position("        region: ClockRegion::Zeta,")
             < position("        region: ClockRegion::Alpha,")

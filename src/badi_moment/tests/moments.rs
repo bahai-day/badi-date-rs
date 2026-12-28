@@ -405,6 +405,7 @@ fn outside_the_range_is_err() {
 
 // Saved as JSON and read back, a moment is the same. In 1 BE most clocks
 // kept local mean time, with seconds in the offset.
+#[cfg(feature = "serde")]
 #[test]
 fn serde_round_trip() {
     for (name, place) in world() {
@@ -420,6 +421,7 @@ fn serde_round_trip() {
 }
 
 // A nested Location uses the same whole-hour fixed-offset representation.
+#[cfg(feature = "serde")]
 #[test]
 fn serde_round_trip_fixed_offset() {
     let location = Location::new(

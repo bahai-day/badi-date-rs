@@ -7,8 +7,6 @@
 //! marks.
 
 use jiff::civil::Weekday;
-use serde::{Deserialize, Serialize};
-use strum::VariantArray;
 
 use icu_locale_core::subtags::{Language, language};
 
@@ -69,9 +67,8 @@ const LANGUAGES: [(Language, Names); 2] = [
 /// A Badí‘ date's weekday matches the Gregorian day it ends on. Serialized by
 /// variant name (such as `"Jalal"`). Use the [`Named`] trait for localized
 /// names and meanings.
-#[derive(
-    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
-)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[repr(u8)]
 pub enum BadiWeekday {
     /// Jalál (Glory), Saturday
@@ -133,7 +130,15 @@ impl From<BadiWeekday> for chrono::Weekday {
 
 impl BadiWeekday {
     /// The seven weekdays in week order.
-    pub const ALL: &'static [BadiWeekday] = <Self as VariantArray>::VARIANTS;
+    pub const ALL: &'static [BadiWeekday] = &[
+        Self::Jalal,
+        Self::Jamal,
+        Self::Kamal,
+        Self::Fidal,
+        Self::Idal,
+        Self::Istijlal,
+        Self::Istiqlal,
+    ];
 
     /// The weekday's number, 1–7.
     pub const fn number(&self) -> u8 {

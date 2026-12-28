@@ -716,6 +716,7 @@ fn a_moment_becomes_jiffs() {
 
 // Saved moments and places with a part missing, of the wrong kind, or
 // impossible are errors, not panics.
+#[cfg(feature = "serde")]
 #[test]
 fn malformed_saved_moments_and_places_are_errors() {
     let suva = r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"time_zone":"Pacific/Fiji","approximate":false}"#;

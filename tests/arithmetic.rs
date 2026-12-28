@@ -495,6 +495,7 @@ fn first_and_last_of_month() {
 }
 
 // As Jiff reads it.
+#[cfg(feature = "serde")]
 #[test]
 fn second_60_becomes_59() {
     let location = serde_json::to_string(&Location::TEHRAN).unwrap();

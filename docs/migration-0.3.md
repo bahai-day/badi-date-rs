@@ -159,6 +159,9 @@ What behaves differently:
   (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,
   `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`, not `1st day of Riḍván`
   and so on.
+- **Serde is opt-in.** In 0.2 it was always on. If your program saves or reads
+  dates, turn on the `serde` feature:
+  `badi-date = { version = "0.3", features = ["serde"] }`.
 - **Saved JSON.** A `BadiDate` is saved as text, `"183-14-05"`, not
   `{"year":183,"month":{"Month":14},"day":5}`, so 0.3.0 doesn't read dates
   saved by 0.2. Read the old numbers with your own type and pass them to

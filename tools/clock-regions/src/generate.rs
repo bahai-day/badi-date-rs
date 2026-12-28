@@ -41,20 +41,20 @@ fn doc(text: &str, indent: &str) -> String {
 }
 
 /// The file up to the data: the header, the imports, and `ClockRegion`
-/// with its docs, one variant per region in alphabetical order, written as
-/// rustfmt writes it.
+/// with its docs and its list `ALL`, one variant per region in alphabetical
+/// order, written as rustfmt writes it.
 pub fn enum_part(config: &Config) -> Result<String> {
     let mut text = format!(
-        "{HEADER}\nuse strum::VariantArray;\n\nuse super::{{Polygon, Region, Rule, SunTimes, clock}};\n\n{}",
+        "{HEADER}\nuse super::{{Polygon, Region, Rule, SunTimes, clock}};\n\n{}",
         doc(&docs::clock_region(config), "")
     );
     text.push_str(
-        "#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]\n\
+        "#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]\n\
          #[non_exhaustive]\npub enum ClockRegion {\n",
     );
     let mut regions: Vec<_> = config.regions.iter().collect();
     regions.sort_by_key(|region| docs::variant(&region.name));
-    for (i, region) in regions.into_iter().enumerate() {
+    for (i, region) in regions.iter().enumerate() {
         let ruling = config
             .rulings
             .iter()
@@ -66,7 +66,14 @@ pub fn enum_part(config: &Config) -> Result<String> {
         text.push_str(&doc(&docs::region(ruling), "    "));
         writeln!(text, "    {},", docs::variant(&region.name))?;
     }
-    text.push_str("}\n");
+    text.push_str(
+        "}\n\nimpl ClockRegion {\n    /// Every region.\n    \
+         pub const ALL: &'static [ClockRegion] = &[\n",
+    );
+    for region in regions {
+        writeln!(text, "        Self::{},", docs::variant(&region.name))?;
+    }
+    text.push_str("    ];\n}\n");
     Ok(text)
 }
 

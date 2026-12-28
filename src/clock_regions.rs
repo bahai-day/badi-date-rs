@@ -2,8 +2,8 @@
 //! fallback beyond them, and the times each keeps; the rules and why the
 //! fallback starts at 60° are in "Clock times in the far north and south" in
 //! `tools/clock-regions/README.md`. `tools/clock-regions` writes them all
-//! into `generated.rs`: the enum [`ClockRegion`] with its docs, the regions'
-//! shapes from national boundary data and the times from
+//! into `generated.rs`: the enum [`ClockRegion`] with its docs and list,
+//! the regions' shapes from national boundary data and the times from
 //! `docs/clock-regions.toml`; nothing about a region is set here. Which
 //! times a place keeps, and how they become a moment: [`SunEvent::at`].
 
@@ -11,7 +11,6 @@ use jiff::{
     ZonedDateTime,
     civil::{Date, Time},
 };
-use strum::VariantArray;
 
 use crate::{
     BadiDate, BadiDateError, BadiDateLike, BadiMonth, Coordinates, Location, sun::SunEvent,
@@ -136,9 +135,6 @@ impl SunEvent {
 }
 
 impl ClockRegion {
-    /// Every region.
-    pub const ALL: &'static [ClockRegion] = <Self as VariantArray>::VARIANTS;
-
     /// The region `coordinates` are in, if any.
     pub(crate) fn at(coordinates: Coordinates) -> Option<ClockRegion> {
         Region::at(coordinates).map(|region| region.region)

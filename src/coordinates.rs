@@ -1,5 +1,6 @@
 use std::fmt;
 
+#[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::BadiDateError;
@@ -18,7 +19,8 @@ use crate::BadiDateError;
 /// Both values are rounded to `0.00001°` (about 1 meter), which shifts sunset
 /// by only a few milliseconds. Two `Coordinates` are equal when their rounded
 /// values match, so equal coordinates always produce the same sun times.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct Coordinates {
     latitude: f64,
     longitude: f64,
@@ -28,6 +30,7 @@ pub struct Coordinates {
 impl Eq for Coordinates {}
 
 /// Deserializes through [`Coordinates::new`], so the values are checked.
+#[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for Coordinates {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
@@ -284,6 +287,7 @@ mod tests {
 
     // Saved as JSON and read back, coordinates are the same. These have
     // more digits than serde_json reads exactly.
+    #[cfg(feature = "serde")]
     #[test]
     fn json_keeps_the_coordinates() {
         for step in 0..20_000 {

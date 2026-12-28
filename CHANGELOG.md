@@ -12,6 +12,7 @@ What to change in your code: [`docs/migration-0.3.md`](docs/migration-0.3.md).
 - BREAKING: moves such as `next_feast` and `next_day` return a `Result` instead of panicking past the last supported year.
 - BREAKING: a year is a `u16`, not a `u8`.
 - BREAKING: `Coordinates` are checked, and rounded to 0.00001° (about 1 m).
+- BREAKING: saving and reading with serde is behind the new `serde` feature.
 - BREAKING: a `BadiDate` is saved by serde as text, `"183-14-05"`.
 - BREAKING: `BadiDateError` holds every error, `CoordinatesError` included.
 - BREAKING: `standard_midnight` replaces `midnight`: 0:00 standard time, so 1:00 on the clock during daylight saving time, not 0:00.

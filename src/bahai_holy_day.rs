@@ -3,8 +3,6 @@ use icu_locale_core::{
     subtags::{Language, language},
 };
 use jiff::civil::Date;
-use serde::{Deserialize, Serialize};
-use strum::VariantArray;
 
 use crate::{
     BadiDate, BadiDateError,
@@ -19,9 +17,8 @@ use crate::{
 ///
 /// Work is suspended on 9 of them; see [`Self::work_suspended`]. Dates match
 /// [The Bahá’í Calendar on bahai.org](https://www.bahai.org/action/devotional-life/calendar).
-#[derive(
-    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
-)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum BahaiHolyDay {
     /// Naw-Rúz
     NawRuz,
@@ -59,7 +56,19 @@ pub enum BahaiHolyDay {
 
 impl BahaiHolyDay {
     /// All Holy Days, in the order they fall in the year.
-    pub const ALL: &'static [BahaiHolyDay] = <Self as VariantArray>::VARIANTS;
+    pub const ALL: &'static [BahaiHolyDay] = &[
+        Self::NawRuz,
+        Self::Ridvan1st,
+        Self::Ridvan9th,
+        Self::Ridvan12th,
+        Self::DeclarationOfTheBab,
+        Self::AscensionOfBahaullah,
+        Self::MartyrdomOfTheBab,
+        Self::BirthOfTheBab,
+        Self::BirthOfBahaullah,
+        Self::DayOfTheCovenant,
+        Self::AscensionOfAbdulBaha,
+    ];
 
     /// The names by language, a row each, English first, in the order of
     /// [`Self::ALL`]. Adding a language is adding a row, with its source;

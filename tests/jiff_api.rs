@@ -247,6 +247,7 @@ fn tehran_uses_the_bundled_zone() {
     );
 }
 
+#[cfg(feature = "serde")]
 #[test]
 fn json_shapes() {
     let date = BadiDate::new(183, BadiMonth::AyyamIHa, 2).unwrap();
@@ -281,6 +282,7 @@ fn json_shapes() {
 
 // Ṭihrán's clock was UTC+3:25:44 in 1844 (IANA, `asia`). RFC 3339 offsets
 // have no seconds, so the offset is rounded and the moment must not move.
+#[cfg(feature = "serde")]
 #[test]
 fn a_moment_on_a_clock_with_offset_seconds_survives_json() {
     let timestamp: Timestamp = "1844-05-23T12:00:00Z".parse().unwrap();
@@ -294,6 +296,7 @@ fn a_moment_on_a_clock_with_offset_seconds_survives_json() {
     assert_eq!(back, moment);
 }
 
+#[cfg(feature = "serde")]
 #[test]
 fn malformed_fixed_offsets_are_rejected() {
     for zone in [

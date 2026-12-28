@@ -6,8 +6,8 @@
 
 <!-- cargo-rdme start -->
 
-A Rust date-time library that implements the Badí‘ (Bahá’í) calendar, built
-to be **correct first** and **fast second**.
+A Rust datetime library that implements the Badí‘ (Bahá’í) calendar, built
+to be **correct, easy to use, and fast**.
 
 It converts between the Badí‘ and Gregorian calendars, calculates local
 sunset, sunrise, and solar noon times, identifies Bahá’í Holy Days, Feasts,
@@ -17,21 +17,22 @@ years 1–1155 BE (1844–2999 CE).
 ## The Badí‘ calendar at a glance
 
 The Badí‘ (Bahá’í) calendar is a **solar** calendar used by the Bahá’í Faith.
-Its technical rules are summarized below:
+Here is how it works:
 
-| Rule | How it works |
+| Part | How it works |
 |---|---|
-| **Epoch (Year 1)** | Year 1 of the Bahá’í Era (1 BE) began at sunset on 20 March 1844. Its first day, 1 Bahá, ended at sunset on 21 March 1844. |
-| **Months** | 19 months of 19 days each (`19 × 19 = 361` days), numbered 1–19 from Bahá to ‘Alá’. |
-| **Ayyám-i-Há** | 4 or 5 intercalary (extra) days between month 18 (Mulk) and month 19 (‘Alá’) so the year matches the solar year (`365` or `366` days). Represented as month number `0`. |
-| **Start of day** | Each Badí‘ day begins at **local sunset** and ends at the next local sunset. A date rolls across the world from east to west. |
-| **Extreme latitudes** | In the far north and south, days begin at a fixed clock time (usually 18:00) instead of sunset. The crate follows the national rule where one is known; elsewhere it uses clock times beyond 60° N/S, a line chosen by this crate. |
-| **New Year (Naw-Rúz)** | 1 Bahá falls on the Badí‘ day (sunset to sunset in Ṭihrán, Iran) in which the March equinox occurs. In the Gregorian calendar this is 20 or 21 March, and rarely 19 March (first in 2092) or 22 March (first in 2303). |
-| **Twin Holy Birthdays** | Two consecutive Holy Days (Birth of the Báb and Birth of Bahá’u’lláh) that follow the Badí‘ day in Ṭihrán containing the eighth new moon (astronomical conjunction) after Naw-Rúz. |
-| **Gregorian mapping** | Because a Badí‘ day spans two Gregorian days (evening + following daytime), each Badí‘ date is mapped to the Gregorian date it **ends** on (the same convention used by bahai.org). |
-| **Weekdays** | 7-day week from Jalál (Saturday) to Istiqlál (Friday), matching the weekday of the Gregorian day the Badí‘ date ends on. |
-| **Cycles** | Years are grouped into 19-year cycles called **Váḥids** (each year has a name, Alif through Váḥid) and 361-year cycles (19 Váḥids) called **Kull-i-S͟hay’**. |
-| **Observances** | The 1st day of each of the 19 months is a **Feast**; all 19 days of month 19 (‘Alá’) are the **Fast**; there are 11 **Holy Days** (work is suspended on 9 of them). |
+| **Day** | Begins at **sunset** and ends at the next sunset, so it covers an evening and the daytime after it. It is matched to the Gregorian day it **ends** on, as on [bahai.org](https://www.bahai.org/action/devotional-life/calendar). |
+| **Week** | 7 days, from Jalál (Saturday) to Istiqlál (Friday). |
+| **Month** | 19 days. The 19 months, from Bahá (month 1) to ‘Alá’ (month 19), make 361 days. |
+| **Ayyám-i-Há** | 4 or 5 extra days that complete the solar year of 365 or 366 days. They come between Mulk (month 18) and ‘Alá’ and belong to no month. This crate numbers them month `0`. |
+| **New Year (Naw-Rúz)** | 1 Bahá, the day of the March equinox, counted from sunset to sunset in Ṭihrán, Iran. Usually 20 or 21 March, and rarely 19 March (first in 2092) or 22 March (first in 2303). |
+| **Year** | Numbered in the Bahá’í Era (BE). Year 1 began at sunset on 20 March 1844, so its first day, 1 Bahá, is 21 March 1844. |
+| **Cycles of years** | 19 years make a **Váḥid**, and each year in it has a name, from Alif to Váḥid. 19 Váḥids make a **Kull-i-S͟hay’**, 361 years. |
+| **Feasts** | The first day of each of the 19 months. |
+| **The Fast** | All 19 days of ‘Alá’, the last month before Naw-Rúz. |
+| **Holy Days** | 11 each year. Work is suspended on 9 of them. |
+| **Twin Holy Birthdays** | Two of the Holy Days, one after the other: the Birth of the Báb and the Birth of Bahá’u’lláh. They are the two days after the day, in Ṭihrán, of the eighth new moon after Naw-Rúz, so they move each year between mid-October and mid-November. |
+| **Far north and south** | In summer the Sun sets very late or not at all, so days begin at a clock time, usually 18:00 (see **Clock regions** below). |
 
 Because Naw-Rúz and the Twin Holy Birthdays are fixed using Ṭihrán as the
 single reference point, a Badí‘ **date** is the same everywhere on Earth.
@@ -40,7 +41,8 @@ Only the clock times when a day starts and ends depend on location.
 ## The three date types
 
 This crate uses [Jiff](https://docs.rs/jiff) for Gregorian dates, wall-clock
-times, timestamps, and IANA time zones. [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) and [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
+times, timestamps, and [IANA time zones](https://www.iana.org/time-zones).
+[`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) and [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)
 are `Copy`; [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) and [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) are cheap to `Clone`.
 
 | Type | Holds | Use it for | Jiff counterpart |
@@ -136,6 +138,23 @@ assert_eq!(same, moments);
 assert!(moments.one().is_some());
 ```
 
+## Examples
+
+Complete programs, in the
+[`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
+folder. Run one with `cargo run --example` and its name:
+
+- [`calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/calendar.rs):
+  prints this year's Badí‘ calendar, month by month, with today
+  highlighted. Add your time zone to use your own sunset:
+  `cargo run --example calendar -- Africa/Nairobi`
+- [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
+  finds a clock time on a Badí‘ date, which can happen once, twice or never.
+- [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):
+  shows what happens where a clock skipped a whole day at the date line.
+- [`clock_regions_geojson`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_regions_geojson.rs):
+  writes every [`ClockRegion`](https://docs.rs/badi-date/latest/badi_date/enum.ClockRegion.html) as GeoJSON, to draw on a map.
+
 ## How it works
 
 This is a short summary. You can also read
@@ -145,25 +164,33 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
 ### Algorithms and performance
 
 - **Year table (172–1155 BE):** Naw-Rúz and the Twin Holy Birthdays are
-  precomputed offline from published astronomical theories (VSOP2013 for the
-  Sun, ELP/MPP02 for the Moon, IAU 2006/2000A precession/nutation, and ΔT,
+  precomputed offline from published astronomical theories
+  ([VSOP2013](https://doi.org/10.1051/0004-6361/201321843) for the Sun,
+  [ELP/MPP02](https://doi.org/10.1051/0004-6361:20030529) for the Moon,
+  [IAU 2006/2000A](https://www.iausofa.org/s/sofa_pn_c.pdf)
+  precession/nutation, and [ΔT](https://maia.usno.navy.mil/products/deltaT),
   the correction in seconds for the Earth's slightly uneven rotation)
   following the rules in the
   [Universal House of Justice letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
   and stored in a compact table inside the crate. Lookups take nanoseconds.
-  For 172–221 BE (2015–2064) every date matches the official World Centre
-  table; years after 221 BE use the same rules and are unconfirmed
+  For 172–221 BE (2015–2064) every date matches the official
+  [World Centre table](https://www.bahai.org/action/devotional-life/calendar);
+  years after 221 BE use the same rules and are unconfirmed
   ([`BadiDateLike::is_confirmed`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html#tymethod.is_confirmed)).
-- **Historical years (1–171 BE):** Before the worldwide implementation in
-  172 BE (2015), the crate uses the fixed Western dates (Naw-Rúz on
-  21 March; Declaration of the Báb on 23 May; Martyrdom of the Báb on
-  9 July; Birth of the Báb on 20 October; Birth of Bahá’u’lláh on
+- **Historical years (1–171 BE):** Before the
+  [worldwide implementation in 172 BE (2015)](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
+  the crate uses the
+  [fixed Western dates](https://github.com/bahai-day/badi-date-rs/blob/main/docs/sources/README.md)
+  (Naw-Rúz on 21 March; Declaration of the Báb on 23 May; Martyrdom of the
+  Báb on 9 July; Birth of the Báb on 20 October; Birth of Bahá’u’lláh on
   12 November).
 - **Local sun times:** Sunset, sunrise, and solar noon are computed at
-  runtime for a location's WGS-84 [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) using `solar-positioning`
-  (US Naval Observatory definition: Sun's center 50′ below a sea-level
-  horizon). Solar noon is when the Sun crosses the north-south line, close to
-  its highest point of the day.
+  runtime for a location's [WGS-84](https://epsg.org/crs_4326/WGS-84.html)
+  [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) using
+  [`solar-positioning`](https://docs.rs/solar-positioning)
+  ([US Naval Observatory definition](https://aa.usno.navy.mil/faq/RST_defs):
+  Sun's center 50′ below a sea-level horizon). Solar noon is when the Sun
+  crosses the north-south line, close to its highest point of the day.
 - **Observed or real:** `sunset` and `sunrise` give the times the Bahá’ís at
   a location observe, which may be clock times. `real_sunset` and
   `real_sunrise` always give the actual Sun.
@@ -175,17 +202,22 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
 - **Clock regions:** Locations inside a [`ClockRegion`](https://docs.rs/badi-date/latest/badi_date/enum.ClockRegion.html) (such as Alaska,
   northern Canada, Finland, Iceland, Norway, or Shetland) follow that
   region's National Spiritual Assembly rule. Outside those regions and
-  beyond 60° N or S, the crate falls back to 18:00 for day start and 06:00
-  for sunrise.
+  beyond 60° N or S, a line chosen by this crate, it falls back to 18:00
+  for day start and 06:00 for sunrise.
 
 ### Edge cases
 
-- **Ambiguous or missing clock times:** Because sunset moves earlier or
-  later each day (and clocks shift for daylight saving time), a wall-clock
-  time on a Badí‘ date can occur **once**, **twice** (even on two different
-  Gregorian days), or **not at all**. [`BadiDateTime::and_location`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html#method.and_location) and
-  [`Location::at`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.at) return [`LocalMoments`](https://docs.rs/badi-date/latest/badi_date/enum.LocalMoments.html) to represent all three cases
-  explicitly.
+- **Ambiguous or missing clock times:** Sunset moves a little every day, so
+  a clock time close to sunset can happen once, twice or never on a Badí‘
+  date. A clock change for daylight saving time can also repeat or skip an
+  hour. So [`BadiDateTime::and_location`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html#method.and_location) and [`Location::at`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.at) return
+  [`LocalMoments`](https://docs.rs/badi-date/latest/badi_date/enum.LocalMoments.html), which is one of:
+  - **`One`:** most times, such as noon.
+  - **`Two`:** when sunsets are getting later. If a date begins at 19:00
+    and ends at 19:02 the next evening, 19:01 happens on both evenings.
+  - **`None`:** when sunsets are getting earlier. If a date begins at 19:02
+    and ends at 19:00 the next evening, 19:01 is too early on the first
+    evening and too late on the second.
 - **Skipped calendar days:** If a time zone skips an entire calendar day
   (for example, Samoa skipping 30 December 2011), the Badí‘ date that would
   end on that day never happens at that location. A [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) moved
@@ -193,11 +225,13 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
 - **Before a place had a clock:** Where the time zone data has none, as in
   Antarctica before a station opened, the crate uses the first real
   standard time the place gets, so the Badí‘ day still begins in the evening.
-- **Leap seconds:** As in Jiff, second `60` becomes `59`.
+- **Leap seconds:** As in Jiff, second `60` becomes `59` when read from text
+  or JSON, and also when converted from Chrono.
 - **Sunset after midnight:** By design, this crate does not represent it: a
   Badí‘ day begins in the evening, before midnight. Where people live, the
-  Sun sets after midnight only in the far north and south, and there the
-  day begins at a clock time instead (see **Clock regions** above).
+  Sun sets after midnight only in the far north and south (in Fairbanks,
+  Alaska, at about 0:48 in late June), and there the day begins at a clock
+  time instead (see **Clock regions** above).
 
 ### Error handling
 
@@ -215,7 +249,14 @@ and [how days work in the far north and south](https://github.com/bahai-day/badi
 
 ## Serialization (JSON)
 
-Core types implement serde's `Serialize` and `Deserialize`:
+To save and read dates with [serde](https://serde.rs), turn on the `serde`
+feature:
+
+```toml
+badi-date = { version = "0.3", features = ["serde"] }
+```
+
+Core types then implement `Serialize` and `Deserialize`:
 
 | Type | JSON shape |
 |---|---|
@@ -269,10 +310,13 @@ assert_eq!(back, badi);
   `chrono_compat` module for times, durations, and zones. Named zone
   conversions use Jiff's bundled IANA rules while preserving the exact
   instant.
+- **`serde`**: Saving and reading dates, places and moments (see
+  **Serialization** above). Also turns on `serde` in every dependency that
+  offers it, such as Jiff.
 - **`unstable-format`**: Formatting and parsing Badí‘ dates and times as
   text (`format` module). Opt-in while format codes may still change.
 
-By default, neither `chrono` nor `chrono-tz` is in the dependency tree.
+By default, `chrono`, `chrono-tz` and `serde` are not in the dependency tree.
 Time zones loaded by name come from Jiff's bundled IANA database rather
 than host system files, so results are identical across platforms.
 

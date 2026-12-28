@@ -110,7 +110,12 @@
   `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.
 - **README sync:** `cargo rdme --check` always fails, because `just readme`
   rewrites the docs.rs links after `cargo rdme`. To check, run
-  `just readme` and `git diff`.
+  `just readme` and `git diff`. Run `rumdl check .` after it: a blank line
+  inside a list item in `src/lib.rs` fails only once it is in the README.
+- **Is a crate in the tree?** `cargo tree -i <crate>` succeeds even when it is
+  not: read the output, not the exit code.
+- **WGS 84's official page:** <https://epsg.org/crs_4326/WGS-84.html>. The
+  US agency's own (`earth-info.nga.mil`) times out.
 - **Apps using the crate:** bahai.day `crates/core/src/calendar.rs`;
   bahaiminder-rs `src/events/` and `src/consts.rs`; bahaivote
   `src/models/election.rs`; the bahai-date command-line tool by Mitch

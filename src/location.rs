@@ -1,14 +1,15 @@
-use std::{
-    hash::{Hash, Hasher},
-    sync::LazyLock,
-};
+use std::hash::{Hash, Hasher};
+#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
+use std::sync::LazyLock;
 
+#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
+use jiff::tz::TimeZoneDatabase;
 use jiff::{
     SignedDuration, Timestamp, ZonedDateTime,
     civil::{Date, DateTime, Time},
-    fmt::temporal::DateTimeParser,
-    tz::{self, AmbiguousOffset, TimeZone, TimeZoneDatabase},
+    tz::{self, AmbiguousOffset, TimeZone},
 };
+#[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
@@ -569,8 +570,10 @@ impl Location {
 /// Jiff's bundled time zone database. `TimeZone::get` would read the host's
 /// files in a program that turns on Jiff's default features, as Cargo joins
 /// the features of every user of a crate.
+#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
 pub(crate) static BUNDLED: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
 
+#[cfg(feature = "serde")]
 #[derive(Deserialize, Serialize)]
 struct Fields {
     coordinates: Coordinates,
@@ -578,6 +581,7 @@ struct Fields {
     approximate: bool,
 }
 
+#[cfg(feature = "serde")]
 impl Serialize for Location {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let time_zone = if let Some(name) = self.time_zone.iana_name() {
@@ -601,6 +605,7 @@ impl Serialize for Location {
     }
 }
 
+#[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for Location {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let Fields {
@@ -608,7 +613,7 @@ impl<'de> Deserialize<'de> for Location {
             time_zone,
             approximate,
         } = Fields::deserialize(deserializer)?;
-        let time_zone = DateTimeParser::new()
+        let time_zone = jiff::fmt::temporal::DateTimeParser::new()
             .parse_time_zone_with(&BUNDLED, &time_zone)
             .map_err(serde::de::Error::custom)?;
         // Jiff also reads `Etc/Unknown`, which names no clock, and POSIX
@@ -825,6 +830,7 @@ mod tests {
     }
 
     // Deserializing checks a value the same way as creating it.
+    #[cfg(feature = "serde")]
     #[test]
     fn deserializing_checks_coordinates() {
         let location = lima();
@@ -842,6 +848,7 @@ mod tests {
     // place is on an offset its clock keeps: Accra, Karachi, Lima, Colombo
     // and Taiohae in the Marquesas; or kept before standard time (IANA):
     // Kolkata and Lima.
+    #[cfg(feature = "serde")]
     #[test]
     fn fixed_offset_json_round_trip() {
         for ((latitude, longitude), seconds, text) in [
@@ -877,6 +884,7 @@ mod tests {
 
     // POSIX and unknown zones have no stable Location representation. They
     // must fail explicitly, never degrade to a fixed offset or UTC.
+    #[cfg(feature = "serde")]
     #[test]
     fn unsupported_time_zones_fail_serialization() {
         for zone in [
@@ -1062,6 +1070,7 @@ mod tests {
 
     // A zone Jiff doesn't know and a POSIX rule cannot be saved, so they
     // cannot be read either.
+    #[cfg(feature = "serde")]
     #[test]
     fn unknown_and_posix_time_zones_are_not_read() {
         let json = r#"{"coordinates":{"latitude":35.6892,"longitude":51.389},"time_zone":"Etc/Unknown","approximate":false}"#;

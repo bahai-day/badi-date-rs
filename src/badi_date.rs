@@ -7,6 +7,7 @@
 use std::{fmt, str::FromStr};
 
 use jiff::{Span, civil::Date};
+#[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
@@ -35,7 +36,8 @@ const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 ///
 /// `Display` formats a date as `YYY-MM-DD` (zero-padded, with `00` for
 /// Ayyám-i-Há), such as `"183-14-05"`. `FromStr` parses the same format, and
-/// serde saves and reads it. For other saved forms, see [`crate::serde`].
+/// with the `serde` feature, serde saves and reads it. For other saved forms,
+/// see the `badi_date::serde` module.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq)]
 pub struct BadiDate {
     year: u16,
@@ -54,6 +56,7 @@ fn ends_on(year: u16, day_of_year: u16) -> Date {
 }
 
 /// Saved as [`text`](crate::serde::text).
+#[cfg(feature = "serde")]
 impl Serialize for BadiDate {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         crate::serde::text::serialize(self, serializer)
@@ -61,6 +64,7 @@ impl Serialize for BadiDate {
 }
 
 /// Read as [`text`](crate::serde::text).
+#[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for BadiDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         crate::serde::text::deserialize(deserializer)

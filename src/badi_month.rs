@@ -1,6 +1,3 @@
-use serde::{Deserialize, Serialize};
-use strum::VariantArray;
-
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
@@ -110,7 +107,8 @@ const LANGUAGES: [(Language, Names); 2] = [
 ///
 /// Use the [`Named`] trait to get each month's transliteration, localized
 /// name, or English meaning.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize, VariantArray)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[repr(u8)]
 pub enum BadiMonth {
     /// Bahá (Splendour)
@@ -193,7 +191,28 @@ impl TryFrom<u8> for BadiMonth {
 
 impl BadiMonth {
     /// All 20 periods of the Badí‘ year in calendar order.
-    pub const ALL: &'static [BadiMonth] = <Self as VariantArray>::VARIANTS;
+    pub const ALL: &'static [BadiMonth] = &[
+        Self::Baha,
+        Self::Jalal,
+        Self::Jamal,
+        Self::Azamat,
+        Self::Nur,
+        Self::Rahmat,
+        Self::Kalimat,
+        Self::Kamal,
+        Self::Asma,
+        Self::Izzat,
+        Self::Mashiyyat,
+        Self::Ilm,
+        Self::Qudrat,
+        Self::Qawl,
+        Self::Masail,
+        Self::Sharaf,
+        Self::Sultan,
+        Self::Mulk,
+        Self::AyyamIHa,
+        Self::Ala,
+    ];
 
     /// Returns the month number (`1..=19`), or `0` for [`Self::AyyamIHa`].
     pub const fn number(&self) -> u8 {
@@ -329,6 +348,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "serde")]
     #[test]
     fn saved_by_name() {
         assert_eq!(

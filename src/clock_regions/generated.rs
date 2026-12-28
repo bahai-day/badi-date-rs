@@ -3,8 +3,6 @@
 // docs/clock-regions.toml; do not edit. To rebuild: `cargo run` in
 // tools/clock-regions; how and from what: tools/clock-regions/README.md.
 
-use strum::VariantArray;
-
 use super::{Polygon, Region, Rule, SunTimes, clock};
 
 /// A region whose National Spiritual Assembly sets times differently from
@@ -47,7 +45,7 @@ use super::{Polygon, Region, Rule, SunTimes, clock};
 /// - Sweden: The Swedish community's calendar leaflet, 2007: "Bahá'í-dagen börjar och slutar vid solnedgången" (the Bahá’í day begins and ends at sunset), with no northern exception, <https://web.archive.org/web/20070719135319/http://www.bahai.se/om/bahaikalendern.pdf>.
 /// - Sweden: No ruling for Norrland found; the community's site today has no calendar page, <https://www.bahai.se>.
 /// - Sweden: From July 2007 to July 2020 the North Calotte, in "each of the three countries" (Norway, Sweden, Finland), was under the National Spiritual Assembly of Finland (Universal House of Justice, 14 July 2020, quoted in *Bahá’í-nytt*, November 2020), <https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf>.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, VariantArray)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum ClockRegion {
     /// Alaska: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving).
@@ -101,6 +99,18 @@ pub enum ClockRegion {
     /// - Data: Ordnance Survey, Boundary-Line, INSPIRE administrative units; Shetland's land, with its territorial sea added, <https://api.os.uk/downloads/v1/products/BoundaryLine>, downloaded 22 December 2026. © Crown copyright and database rights, Ordnance Survey.
     /// - Data: Boundary-Line's outer line is "the extent of the realm (EOR) … digitised on the alignment of the mean low water (springs)", <https://docs.os.uk/os-downloads/products/areas-and-zones-portfolio/boundary-line/boundary-line-product-information/the-coastline-and-associated-items>.
     UnitedKingdom,
+}
+
+impl ClockRegion {
+    /// Every region.
+    pub const ALL: &'static [ClockRegion] = &[
+        Self::Alaska,
+        Self::Canada,
+        Self::Finland,
+        Self::Iceland,
+        Self::Norway,
+        Self::UnitedKingdom,
+    ];
 }
 
 /// Outside every region beyond this latitude north or south, the

@@ -6,9 +6,6 @@
 //! 2026-12-27), with Alif, Bá’, Dál and Váv written as the letters they
 //! name, as the source translates them "A", "B", "D" and "V".
 
-use serde::{Deserialize, Serialize};
-use strum::VariantArray;
-
 use icu_locale_core::subtags::{Language, language};
 
 use crate::{
@@ -79,9 +76,8 @@ const LANGUAGES: [(Language, Names); 2] = [
 ///
 /// Serialized by variant name (such as `"Javab"`). Use the [`Named`] trait for
 /// localized names and meanings.
-#[derive(
-    Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, VariantArray,
-)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[repr(u8)]
 pub enum YearName {
     /// Alif (A)
@@ -137,7 +133,27 @@ impl TryFrom<u8> for YearName {
 
 impl YearName {
     /// The 19 years in order.
-    pub const ALL: &'static [YearName] = <Self as VariantArray>::VARIANTS;
+    pub const ALL: &'static [YearName] = &[
+        Self::Alif,
+        Self::Ba,
+        Self::Ab,
+        Self::Dal,
+        Self::Bab,
+        Self::Vav,
+        Self::Abad,
+        Self::Jad,
+        Self::Baha,
+        Self::Hubb,
+        Self::Bahhaj,
+        Self::Javab,
+        Self::Ahad,
+        Self::Vahhab,
+        Self::Vidad,
+        Self::Badi,
+        Self::Bahi,
+        Self::Abha,
+        Self::Vahid,
+    ];
 
     /// The year's number in the Váḥid, 1–19.
     pub const fn number(&self) -> u8 {

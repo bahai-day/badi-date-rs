@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 
 use jiff::civil::Date;
-use serde::{Deserialize, Serialize};
 
 use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, error::InRange};
 
@@ -10,7 +9,8 @@ use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, erro
 /// A single date can have more than one event (for example, 1 Bahá is both
 /// [`Feast`](Self::Feast) and [`HolyDay(NawRuz)`](Self::HolyDay)). Variants
 /// sort in declaration order, with Holy Days last.
-#[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[derive(Debug, Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum BahaiEvent {
     /// A Nineteen Day Feast: day 1 of each of the 19 months (not Ayyám-i-Há).
     Feast,

@@ -1,5 +1,5 @@
 //! Forms for saving a [`BadiDate`], to share dates with other languages'
-//! Badí‘ libraries.
+//! Badí‘ libraries (requires the `serde` Cargo feature).
 //!
 //! A [`BadiDate`] is saved as text, such as `"183-14-05"`. To save it in
 //! another form, name the form above the field:

@@ -2,7 +2,6 @@ use jiff::{
     ToSpan, ZonedDateTime,
     civil::{Date, Time},
 };
-use serde::{Deserialize, Serialize};
 
 use crate::{
     BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiMoment, LocalMoments, Location,
@@ -18,7 +17,8 @@ use crate::{
 /// Two values are equal when both their date and clock time match. This type
 /// does not implement `Ord` because whether 19:00 comes before or after 12:00
 /// on the same Badí‘ date depends on when sunset occurs at a given location.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct BadiDateTime {
     date: BadiDate,
     time: Time,
@@ -389,6 +389,7 @@ mod tests {
     }
 
     // Deserializing checks a value the same way as creating it.
+    #[cfg(feature = "serde")]
     #[test]
     fn serde_checks_the_date() {
         let a = month(183, 3, 1).and_time(time(19, 0));

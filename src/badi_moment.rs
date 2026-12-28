@@ -1,9 +1,10 @@
 use std::{cmp::Ordering, hash::Hash};
 
 use jiff::{
-    SignedDuration, Timestamp, Unit, ZonedDateTime,
+    SignedDuration, Timestamp, ZonedDateTime,
     civil::{Date, Time},
 };
+#[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
@@ -495,6 +496,7 @@ impl Hash for BadiMoment {
     }
 }
 
+#[cfg(feature = "serde")]
 #[derive(Deserialize, Serialize)]
 struct Fields<M> {
     moment: M,
@@ -504,12 +506,13 @@ struct Fields<M> {
 /// The moment (RFC 3339, with its offset) and the location. RFC 3339
 /// offsets have no seconds, so the clock time is written at the offset's
 /// nearest minute: the moment stays exact.
+#[cfg(feature = "serde")]
 impl Serialize for BadiMoment {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let offset = self
             .moment
             .offset()
-            .round(Unit::Minute)
+            .round(jiff::Unit::Minute)
             .map_err(serde::ser::Error::custom)?;
         Fields {
             moment: self
@@ -525,6 +528,7 @@ impl Serialize for BadiMoment {
 
 /// Deserializes through [`BadiMoment::at`], so the Badí‘ date
 /// is worked out again and checked.
+#[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for BadiMoment {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let Fields { moment, location } = Fields::<Timestamp>::deserialize(deserializer)?;

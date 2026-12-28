@@ -2,6 +2,8 @@
 //! the other libraries write for the same two dates, or what their own tests
 //! expect; each form's source is in `src/serde.rs`.
 
+#![cfg(feature = "serde")]
+
 use std::assert_matches;
 
 use badi_date::{BadiDate, BadiDateLike, BadiMonth};
