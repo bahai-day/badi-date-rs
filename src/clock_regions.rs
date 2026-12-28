@@ -12,9 +12,7 @@ use jiff::{
     civil::{Date, Time},
 };
 
-use crate::{
-    BadiDate, Error, BadiDateLike, BadiMonth, Coordinates, Location, sun::SunEvent,
-};
+use crate::{BadiDate, BadiDateLike, BadiMonth, Coordinates, Error, Location, sun::SunEvent};
 
 mod generated;
 

@@ -13,7 +13,7 @@ use std::assert_matches;
 use jiff::{SignedDuration, Timestamp, ToSpan};
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiMoment, Location,
+    BadiDate, BadiDateLike, BadiMoment, Error, Location,
     test_support::{assert_moved, cases, day_at},
 };
 
@@ -185,11 +185,7 @@ fn every_move_keeps_the_share() {
                 let context = format!("{name} {day}: {move_name} from {moment}");
                 // Out of the supported years, both moves fail alike.
                 let Ok(target) = move_naive(&date) else {
-                    assert_matches!(
-                        move_it(&from),
-                        Err(Error::DateNotSupported),
-                        "{context}"
-                    );
+                    assert_matches!(move_it(&from), Err(Error::DateNotSupported), "{context}");
                     continue;
                 };
                 // A date the location's clock skipped gives the next that

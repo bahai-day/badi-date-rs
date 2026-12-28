@@ -4,7 +4,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiArithmetic, BadiDate, Error, BadiDateLike, BadiMoment, LocalMoments, Location,
+    BadiArithmetic, BadiDate, BadiDateLike, BadiMoment, Error, LocalMoments, Location,
     clock_regions::DEFAULT_SUNSET, error::InRange,
 };
 
@@ -50,10 +50,7 @@ impl BadiDateTime {
     ///
     /// Returns [`Error::CalculationFailed`] if the sunset calculation
     /// fails.
-    pub fn and_location(
-        &self,
-        location: &Location,
-    ) -> Result<LocalMoments<BadiMoment>, Error> {
+    pub fn and_location(&self, location: &Location) -> Result<LocalMoments<BadiMoment>, Error> {
         let (start, end) = self.date.sunsets(location)?;
         // The clock time on each day the clock did not skip, from the start to the
         // end: two days, or three across a day the clock skipped.
@@ -100,10 +97,7 @@ impl BadiDateLike for BadiDateTime {
             .plus_time(amount)
     }
 
-    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
-        &self,
-        amount: A,
-    ) -> Result<Self, Error> {
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         let amount = amount.into();
         self.with_date(self.date.checked_add_gregorian(amount.calendar())?)?
             .plus_time(amount)
@@ -149,8 +143,7 @@ mod tests {
     use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
 
     use crate::{
-        BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, LocalMoments,
-        Location,
+        BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Error, LocalMoments, Location,
         test_support::{cities, date_numbered as month, ending, location, moment, world},
     };
 

@@ -273,7 +273,7 @@ mod tests {
     //! <https://www.bahai.org/action/devotional-life/calendar>: "1.1 Bahá" to
     //! "18.1 Mulk", then "Ayyám-i-Há" with no number, then "19.1 ‘Alá’".
 
-    use crate::{Error, BadiMonth, Named};
+    use crate::{BadiMonth, Error, Named};
     use std::assert_matches;
 
     // Every month, not only Ayyám-i-Há, has days only in a supported year.
@@ -342,10 +342,7 @@ mod tests {
         assert_eq!(BadiMonth::try_from(5).unwrap(), BadiMonth::Nur);
         assert_eq!(BadiMonth::try_from(19).unwrap(), BadiMonth::Ala);
         assert_eq!(BadiMonth::try_from(0).unwrap(), BadiMonth::AyyamIHa);
-        assert_matches!(
-            BadiMonth::try_from(20),
-            Err(Error::MonthInvalid(20))
-        );
+        assert_matches!(BadiMonth::try_from(20), Err(Error::MonthInvalid(20)));
     }
 
     #[cfg(feature = "serde")]

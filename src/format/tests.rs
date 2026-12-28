@@ -13,7 +13,7 @@ use std::{assert_matches, borrow::Cow};
 use jiff::civil::time;
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
+    BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Error, Location,
     format::{
         DateFormat, DateItem, DateName, DateNumber, DateTimeFormat, MomentFormat, NameForm, Pad,
     },

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use jiff::civil::Date;
 
-use crate::{BadiDate, Error, BadiDateLike, BadiMonth, BahaiHolyDay, error::InRange};
+use crate::{BadiDate, BadiDateLike, BadiMonth, BahaiHolyDay, Error, error::InRange};
 
 /// A Bahá’í observance occurring on a date (returned by [`BadiDateLike::events`]).
 ///
@@ -84,7 +84,7 @@ mod tests {
     use jiff::civil::Date;
 
     use crate::{
-        Error, BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay,
+        BadiDateLike, BadiMonth, BahaiEvent, BahaiHolyDay, Error,
         test_support::{date, gregorian},
     };
 

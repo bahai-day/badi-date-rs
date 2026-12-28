@@ -8,7 +8,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiDate, Error, BadiMoment, BadiMonth, Location,
+    BadiDate, BadiMoment, BadiMonth, Error, Location,
     test_support::{location, moment, near_usno, world},
 };
 

@@ -7,7 +7,7 @@ use std::assert_matches;
 use jiff::ToSpan;
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiMonth,
+    BadiDate, BadiDateLike, BadiMonth, Error,
     test_support::{date_numbered as date, gregorian},
 };
 

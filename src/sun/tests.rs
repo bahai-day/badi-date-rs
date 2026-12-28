@@ -13,7 +13,7 @@ use super::{
     julian_day,
 };
 use crate::{
-    BadiDate, Error, Coordinates, Location,
+    BadiDate, Coordinates, Error, Location,
     test_support::{location, moment, near_usno},
 };
 
@@ -229,11 +229,7 @@ fn bad_astronomy_inputs_are_errors() {
         );
     }
     for day in [1e100, -1e100] {
-        assert_matches!(
-            from_julian_day(day),
-            Err(Error::DateNotSupported),
-            "{day}"
-        );
+        assert_matches!(from_julian_day(day), Err(Error::DateNotSupported), "{day}");
     }
     assert_eq!(
         from_julian_day(UNIX_EPOCH_JULIAN_DAY).unwrap(),

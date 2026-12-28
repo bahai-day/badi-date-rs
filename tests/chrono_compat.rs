@@ -3,8 +3,7 @@
 use std::{assert_matches, error::Error as _};
 
 use badi_date::{
-    BadiDate, Error, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Location,
-    chrono_compat,
+    BadiDate, BadiMoment, BadiMonth, BadiWeekday, Coordinates, Error, Location, chrono_compat,
 };
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::{Africa::Nairobi, America::Denver, Asia::Tokyo, Tz};

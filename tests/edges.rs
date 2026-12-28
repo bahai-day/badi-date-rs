@@ -5,8 +5,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, Error, BadiDateLike, BadiMoment, BadiMonth, BahaiEvent, LocalMoments,
-    Location,
+    BadiDate, BadiDateLike, BadiMoment, BadiMonth, BahaiEvent, Error, LocalMoments, Location,
 };
 use jiff::{
     SignedDuration, Timestamp, ToSpan, ZonedDateTime,
@@ -629,11 +628,7 @@ fn the_real_sun_at_the_ends_of_jiff_is_an_error() {
                 place.solar_noon(day).map(Some),
                 place.solar_midnight(day).map(Some),
             ] {
-                assert_matches!(
-                    result,
-                    Err(Error::DateNotSupported),
-                    "{day} at {place:?}"
-                );
+                assert_matches!(result, Err(Error::DateNotSupported), "{day} at {place:?}");
             }
         }
     }
@@ -645,19 +640,13 @@ fn the_real_sun_at_the_ends_of_jiff_is_an_error() {
 fn stepping_at_the_ends_of_the_calendar() {
     let auckland = place(-36.8485, 174.7633, "Pacific/Auckland");
     let (first, last) = (first_date().start(&auckland), last_date().start(&auckland));
-    assert_matches!(
-        last.next_day_with_events(),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(last.next_day_with_events(), Err(Error::DateNotSupported));
     assert_matches!(
         first.previous_day_with_events(),
         Err(Error::DateNotSupported)
     );
     assert_matches!(last.end(), Err(Error::DateNotSupported));
-    assert_matches!(
-        last_date().end(&auckland),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(last_date().end(&auckland), Err(Error::DateNotSupported));
     assert_eq!(last.previous_day().unwrap().date(), last_date() - 1.day());
     assert_eq!(first.next_day().unwrap().date(), first_date() + 1.day());
 }

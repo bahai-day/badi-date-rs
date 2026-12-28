@@ -172,9 +172,7 @@ mod tests {
         civil::{Weekday, time},
     };
 
-    use crate::{
-        Error, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, test_support::date,
-    };
+    use crate::{BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Error, test_support::date};
 
     // The source's table: each Badí‘ weekday and its Gregorian day.
     const TABLE: [(BadiWeekday, Weekday); 7] = [
@@ -199,14 +197,8 @@ mod tests {
         assert_eq!(BadiWeekday::Idal.number(), 5);
         assert_eq!(BadiWeekday::Istiqlal.number(), 7);
         assert_eq!(BadiWeekday::try_from(1).unwrap(), BadiWeekday::Jalal);
-        assert_matches!(
-            BadiWeekday::try_from(0),
-            Err(Error::WeekdayInvalid(0))
-        );
-        assert_matches!(
-            BadiWeekday::try_from(8),
-            Err(Error::WeekdayInvalid(8))
-        );
+        assert_matches!(BadiWeekday::try_from(0), Err(Error::WeekdayInvalid(0)));
+        assert_matches!(BadiWeekday::try_from(8), Err(Error::WeekdayInvalid(8)));
         assert_eq!(
             Error::WeekdayInvalid(8).to_string(),
             "weekday 8 is not in the range 1–7",

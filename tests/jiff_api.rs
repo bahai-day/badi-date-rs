@@ -1,8 +1,8 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates,
-    LocalMoments, Location,
+    BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Coordinates, Error, LocalMoments,
+    Location,
 };
 use jiff::{
     SignedDuration, Timestamp,
@@ -43,10 +43,7 @@ fn civil_date_conversions_round_trip_and_check_the_range() {
         Date::new(1844, 3, 20).unwrap(),
         Date::new(3000, 3, 21).unwrap(),
     ] {
-        assert_matches!(
-            BadiDate::try_from(date),
-            Err(Error::DateNotSupported)
-        );
+        assert_matches!(BadiDate::try_from(date), Err(Error::DateNotSupported));
     }
 }
 
@@ -353,11 +350,7 @@ fn sun_times_beyond_the_astronomy_are_out_of_range() {
             place.real_sunset(day),
             place.real_sunrise(day),
         ] {
-            assert_matches!(
-                result,
-                Err(Error::DateNotSupported),
-                "{day}: {result:?}"
-            );
+            assert_matches!(result, Err(Error::DateNotSupported), "{day}: {result:?}");
         }
     }
 }

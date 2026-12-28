@@ -14,7 +14,7 @@ use std::{collections::HashMap, sync::LazyLock};
 
 use jiff::tz::TimeZone;
 
-use crate::{Error, Coordinates};
+use crate::{Coordinates, Error};
 
 struct Tables {
     /// `zone.tab`: zone name to coordinates.

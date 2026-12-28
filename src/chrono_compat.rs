@@ -13,7 +13,7 @@ use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
 use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone};
 
-use crate::{Error, BadiMoment, Location, error::InRange, location::BUNDLED};
+use crate::{BadiMoment, Error, Location, error::InRange, location::BUNDLED};
 
 /// Converts a Chrono clock time to Jiff. A leap second, `23:59:60`, becomes
 /// `23:59:59`, as when Jiff reads one.
@@ -73,10 +73,7 @@ impl BadiMoment {
     /// The location, not the input value's timezone, supplies the Badí‘
     /// coordinates and clock. A leap second becomes the second before it
     /// ([`to_jiff_time`]).
-    pub fn at_chrono<T: TimeZone>(
-        moment: DateTime<T>,
-        location: &Location,
-    ) -> Result<Self, Error> {
+    pub fn at_chrono<T: TimeZone>(moment: DateTime<T>, location: &Location) -> Result<Self, Error> {
         let timestamp = Timestamp::new(
             moment.timestamp(),
             without_leap_second(moment.timestamp_subsec_nanos()),
@@ -102,12 +99,10 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
                 name: format!("{jiff_zone:?}"),
                 source: None,
             })?;
-        let zone: Tz = name
-            .parse()
-            .map_err(|source| Error::ChronoTzConversion {
-                name: name.to_string(),
-                source: Some(source),
-            })?;
+        let zone: Tz = name.parse().map_err(|source| Error::ChronoTzConversion {
+            name: name.to_string(),
+            source: Some(source),
+        })?;
         // Before 1970, Jiff counts the seconds and the fraction both below
         // zero; Chrono counts the fraction up from the second before.
         let nanoseconds = timestamp.as_nanosecond();

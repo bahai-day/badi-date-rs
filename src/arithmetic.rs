@@ -13,7 +13,7 @@ use jiff::{
 };
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
+    BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Error,
     badi_year::{days_before_year, year_and_day_of_year},
 };
 
@@ -186,11 +186,7 @@ impl BadiDate {
     /// Months go through the nineteen, passing over Ayyám-i-Há: from
     /// Ayyám-i-Há, one month on is ‘Alá’ and one month back is Mulk. The day
     /// stays the same, but 5 Ayyám-i-Há becomes 4 in a year that has 4.
-    pub(crate) fn plus_years_and_months(
-        self,
-        years: i64,
-        months: i64,
-    ) -> Result<Self, Error> {
+    pub(crate) fn plus_years_and_months(self, years: i64, months: i64) -> Result<Self, Error> {
         let years = i64::from(self.year()) + years;
         let (year, month) = if months == 0 {
             (years, self.month())

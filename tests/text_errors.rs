@@ -8,7 +8,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiDate, Error, BadiDateTime, BadiMonth,
+    BadiDate, BadiDateTime, BadiMonth, Error,
     format::{DateFormat, DateTimeFormat},
 };
 use jiff::civil::Time;
@@ -74,10 +74,7 @@ fn a_part_that_is_not_the_dates_is_a_conflict() {
 // Numbers no date has give the error that names them.
 #[test]
 fn numbers_out_of_range_are_named() {
-    assert_matches!(
-        read_date("183-20-05", "%F"),
-        Err(Error::MonthInvalid(20))
-    );
+    assert_matches!(read_date("183-20-05", "%F"), Err(Error::MonthInvalid(20)));
     assert_matches!(
         read_date("183-14-05 8", "%F %u"),
         Err(Error::WeekdayInvalid(8))
@@ -102,19 +99,13 @@ fn numbers_out_of_range_are_named() {
         read_date_time("183-14-20 09:05", "%F %R"),
         Err(Error::DayInvalid { day: 20, .. })
     );
-    assert_matches!(
-        read_date("1156-01-01", "%F"),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(read_date("1156-01-01", "%F"), Err(Error::DateNotSupported));
 }
 
 // Text where a number should be gives the byte it was expected at.
 #[test]
 fn letters_in_place_of_a_number() {
-    assert_matches!(
-        read_date("183-xx-05", "%F"),
-        Err(Error::TextNotMatching(4))
-    );
+    assert_matches!(read_date("183-xx-05", "%F"), Err(Error::TextNotMatching(4)));
     for (text, format) in [
         ("183-14-05 x", "%F %f"),
         ("183-14-05 24", "%F %H"),

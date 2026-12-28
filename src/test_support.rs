@@ -3,7 +3,7 @@
 
 use jiff::{SignedDuration, Span, Timestamp, civil::Date};
 
-use crate::{BadiDate, Error, BadiMoment, BadiMonth, Coordinates, Location};
+use crate::{BadiDate, BadiMoment, BadiMonth, Coordinates, Error, Location};
 
 pub fn days(days: u64) -> Span {
     Span::new().days(days as i64)

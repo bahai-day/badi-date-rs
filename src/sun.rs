@@ -10,7 +10,7 @@ use solar_positioning::{
     Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
 };
 
-use crate::{Error, Coordinates, error::InRange};
+use crate::{Coordinates, Error, error::InRange};
 
 #[cfg(test)]
 mod tests;
@@ -106,10 +106,7 @@ fn first_between<E: Display>(
 /// When the Sun crosses the meridian at `longitude` nearest `mean`, when the
 /// mean Sun does. The Sun is always within 17 minutes of the mean one, so it
 /// always crosses in the half hour on each side.
-fn meridian_crossing_near(
-    longitude: f64,
-    mean: ZonedDateTime,
-) -> Result<ZonedDateTime, Error> {
+fn meridian_crossing_near(longitude: f64, mean: ZonedDateTime) -> Result<ZonedDateTime, Error> {
     let margin = SignedDuration::from_mins(30);
     let start = mean.checked_sub(margin).in_range()?;
     let end = mean.checked_add(margin).in_range()?;
@@ -148,19 +145,13 @@ impl SunEvent {
 
 impl Coordinates {
     /// The solar noon here nearest `mean`, the mean one.
-    pub(crate) fn solar_noon_near(
-        self,
-        mean: ZonedDateTime,
-    ) -> Result<ZonedDateTime, Error> {
+    pub(crate) fn solar_noon_near(self, mean: ZonedDateTime) -> Result<ZonedDateTime, Error> {
         meridian_crossing_near(self.longitude(), mean)
     }
 
     /// The solar midnight here nearest `mean`, the mean one: the solar noon
     /// half the world around.
-    pub(crate) fn solar_midnight_near(
-        self,
-        mean: ZonedDateTime,
-    ) -> Result<ZonedDateTime, Error> {
+    pub(crate) fn solar_midnight_near(self, mean: ZonedDateTime) -> Result<ZonedDateTime, Error> {
         let longitude = self.longitude();
         meridian_crossing_near(longitude - 180.0_f64.copysign(longitude), mean)
     }
@@ -203,10 +194,7 @@ impl Coordinates {
     /// 17 minutes of the true one). Each evening's sunset is looked for from
     /// one to the next, as SunCalc counts a day's sunset from its solar
     /// noon; the clock only picks which day.
-    pub(crate) fn mean_solar_noon(
-        self,
-        clock_noon: ZonedDateTime,
-    ) -> Result<ZonedDateTime, Error> {
+    pub(crate) fn mean_solar_noon(self, clock_noon: ZonedDateTime) -> Result<ZonedDateTime, Error> {
         // J2000 is noon at Greenwich; the meridian at `longitude` sees it
         // `longitude / 360` of a day earlier.
         let days = (julian_day(clock_noon.timestamp()) - J2000 + self.longitude() / 360.0).round();

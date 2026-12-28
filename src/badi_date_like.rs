@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    BadiArithmetic, BadiCycle, BadiDate, Error, BadiMonth, BadiWeekday, BahaiEvent,
-    BahaiHolyDay, YearName, badi_year::LAST_YEAR_CONFIRMED,
+    BadiArithmetic, BadiCycle, BadiDate, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Error,
+    YearName, badi_year::LAST_YEAR_CONFIRMED,
 };
 
 #[cfg(test)]
@@ -137,10 +137,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_add`].
-    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
-        &self,
-        amount: A,
-    ) -> Result<Self, Error>;
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error>;
 
     /// Subtracts Jiff's units, read in the **Gregorian** calendar: the same as
     /// [`Self::checked_add_gregorian`] with the amount negated.
@@ -148,10 +145,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`Self::checked_add`].
-    fn checked_sub_gregorian<A: Into<BadiArithmetic>>(
-        &self,
-        amount: A,
-    ) -> Result<Self, Error> {
+    fn checked_sub_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         self.checked_add_gregorian(amount.into().negated())
     }
 
@@ -276,12 +270,7 @@ pub trait BadiDateLike: Clone {
     /// # Errors
     ///
     /// Same as [`BadiDate::new`] and [`Self::with_date`].
-    fn with_year_month_day(
-        &self,
-        year: u16,
-        month: BadiMonth,
-        day: u16,
-    ) -> Result<Self, Error> {
+    fn with_year_month_day(&self, year: u16, month: BadiMonth, day: u16) -> Result<Self, Error> {
         self.with_date(BadiDate::new(year, month, day)?)
     }
 

@@ -1,7 +1,7 @@
 use jiff::{SignedDuration, Timestamp, ToSpan, civil::Time};
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Location,
+    BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Error, Location,
     test_support::{assert_moved, cities, date_numbered as month, ending, location},
 };
 

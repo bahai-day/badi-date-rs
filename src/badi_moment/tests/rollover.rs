@@ -10,7 +10,7 @@ use std::assert_matches;
 use jiff::{SignedDuration, ToSpan, civil::Date};
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Location,
+    BadiDate, BadiDateLike, BadiMoment, BadiMonth, BadiWeekday, Error, Location,
     test_support::{date, gregorian, location, official_years},
 };
 

@@ -46,7 +46,7 @@ use std::{
 use icu_locale_core::{LanguageIdentifier, langid};
 use jiff::civil::Time;
 
-use crate::{BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, Named};
+use crate::{BadiDate, BadiDateLike, BadiDateTime, BadiMoment, Error, Named};
 use parse::FormatKind;
 
 mod parse;

@@ -12,8 +12,7 @@ use super::{
     TimeNumber,
 };
 use crate::{
-    BadiCycle, BadiDate, Error, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Named,
-    YearName,
+    BadiCycle, BadiDate, BadiDateLike, BadiDateTime, BadiMonth, BadiWeekday, Error, Named, YearName,
 };
 
 /// The parts of a date read so far.
@@ -545,7 +544,7 @@ mod tests {
     use jiff::civil::Time;
 
     use crate::{
-        BadiDate, Error, BadiDateLike, BadiMonth,
+        BadiDate, BadiDateLike, BadiMonth, Error,
         format::{DateFormat, DateTimeFormat},
         langid,
         test_support::date,
@@ -856,11 +855,7 @@ mod tests {
             ("183 251 14 5", "%Y %j %m %d"),
             ("Unity 183 14 5", "%=:Y %Y %m %d"),
         ] {
-            assert_matches!(
-                read(text, format),
-                Err(Error::TextConflicting),
-                "{text}"
-            );
+            assert_matches!(read(text, format), Err(Error::TextConflicting), "{text}");
         }
         // The same part twice, agreeing, is fine.
         assert_eq!(read("14 Qawl 5 183", "%m %B %d %Y").unwrap(), qawl_5());
@@ -874,11 +869,7 @@ mod tests {
             ("5 183", "%d %Y"),
             ("10 12 14 5", "%:V %:y %m %d"),
         ] {
-            assert_matches!(
-                read(text, format),
-                Err(Error::TextIncomplete),
-                "{text}"
-            );
+            assert_matches!(read(text, format), Err(Error::TextIncomplete), "{text}");
         }
     }
 
@@ -922,10 +913,7 @@ mod tests {
             read("5 Qawl 1200", "%-d %B %Y"),
             Err(Error::DateNotSupported)
         );
-        assert_matches!(
-            read("5 25 183", "%d %m %Y"),
-            Err(Error::MonthInvalid(25))
-        );
+        assert_matches!(read("5 25 183", "%d %m %Y"), Err(Error::MonthInvalid(25)));
     }
 
     // Every day of 183 BE, written with names in every form, reads back.

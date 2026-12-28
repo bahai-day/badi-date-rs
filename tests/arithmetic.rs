@@ -5,8 +5,7 @@
 use std::assert_matches;
 
 use badi_date::{
-    BadiArithmetic, BadiDate, Error, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth,
-    Location,
+    BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, BadiMoment, BadiMonth, Error, Location,
 };
 use jiff::{
     SignedDuration, ToSpan,
@@ -98,22 +97,12 @@ fn the_ends_of_the_calendar_are_errors() {
             last.checked_add_gregorian(span),
             first.checked_sub_gregorian(span),
         ] {
-            assert_matches!(
-                result,
-                Err(Error::DateNotSupported),
-                "{span}: {result:?}"
-            );
+            assert_matches!(result, Err(Error::DateNotSupported), "{span}: {result:?}");
         }
     }
     for duration in [SignedDuration::MAX, SignedDuration::MIN] {
-        assert_matches!(
-            first.checked_add(duration),
-            Err(Error::DateNotSupported)
-        );
-        assert_matches!(
-            first.checked_sub(duration),
-            Err(Error::DateNotSupported)
-        );
+        assert_matches!(first.checked_add(duration), Err(Error::DateNotSupported));
+        assert_matches!(first.checked_sub(duration), Err(Error::DateNotSupported));
     }
     assert_matches!(
         first.checked_add(std::time::Duration::MAX),

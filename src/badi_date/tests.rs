@@ -3,7 +3,7 @@ use std::assert_matches;
 use jiff::{ToSpan, civil::Date};
 
 use crate::{
-    BadiDate, Error, BadiDateLike, BadiMonth, BadiWeekday,
+    BadiDate, BadiDateLike, BadiMonth, BadiWeekday, Error,
     test_support::{date, date_numbered as month, gregorian},
 };
 
@@ -32,14 +32,8 @@ fn last_supported_year_is_1155() {
 #[test]
 fn naw_ruz_and_ayyamiha_of_an_unsupported_year() {
     for year in [0, 1156] {
-        assert_matches!(
-            BadiDate::naw_ruz(year),
-            Err(Error::DateNotSupported)
-        );
-        assert_matches!(
-            BadiDate::ayyamiha(year, 1),
-            Err(Error::DateNotSupported)
-        );
+        assert_matches!(BadiDate::naw_ruz(year), Err(Error::DateNotSupported));
+        assert_matches!(BadiDate::ayyamiha(year, 1), Err(Error::DateNotSupported));
     }
 }
 
@@ -99,10 +93,7 @@ fn with_fields_at_their_edges() {
         date(182, BadiMonth::Baha, 5)
     );
     let mulk_19 = date(183, BadiMonth::Mulk, 19);
-    assert_matches!(
-        mulk_19.with_month(ayyamiha),
-        Err(Error::DayInvalid { .. })
-    );
+    assert_matches!(mulk_19.with_month(ayyamiha), Err(Error::DayInvalid { .. }));
     assert_eq!(
         mulk_19.with_month(BadiMonth::Ala).unwrap(),
         date(183, BadiMonth::Ala, 19)

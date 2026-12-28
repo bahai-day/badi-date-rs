@@ -13,7 +13,7 @@ use jiff::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiDate, Error, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
+    BadiDate, BadiMoment, BadiMonth, ClockRegion, Coordinates, Error, LocalMoments,
     badi_year::{last_day, naw_ruz},
     error::InRange,
     sun::SunEvent,
@@ -437,11 +437,7 @@ impl Location {
     }
 
     /// The moment this location's clock shows `civil`, at `offset` from UTC.
-    fn at_offset(
-        &self,
-        civil: DateTime,
-        offset: tz::Offset,
-    ) -> Result<ZonedDateTime, Error> {
+    fn at_offset(&self, civil: DateTime, offset: tz::Offset) -> Result<ZonedDateTime, Error> {
         offset
             .to_timestamp(civil)
             .map(|timestamp| self.zoned(timestamp))
@@ -652,7 +648,7 @@ mod tests {
 
     use super::BUNDLED;
     use crate::{
-        BadiDate, Error, BadiMoment, BadiMonth, ClockRegion, Coordinates, Location,
+        BadiDate, BadiMoment, BadiMonth, ClockRegion, Coordinates, Error, Location,
         test_support::{ending, location, moment, near_usno},
     };
 

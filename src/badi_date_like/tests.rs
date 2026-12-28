@@ -4,9 +4,7 @@ use std::assert_matches;
 
 use jiff::ToSpan;
 
-use crate::{
-    BadiDate, Error, BadiDateLike, BahaiHolyDay, test_support::date_numbered as date,
-};
+use crate::{BadiDate, BadiDateLike, BahaiHolyDay, Error, test_support::date_numbered as date};
 
 mod arithmetic_laws;
 mod date_arithmetic;
@@ -151,10 +149,7 @@ fn events_and_holy_days_at_the_ends_of_the_range() {
         ascension.holy_day(),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
     );
-    assert_matches!(
-        ascension.next_holy_day(),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(ascension.next_holy_day(), Err(Error::DateNotSupported));
     assert_matches!(
         first_day().previous_holy_day(),
         Err(Error::DateNotSupported)
@@ -164,29 +159,17 @@ fn events_and_holy_days_at_the_ends_of_the_range() {
 // Naw-Rúz and Feast moves at the ends of the range.
 #[test]
 fn naw_ruz_and_feast_moves_at_the_ends_of_the_range() {
-    assert_matches!(
-        last_day().next_naw_ruz(),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(last_day().next_naw_ruz(), Err(Error::DateNotSupported));
     assert_eq!(date(1154, 5, 5).next_naw_ruz().unwrap(), date(1155, 1, 1));
     assert_eq!(date(221, 5, 5).next_naw_ruz().unwrap(), date(222, 1, 1));
-    assert_matches!(
-        first_day().previous_naw_ruz(),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(first_day().previous_naw_ruz(), Err(Error::DateNotSupported));
     assert_eq!(date(2, 1, 1).previous_naw_ruz().unwrap(), first_day());
     assert_eq!(
         first_day().previous_or_current_feast().unwrap(),
         first_day()
     );
-    assert_matches!(
-        first_day().previous_feast(),
-        Err(Error::DateNotSupported)
-    );
-    assert_matches!(
-        last_day().next_feast(),
-        Err(Error::DateNotSupported)
-    );
+    assert_matches!(first_day().previous_feast(), Err(Error::DateNotSupported));
+    assert_matches!(last_day().next_feast(), Err(Error::DateNotSupported));
 }
 
 // The largest moves there are fail cleanly.

@@ -11,7 +11,7 @@ use jiff::{Span, civil::Date};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiArithmetic, Error, BadiDateLike, BadiMonth, BadiWeekday,
+    BadiArithmetic, BadiDateLike, BadiMonth, BadiWeekday, Error,
     badi_year::{
         LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, days_to_naw_ruz, naw_ruz,
         year_and_day_of_year,
@@ -276,10 +276,7 @@ impl BadiDateLike for BadiDate {
             .plus_days(amount.whole_days_of_time()?)
     }
 
-    fn checked_add_gregorian<A: Into<BadiArithmetic>>(
-        &self,
-        amount: A,
-    ) -> Result<Self, Error> {
+    fn checked_add_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         amount
             .into()
             .move_gregorian_date(Date::from(*self))?

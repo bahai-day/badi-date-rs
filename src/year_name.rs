@@ -126,8 +126,7 @@ impl TryFrom<u8> for YearName {
     type Error = Error;
 
     fn try_from(number: u8) -> Result<Self, Self::Error> {
-        with_number(Self::ALL, number, Self::number)
-            .ok_or(Error::YearInVahidInvalid(number))
+        with_number(Self::ALL, number, Self::number).ok_or(Error::YearInVahidInvalid(number))
     }
 }
 
