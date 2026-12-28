@@ -26,7 +26,7 @@
 //! | **Twin Holy Birthdays** | The Births of the Báb and Bahá’u’lláh, celebrated on two consecutive days after the eighth new moon after Naw-Rúz, so they move each year between mid-October and mid-November. |
 //! | **Far north and south** | In summer the Sun sets very late or not at all, so days begin at a clock time, usually 18:00 (see **Clock regions** below). |
 //!
-//! Because Naw-Rúz and the Twin Holy Birthdays are fixed using Ṭihrán as the
+//! Because Naw-Rúz is fixed using Ṭihrán as the
 //! single reference point, a Badí‘ **date** is the same everywhere on Earth.
 //! Only the clock times when a day starts and ends depend on location.
 //!

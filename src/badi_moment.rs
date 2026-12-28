@@ -116,7 +116,10 @@ impl BadiMoment {
     ///
     /// # Panics
     ///
-    /// Panics if the system clock is set outside 1–1155 BE.
+    /// Panics if the system clock is set outside 1–1155 BE, and on
+    /// `wasm32-unknown-unknown` as in [`jiff::Timestamp::now`], unless Jiff's
+    /// `js` feature is enabled. A web application on that target should enable
+    /// it in its own `Cargo.toml`, so that Jiff gets the time from JavaScript.
     pub fn now(location: &Location) -> Self {
         Self::at(Timestamp::now(), location)
             .expect("the current time is always a supported Badí‘ date")

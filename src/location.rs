@@ -193,7 +193,10 @@ impl Location {
     ///
     /// # Panics
     ///
-    /// Panics when [`BadiMoment::now`](crate::BadiMoment::now) does.
+    /// Panics if the system clock is set outside 1–1155 BE, and on
+    /// `wasm32-unknown-unknown` as in [`jiff::Timestamp::now`], unless Jiff's
+    /// `js` feature is enabled. A web application on that target should enable
+    /// it in its own `Cargo.toml`, so that Jiff gets the time from JavaScript.
     pub fn now(&self) -> BadiMoment {
         BadiMoment::now(self)
     }
