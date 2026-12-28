@@ -1,4 +1,4 @@
-use jiff::{ZonedDateTime, civil::Time};
+use jiff::{ToSpan, ZonedDateTime, civil::Time};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -54,21 +54,12 @@ impl BadiDateTime {
         // The clock time on each day the clock did not skip, from the start to the
         // end: two days, or three across a day the clock skipped.
         let mut moments = Vec::new();
-        let mut day = start.date();
-        loop {
-            let on_day = location.resolve(day, self.time)?;
-            match on_day {
-                LocalMoments::None => {}
-                LocalMoments::One(moment) => moments.push(moment),
-                LocalMoments::Two { earlier, later } => {
-                    moments.push(earlier);
-                    moments.push(later);
-                }
-            }
-            if day == end.date() {
-                break;
-            }
-            day = day.tomorrow().map_err(BadiDateError::from_jiff_range)?;
+        for day in start
+            .date()
+            .series(1.day())
+            .take_while(|day| *day <= end.date())
+        {
+            moments.extend(location.resolve(day, self.time)?);
         }
         moments.retain(|moment| {
             start.timestamp() <= moment.timestamp() && moment.timestamp() < end.timestamp()

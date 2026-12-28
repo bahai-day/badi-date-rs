@@ -20,15 +20,28 @@ mod sweep_moves;
 mod whole_day_clock_changes;
 
 // Gregorian moments past the end of 1155 BE (Naw-Rúz 1156, March 2999) are
-// an error, never a panic.
+// an error, never a panic. The last date, 19 ‘Alá’ 1155, ends at sunset on
+// 19 March 2999.
 #[test]
 fn after_the_last_supported_year_is_err() {
-    let supported = moment("2999-03-01T12:00:00+03:30");
-    assert_matches!(BadiMoment::at(supported, &Location::TEHRAN), Ok(_));
-    for after in ["2999-06-01T12:00:00+03:30", "3001-06-01T12:00:00+03:30"] {
+    for supported in ["2999-03-01T12:00:00+03:30", "2999-03-19T12:00:00+03:30"] {
+        assert_matches!(
+            BadiMoment::at(moment(supported), &Location::TEHRAN),
+            Ok(_),
+            "{supported}"
+        );
+    }
+    for after in [
+        "2999-03-19T23:00:00+03:30",
+        "2999-03-20T12:00:00+03:30",
+        "2999-03-21T12:00:00+03:30",
+        "2999-06-01T12:00:00+03:30",
+        "3001-06-01T12:00:00+03:30",
+    ] {
         assert_matches!(
             BadiMoment::at(moment(after), &Location::TEHRAN),
-            Err(BadiDateError::DateNotSupported)
+            Err(BadiDateError::DateNotSupported),
+            "{after}"
         );
     }
 }

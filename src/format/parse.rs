@@ -125,10 +125,14 @@ fn pieces(code: &Code) -> Option<Vec<MomentItem>> {
             };
             one(date(DateItem::Name(name, form.unwrap_or(NameForm::Name))))
         }
-        ('F', 0) if plain => {
-            let items = DateFormat::YEAR_MONTH_DAY.items;
-            Some(items.iter().cloned().map(date).collect())
-        }
+        ('F', 0) if plain => Some(
+            DateFormat::YEAR_MONTH_DAY
+                .items()
+                .iter()
+                .cloned()
+                .map(date)
+                .collect(),
+        ),
         ('%', 0) if plain => one(text("%")),
         ('n', 0) if plain => one(text("\n")),
         ('t', 0) if plain => one(text("\t")),

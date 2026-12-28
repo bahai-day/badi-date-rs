@@ -216,8 +216,7 @@ impl BadiMonth {
 
     /// Returns the previous period in the year, or `None` before [`Self::Baha`].
     pub fn previous(&self) -> Option<Self> {
-        let position = self.position().checked_sub(1)?;
-        Self::ALL.get(position).copied()
+        Self::ALL.get(self.position().checked_sub(1)?).copied()
     }
 
     /// Returns the number of days in this month for `year`: `19` for regular

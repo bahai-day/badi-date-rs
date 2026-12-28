@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay};
+use crate::{BadiDate, BadiDateError, BadiDateLike, BadiMonth, BahaiHolyDay, error::InRange};
 
 /// A Bahá’í observance occurring on a date (returned by [`BadiDateLike::events`]).
 ///
@@ -65,11 +65,10 @@ impl BahaiEvent {
         if !(1..=12).contains(&month) {
             return Err(BadiDateError::GregorianMonthInvalid(month));
         }
-        let first = Date::new(year, month, 1).map_err(BadiDateError::from_jiff_range)?;
-        let last = first.last_of_month();
+        let first = Date::new(year, month, 1).in_range()?;
         Ok(Self::between(
             BadiDate::try_from(first)?,
-            BadiDate::try_from(last)?,
+            BadiDate::try_from(first.last_of_month())?,
         ))
     }
 }

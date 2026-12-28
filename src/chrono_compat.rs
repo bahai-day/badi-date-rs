@@ -13,7 +13,7 @@ use chrono::{DateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
 use jiff::{SignedDuration, Timestamp, civil::Time, tz::TimeZone as JiffTimeZone};
 
-use crate::{BadiDateError, BadiMoment, Location, location::BUNDLED};
+use crate::{BadiDateError, BadiMoment, Location, error::InRange, location::BUNDLED};
 
 /// Converts a Chrono clock time to Jiff. A leap second, `23:59:60`, becomes
 /// `23:59:59`, as when Jiff reads one.
@@ -81,7 +81,7 @@ impl BadiMoment {
             moment.timestamp(),
             without_leap_second(moment.timestamp_subsec_nanos()),
         )
-        .map_err(BadiDateError::from_jiff_range)?;
+        .in_range()?;
         Self::at(timestamp, location)
     }
 }

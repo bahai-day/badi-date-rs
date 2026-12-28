@@ -135,6 +135,17 @@ fn local_moments_helpers_have_one_unambiguous_meaning() {
 }
 
 #[test]
+fn local_moments_are_given_in_order() {
+    assert_eq!(LocalMoments::<i32>::None.into_iter().next(), None);
+    assert!(LocalMoments::One(3).into_iter().eq([3]));
+    let two = LocalMoments::Two {
+        earlier: 3,
+        later: 7,
+    };
+    assert!(two.into_iter().eq([3, 7]));
+}
+
+#[test]
 fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
     let date = ending("2026-11-01");
     let fold = date

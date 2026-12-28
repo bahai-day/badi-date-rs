@@ -156,14 +156,22 @@ pub enum BadiDateError {
     TextTooLong(usize),
 }
 
-impl BadiDateError {
-    /// Classifies an expected range failure, preserving any other Jiff error.
-    pub(crate) fn from_jiff_range(error: jiff::Error) -> Self {
-        if error.is_range() {
-            Self::DateNotSupported
-        } else {
-            Self::Jiff(error)
-        }
+/// Turns Jiff's own range failure into this crate's.
+pub(crate) trait InRange<T> {
+    /// [`BadiDateError::DateNotSupported`] if Jiff's value was out of range;
+    /// any other Jiff error is kept.
+    fn in_range(self) -> Result<T, BadiDateError>;
+}
+
+impl<T> InRange<T> for Result<T, jiff::Error> {
+    fn in_range(self) -> Result<T, BadiDateError> {
+        self.map_err(|error| {
+            if error.is_range() {
+                BadiDateError::DateNotSupported
+            } else {
+                BadiDateError::Jiff(error)
+            }
+        })
     }
 }
 
@@ -174,6 +182,7 @@ mod tests {
     use jiff::{civil::Date, tz::TimeZone};
     use std::assert_matches;
 
+    use super::InRange;
     use crate::{BadiDate, BadiDateError, BadiMonth, Coordinates};
 
     #[test]
@@ -239,19 +248,16 @@ mod tests {
 
     #[test]
     fn expected_jiff_range_failure_is_a_domain_error() {
-        let source = Date::new(2026, 2, 29).unwrap_err();
-        assert!(source.is_range());
-        assert_matches!(
-            BadiDateError::from_jiff_range(source),
-            BadiDateError::DateNotSupported
-        );
+        let no_such_day = Date::new(2026, 2, 29);
+        assert_matches!(&no_such_day, Err(source) if source.is_range());
+        assert_matches!(no_such_day.in_range(), Err(BadiDateError::DateNotSupported));
     }
 
     #[test]
     fn unexpected_jiff_failure_retains_its_value_and_clone() {
-        let source = TimeZone::try_system().unwrap_err();
-        assert!(source.is_crate_feature());
-        let error = BadiDateError::from_jiff_range(source);
+        let no_system_zone = TimeZone::try_system();
+        assert_matches!(&no_system_zone, Err(source) if source.is_crate_feature());
+        let error = no_system_zone.in_range().unwrap_err();
         match &error {
             BadiDateError::Jiff(source) => assert!(source.is_crate_feature()),
             other => panic!("expected a Jiff error, got {other:?}"),

@@ -90,19 +90,12 @@ impl SunEvent {
     /// sunsets that begin and end each day of ‘Alá are real. The real Sun is
     /// [`Location::real_sunrise`] or [`Location::real_sunset`].
     pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, BadiDateError> {
-        // A day outside the supported range is in no month.
-        let in_ala = |day: Option<Date>| {
-            day.and_then(|day| BadiDate::try_from(day).ok())
-                .is_some_and(|date| date.month() == BadiMonth::Ala)
-        };
-        let in_fast =
-            || in_ala(Some(day)) || self == SunEvent::Sunset && in_ala(day.tomorrow().ok());
         if let Rule::Clock {
             time,
             standard_time,
             sun_in_fast,
         } = SunTimes::at(location.coordinates()).rule(self)
-            && !(sun_in_fast && in_fast())
+            && !(sun_in_fast && self.in_fast(day))
         {
             let moment = location.on_clock(day, time)?;
             return if standard_time {
@@ -120,6 +113,18 @@ impl SunEvent {
             SunEvent::Sunset => location.real_sunset(day)?,
         };
         sun.ok_or_else(|| location.no_sun_event(self, day))
+    }
+
+    /// Whether this event on the Gregorian `day` begins or falls in the Fast:
+    /// the sunrise on each day of ‘Alá, or the sunsets that begin and end
+    /// each. A day outside the supported range is in no month.
+    fn in_fast(self, day: Date) -> bool {
+        let in_ala =
+            |day: Date| BadiDate::try_from(day).is_ok_and(|date| date.month() == BadiMonth::Ala);
+        match self {
+            SunEvent::Sunrise => in_ala(day),
+            SunEvent::Sunset => in_ala(day) || day.tomorrow().is_ok_and(in_ala),
+        }
     }
 }
 
@@ -158,17 +163,20 @@ impl ClockRegion {
         let region = Region::of(self);
         let [_, south, _, north] = region.bounds;
         // Each polygon's longitudes, west to east, joined where they overlap.
-        let mut spans: Vec<[i32; 2]> = region
+        let mut spans: Vec<Longitudes> = region
             .polygons
             .iter()
-            .map(|polygon| [polygon.bounds[0], polygon.bounds[2]])
+            .map(|polygon| {
+                let [west, _, east, _] = polygon.bounds;
+                Longitudes { west, east }
+            })
             .collect();
         spans.sort_unstable();
-        let mut joined: Vec<[i32; 2]> = Vec::new();
-        for [west, east] in spans {
+        let mut joined: Vec<Longitudes> = Vec::new();
+        for span in spans {
             match joined.last_mut() {
-                Some(last) if west <= last[1] => last[1] = last[1].max(east),
-                _ => joined.push([west, east]),
+                Some(last) if span.west <= last.east => last.east = last.east.max(span.east),
+                _ => joined.push(span),
             }
         }
         // The bounds leave out the widest stretch of longitude with no
@@ -177,16 +185,23 @@ impl ClockRegion {
         let (Some(first), Some(last)) = (joined.first(), joined.last()) else {
             unreachable!("every region has a polygon, checked as the crate compiles")
         };
-        let (mut west, mut east) = (first[0], last[1]);
+        let (mut west, mut east) = (first.west, last.east);
         let mut widest = FULL_CIRCLE - (east - west);
-        for pair in joined.windows(2) {
-            let stretch = pair[1][0] - pair[0][1];
+        for (before, after) in joined.iter().zip(joined.iter().skip(1)) {
+            let stretch = after.west - before.east;
             if stretch > widest {
-                (widest, west, east) = (stretch, pair[1][0], pair[0][1]);
+                (widest, west, east) = (stretch, after.west, before.east);
             }
         }
         [point(west, south), point(east, north)]
     }
+}
+
+/// A stretch of longitude, in 1/100,000 of a degree. Sorts from west to east.
+#[derive(Eq, Ord, PartialEq, PartialOrd)]
+struct Longitudes {
+    west: i32,
+    east: i32,
 }
 
 /// 360°, in 1/100,000 of a degree.

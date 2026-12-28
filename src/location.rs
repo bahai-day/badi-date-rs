@@ -14,6 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::{
     BadiDate, BadiDateError, BadiMoment, BadiMonth, ClockRegion, Coordinates, LocalMoments,
     badi_year::{last_day, naw_ruz},
+    error::InRange,
     sun::SunEvent,
     zone_locations::zone_coordinates,
 };
@@ -126,8 +127,10 @@ impl Location {
     /// geographic city, such as `UTC` or fixed offsets (`Etc/GMT-14` through
     /// `Etc/GMT+12`).
     pub fn approximate_from_time_zone(time_zone: TimeZone) -> Result<Self, BadiDateError> {
-        let coordinates = zone_coordinates(&time_zone)?;
-        Ok(Self::new_approximate(coordinates, time_zone))
+        Ok(Self::new_approximate(
+            zone_coordinates(&time_zone)?,
+            time_zone,
+        ))
     }
 
     /// Returns a copy of this location marked as approximate.
@@ -210,9 +213,7 @@ impl Location {
     /// - [`BadiDateError::CalculationFailed`] if the sunset calculation fails.
     pub fn sunset(&self, day: Date) -> Result<ZonedDateTime, BadiDateError> {
         // The first evening is the one that begins 1 Bahá 1 BE.
-        let first = naw_ruz(1)?
-            .yesterday()
-            .map_err(BadiDateError::from_jiff_range)?;
+        let first = naw_ruz(1)?.yesterday().in_range()?;
         check_day(day, first)?;
         SunEvent::Sunset.at(self, self.this_or_previous_day_not_skipped(day)?)
     }
@@ -270,7 +271,7 @@ impl Location {
         let mean = self
             .mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?
             .checked_sub(SignedDuration::from_hours(12))
-            .map_err(BadiDateError::from_jiff_range)?;
+            .in_range()?;
         let midnight = self.coordinates.solar_midnight_near(mean)?;
         Ok(self.zoned(midnight.timestamp()))
     }
@@ -400,7 +401,7 @@ impl Location {
             tz::Offset::UTC
                 .to_timestamp(civil)
                 .and_then(|utc| utc.checked_add(SignedDuration::from_hours(hours)))
-                .map_err(BadiDateError::from_jiff_range)
+                .in_range()
         };
         let (earlier, later) = (near(-14)?, near(14)?);
         if self.has_clock(earlier) && self.has_clock(later) {
@@ -430,7 +431,7 @@ impl Location {
         offset
             .to_timestamp(civil)
             .map(|timestamp| self.zoned(timestamp))
-            .map_err(BadiDateError::from_jiff_range)
+            .in_range()
     }
 
     /// Resolves one civil date-time without applying a gap correction.
@@ -524,20 +525,18 @@ impl Location {
 
     /// The first day after `date` that this location's clock did not skip.
     pub(crate) fn next_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
-        let mut next = date.tomorrow().map_err(BadiDateError::from_jiff_range)?;
+        let mut next = date.tomorrow().in_range()?;
         while self.clock_skipped(next) {
-            next = next.tomorrow().map_err(BadiDateError::from_jiff_range)?;
+            next = next.tomorrow().in_range()?;
         }
         Ok(next)
     }
 
     /// The last day before `date` that this location's clock did not skip.
     pub(crate) fn previous_day_not_skipped(&self, date: Date) -> Result<Date, BadiDateError> {
-        let mut previous = date.yesterday().map_err(BadiDateError::from_jiff_range)?;
+        let mut previous = date.yesterday().in_range()?;
         while self.clock_skipped(previous) {
-            previous = previous
-                .yesterday()
-                .map_err(BadiDateError::from_jiff_range)?;
+            previous = previous.yesterday().in_range()?;
         }
         Ok(previous)
     }

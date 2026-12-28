@@ -1,3 +1,5 @@
+use std::{array, iter::Flatten};
+
 /// The result of resolving a wall-clock time on a Badí‘ date at a location.
 ///
 /// Near sunset (when sunset moves later or earlier than the day before) or
@@ -60,5 +62,20 @@ impl<T> LocalMoments<T> {
                 later: convert(later),
             },
         }
+    }
+}
+
+/// Gives the moments in order: none, one, or the earlier and then the later.
+impl<T> IntoIterator for LocalMoments<T> {
+    type Item = T;
+    type IntoIter = Flatten<array::IntoIter<Option<T>, 2>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        let moments = match self {
+            Self::None => [None, None],
+            Self::One(moment) => [Some(moment), None],
+            Self::Two { earlier, later } => [Some(earlier), Some(later)],
+        };
+        moments.into_iter().flatten()
     }
 }

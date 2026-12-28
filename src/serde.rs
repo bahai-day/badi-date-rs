@@ -145,7 +145,8 @@ pub mod js {
 /// `"0183-14-05"`, with a four-digit year and month `00` for Ayyám-i-Há.
 ///
 /// `badidatetime.date.fromisoformat(text)` reads it, and `isoformat()` or
-/// `str(date)` writes it.
+/// `str(date)` writes it. `fromisoformat` takes the first four characters as
+/// the year, so `"183-14-05"` is an error.
 ///
 /// Source: [badidatetime, `isoformat`](https://github.com/cnobile2012/bahai-calendar/blob/aaaaa2f750a84ab9ea7ef1c5c581e0b3d0996e47/badidatetime/datetime.py#L493),
 /// retrieved 2026-12-15.

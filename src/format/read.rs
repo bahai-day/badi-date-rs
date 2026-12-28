@@ -525,9 +525,7 @@ impl BadiDateTime {
             DateTimeItem::Date(item) => item.read(text, at, language, &mut fields),
             DateTimeItem::Time(item) => item.read(text, at, &mut time_fields),
         })?;
-        let date = fields.date()?;
-        let time = time_fields.time()?;
-        Ok(date.and_time(time))
+        Ok(fields.date()?.and_time(time_fields.time()?))
     }
 }
 

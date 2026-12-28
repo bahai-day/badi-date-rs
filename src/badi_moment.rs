@@ -7,8 +7,8 @@ use jiff::{
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location,
-    badi_year::last_day, location::NOON,
+    BadiArithmetic, BadiDate, BadiDateError, BadiDateLike, BadiDateTime, Location, error::InRange,
+    location::NOON,
 };
 
 #[cfg(test)]
@@ -54,17 +54,6 @@ impl BadiMoment {
         // The evening whose sunset began the date in progress: the clock's
         // day once its sunset has come, else the one before.
         let mut evening = moment.date();
-        // Check the range before any sunset is computed.
-        let near = [
-            location.previous_day_not_skipped(evening)?,
-            evening,
-            location.next_day_not_skipped(evening)?,
-        ];
-        if near.iter().all(|day| BadiDate::try_from(*day).is_err()) {
-            return Err(BadiDateError::DateNotSupported);
-        }
-        // Sunsets are computed up to the last supported evening.
-        evening = evening.min(last_day()?);
         let mut end = location.sunset(evening)?;
         if end <= moment {
             // A moment at sunset belongs to the day that begins then.
@@ -108,6 +97,17 @@ impl BadiMoment {
         } else {
             Self::at(moment, &self.location)
         }
+    }
+
+    /// The moment `find` gives at this location for this Badí‘ date, such as
+    /// its sunrise ([`Location::sunrise`]).
+    fn sun_time(
+        &self,
+        find: fn(&Location, Date) -> Result<ZonedDateTime, BadiDateError>,
+    ) -> BadiMoment {
+        find(&self.location, Date::from(self.date))
+            .and_then(|moment| self.at_same_location(moment))
+            .expect("the Sun's times are defined on every supported date")
     }
 
     /// Returns the current moment at `location`: [`Self::at`] with
@@ -214,12 +214,7 @@ impl BadiMoment {
     ///
     /// For the astronomical sunrise everywhere, use [`Self::real_sunrise`].
     pub fn sunrise(&self) -> BadiMoment {
-        self.at_same_location(
-            self.location
-                .sunrise(Date::from(self.date))
-                .expect("sunrise is always defined for a valid Badí‘ date and location"),
-        )
-        .expect("sunrise is always within the supported range")
+        self.sun_time(Location::sunrise)
     }
 
     /// Returns the astronomical sunrise on the Gregorian day this Badí‘ date
@@ -237,12 +232,7 @@ impl BadiMoment {
     /// Returns the Sun's noon during this moment's Badí‘ date
     /// ([`Location::solar_noon`]).
     pub fn solar_noon(&self) -> BadiMoment {
-        self.at_same_location(
-            self.location
-                .solar_noon(Date::from(self.date))
-                .expect("solar noon is always defined for a valid Badí‘ date and location"),
-        )
-        .expect("solar noon is always within the supported range")
+        self.sun_time(Location::solar_noon)
     }
 
     /// Returns the astronomical sunset in the evening of the Gregorian day
@@ -261,12 +251,7 @@ impl BadiMoment {
     /// Returns the Sun's midnight during this moment's Badí‘ date
     /// ([`Location::solar_midnight`]).
     pub fn solar_midnight(&self) -> BadiMoment {
-        self.at_same_location(
-            self.location
-                .solar_midnight(Date::from(self.date))
-                .expect("solar midnight is always defined for a valid Badí‘ date and location"),
-        )
-        .expect("solar midnight is always within the supported range")
+        self.sun_time(Location::solar_midnight)
     }
 
     /// Returns noon in standard time on this moment's Badí‘ date: 12:00, or
@@ -352,9 +337,7 @@ impl BadiDate {
     /// The Gregorian day before the one this date ends on: the evening its
     /// starting sunset falls in.
     fn evening_before(&self) -> Result<Date, BadiDateError> {
-        Date::from(*self)
-            .yesterday()
-            .map_err(BadiDateError::from_jiff_range)
+        Date::from(*self).yesterday().in_range()
     }
 
     /// Returns the Sun's midnight during this Badí‘ date at `location`
@@ -459,7 +442,7 @@ impl BadiDateLike for BadiMoment {
         let moment = day
             .start
             .checked_add(SignedDuration::from_nanos(offset))
-            .map_err(BadiDateError::from_jiff_range)?;
+            .in_range()?;
         let moment = self.location.zoned(moment.timestamp());
         Ok(Self { moment, ..day })
     }

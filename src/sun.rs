@@ -10,7 +10,7 @@ use solar_positioning::{
     Horizon, Location as SolarLocation, SolarEvents, SolarPositions, delta_t, time::JulianDate,
 };
 
-use crate::{BadiDateError, Coordinates};
+use crate::{BadiDateError, Coordinates, error::InRange};
 
 #[cfg(test)]
 mod tests;
@@ -62,7 +62,7 @@ fn from_julian_day(julian_day: f64) -> Result<Timestamp, BadiDateError> {
     let nanos = ((seconds - whole) * 1e9).clamp(0.0, 999_999_999.0) as i32;
     // Outside Jiff's range only for input outside the astronomy's own range:
     // ΔT is estimated only to the year 3000 (`delta_t_seconds`).
-    Timestamp::new(whole as i64, nanos).map_err(BadiDateError::from_jiff_range)
+    Timestamp::new(whole as i64, nanos).in_range()
 }
 
 /// ΔT (TT − UT) in seconds at a Julian day in UT, from `solar-positioning`.
@@ -111,12 +111,8 @@ fn meridian_crossing_near(
     mean: ZonedDateTime,
 ) -> Result<ZonedDateTime, BadiDateError> {
     let margin = SignedDuration::from_mins(30);
-    let start = mean
-        .checked_sub(margin)
-        .map_err(BadiDateError::from_jiff_range)?;
-    let end = mean
-        .checked_add(margin)
-        .map_err(BadiDateError::from_jiff_range)?;
+    let start = mean.checked_sub(margin).in_range()?;
+    let end = mean.checked_add(margin).in_range()?;
     let crossing = first_between(start, end, |events, from, to, delta_t| {
         events.next_transit_from_julian(from, to, longitude, delta_t)
     })?;
@@ -264,42 +260,46 @@ impl Coordinates {
         None
     }
 
-    /// The first sunset here from Julian day `from` (UT), by the sunrise
-    /// equation as SunCalc 1.9.0 has it
+    /// The first sunset here from Julian day `from` (UT), by
+    /// `estimated_sunset_on`. `None` where the Sun does not set.
+    fn estimated_sunset(self, from: f64) -> Option<f64> {
+        let day = (from - J2000).floor();
+        // Days in turn until one's sunset is at or after `from`: the first is
+        // always before it and the fourth always after.
+        for offset in -1..=2 {
+            let sunset = self.estimated_sunset_on(day + f64::from(offset))?;
+            if sunset >= from {
+                return Some(sunset);
+            }
+        }
+        None
+    }
+
+    /// The sunset here on `day`, counted from J2000, as a Julian day (UT): by
+    /// the sunrise equation as SunCalc 1.9.0 has it
     /// (<https://github.com/mourner/suncalc/blob/v1.9.0/suncalc.js>, from the
     /// formulas at <https://aa.quae.nl/en/reken/zonpositie.html>, both
     /// retrieved 2026-12-27), with the perihelion's drift against
     /// the equinox added: 1.71954° a century, the difference between the
     /// Sun's mean longitude and mean anomaly rates in Meeus, "Astronomical
-    /// Algorithms", 2nd ed., chapter 25. `None` where the Sun does not set.
-    fn estimated_sunset(self, from: f64) -> Option<f64> {
-        let latitude = self.latitude();
-        let longitude = self.longitude();
-        let day = (from - J2000).floor();
-        // Days in turn until one's sunset is at or after `from`: the first is
-        // always before it and the fourth always after.
-        (-1..=2)
-            .find_map(|offset| {
-                let j_star = day + f64::from(offset) - longitude / 360.0;
-                let anomaly = (357.5291 + 0.985_600_28 * j_star).rem_euclid(360.0);
-                let m = anomaly.to_radians();
-                let centre = 1.9148 * m.sin() + 0.02 * (2.0 * m).sin() + 0.0003 * (3.0 * m).sin();
-                let perihelion = 102.9372 + 1.719_54 / 36_525.0 * j_star;
-                let ecliptic_longitude = (anomaly + centre + 180.0 + perihelion).to_radians();
-                let transit =
-                    J2000 + j_star + 0.0053 * m.sin() - 0.0069 * (2.0 * ecliptic_longitude).sin();
-                let sin_declination = ecliptic_longitude.sin() * 23.4397_f64.to_radians().sin();
-                let cos_declination = (1.0 - sin_declination * sin_declination).sqrt();
-                let phi = latitude.to_radians();
-                let cos_hour_angle = ((-0.833_f64).to_radians().sin()
-                    - phi.sin() * sin_declination)
-                    / (phi.cos() * cos_declination);
-                if !(-1.0..=1.0).contains(&cos_hour_angle) {
-                    return Some(None);
-                }
-                let sunset = transit + cos_hour_angle.acos().to_degrees() / 360.0;
-                (sunset >= from).then_some(Some(sunset))
-            })
-            .flatten()
+    /// Algorithms", 2nd ed., chapter 25. `None` if the Sun does not set.
+    fn estimated_sunset_on(self, day: f64) -> Option<f64> {
+        let latitude = self.latitude().to_radians();
+        let mean_noon = day - self.longitude() / 360.0;
+        let anomaly_degrees = (357.5291 + 0.985_600_28 * mean_noon).rem_euclid(360.0);
+        let anomaly = anomaly_degrees.to_radians();
+        let centre =
+            1.9148 * anomaly.sin() + 0.02 * (2.0 * anomaly).sin() + 0.0003 * (3.0 * anomaly).sin();
+        let perihelion = 102.9372 + 1.719_54 / 36_525.0 * mean_noon;
+        let ecliptic_longitude = (anomaly_degrees + centre + 180.0 + perihelion).to_radians();
+        let transit =
+            J2000 + mean_noon + 0.0053 * anomaly.sin() - 0.0069 * (2.0 * ecliptic_longitude).sin();
+        let sin_declination = ecliptic_longitude.sin() * 23.4397_f64.to_radians().sin();
+        let cos_declination = (1.0 - sin_declination * sin_declination).sqrt();
+        let cos_hour_angle = ((-0.833_f64).to_radians().sin() - latitude.sin() * sin_declination)
+            / (latitude.cos() * cos_declination);
+        (-1.0..=1.0)
+            .contains(&cos_hour_angle)
+            .then(|| transit + cos_hour_angle.acos().to_degrees() / 360.0)
     }
 }

@@ -3,7 +3,9 @@ use crate::{
     badi_year::{LAST_YEAR_SUPPORTED, check_year},
 };
 
-/// Years in a Váḥid, and Váḥids in a Kull-i-S͟hay’.
+/// The number 19 has special significance in the Bahá’í Faith and in the Badí‘ calendar:
+/// 19 months of 19 days each, 19 years per Váḥid, 19 Váḥids in a Kull-i-S͟hay’, and
+/// other non-calendar roles ([Bahaipedia: Nineteen](https://bahaipedia.org/Nineteen)).
 const NINETEEN: u16 = 19;
 
 /// A Badí‘ year's position in the calendar's nested cycles:

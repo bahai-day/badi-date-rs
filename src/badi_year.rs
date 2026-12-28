@@ -9,6 +9,7 @@ use jiff::civil::Date;
 
 use crate::{
     BadiDateError,
+    error::InRange,
     year_table::{BIRTH_OF_BAB_DAY_OF_YEAR, NAW_RUZ_DAY_IN_MARCH},
 };
 
@@ -118,9 +119,7 @@ pub(crate) fn naw_ruz(year: u16) -> Result<Date> {
 /// The last supported Gregorian day, on which 19 ‘Alá’ of the last supported
 /// year ends.
 pub(crate) fn last_day() -> Result<Date> {
-    naw_ruz(LAST_YEAR_SUPPORTED + 1)?
-        .yesterday()
-        .map_err(BadiDateError::from_jiff_range)
+    naw_ruz(LAST_YEAR_SUPPORTED + 1)?.yesterday().in_range()
 }
 
 /// [`ayyamiha_days_in`] for any `year`.
