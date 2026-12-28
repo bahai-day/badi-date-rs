@@ -135,6 +135,8 @@ The example uses sunset in the time zone's main city to highlight today.
 Other programs in the [`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
 directory run with `cargo run --example <name>`:
 
+- [`badi_calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs):
+  print the 19 months of this Bahá’í year to the terminal.
 - [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
   find a clock time that occurs twice or never in Istanbul.
 - [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):
@@ -241,7 +243,7 @@ alongside the quick start dependencies:
 
 ```sh
 cargo add badi-date@0.3 --features serde
-cargo add serde_json
+cargo add serde_json@1
 ```
 
 Dates use `year-month-day`, with month `00` for Ayyám-i-Há.
@@ -252,7 +254,7 @@ Dates use `year-month-day`, with month `00` for Ayyám-i-Há.
 | [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | `{"date":"183-14-05","time":"19:00:00"}` |
 | [`BadiMonth`](https://docs.rs/badi-date/latest/badi_date/enum.BadiMonth.html), [`BadiWeekday`](https://docs.rs/badi-date/latest/badi_date/enum.BadiWeekday.html) | `"Jalal"` |
 | [`YearName`](https://docs.rs/badi-date/latest/badi_date/enum.YearName.html) | `"Javab"` |
-| [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"NawRuz"` |
+| [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"Ridvan9th"` |
 | [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 
 For other Badí‘ libraries' date formats, see the

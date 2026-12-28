@@ -129,6 +129,8 @@
 //! Other programs in the [`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
 //! directory run with `cargo run --example <name>`:
 //!
+//! - [`badi_calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs):
+//!   print the 19 months of this Bahá’í year to the terminal.
 //! - [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
 //!   find a clock time that occurs twice or never in Istanbul.
 //! - [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):
@@ -235,7 +237,7 @@
 //!
 //! ```sh
 //! cargo add badi-date@0.3 --features serde
-//! cargo add serde_json
+//! cargo add serde_json@1
 //! ```
 //!
 //! Dates use `year-month-day`, with month `00` for Ayyám-i-Há.
@@ -246,7 +248,7 @@
 //! | [`BadiDateTime`] | `{"date":"183-14-05","time":"19:00:00"}` |
 //! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
-//! | [`BahaiHolyDay`] | `"NawRuz"` |
+//! | [`BahaiHolyDay`] | `"Ridvan9th"` |
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 //!
 //! For other Badí‘ libraries' date formats, see the
