@@ -31,6 +31,8 @@ What is left to do.
   guide pages.
 - Done: README, outside the generated part: add badges, and remove the repeated
   upgrade note and the "Links" section.
+- Done: put installation and a runnable sunset example first, clarify how
+  Badí‘ dates map to Gregorian dates, and check the README's API links.
 
 ## Features
 
