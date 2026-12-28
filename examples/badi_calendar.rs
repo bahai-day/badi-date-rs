@@ -2,11 +2,11 @@
 //! highlighted.
 //!
 //! ```sh
-//! cargo run --example calendar -- Africa/Nairobi
+//! cargo run --example badi_calendar -- Pacific/Auckland
 //! ```
 //!
 //! A Badí‘ day begins at sunset, so today's date depends on where you are.
-//! Give your IANA time zone, such as `Africa/Nairobi` or `America/Lima`, and
+//! Give your IANA time zone, such as `Europe/Madrid` or `America/Lima`, and
 //! the example uses its main city. Without one, it uses Ṭihrán, the
 //! calendar's point of reference.
 //!

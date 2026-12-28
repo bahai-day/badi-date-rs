@@ -61,7 +61,7 @@ is in progress at a given [`Location`](https://docs.rs/badi-date/latest/badi_dat
 |---|---|---|
 | [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) | A calendar date, such as 1 Bahá 183 | [`jiff::civil::Date`](https://docs.rs/jiff/latest/jiff/civil/date/struct.Date.html) |
 | [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) | A date and a wall-clock time, such as 19:00 on 1 Bahá 183 | [`jiff::civil::DateTime`](https://docs.rs/jiff/latest/jiff/civil/datetime/struct.DateTime.html) |
-| [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) | An exact instant at a location, such as sunset in Nairobi | [`jiff::ZonedDateTime`](https://docs.rs/jiff/latest/jiff/zoned/struct.ZonedDateTime.html) |
+| [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) | An exact instant at a location, such as sunset in Vancouver | [`jiff::ZonedDateTime`](https://docs.rs/jiff/latest/jiff/zoned/struct.ZonedDateTime.html) |
 
 Import [`BadiDateLike`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html) for methods shared by all three types, such as
 `holy_day`, `next_feast`, and `checked_add`. To list observances for a
@@ -137,15 +137,13 @@ assert_eq!(meeting.zoned().date(), Date::new(2026, 3, 20)?);
 ## Runnable examples
 
 From the [repository](https://github.com/bahai-day/badi-date-rs), run
-`cargo run --example calendar -- Africa/Nairobi` to print this year's
-[calendar](https://github.com/bahai-day/badi-date-rs/blob/main/examples/calendar.rs).
+`cargo run --example badi_calendar -- Asia/Kolkata` to print this year's
+[calendar](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs).
 The example uses sunset in the time zone's main city to highlight today.
 
 Other programs in the [`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
 directory run with `cargo run --example <name>`:
 
-- [`badi_calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs):
-  print the 19 months of this Bahá’í year to the terminal.
 - [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
   find a clock time that occurs twice or never in Istanbul.
 - [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):

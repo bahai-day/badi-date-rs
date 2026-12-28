@@ -13,12 +13,8 @@ use jiff::{
     civil::{Date, Time, Weekday},
 };
 
-fn nairobi() -> Location {
-    Location::new(
-        Coordinates::new(-1.2921, 36.8219).unwrap(),
-        chrono_compat::to_jiff_time_zone(Nairobi).unwrap(),
-    )
-}
+mod common;
+use common::place;
 
 #[test]
 fn chrono_dates_and_weekdays_convert_in_both_directions() {
@@ -51,23 +47,24 @@ fn chrono_dates_and_weekdays_convert_in_both_directions() {
 
 #[test]
 fn at_chrono_accepts_utc_fixed_offset_and_chrono_tz_values() {
+    let nairobi = place(-1.2921, 36.8219, "Africa/Nairobi");
     let clock = Nairobi.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-    let expected = BadiMoment::at_chrono(clock, &nairobi()).unwrap();
+    let expected = BadiMoment::at_chrono(clock, &nairobi).unwrap();
     assert_eq!(
         expected.zoned().timestamp().to_string(),
         "2026-03-20T15:00:00Z"
     );
     assert_eq!(
-        BadiMoment::at_chrono(clock.with_timezone(&Utc), &nairobi()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&Utc), &nairobi).unwrap(),
         expected
     );
     let offset = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
     assert_eq!(
-        BadiMoment::at_chrono(clock.with_timezone(&offset), &nairobi()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&offset), &nairobi).unwrap(),
         expected
     );
     assert_eq!(
-        BadiMoment::at_chrono(clock.with_timezone(&Tokyo), &nairobi()).unwrap(),
+        BadiMoment::at_chrono(clock.with_timezone(&Tokyo), &nairobi).unwrap(),
         expected
     );
     let round_trip = DateTime::<Tz>::try_from(expected).unwrap();
@@ -143,12 +140,13 @@ fn foreign_helpers_convert_time_duration_and_zone() {
 // written on its clock is the same moment.
 #[test]
 fn every_chrono_tz_variant_converts() {
+    let lima = place(-12.0464, -77.0428, "America/Lima");
     for zone in chrono_tz::TZ_VARIANTS {
         let jiff_zone = chrono_compat::to_jiff_time_zone(zone)
             .unwrap_or_else(|error| panic!("{}: {error}", zone.name()));
         assert_eq!(jiff_zone.iana_name(), Some(zone.name()));
         let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
-        let moment = BadiMoment::at_chrono(clock, &nairobi()).unwrap();
+        let moment = BadiMoment::at_chrono(clock, &lima).unwrap();
         assert_eq!(
             moment.zoned().timestamp().as_second(),
             clock.timestamp(),
@@ -164,7 +162,8 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .unwrap()
         .and_hms_nano_opt(18, 0, 0, 999_999_999)
         .unwrap();
-    let moment = BadiMoment::at_chrono(naive.and_utc(), &nairobi()).unwrap();
+    let kathmandu = place(27.7172, 85.324, "Asia/Kathmandu");
+    let moment = BadiMoment::at_chrono(naive.and_utc(), &kathmandu).unwrap();
     assert_eq!(moment.zoned().time().nanosecond(), 999);
     assert_eq!(moment.zoned().subsec_nanosecond(), 999_999_999);
     let chrono = DateTime::<Tz>::try_from(moment).unwrap();
@@ -195,7 +194,8 @@ fn nanoseconds_and_supported_range_edges_survive() {
 #[test]
 fn a_fraction_of_a_second_before_1970_survives() {
     let text = "1969-12-31T23:59:59.5Z";
-    let moment = BadiMoment::at(text.parse::<Timestamp>().unwrap(), &nairobi()).unwrap();
+    let auckland = place(-36.8485, 174.7633, "Pacific/Auckland");
+    let moment = BadiMoment::at(text.parse::<Timestamp>().unwrap(), &auckland).unwrap();
     let chrono = DateTime::<Tz>::try_from(moment).unwrap();
     assert_eq!(chrono, DateTime::parse_from_rfc3339(text).unwrap());
     assert_eq!(
@@ -205,7 +205,7 @@ fn a_fraction_of_a_second_before_1970_survives() {
 
     let sunset = BadiDate::new(100, BadiMonth::Baha, 1)
         .unwrap()
-        .start(&nairobi());
+        .start(&auckland);
     assert_ne!(sunset.zoned().subsec_nanosecond(), 0);
     let chrono = DateTime::<Tz>::try_from(sunset.clone()).unwrap();
     assert_eq!(
@@ -214,7 +214,7 @@ fn a_fraction_of_a_second_before_1970_survives() {
             .to_rfc3339_opts(chrono::SecondsFormat::Nanos, true),
         sunset.zoned().timestamp().to_string()
     );
-    assert_eq!(BadiMoment::at_chrono(chrono, &nairobi()).unwrap(), sunset);
+    assert_eq!(BadiMoment::at_chrono(chrono, &auckland).unwrap(), sunset);
 }
 
 // Chrono's own range is far wider than Jiff's: its first and last moments,

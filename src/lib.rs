@@ -53,7 +53,7 @@
 //! |---|---|---|
 //! | [`BadiDate`] | A calendar date, such as 1 Bahá 183 | [`jiff::civil::Date`] |
 //! | [`BadiDateTime`] | A date and a wall-clock time, such as 19:00 on 1 Bahá 183 | [`jiff::civil::DateTime`] |
-//! | [`BadiMoment`] | An exact instant at a location, such as sunset in Nairobi | [`jiff::ZonedDateTime`] |
+//! | [`BadiMoment`] | An exact instant at a location, such as sunset in Vancouver | [`jiff::ZonedDateTime`] |
 //!
 //! Import [`BadiDateLike`] for methods shared by all three types, such as
 //! `holy_day`, `next_feast`, and `checked_add`. To list observances for a
@@ -131,15 +131,13 @@
 //! # Runnable examples
 //!
 //! From the [repository](https://github.com/bahai-day/badi-date-rs), run
-//! `cargo run --example calendar -- Africa/Nairobi` to print this year's
-//! [calendar](https://github.com/bahai-day/badi-date-rs/blob/main/examples/calendar.rs).
+//! `cargo run --example badi_calendar -- Asia/Kolkata` to print this year's
+//! [calendar](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs).
 //! The example uses sunset in the time zone's main city to highlight today.
 //!
 //! Other programs in the [`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
 //! directory run with `cargo run --example <name>`:
 //!
-//! - [`badi_calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/badi_calendar.rs):
-//!   print the 19 months of this Bahá’í year to the terminal.
 //! - [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
 //!   find a clock time that occurs twice or never in Istanbul.
 //! - [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):
