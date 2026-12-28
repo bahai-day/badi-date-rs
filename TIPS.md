@@ -60,7 +60,7 @@
   from the second before: `as_nanosecond()` with `div_euclid` and `rem_euclid`
   gives its pair (`src/chrono_compat.rs`).
 - **An hour Jiff repeats that the clock showed once:** America/Nuuk (and its
-  other name, America/Godthab), 23:00 to 24:00 on 28 October 2023. Jiff 1.1.1's
+  other name, America/Godthab), 23:00 to 24:00 on 28 October 2023. Jiff's
   `to_ambiguous_timestamp` gives a fold whose first offset, −01:00, was never
   in effect; no other zone does this up to 2040. `Location::offsets` in
   `src/location.rs` checks each offset against the clock.
@@ -108,6 +108,10 @@
 - **Coverage:** `just coverage` needs rustup's `llvm-tools-preview`. If its install
   fails with "detected conflict: libLLVM.dylib", delete the old link
   `~/.rustup/toolchains/stable-*/lib/rustlib/*/lib/libLLVM.dylib` and install again.
+- **Doc links:** link items and modules by Rust path (`crate::format`).
+  `cargo rdme` drops links to optional modules without
+  `--intralinks-all-features`. Heading links are lowercase
+  (`#cargo-features`). `just docs` builds them as docs.rs does.
 - **README sync:** `cargo rdme --check` always fails, because `just readme`
   rewrites the docs.rs links after `cargo rdme`. To check, run
   `just readme` and `git diff`. Run `rumdl check .` after it: a blank line

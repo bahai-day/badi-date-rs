@@ -422,7 +422,7 @@ impl Location {
         };
         // A time zone's rule for the years after its last listed change can
         // name an hour as repeated that the clock showed once: Nuuk, 23:00 on
-        // 28 October 2023, in Jiff 1.1.1.
+        // 28 October 2023, in Jiff@1.
         let shown = |offset: tz::Offset| {
             offset
                 .to_timestamp(civil)

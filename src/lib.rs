@@ -6,7 +6,7 @@
 //! Era (March 1844 to March 2999).
 //!
 //! Upgrading from 0.2? See the [0.3 migration guide](migration_0_3).
-//! Why the switch to Jiff? Chrono is no longer maintained, see [`chrono-compat`](#Cargo-features)
+//! Why the switch to Jiff? Chrono is no longer maintained, see [`chrono-compat`](#cargo-features)
 //! for interim compatibility.
 //!
 //! # Quick start
@@ -232,9 +232,9 @@
 //!
 //! - **`serde`** enables serialization and deserialization for the crate's
 //!   types and for dependencies that support it, including Jiff.
-//! - **`unstable-format`** enables [formatting and parsing](https://docs.rs/badi-date/latest/badi_date/format/)
+//! - **`unstable-format`** enables [formatting and parsing](crate::format)
 //!   in English and Arabic. The format codes may change.
-//! - **`chrono-compat`** enables [conversions](https://docs.rs/badi-date/latest/badi_date/chrono_compat/)
+//! - **`chrono-compat`** enables [conversions](crate::chrono_compat)
 //!   to and from Chrono and Chrono-Tz. Both are deprecated and no longer
 //!   maintained (see [Why Jiff?](migration_0_3#why-jiff)).
 //!
@@ -260,7 +260,7 @@
 //! | [`BahaiEvent`] | `"Feast"`, `{"HolyDay":"NawRuz"}` |
 //!
 //! For other Badí‘ libraries' date formats, see the
-//! [interoperability table](https://docs.rs/badi-date/latest/badi_date/serde/).
+//! [interoperability table](crate::serde).
 //!
 //! A [`BadiMoment`] stores both the instant and its location. The time zone
 //! must be an IANA name or a fixed offset (`±HH[:MM[:SS]]`). Serializing

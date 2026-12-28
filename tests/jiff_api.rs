@@ -194,8 +194,8 @@ fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
 
 // When summer 2023 ended, Greenland kept its summer clock, UTC−2, as its
 // standard time: Nuuk's clocks did not go back on 28 October 2023 (time zone
-// database, `europe`, America/Nuuk: "-2:00 - -02 2023 Oct 29 1:00u"). Jiff
-// 1.1.1 reads 23:00 to 24:00 that evening as an hour that came twice, the
+// database, `europe`, America/Nuuk: "-2:00 - -02 2023 Oct 29 1:00u"). Jiff@1
+// reads 23:00 to 24:00 that evening as an hour that came twice, the
 // first time an hour ahead of the clock; each time came once. A year later
 // the clocks did go back, at 0:00 on 27 October 2024 to 23:00, and that hour
 // came twice. Beyond 60° the day begins at 18:00, so the evening is on the

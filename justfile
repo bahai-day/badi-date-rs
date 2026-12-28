@@ -22,8 +22,13 @@ binstall crate bin=crate:
 # (badi_date/badi_date/struct.X.html); docs.rs shows it at the top level
 # (badi_date/struct.X.html), so the sed fixes those links.
 readme:
-    cargo rdme
+    cargo rdme --intralinks-all-features
     sed -i '' -E 's#(https://docs\.rs/badi-date/latest/badi_date/)([a-z_]+/)+((struct|enum|trait|fn|type|constant)\.)#\1\3#g' README.md
+
+# Build the docs as docs.rs does and open them in the browser (needs nightly
+# Rust, for the links to Jiff)
+docs:
+    cargo +nightly doc --all-features --no-deps -Zrustdoc-map --open
 
 # Lint the crate and the tools (each its own package), the Markdown files,
 # and the links in the crate docs

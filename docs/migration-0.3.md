@@ -23,7 +23,7 @@ Add Jiff alongside badi-date:
 ```toml
 [dependencies]
 badi-date = "0.3"
-jiff = "1.1.1"
+jiff = "1"
 ```
 
 Use `civil::Date` and `civil::Time` for civil values, `Timestamp` or
@@ -196,7 +196,7 @@ Enable the feature explicitly:
 ```toml
 [dependencies]
 badi-date = { version = "0.3", features = ["chrono-compat"] }
-jiff = "1.1.1"
+jiff = "1"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
 ```
