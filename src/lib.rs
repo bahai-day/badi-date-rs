@@ -6,7 +6,7 @@
 //! Era (BE), from March 1844 to March 2999.
 //!
 //! Upgrading from 0.2? See the [0.3 migration guide](migration_0_3).
-//! Why the switch to Jiff? Chrono was deprecated, see [`chrono-compat`](#Cargo-features)
+//! Why the switch to Jiff? Chrono is no longer maintained, see [`chrono-compat`](#Cargo-features)
 //! for interim compatibility.
 //!
 //! # Quick start
