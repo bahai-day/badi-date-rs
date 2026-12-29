@@ -52,6 +52,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [971589f][]: Store the month's number in `Error::MonthInvalid` instead of a `BadiMonth`.
 - [971589f][]: Remove `message()` from the errors. Use `to_string()` instead.
 - [776e93f][]: Replace `midnight` with `standard_midnight`, which is 0:00 standard time. During daylight saving time, that is 1:00 on the clock, not 0:00. The new name tells it apart from `solar_midnight`.
+- [a41ef5e][]: Add `LocalMoments::Multiple(Vec<T>)` for three or more occurrences in chronological order. A repeated civil day can produce three, and every valid candidate is now preserved. `LocalMoments` is still `Clone`, but is no longer `Copy`.
 
 ### Enhancements
 
@@ -147,6 +148,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [963d961]: https://github.com/bahai-day/badi-date-rs/commit/963d961
 [971589f]: https://github.com/bahai-day/badi-date-rs/commit/971589f
 [9dc1a9b]: https://github.com/bahai-day/badi-date-rs/commit/9dc1a9b
+[a41ef5e]: https://github.com/bahai-day/badi-date-rs/commit/a41ef5e
 [aa09846]: https://github.com/bahai-day/badi-date-rs/commit/aa09846
 [aade1b0]: https://github.com/bahai-day/badi-date-rs/commit/aade1b0
 [ae93178]: https://github.com/bahai-day/badi-date-rs/commit/ae93178
