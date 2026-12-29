@@ -416,22 +416,45 @@ fn serde_round_trip() {
     }
 }
 
-// A nested Location uses the same whole-hour fixed-offset representation.
+// A clock with a fixed offset is saved with the offset as its time zone:
+// Mexico City's today, and its local mean time before 1922 (IANA,
+// `northamerica`), which has seconds.
 #[cfg(feature = "serde")]
 #[test]
 fn serde_round_trip_fixed_offset() {
-    let location = Location::new(
-        mexico_city().coordinates(),
-        jiff::tz::TimeZone::fixed(jiff::tz::offset(-6)),
-    );
-    let start = month(183, 3, 1).start(&location);
-    let json = serde_json::to_string(&start).unwrap();
-    let back: BadiMoment = serde_json::from_str(&json).unwrap();
-    assert_eq!(back, start);
-    assert_eq!(back.date(), start.date());
-    assert_eq!(back.location(), &location);
-    assert_eq!(
-        back.location().time_zone().to_fixed_offset().unwrap(),
-        jiff::tz::offset(-6)
-    );
+    for (seconds, zone) in [(-21_600, "[-06:00]"), (-23_796, "[-06:36:36]")] {
+        let offset = jiff::tz::Offset::from_seconds(seconds).unwrap();
+        let location = Location::new(
+            mexico_city().coordinates(),
+            jiff::tz::TimeZone::fixed(offset),
+        );
+        let start = month(183, 3, 1).start(&location);
+        let json = serde_json::to_string(&start).unwrap();
+        assert!(json.contains(zone), "{json}");
+        let back: BadiMoment = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, start);
+        assert_eq!(back.date(), start.date());
+        assert_eq!(back.location(), &location);
+        assert_eq!(
+            back.location().time_zone().to_fixed_offset().unwrap(),
+            offset
+        );
+    }
+}
+
+// Formats without field names, such as Postcard, read the fields in order.
+// JSON reads a list the same way.
+#[cfg(feature = "serde")]
+#[test]
+fn fields_are_read_in_order() {
+    let mexico_city = mexico_city();
+    let place: Location =
+        serde_json::from_str(r#"[19.4326,-99.1332,"America/Mexico_City",false]"#).unwrap();
+    assert_eq!(place, mexico_city);
+    let read: BadiMoment = serde_json::from_str(
+        r#"["183-01-01","2026-03-21T12:00:00-06:00[America/Mexico_City]",19.4326,-99.1332,true]"#,
+    )
+    .unwrap();
+    assert_eq!(read.date(), month(183, 1, 1));
+    assert_eq!(read.location(), &mexico_city.approximate());
 }

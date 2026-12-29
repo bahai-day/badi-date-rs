@@ -78,6 +78,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [ef6247b][], [22c553d][]: Add `Location::TEHRAN` and `Coordinates::TEHRAN`, the point of reference for Naw-Rúz and the Twin Holy Birthdays.
 - [b5b112d][], [f6372bb][]: Support formatting and parsing dates with a format string, in English and Arabic, behind the `unstable-format` feature. For example, `%-d %B %Y` gives `5 Qawl 183`.
 - [075866b][]: Add `badi_date::serde`, with formats for sharing saved dates with Badí‘ libraries in JavaScript, Swift, Python, C#, Java and Ruby.
+- Serialize a `BadiMoment` with its Badí‘ date, its Gregorian date, clock time and time zone as Jiff writes them, and its coordinates: `{"date":"184-14-01","moment":"2027-11-22T19:00:00-05:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}`. When it is read, `moment` and the coordinates decide the date. A `Location` has `latitude`, `longitude` and `time_zone`. `approximate` is written only when it is true.
 - [f241737][]: Add `checked_add_gregorian` and `checked_sub_gregorian`, for adding and subtracting Gregorian months and years.
 - [ddcf97f][]: Add `BadiDate::naw_ruz(year)` and `BadiDate::ayyamiha(year, day)`, which return Naw-Rúz or a day of Ayyám-i-Há in a Badí‘ year.
 - [ddcf97f][], [963d961][]: Add `BahaiHolyDay::badi_date(year)` and `BahaiHolyDay::gregorian_date(year)`, which return the Badí‘ or Gregorian date of a Holy Day in a Badí‘ year.

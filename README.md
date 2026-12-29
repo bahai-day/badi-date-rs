@@ -300,43 +300,63 @@ Dates use `year-month-day`, with month `00` for Ayyám-i-Há.
 | [`YearName`](https://docs.rs/badi-date/latest/badi_date/enum.YearName.html) | `"Javab"` |
 | [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html) | `"Ridvan9th"` |
 | [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiEvent.html) | `"Feast"`, `{"HolyDay":"NawRuz"}` |
+| [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) | `{"latitude":-12.0464,"longitude":-77.0428}` |
+| [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) | `{"latitude":-12.0464,"longitude":-77.0428,"time_zone":"America/Lima"}` |
 
 For other Badí‘ libraries' date formats, see the
 [interoperability table](https://docs.rs/badi-date/latest/badi_date/serde/).
 
-A [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) stores both the instant and its location. The time zone
-must be an IANA name or a fixed offset (`±HH[:MM[:SS]]`). Serializing
-a POSIX or unknown time zone returns an error.
+A [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) is saved with its Badí‘ date, its Gregorian date and clock
+time, and its place:
 
 ```rust
-use badi_date::{BadiMoment, Coordinates, Location};
-use jiff::{civil::Date, tz};
+use badi_date::{BadiMoment, BadiMonth, Coordinates, Location};
+use jiff::{civil::Time, tz};
 
-let sydney = Location::new(
-    Coordinates::new(-33.8688, 151.2093)?,
-    tz::get!("Australia/Sydney"),
+let lima = Location::new(
+    Coordinates::new(-12.0464, -77.0428)?,
+    tz::get!("America/Lima"),
 );
-let evening = Date::new(2027, 3, 20)?.at(18, 0, 0, 0);
-let zoned = sydney.time_zone().to_zoned_datetime(evening)?;
-let moment = BadiMoment::at(zoned, &sydney)?;
+// The Feast of Qawl, at 19:00.
+let feast = lima
+    .at(184, BadiMonth::Qawl, 1, Time::new(19, 0, 0, 0)?)?
+    .one()
+    .ok_or("19:00 doesn't come exactly once")?;
 
-let json = serde_json::to_string_pretty(&moment)?;
-let back: BadiMoment = serde_json::from_str(&json)?;
-assert_eq!(back, moment);
-assert_eq!(back.location(), &sydney);
-
+let json = serde_json::to_string_pretty(&feast)?;
 assert_eq!(json, r#"{
-  "moment": "2027-03-20T18:00:00+11:00",
-  "location": {
-    "coordinates": {
-      "latitude": -33.8688,
-      "longitude": 151.2093
-    },
-    "time_zone": "Australia/Sydney",
-    "approximate": false
-  }
+  "date": "184-14-01",
+  "moment": "2027-11-22T19:00:00-05:00[America/Lima]",
+  "latitude": -12.0464,
+  "longitude": -77.0428
 }"#);
+
+let back: BadiMoment = serde_json::from_str(&json)?;
+assert_eq!(back, feast);
+assert_eq!(back.location(), &lima);
 ```
+
+`moment` is in the form Jiff saves a
+[`ZonedDateTime`](https://docs.rs/jiff/latest/jiff/zoned/struct.ZonedDateTime.html), and gives the exact instant.
+`date` is there for people to read and for searching. When a moment is
+read, its date is worked out again from `moment` and the place, so a
+program that writes moments can leave `date` out:
+
+```rust
+use badi_date::{BadiDate, BadiDateLike, BadiMoment, BadiMonth};
+
+let moment: BadiMoment = serde_json::from_str(r#"{
+  "moment": "2027-03-21T12:00:00+11:00[Australia/Sydney]",
+  "latitude": -33.8688,
+  "longitude": 151.2093
+}"#)?;
+assert_eq!(moment.date(), BadiDate::new(184, BadiMonth::Baha, 1)?);
+```
+
+An approximate [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html), or a moment at one, also has
+`"approximate": true`. The time zone must be an IANA name or a fixed offset
+(`±HH[:MM[:SS]]`). Serializing a POSIX or unknown time zone returns an
+error.
 
 ## Development
 

@@ -10,7 +10,7 @@ use jiff::{
     tz::{self, AmbiguousOffset, TimeZone},
 };
 #[cfg(feature = "serde")]
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeStruct};
 
 use crate::{
     BadiDate, BadiMoment, BadiMonth, ClockRegion, Coordinates, Error, LocalMoments,
@@ -573,62 +573,93 @@ impl Location {
 pub(crate) static BUNDLED: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
 
 #[cfg(feature = "serde")]
-#[derive(Deserialize, Serialize)]
-struct Fields {
-    coordinates: Coordinates,
-    time_zone: String,
-    approximate: bool,
+impl Location {
+    /// The time zone as it is saved: its IANA name or its fixed offset. An
+    /// error for a clock with neither.
+    pub(crate) fn saved_time_zone<E: serde::ser::Error>(&self) -> Result<String, E> {
+        if let Some(name) = self.time_zone.iana_name() {
+            Ok(name.to_string())
+        } else if self.time_zone.is_unknown() {
+            Err(E::custom(
+                "an unknown time zone has no stable serialized representation",
+            ))
+        } else {
+            self.time_zone
+                .to_fixed_offset()
+                .map(|offset| offset.to_string())
+                .map_err(E::custom)
+        }
+    }
+
+    /// `approximate` as it is saved: text formats leave it out when it is
+    /// false. Binary formats may have no field names to tell that it is
+    /// missing, so they always have it.
+    pub(crate) fn saved_approximate<S: Serializer>(&self, serializer: &S) -> Option<bool> {
+        (self.approximate || !serializer.is_human_readable()).then_some(self.approximate)
+    }
+
+    /// A location from its saved parts, checked.
+    pub(crate) fn from_saved<E: serde::de::Error>(
+        latitude: f64,
+        longitude: f64,
+        time_zone: &str,
+        approximate: bool,
+    ) -> Result<Self, E> {
+        let time_zone = jiff::fmt::temporal::DateTimeParser::new()
+            .parse_time_zone_with(&BUNDLED, time_zone)
+            .map_err(E::custom)?;
+        // Jiff also reads `Etc/Unknown`, which names no clock, and POSIX
+        // rules; `Location` saves neither.
+        if time_zone.is_unknown()
+            || (time_zone.iana_name().is_none() && time_zone.to_fixed_offset().is_err())
+        {
+            return Err(E::custom(
+                "the time zone must be an IANA name or a fixed offset",
+            ));
+        }
+        Ok(Self {
+            coordinates: Coordinates::new(latitude, longitude).map_err(E::custom)?,
+            time_zone,
+            approximate,
+        })
+    }
 }
 
 #[cfg(feature = "serde")]
 impl Serialize for Location {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let time_zone = if let Some(name) = self.time_zone.iana_name() {
-            name.to_string()
-        } else if self.time_zone.is_unknown() {
-            return Err(serde::ser::Error::custom(
-                "an unknown time zone has no stable serialized representation",
-            ));
-        } else {
-            self.time_zone
-                .to_fixed_offset()
-                .map(|offset| offset.to_string())
-                .map_err(serde::ser::Error::custom)?
-        };
-        Fields {
-            coordinates: self.coordinates,
-            time_zone,
-            approximate: self.approximate,
+        let time_zone = self.saved_time_zone()?;
+        let approximate = self.saved_approximate(&serializer);
+        let len = 3 + usize::from(approximate.is_some());
+        let mut fields = serializer.serialize_struct("Location", len)?;
+        fields.serialize_field("latitude", &self.coordinates.latitude())?;
+        fields.serialize_field("longitude", &self.coordinates.longitude())?;
+        fields.serialize_field("time_zone", &time_zone)?;
+        if let Some(approximate) = approximate {
+            fields.serialize_field("approximate", &approximate)?;
         }
-        .serialize(serializer)
+        fields.end()
     }
 }
 
 #[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for Location {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            latitude: f64,
+            longitude: f64,
+            time_zone: String,
+            #[serde(default)]
+            approximate: bool,
+        }
         let Fields {
-            coordinates,
+            latitude,
+            longitude,
             time_zone,
             approximate,
         } = Fields::deserialize(deserializer)?;
-        let time_zone = jiff::fmt::temporal::DateTimeParser::new()
-            .parse_time_zone_with(&BUNDLED, &time_zone)
-            .map_err(serde::de::Error::custom)?;
-        // Jiff also reads `Etc/Unknown`, which names no clock, and POSIX
-        // rules; `Location` saves neither.
-        if time_zone.is_unknown()
-            || (time_zone.iana_name().is_none() && time_zone.to_fixed_offset().is_err())
-        {
-            return Err(serde::de::Error::custom(
-                "the time zone must be an IANA name or a fixed offset",
-            ));
-        }
-        Ok(Self {
-            coordinates,
-            time_zone,
-            approximate,
-        })
+        Self::from_saved(latitude, longitude, &time_zone, approximate)
     }
 }
 
@@ -892,6 +923,8 @@ mod tests {
         ] {
             let new_york = location(40.7128, -74.0060, zone);
             assert_matches!(serde_json::to_string(&new_york), Err(_), "{new_york:?}");
+            let moment = BadiMoment::at(jiff::Timestamp::UNIX_EPOCH, &new_york).unwrap();
+            assert_matches!(serde_json::to_string(&moment), Err(_), "{new_york:?}");
         }
     }
 
@@ -1072,7 +1105,7 @@ mod tests {
     #[cfg(feature = "serde")]
     #[test]
     fn unknown_and_posix_time_zones_are_not_read() {
-        let json = r#"{"coordinates":{"latitude":35.6892,"longitude":51.389},"time_zone":"Etc/Unknown","approximate":false}"#;
+        let json = r#"{"latitude":35.6892,"longitude":51.389,"time_zone":"Etc/Unknown"}"#;
         assert_matches!(serde_json::from_str::<Location>(json), Err(_));
         for posix in ["<+0330>-3:30", "IRST-3:30IRDT,J79/24,J263/24"] {
             let json = json.replace("Etc/Unknown", posix);

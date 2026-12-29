@@ -271,45 +271,114 @@ fn json_shapes() {
     let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &sao_paulo()).unwrap();
     assert_eq!(
         serde_json::to_string(&moment).unwrap(),
-        r#"{"moment":"2026-03-20T21:00:00-03:00","location":{"coordinates":{"latitude":-23.5505,"longitude":-46.6333},"time_zone":"America/Sao_Paulo","approximate":false}}"#
+        r#"{"date":"183-01-01","moment":"2026-03-20T21:00:00-03:00[America/Sao_Paulo]","latitude":-23.5505,"longitude":-46.6333}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&sao_paulo()).unwrap(),
+        r#"{"latitude":-23.5505,"longitude":-46.6333,"time_zone":"America/Sao_Paulo"}"#
     );
     let back: BadiMoment = serde_json::from_str(&serde_json::to_string(&moment).unwrap()).unwrap();
     assert_eq!(back, moment);
     // The same moment on other clocks, one a quarter hour off.
     for (place, written) in [
-        (kathmandu(), "2026-03-21T05:45:00+05:45"),
-        (auckland(), "2026-03-21T13:00:00+13:00"),
-        (new_york(), "2026-03-20T20:00:00-04:00"),
+        (kathmandu(), "2026-03-21T05:45:00+05:45[Asia/Kathmandu]"),
+        (auckland(), "2026-03-21T13:00:00+13:00[Pacific/Auckland]"),
+        (new_york(), "2026-03-20T20:00:00-04:00[America/New_York]"),
     ] {
         let there = BadiMoment::at(moment.zoned(), &place).unwrap();
         let json = serde_json::to_string(&there).unwrap();
-        assert!(
-            json.starts_with(&format!(r#"{{"moment":"{written}""#)),
-            "{json}"
-        );
-        assert_eq!(serde_json::from_str::<BadiMoment>(&json).unwrap(), moment);
+        assert_eq!(saved_moment(&json), written);
+        let back: BadiMoment = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, moment);
+        assert_eq!(back.location(), &place);
     }
 }
 
-// Ṭihrán's clock was UTC+3:25:44 in 1844 (IANA, `asia`). RFC 3339 offsets
-// have no seconds, so the offset is rounded and the moment must not move.
+/// The `moment` text in a saved [`BadiMoment`].
+#[cfg(feature = "serde")]
+fn saved_moment(json: &str) -> String {
+    let value: serde_json::Value = serde_json::from_str(json).unwrap();
+    value["moment"].as_str().unwrap().to_string()
+}
+
+// `approximate` is saved only when it is true, and is false when missing.
+#[cfg(feature = "serde")]
+#[test]
+fn approximate_is_saved_only_when_true() {
+    let rough = auckland().approximate();
+    assert_eq!(
+        serde_json::to_value(&rough).unwrap()["approximate"],
+        serde_json::Value::Bool(true)
+    );
+    let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &rough).unwrap();
+    let json = serde_json::to_string(&moment).unwrap();
+    assert!(json.ends_with(r#","approximate":true}"#), "{json}");
+    let back: BadiMoment = serde_json::from_str(&json).unwrap();
+    assert!(back.is_approximate());
+    let back: BadiMoment =
+        serde_json::from_str(&json.replace(r#","approximate":true"#, "")).unwrap();
+    assert!(!back.is_approximate());
+}
+
+// The moment decides: the date is worked out from it again, whatever the
+// saved one says, or if there is none.
+#[cfg(feature = "serde")]
+#[test]
+fn the_saved_moment_decides_the_date() {
+    let rest = r#""moment":"2026-03-20T20:00:00-04:00[America/New_York]","latitude":40.7128,"longitude":-74.0060}"#;
+    let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1).unwrap();
+    for json in [
+        format!(r#"{{"date":"183-01-01",{rest}"#),
+        format!(r#"{{"date":"170-05-05",{rest}"#),
+        format!("{{{rest}"),
+    ] {
+        let read: BadiMoment = serde_json::from_str(&json).unwrap();
+        assert_eq!(read.date(), naw_ruz, "{json}");
+    }
+}
+
+// If a government changes its clock after a moment is saved, the saved
+// offset no longer fits the time zone. The offset gives the instant, and the
+// clock shows its new time: Lima is on UTC−5, not −4.
+#[cfg(feature = "serde")]
+#[test]
+fn a_saved_offset_keeps_the_instant() {
+    let json = r#"{"moment":"2026-03-21T12:00:00-04:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}"#;
+    let read: BadiMoment = serde_json::from_str(json).unwrap();
+    assert_eq!(read.zoned().timestamp(), timestamp("2026-03-21T16:00:00Z"));
+    assert_eq!(read.zoned().time(), Time::new(11, 0, 0, 0).unwrap());
+}
+
+// Ṭihrán's clock was UTC+3:25:44 in 1844 (IANA, `asia`). The offset is saved
+// with its seconds, so the moment doesn't move, here or when Jiff reads it.
+// Jiff's own text rounds the offset, and is read as the same moment.
 #[cfg(feature = "serde")]
 #[test]
 fn a_moment_on_a_clock_with_offset_seconds_survives_json() {
     let timestamp: Timestamp = "1844-05-23T12:00:00Z".parse().unwrap();
     let moment = BadiMoment::at(timestamp, &Location::TEHRAN).unwrap();
     let json = serde_json::to_string(&moment).unwrap();
-    assert!(
-        json.starts_with(r#"{"moment":"1844-05-23T15:26:00+03:26""#),
-        "{json}"
+    let written = "1844-05-23T15:25:44+03:25:44[Asia/Tehran]";
+    assert_eq!(saved_moment(&json), written);
+    assert_eq!(written.parse::<Timestamp>().unwrap(), timestamp);
+    assert_eq!(
+        written.parse::<jiff::ZonedDateTime>().unwrap().timestamp(),
+        timestamp
     );
-    let back: BadiMoment = serde_json::from_str(&json).unwrap();
-    assert_eq!(back, moment);
+    let from_jiff = json.replace(written, "1844-05-23T15:25:44+03:26[Asia/Tehran]");
+    assert_ne!(from_jiff, json);
+    for json in [json, from_jiff] {
+        let back: BadiMoment = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, moment, "{json}");
+    }
 }
 
 #[cfg(feature = "serde")]
 #[test]
 fn malformed_fixed_offsets_are_rejected() {
+    let saved =
+        |zone: &str| format!(r#"{{"latitude":10.0,"longitude":70.0,"time_zone":"{zone}"}}"#);
+    assert_matches!(serde_json::from_str::<Location>(&saved("+05:30")), Ok(_));
     for zone in [
         "+05:xx",
         "+05:30:zz",
@@ -319,9 +388,7 @@ fn malformed_fixed_offsets_are_rejected() {
         "+-5",
         "--5",
     ] {
-        let json = format!(
-            r#"{{"coordinates":{{"latitude":10.0,"longitude":70.0}},"time_zone":"{zone}","approximate":false}}"#
-        );
+        let json = saved(zone);
         assert_matches!(
             serde_json::from_str::<Location>(&json),
             Err(_),

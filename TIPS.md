@@ -53,8 +53,12 @@
   the variable `TZDIR` at a folder of wrong zone files.
 - **Jiff text and errors:** its parser reads second 60 as 59.
   `display_with_offset` rounds an offset's seconds but not the clock time, so
-  parsing it back moves the moment: round the offset first. An overflow is
-  not `is_range()`.
+  parsing it back moves the moment: round the offset first, or write the
+  seconds with `strftime`'s `%:z`. In brackets (`[+05:53:28]`), its parser
+  refuses an offset with seconds. An overflow is not `is_range()`.
+- **A moment's clock can differ from its place's time zone:**
+  `BadiMoment::zoned()` has a fixed offset for years when the place had no
+  clock (`Location::clock_at`), such as Troll in 1844.
 - **Jiff timestamps before 1970:** `as_second()` and `subsec_nanosecond()` are
   both below zero. Chrono's `DateTime::from_timestamp` counts the fraction up
   from the second before: `as_nanosecond()` with `div_euclid` and `rem_euclid`

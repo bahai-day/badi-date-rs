@@ -708,32 +708,42 @@ fn a_moment_becomes_jiffs() {
 #[cfg(feature = "serde")]
 #[test]
 fn malformed_saved_moments_and_places_are_errors() {
-    let suva = r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"time_zone":"Pacific/Fiji","approximate":false}"#;
+    let suva = r#"{"latitude":-18.1248,"longitude":178.4501,"time_zone":"Pacific/Fiji"}"#;
     assert_matches!(serde_json::from_str::<Location>(suva), Ok(_));
     for json in [
-        r#"{"coordinates":{"latitude":-18.1248},"time_zone":"Pacific/Fiji","approximate":false}"#,
-        r#"{"coordinates":{"latitude":-98.1,"longitude":178.4501},"time_zone":"Pacific/Fiji","approximate":false}"#,
-        r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"approximate":false}"#,
-        r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"time_zone":"+12:00:00:00","approximate":false}"#,
-        r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"time_zone":"+26:00","approximate":false}"#,
-        r#"{"coordinates":{"latitude":-18.1248,"longitude":178.4501},"time_zone":"12:00","approximate":false}"#,
+        r#"{"latitude":-18.1248,"time_zone":"Pacific/Fiji"}"#,
+        r#"{"latitude":-98.1,"longitude":178.4501,"time_zone":"Pacific/Fiji"}"#,
+        r#"{"latitude":-18.1248,"longitude":178.4501}"#,
+        r#"{"latitude":-18.1248,"longitude":178.4501,"time_zone":"+12:00:00:00"}"#,
+        r#"{"latitude":-18.1248,"longitude":178.4501,"time_zone":"+26:00"}"#,
+        r#"{"latitude":-18.1248,"longitude":178.4501,"time_zone":"12:00"}"#,
     ] {
         assert_matches!(serde_json::from_str::<Location>(json), Err(_), "{json}");
     }
     for (moment, valid) in [
-        (r#""2026-03-20T18:00:00Z""#, true),
-        (r#""1844-01-01T00:00:00Z""#, false),
-        (r#""2026-03-20""#, false),
+        (r#""2026-03-20T18:00:00Z[Pacific/Fiji]""#, true),
+        (r#""2026-03-21T06:00:00+12:00[Pacific/Fiji]""#, true),
+        (r#""1844-01-01T00:00:00Z[Pacific/Fiji]""#, false),
+        (r#""2026-03-20T18:00:00Z""#, false),
+        (r#""2026-03-20T18:00:00Z[Pacific/Fiji""#, false),
+        (r#""2026-03-20T18:00:00Z[Pacific/Atlantis]""#, false),
+        (r#""2026-03-20T18:00:00Z[Etc/Unknown]""#, false),
+        (r#""2026-03-20T18:00:00Z[]""#, false),
+        (r#""2026-03-20T18:00:00[Pacific/Fiji]""#, false),
+        (r#""2026-03-20[Pacific/Fiji]""#, false),
         ("5", false),
     ] {
-        let json = format!(r#"{{"moment":{moment},"location":{suva}}}"#);
+        let json = format!(r#"{{"moment":{moment},"latitude":-18.1248,"longitude":178.4501}}"#);
         let read = serde_json::from_str::<BadiMoment>(&json);
         assert_eq!(read.is_ok(), valid, "{json}");
     }
-    assert_matches!(
-        serde_json::from_str::<BadiMoment>(&format!(r#"{{"location":{suva}}}"#)),
-        Err(_)
-    );
+    for json in [
+        r#"{"latitude":-18.1248,"longitude":178.4501}"#,
+        r#"{"moment":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-18.1248}"#,
+        r#"{"moment":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-98.1,"longitude":178.4501}"#,
+    ] {
+        assert_matches!(serde_json::from_str::<BadiMoment>(json), Err(_), "{json}");
+    }
 }
 
 // A clock with no name has no main city.

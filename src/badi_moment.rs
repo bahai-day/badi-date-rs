@@ -5,8 +5,10 @@ use jiff::{
     civil::{Date, Time},
 };
 #[cfg(feature = "serde")]
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeStruct};
 
+#[cfg(feature = "serde")]
+use crate::location::BUNDLED;
 use crate::{
     BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, Error, Location, error::InRange,
     location::NOON,
@@ -607,41 +609,72 @@ impl Hash for BadiMoment {
 }
 
 #[cfg(feature = "serde")]
-#[derive(Deserialize, Serialize)]
-struct Fields<M> {
-    moment: M,
-    location: Location,
-}
-
-/// The moment (RFC 3339, with its offset) and the location. RFC 3339
-/// offsets have no seconds, so the clock time is written at the offset's
-/// nearest minute: the moment stays exact.
-#[cfg(feature = "serde")]
 impl Serialize for BadiMoment {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let offset = self
-            .moment
-            .offset()
-            .round(jiff::Unit::Minute)
-            .map_err(serde::ser::Error::custom)?;
-        Fields {
-            moment: self
-                .moment
-                .timestamp()
-                .display_with_offset(offset)
-                .to_string(),
-            location: self.location.clone(),
+        // An error for a time zone that can't be saved.
+        self.location.saved_time_zone::<S::Error>()?;
+        // The text Jiff writes, but with the offset's seconds, if any, so
+        // that the offset alone gives the exact instant. The time zone is
+        // the location's: `moment` has another for years when the place had
+        // no clock.
+        let time_zone = self.location.time_zone().clone();
+        let moment = format!(
+            "{}{}",
+            self.moment.strftime("%FT%T%.f%:z"),
+            self.moment.with_time_zone(time_zone).strftime("[%:Q]"),
+        );
+        let coordinates = self.location.coordinates();
+        let approximate = self.location.saved_approximate(&serializer);
+        let len = 4 + usize::from(approximate.is_some());
+        let mut fields = serializer.serialize_struct("BadiMoment", len)?;
+        fields.serialize_field("date", &self.date)?;
+        fields.serialize_field("moment", &moment)?;
+        fields.serialize_field("latitude", &coordinates.latitude())?;
+        fields.serialize_field("longitude", &coordinates.longitude())?;
+        if let Some(approximate) = approximate {
+            fields.serialize_field("approximate", &approximate)?;
         }
-        .serialize(serializer)
+        fields.end()
     }
 }
 
-/// Deserializes through [`BadiMoment::at`], so the Badí‘ date
-/// is worked out again and checked.
+/// Deserializes through [`BadiMoment::at`], so the Badí‘ date is worked out
+/// again from the moment. The saved `date` is for readers, and is not used.
 #[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for BadiMoment {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let Fields { moment, location } = Fields::<Timestamp>::deserialize(deserializer)?;
-        Self::at(moment, &location).map_err(serde::de::Error::custom)
+        #[derive(Deserialize)]
+        struct Fields {
+            #[serde(default, rename = "date")]
+            _date: String,
+            moment: String,
+            latitude: f64,
+            longitude: f64,
+            #[serde(default)]
+            approximate: bool,
+        }
+        let fields = Fields::deserialize(deserializer)?;
+        let (instant, time_zone) = fields
+            .moment
+            .strip_suffix(']')
+            .and_then(|text| text.split_once('['))
+            .ok_or_else(|| {
+                serde::de::Error::custom("the moment must end with its time zone in brackets")
+            })?;
+        let location = Location::from_saved(
+            fields.latitude,
+            fields.longitude,
+            time_zone,
+            fields.approximate,
+        )?;
+        let instant: Timestamp = instant.parse().map_err(serde::de::Error::custom)?;
+        // Jiff and other libraries round an offset's seconds. If the offset
+        // is the time zone's own, rounded, Jiff gives the exact instant. If
+        // it isn't, the time zone's rules have changed since the moment was
+        // saved, and the offset gives the instant.
+        let instant = jiff::fmt::temporal::DateTimeParser::new()
+            .parse_zoned_datetime_with(&BUNDLED, &fields.moment)
+            .map_or(instant, |zoned| zoned.timestamp());
+        Self::at(instant, &location).map_err(serde::de::Error::custom)
     }
 }
