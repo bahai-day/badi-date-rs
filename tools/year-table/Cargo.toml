@@ -21,7 +21,7 @@ solar-positioning = { version = "0.8.0", default-features = false, features = [
 ] }
 
 [dev-dependencies]
-base64 = "0.22"
+base64 = "0.23"
 
 # The Sun and Moon series are slow unoptimized.
 [profile.dev]
