@@ -6,12 +6,12 @@
 
 use std::{fmt, str::FromStr};
 
-use jiff::{Span, civil::Date};
+use jiff::{Span, ToSpan, civil::Date};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    BadiArithmetic, BadiDateLike, BadiMonth, BadiWeekday, Error,
+    BadiArithmetic, BadiDateLike, BadiDateSeries, BadiMonth, BadiWeekday, Error,
     badi_year::{
         LAST_YEAR_SUPPORTED, ayyamiha_days, ayyamiha_days_in, days_to_naw_ruz, naw_ruz,
         year_and_day_of_year,
@@ -209,58 +209,21 @@ impl BadiDate {
 
     /// Returns an iterator over consecutive days starting from this date.
     ///
-    /// Iterating forward stops at the last supported date (19 ‘Alá’ 1155 BE).
-    /// Call `.rev()` to iterate backward to 1 Bahá 1 BE.
-    pub fn iter_days(&self) -> BadiDateDaysIterator {
-        BadiDateDaysIterator { value: Some(*self) }
+    /// This is the forward-only convenience [`self.series(1.day())`](BadiDateLike::series).
+    /// Use a negative period with [`series`](BadiDateLike::series) to iterate
+    /// backward. Iteration stops at the supported calendar's end.
+    pub fn iter_days(&self) -> BadiDateSeries<Self> {
+        self.series(1.day())
     }
 }
-
-/// An iterator over consecutive [`BadiDate`] values, created by
-/// [`BadiDate::iter_days`].
-///
-/// Implements [`DoubleEndedIterator`] and [`FusedIterator`](std::iter::FusedIterator),
-/// so `.rev()` walks backward through the calendar. Does not implement
-/// `ExactSizeIterator` because the number of remaining days depends on
-/// whether it is iterated forward or backward.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub struct BadiDateDaysIterator {
-    value: Option<BadiDate>,
-}
-
-impl Iterator for BadiDateDaysIterator {
-    type Item = BadiDate;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        let current = self.value.take()?;
-        self.value = match current.next_day() {
-            Ok(next) => Some(next),
-            Err(Error::DateNotSupported) => None,
-            Err(error) => {
-                unreachable!("only the end of the supported range can stop a day walk: {error}")
-            }
-        };
-        Some(current)
-    }
-}
-
-impl DoubleEndedIterator for BadiDateDaysIterator {
-    fn next_back(&mut self) -> Option<Self::Item> {
-        let current = self.value.take()?;
-        self.value = match current.previous_day() {
-            Ok(previous) => Some(previous),
-            Err(Error::DateNotSupported) => None,
-            Err(error) => unreachable!(
-                "only the start of the supported range can stop a reverse day walk: {error}"
-            ),
-        };
-        Some(current)
-    }
-}
-
-impl std::iter::FusedIterator for BadiDateDaysIterator {}
 
 impl BadiDateLike for BadiDate {
+    type Series = BadiDateSeries<Self>;
+
+    fn series(&self, period: Span) -> Self::Series {
+        BadiDateSeries::new(*self, period)
+    }
+
     fn date(&self) -> BadiDate {
         *self
     }

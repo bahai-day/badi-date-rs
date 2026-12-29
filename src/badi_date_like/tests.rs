@@ -9,6 +9,7 @@ use crate::{BadiDate, BadiDateLike, BahaiHolyDay, Error, test_support::date_numb
 mod arithmetic_laws;
 mod date_arithmetic;
 mod nine_years;
+mod series;
 mod shared_methods;
 
 fn first_day() -> BadiDate {

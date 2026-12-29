@@ -318,10 +318,10 @@ pub mod chrono_compat;
 
 pub use arithmetic::BadiArithmetic;
 pub use badi_cycle::BadiCycle;
-pub use badi_date::{BadiDate, BadiDateDaysIterator};
-pub use badi_date_like::BadiDateLike;
+pub use badi_date::BadiDate;
+pub use badi_date_like::{BadiDateLike, BadiDateSeries};
 pub use badi_date_time::BadiDateTime;
-pub use badi_moment::BadiMoment;
+pub use badi_moment::{BadiMoment, BadiMomentSeries};
 pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
 pub use bahai_holy_day::BahaiHolyDay;

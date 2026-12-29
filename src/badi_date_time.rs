@@ -1,11 +1,11 @@
 use jiff::{
-    ToSpan, ZonedDateTime,
+    Span, ToSpan, ZonedDateTime,
     civil::{Date, Time},
 };
 
 use crate::{
-    BadiArithmetic, BadiDate, BadiDateLike, BadiMoment, Error, LocalMoments, Location,
-    clock_regions::DEFAULT_SUNSET, error::InRange,
+    BadiArithmetic, BadiDate, BadiDateLike, BadiDateSeries, BadiMoment, Error, LocalMoments,
+    Location, clock_regions::DEFAULT_SUNSET, error::InRange,
 };
 
 /// A Badí‘ date paired with a wall-clock time, without a location.
@@ -83,6 +83,12 @@ impl BadiDateTime {
 
 /// Moves by days and larger units keep the clock time.
 impl BadiDateLike for BadiDateTime {
+    type Series = BadiDateSeries<Self>;
+
+    fn series(&self, period: Span) -> Self::Series {
+        BadiDateSeries::new(*self, period)
+    }
+
     fn date(&self) -> BadiDate {
         BadiDateTime::date(self)
     }

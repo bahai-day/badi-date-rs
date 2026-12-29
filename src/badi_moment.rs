@@ -1,7 +1,7 @@
 use std::{cmp::Ordering, hash::Hash};
 
 use jiff::{
-    SignedDuration, Timestamp, ZonedDateTime,
+    SignedDuration, Span, Timestamp, ZonedDateTime,
     civil::{Date, Time},
 };
 #[cfg(feature = "serde")]
@@ -34,6 +34,47 @@ pub struct BadiMoment {
     /// The sunset that ends `date` at `location`.
     end: ZonedDateTime,
 }
+
+/// An iterator over periodic [`BadiMoment`] values, created by
+/// [`BadiDateLike::series`].
+///
+/// Positive and negative periods yield strictly ordered instants, skipping a
+/// duplicate when the location's clock skipped a civil date. It is exhausted
+/// when the next value would exceed the limits of a [`Span`] or the supported
+/// calendar.
+#[derive(Clone, Debug)]
+pub struct BadiMomentSeries {
+    start: BadiMoment,
+    prev: Option<Timestamp>,
+    period: Span,
+    step: i64,
+}
+
+impl Iterator for BadiMomentSeries {
+    type Item = BadiMoment;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            let span = self.period.checked_mul(self.step).ok()?;
+            self.step = self.step.checked_add(1)?;
+            let moment = self.start.checked_add(span).ok()?;
+            if self.prev.is_none_or(|prev| {
+                if self.period.is_positive() {
+                    prev < moment.zoned().timestamp()
+                } else if self.period.is_negative() {
+                    prev > moment.zoned().timestamp()
+                } else {
+                    true
+                }
+            }) {
+                self.prev = Some(moment.zoned().timestamp());
+                return Some(moment);
+            }
+        }
+    }
+}
+
+impl std::iter::FusedIterator for BadiMomentSeries {}
 
 impl BadiMoment {
     /// Creates a `BadiMoment` for an instant at `location`.
@@ -405,6 +446,17 @@ impl BadiDate {
 /// the location (its clock skipped the day it ends on) gives the next date
 /// that does, as Jiff moves a skipped day to the day after it.
 impl BadiDateLike for BadiMoment {
+    type Series = BadiMomentSeries;
+
+    fn series(&self, period: Span) -> Self::Series {
+        BadiMomentSeries {
+            start: self.clone(),
+            prev: None,
+            period,
+            step: 0,
+        }
+    }
+
     fn date(&self) -> BadiDate {
         BadiMoment::date(self)
     }

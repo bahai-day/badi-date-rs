@@ -14,6 +14,8 @@ What is left to do.
   `tools/year-table/README.md`.
 - Done: read through the README, examples and `CHANGELOG.md` once more.
 - Done: full test coverage (`just coverage`): every path a program can reach.
+- Done: replace `BadiDateDaysIterator` with Jiff-style `series(period)` on all
+  three date types, including duplicate-instant suppression for `BadiMoment`.
 
 ## Documentation
 

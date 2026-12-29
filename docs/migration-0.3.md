@@ -189,6 +189,37 @@ say what each unit means.
 Import `jiff::ToSpan` for the units. A `BadiMoment` moved onto a date that its
 location's clock skipped lands on the next date that happens there.
 
+## Iterating a series
+
+All three date types implement `BadiDateLike::series(period)`, following
+Jiff's one-way series pattern. The first value is the starting value. Positive
+periods run forward, negative periods backward, and a zero period repeats the
+starting value indefinitely. Sub-day periods on `BadiDate` may repeat dates.
+Each value is calculated from the start in constant work and memory.
+
+```rust
+use badi_date::{BadiDate, BadiDateLike};
+use jiff::ToSpan;
+
+let start = BadiDate::naw_ruz(183)?;
+let forward: Vec<_> = start.series(1.week()).take(3).collect();
+assert_eq!(forward, [start, start + 1.week(), start + 2.weeks()]);
+
+let backward: Vec<_> = start.series(-1.day()).take(2).collect();
+assert_eq!(backward, [start, BadiDate::new(182, badi_date::BadiMonth::Ala, 19)?]);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+A `BadiMoment` series suppresses duplicate instants when a skipped civil date
+makes two steps land on the same moment. Series end at the supported calendar
+or Jiff `Span` limits and implement `FusedIterator`.
+
+`BadiDate::iter_days()` remains as the forward-only convenience
+`date.series(1.day())`. `BadiDateDaysIterator` and its `DoubleEndedIterator`
+implementation are removed; replace `.iter_days().rev()` with
+`.series(-1.day())`. Keep using `next_day()` and `previous_day()` for
+cursor-style browsing and revisiting dates.
+
 ## Optional Chrono compatibility
 
 Enable the feature explicitly:

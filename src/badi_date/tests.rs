@@ -304,22 +304,20 @@ fn known_dates() {
 // Backward from 2 Bahá 1 BE: two days, then the start of the supported range.
 #[test]
 fn backward_to_the_first_day() {
-    let days: Vec<BadiDate> = date(1, BadiMonth::Baha, 2).iter_days().rev().collect();
+    let days: Vec<BadiDate> = date(1, BadiMonth::Baha, 2).series(-1.day()).collect();
     assert_eq!(
         days,
         [date(1, BadiMonth::Baha, 2), date(1, BadiMonth::Baha, 1)]
     );
 }
 
-// The walk does not know which way it will go, so it never promises more
-// days than either way has.
+// The forward walk never promises more days than it has.
 #[test]
 fn a_walk_promises_no_more_days_than_it_has() {
     for start in [date(1, BadiMonth::Baha, 2), date(1155, BadiMonth::Ala, 18)] {
         let walk = start.iter_days();
         let (least, _) = walk.size_hint();
         assert!(least <= walk.clone().count(), "{start} forward");
-        assert!(least <= walk.rev().count(), "{start} backward");
     }
 }
 

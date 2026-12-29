@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use jiff::{Span, ToSpan};
+
 use crate::{
     BadiArithmetic, BadiCycle, BadiDate, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Error,
     YearName, badi_year::LAST_YEAR_CONFIRMED,
@@ -71,6 +73,24 @@ mod tests;
 /// All fallible move methods return [`Error::DateNotSupported`] if the
 /// result falls outside 1–1155 BE.
 pub trait BadiDateLike: Clone {
+    /// The iterator returned by [`series`](Self::series).
+    type Series: Iterator<Item = Self>;
+
+    /// Returns an iterator over values separated by `period`, starting with
+    /// `self` and then adding `period` multiplied by each successive step.
+    ///
+    /// Positive periods run forward and negative periods backward. A zero
+    /// period repeats `self` indefinitely. On [`BadiDate`], a period shorter
+    /// than a day may repeat dates, as on [`jiff::civil::Date`]. A
+    /// [`BadiMoment`](crate::BadiMoment) series skips duplicate instants when
+    /// its location's clock skipped a civil date.
+    ///
+    /// Each value is calculated from the starting value in constant work and
+    /// memory. Iteration ends when the next value exceeds the supported
+    /// calendar or [`Span`] limits. Use [`next_day`](Self::next_day) and
+    /// [`previous_day`](Self::previous_day) instead for cursor-style browsing.
+    fn series(&self, period: Span) -> Self::Series;
+
     /// Returns the underlying [`BadiDate`].
     fn date(&self) -> BadiDate;
 
@@ -470,10 +490,45 @@ pub trait BadiDateLike: Clone {
     /// supported date (1 Bahá 1 BE).
     fn previous_day_with_events(&self) -> Result<(Self, BTreeSet<BahaiEvent>), Error> {
         // The search runs on the date alone; only the day found is moved to.
-        let (date, events) = first_with_events(self.date().iter_days().rev().skip(1))?;
+        let (date, events) = first_with_events(self.date().series(-1.day()).skip(1))?;
         Ok((self.with_date(date)?, events))
     }
 }
+
+/// An iterator over periodic [`BadiDate`] or
+/// [`BadiDateTime`](crate::BadiDateTime) values, created by
+/// [`BadiDateLike::series`].
+///
+/// It is exhausted when the next value would exceed the limits of a [`Span`]
+/// or the supported calendar.
+#[derive(Clone, Debug)]
+pub struct BadiDateSeries<T> {
+    start: T,
+    period: Span,
+    step: i64,
+}
+
+impl<T> BadiDateSeries<T> {
+    pub(crate) fn new(start: T, period: Span) -> Self {
+        Self {
+            start,
+            period,
+            step: 0,
+        }
+    }
+}
+
+impl<T: BadiDateLike> Iterator for BadiDateSeries<T> {
+    type Item = T;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let span = self.period.checked_mul(self.step).ok()?;
+        self.step = self.step.checked_add(1)?;
+        self.start.checked_add(span).ok()
+    }
+}
+
+impl<T: BadiDateLike> std::iter::FusedIterator for BadiDateSeries<T> {}
 
 /// The first of `days` with Bahá’í events, and its events;
 /// [`Error::DateNotSupported`] if the supported days end first.
