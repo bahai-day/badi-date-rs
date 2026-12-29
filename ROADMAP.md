@@ -21,6 +21,10 @@ What is left to do.
   in chronological order and without duplicates.
 - Done: clarify date confirmation and astronomy panic contracts, document the
   Rust toolchains, and link public copies of the source documents.
+- Done: add GitHub Actions CI for tests, features, MSRV, quality, WebAssembly,
+  generators, examples, packaging, audits and coverage, with protected
+  tag-triggered crates.io publication; update Cargo dependencies and Actions
+  weekly with Dependabot.
 
 ## Documentation
 
