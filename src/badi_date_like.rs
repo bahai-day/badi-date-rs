@@ -233,11 +233,12 @@ pub trait BadiDateLike: Clone {
         self.cycle().year_in_vahid()
     }
 
-    /// Returns `true` if this year's dates are confirmed by the Bahá’í World
-    /// Centre table (years 1–221 BE, through 2064 CE).
+    /// Returns `true` if this year's dates are confirmed: years 1–171 BE use
+    /// the historical fixed Gregorian dates observed in the West, and years
+    /// 172–221 BE match the Bahá’í World Centre table (through 2064 CE).
     ///
     /// Years after 221 BE are calculated with the same astronomical rules but
-    /// have not yet been officially published.
+    /// are unconfirmed.
     fn is_confirmed(&self) -> bool {
         self.year() <= LAST_YEAR_CONFIRMED
     }

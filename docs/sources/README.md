@@ -9,7 +9,8 @@ Texts from bahai.org: Copyright © Bahá’í International Community
 
 - *The Bahá’í World*, volume 17. "Bahá’í Calendar, Festivals and Dates of
   Historical Significance", pp. 386–389. Bahá’í World Centre.
-  [PDF](bahai-world-vol-17-calendar-festivals-and-dates.pdf)
+  [bahai.works](https://bahai.works/Bah%C3%A1%E2%80%99%C3%AD_World/Volume_17/Bah%C3%A1%E2%80%99%C3%AD_calendar,_festivals_and_dates_of_historical_significance),
+  retrieved 28 December 2026.
 
 - Bahá’u’lláh. *The Kitáb-i-Aqdas*, [¶16](https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/5#425697371) and [notes 25-29](https://www.bahai.org/r/810122249), retrieved 27 December 2026.
 
@@ -22,21 +23,22 @@ Texts from bahai.org: Copyright © Bahá’í International Community
 
 - The Universal House of Justice. Letter to the Bahá’ís of the World,
   10 July 2014.
-  [PDF](2014-07-10-uhj-to-bahais-of-the-world.pdf),
   [bahai.org](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
-  retrieved 27 December 2026.
+  retrieved 28 December 2026.
 
 - The Universal House of Justice. "Significant Bahá’í Dates, 172 B.E.
   (2015–2016)", 10 July 2014.
-  [PDF](2014-07-10-uhj-significant-bahai-dates-172.pdf)
+  [archived PDF](https://web.archive.org/web/20141015150556/http://www.nashvillebahai.org/app/download/7238607942/UHJProvidesFeastDatesHolyDays2015-16.pdf),
+  retrieved 28 December 2026.
 
 - The Universal House of Justice, Department of the Secretariat. Letter to an
   individual on the new moon and the Twin Holy Birthdays, 24 November 2014.
-  [PDF](2014-11-24-secretariat-to-individual-twin-birthdays-new-moon.pdf),
   [bahai-library.com](https://bahai-library.com/pdf/uhj/uhj_twin_birthdays_update.pdf),
-  retrieved 27 December 2026.
+  retrieved 28 December 2026.
 
 - The Universal House of Justice, Department of the Secretariat. Letter to all
   National Spiritual Assemblies, with the table "Bahá’í Dates 172 to 221
   B.E.", 11 December 2014.
-  [PDF](2014-12-11-secretariat-to-nsas-50-year-table.pdf)
+  [complete text](https://arisebahai.com/writings/messages-2001-2022/236/),
+  [PDF](https://19months.com/Baha%27i%20Dates%20172%20to%20221%20B%20E%20.pdf),
+  retrieved 28 December 2026.

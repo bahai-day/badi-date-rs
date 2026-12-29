@@ -19,6 +19,8 @@ What is left to do.
   suppression for `BadiMoment`.
 - Done: preserve three or more local moments with `LocalMoments::Multiple`,
   in chronological order and without duplicates.
+- Done: clarify date confirmation and astronomy panic contracts, document the
+  Rust toolchains, and link public copies of the source documents.
 
 ## Documentation
 

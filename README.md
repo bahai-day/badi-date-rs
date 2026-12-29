@@ -304,6 +304,12 @@ assert_eq!(json, r#"{
 }"#);
 ```
 
+## Development
+
+The library's minimum supported Rust version is **1.90**, and CI checks the
+library on that version. Tests use newer standard-library APIs and run on
+current stable Rust.
+
 ## Further reading
 
 View [today's Badí‘ date](https://www.badi-calendar.com/today) or learn

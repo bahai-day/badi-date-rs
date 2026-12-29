@@ -84,7 +84,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [515b0dd][]: Add `BadiDate::from_day_of_year`, which creates a date from a year and a day of that year.
 - [f241737][]: Add `first_of_month` and `last_of_month`, which move to the first or last day of the month.
 - [5416806][], [c5a3d69][]: Add `BadiDateLike::series(period)` to `BadiDate`, `BadiDateTime` and `BadiMoment`, with the public iterator types `BadiDateSeries` and `BadiMomentSeries`. Positive and negative periods iterate in either direction; a zero period repeats the start. `BadiMoment` skips duplicate instants across skipped civil dates. `BadiDate::iter_days()` is the forward-only convenience `date.series(1.day())`.
-- [3433dd0][]: Add `is_confirmed`, which tells whether a year's dates are confirmed by the Bahá’í World Centre (up to 221 BE).
+- [3433dd0][]: Add `is_confirmed`, which returns `true` for years 1–221 BE: years 1–171 use the historical fixed Gregorian dates observed in the West, and years 172–221 match the Bahá’í World Centre table. Later years use the same astronomical rules and are unconfirmed.
 - [be71b40][]: Add `is_work_suspended`, which tells whether work is suspended on a date.
 - [80e3030][], [8713e3c][]: Add `BadiDate::constant` and `Coordinates::constant`, for fixed values in your code. In a `const`, an invalid value does not compile.
 - [bab0006][], [cd08f47][]: Add `ALL` to `BadiMonth`, `BadiWeekday`, `YearName` and `BahaiHolyDay`, with every value in order.

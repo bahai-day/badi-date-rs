@@ -251,6 +251,11 @@ impl BadiMoment {
     /// or beyond 60°).
     ///
     /// For the astronomical sunrise everywhere, use [`Self::real_sunrise`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunrise calculation fails. [`Location::sunrise`] returns
+    /// this failure as [`Error::CalculationFailed`].
     pub fn sunrise(&self) -> BadiMoment {
         self.sun_time(Location::sunrise)
     }
@@ -261,6 +266,11 @@ impl BadiMoment {
     ///
     /// Returns `None` if the Sun does not rise on that day (polar day or
     /// polar night).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunrise calculation fails. [`Location::real_sunrise`]
+    /// returns this failure as [`Error::CalculationFailed`].
     pub fn real_sunrise(&self) -> Option<ZonedDateTime> {
         self.location
             .real_sunrise(Date::from(self.date))
@@ -269,6 +279,11 @@ impl BadiMoment {
 
     /// Returns the Sun's noon during this moment's Badí‘ date
     /// ([`Location::solar_noon`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the solar noon calculation fails. [`Location::solar_noon`]
+    /// returns this failure as [`Error::CalculationFailed`].
     pub fn solar_noon(&self) -> BadiMoment {
         self.sun_time(Location::solar_noon)
     }
@@ -280,6 +295,11 @@ impl BadiMoment {
     ///
     /// Returns `None` if the Sun does not set on that day (polar day or
     /// polar night).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunset calculation fails. [`Location::real_sunset`]
+    /// returns this failure as [`Error::CalculationFailed`].
     pub fn real_sunset(&self) -> Option<ZonedDateTime> {
         self.location
             .real_sunset(Date::from(self.date))
@@ -288,6 +308,12 @@ impl BadiMoment {
 
     /// Returns the Sun's midnight during this moment's Badí‘ date
     /// ([`Location::solar_midnight`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the solar midnight calculation fails.
+    /// [`Location::solar_midnight`] returns this failure as
+    /// [`Error::CalculationFailed`].
     pub fn solar_midnight(&self) -> BadiMoment {
         self.sun_time(Location::solar_midnight)
     }
@@ -295,6 +321,11 @@ impl BadiMoment {
     /// Returns noon in standard time on this moment's Badí‘ date: 12:00, or
     /// 13:00 on the clock during daylight saving time
     /// ([`BadiDate::standard_noon`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset calculation fails; see
+    /// [`BadiDate::standard_noon`].
     pub fn standard_noon(&self) -> BadiMoment {
         self.date.standard_noon(&self.location)
     }
@@ -302,6 +333,11 @@ impl BadiMoment {
     /// Returns midnight in standard time on this moment's Badí‘ date: 0:00, or
     /// 1:00 on the clock during daylight saving time
     /// ([`BadiDate::standard_midnight`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset calculation fails; see
+    /// [`BadiDate::standard_midnight`].
     pub fn standard_midnight(&self) -> BadiMoment {
         self.date.standard_midnight(&self.location)
     }
@@ -314,6 +350,11 @@ impl BadiDate {
     /// If `location`'s clock skipped the Gregorian day this date ends on (for
     /// example, Samoa on 30 December 2011), this date never happens there, and
     /// the returned moment is the start of the next date that does.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the sunset calculation fails. [`Location::sunset`] returns
+    /// this failure as [`Error::CalculationFailed`].
     pub fn start(&self, location: &Location) -> BadiMoment {
         self.checked_start(location)
             .expect("a supported Badí‘ date always has a start")
@@ -347,6 +388,12 @@ impl BadiDate {
     /// For the astronomical sunrise everywhere, see [`Location::real_sunrise`].
     /// If this date never happens at `location`, returns the sunrise of the
     /// next date that does ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset or sunrise calculation fails.
+    /// [`Location::sunset`] and [`Location::sunrise`] return these failures as
+    /// [`Error::CalculationFailed`].
     pub fn sunrise(&self, location: &Location) -> BadiMoment {
         self.start(location).sunrise()
     }
@@ -356,6 +403,12 @@ impl BadiDate {
     ///
     /// If this date never happens at `location`, returns the solar noon of the
     /// next date that does ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset or solar noon calculation fails.
+    /// [`Location::sunset`] and [`Location::solar_noon`] return these failures
+    /// as [`Error::CalculationFailed`].
     pub fn solar_noon(&self, location: &Location) -> BadiMoment {
         self.start(location).solar_noon()
     }
@@ -383,6 +436,12 @@ impl BadiDate {
     ///
     /// If this date never happens at `location`, returns the solar midnight of
     /// the next date that does ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset or solar midnight calculation fails.
+    /// [`Location::sunset`] and [`Location::solar_midnight`] return these
+    /// failures as [`Error::CalculationFailed`].
     pub fn solar_midnight(&self, location: &Location) -> BadiMoment {
         self.start(location).solar_midnight()
     }
@@ -408,6 +467,11 @@ impl BadiDate {
     /// 15 January 2000), returns the first moment after the jump. If this date
     /// never happens at `location`, returns noon on the next date that does
     /// ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset calculation fails. [`Location::sunset`]
+    /// returns this failure as [`Error::CalculationFailed`].
     pub fn standard_noon(&self, location: &Location) -> BadiMoment {
         self.at_standard_time(NOON, location)
             .expect("noon is within the calendar")
@@ -424,6 +488,11 @@ impl BadiDate {
     /// 1 January 1912), returns the first moment after the jump. If this date
     /// never happens at `location`, returns midnight on the next date that does
     /// ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset calculation fails. [`Location::sunset`]
+    /// returns this failure as [`Error::CalculationFailed`].
     pub fn standard_midnight(&self, location: &Location) -> BadiMoment {
         self.at_standard_time(Time::MIN, location)
             .expect("midnight is within the calendar")
