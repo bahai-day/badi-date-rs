@@ -15,10 +15,10 @@ fn nairobi() -> Location {
     location(-1.2921, 36.8219, jiff::tz::get!("Africa/Nairobi"))
 }
 
-fn assert_dates<T: BadiDateLike>(start: &T, period: Span, expected: [BadiDate; 2]) {
+fn assert_dates<T: BadiDateLike>(start: &T, period: Span, expected: &[BadiDate]) {
     let found: Vec<BadiDate> = start
         .series(period)
-        .take(2)
+        .take(expected.len())
         .map(|value| value.date())
         .collect();
     assert_eq!(found, expected);
@@ -85,10 +85,30 @@ fn weekly_and_monthly_series_follow_calendar_arithmetic() {
         (1.month(), [start, date(183, 19, 18)]),
         (-1.month(), [start, date(183, 17, 18)]),
     ] {
-        assert_dates(&start, period, expected);
-        assert_dates(&datetime, period, expected);
-        assert_dates(&moment, period, expected);
+        assert_dates(&start, period, &expected);
+        assert_dates(&datetime, period, &expected);
+        assert_dates(&moment, period, &expected);
     }
+}
+
+// Years 182 and 187 have five Ayyám-i-Há days; the years between have four.
+// Adding one year repeatedly would clamp day 5 to 4 and keep it there. Each
+// step must instead multiply the period from the original start, reaching day
+// 5 again in 187 (World Centre table).
+#[test]
+fn series_multiplies_each_period_from_the_start() {
+    let start = BadiDate::ayyamiha(182, 5).unwrap();
+    let expected = [
+        start,
+        BadiDate::ayyamiha(183, 4).unwrap(),
+        BadiDate::ayyamiha(184, 4).unwrap(),
+        BadiDate::ayyamiha(185, 4).unwrap(),
+        BadiDate::ayyamiha(186, 4).unwrap(),
+        BadiDate::ayyamiha(187, 5).unwrap(),
+    ];
+    assert_dates(&start, 1.year(), &expected);
+    assert_dates(&start.and_time(noon()), 1.year(), &expected);
+    assert_dates(&start.start(&nairobi()), 1.year(), &expected);
 }
 
 fn zero_repeats<T>(start: T)

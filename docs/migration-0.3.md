@@ -214,11 +214,9 @@ A `BadiMoment` series suppresses duplicate instants when a skipped civil date
 makes two steps land on the same moment. Series end at the supported calendar
 or Jiff `Span` limits and implement `FusedIterator`.
 
-`BadiDate::iter_days()` remains as the forward-only convenience
-`date.series(1.day())`. `BadiDateDaysIterator` and its `DoubleEndedIterator`
-implementation are removed; replace `.iter_days().rev()` with
-`.series(-1.day())`. Keep using `next_day()` and `previous_day()` for
-cursor-style browsing and revisiting dates.
+`BadiDate::iter_days()` is the forward-only convenience
+`date.series(1.day())`. Use `next_day()` and `previous_day()` for cursor-style
+browsing and revisiting dates.
 
 ## Optional Chrono compatibility
 

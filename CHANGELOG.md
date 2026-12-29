@@ -52,7 +52,6 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [971589f][]: Store the month's number in `Error::MonthInvalid` instead of a `BadiMonth`.
 - [971589f][]: Remove `message()` from the errors. Use `to_string()` instead.
 - [776e93f][]: Replace `midnight` with `standard_midnight`, which is 0:00 standard time. During daylight saving time, that is 1:00 on the clock, not 0:00. The new name tells it apart from `solar_midnight`.
-- Remove `BadiDateDaysIterator` and its `DoubleEndedIterator` implementation. Replace `.iter_days().rev()` with `.series(-1.day())`; `next_day` and `previous_day` remain available for cursor-style browsing.
 
 ### Enhancements
 
@@ -83,8 +82,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [ddcf97f][], [963d961][]: Add `BahaiHolyDay::badi_date(year)` and `BahaiHolyDay::gregorian_date(year)`, which return the Badí‘ or Gregorian date of a Holy Day in a Badí‘ year.
 - [515b0dd][]: Add `BadiDate::from_day_of_year`, which creates a date from a year and a day of that year.
 - [f241737][]: Add `first_of_month` and `last_of_month`, which move to the first or last day of the month.
-- [5416806][]: Add `BadiDate::iter_days`, for iterating over consecutive days forward.
-- Add `BadiDateLike::series(period)` to `BadiDate`, `BadiDateTime` and `BadiMoment`, with the public iterator types `BadiDateSeries` and `BadiMomentSeries`. Positive and negative periods iterate in either direction; a zero period repeats the start. `BadiMoment` skips duplicate instants across skipped civil dates.
+- [5416806][], [c5a3d69][]: Add `BadiDateLike::series(period)` to `BadiDate`, `BadiDateTime` and `BadiMoment`, with the public iterator types `BadiDateSeries` and `BadiMomentSeries`. Positive and negative periods iterate in either direction; a zero period repeats the start. `BadiMoment` skips duplicate instants across skipped civil dates. `BadiDate::iter_days()` is the forward-only convenience `date.series(1.day())`.
 - [3433dd0][]: Add `is_confirmed`, which tells whether a year's dates are confirmed by the Bahá’í World Centre (up to 221 BE).
 - [be71b40][]: Add `is_work_suspended`, which tells whether work is suspended on a date.
 - [80e3030][], [8713e3c][]: Add `BadiDate::constant` and `Coordinates::constant`, for fixed values in your code. In a `const`, an invalid value does not compile.
@@ -155,6 +153,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [b5b112d]: https://github.com/bahai-day/badi-date-rs/commit/b5b112d
 [bab0006]: https://github.com/bahai-day/badi-date-rs/commit/bab0006
 [be71b40]: https://github.com/bahai-day/badi-date-rs/commit/be71b40
+[c5a3d69]: https://github.com/bahai-day/badi-date-rs/commit/c5a3d69
 [cd08f47]: https://github.com/bahai-day/badi-date-rs/commit/cd08f47
 [ce3607a]: https://github.com/bahai-day/badi-date-rs/commit/ce3607a
 [ceedf59]: https://github.com/bahai-day/badi-date-rs/commit/ceedf59
