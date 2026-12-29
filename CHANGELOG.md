@@ -4,6 +4,7 @@
 
 - FIX: before 172 BE (2015), the Declaration of the Báb is 7 ‘Aẓamat (23 May) and the Martyrdom of the Báb is 16 Raḥmat (9 July), as the West kept them; both were a day late
 - FIX: a `BadiDate` or `LocalBadiDate` read from JSON is the date that was saved. Its day of the year was 0, so it was not equal to the saved date, had no Holy Day, and a `LocalBadiDate` began on the wrong day. A date that doesn't exist is now an error
+- CHORE: remove the unused dependencies `once_cell` and `time`; make `serde_json` a dev-dependency, as only the tests use it
 
 ## 0.2.7
 
