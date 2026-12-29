@@ -12,9 +12,17 @@ use crate::{
 };
 
 /// Years with their days of Ayyám-i-Há. 168 and 171 BE: 5 when that February
-/// has 29 days (2012), else 4 (2015). 182 and 183 BE: World Centre table
-/// (25 February–1 March 2026; 26 February–1 March 2027).
-const YEARS: [(u16, u16); 4] = [(168, 5), (171, 4), (182, 5), (183, 4)];
+/// has 29 days (2012), else 4 (2015). 182–186 BE: World Centre table,
+/// including four days ending on 29 February 2028.
+const YEARS: [(u16, u16); 7] = [
+    (168, 5),
+    (171, 4),
+    (182, 5),
+    (183, 4),
+    (184, 4),
+    (185, 4),
+    (186, 4),
+];
 
 /// `start + days == end`, and back again: `end - days == start`.
 fn check_days(start: BadiDate, days: i32, end: BadiDate) {

@@ -89,14 +89,25 @@ jobs:
           rustup default stable
       - name: Cache Rust artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Install rumdl
-        run: cargo install rumdl --locked --version 0.4.4
+      - name: Install Just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      - name: Install quality tools
+        run: |
+          cargo install rumdl --locked --version 0.4.4
+          cargo install cargo-rdme --locked --version 2.2.3
+          cargo rdme install-rust-toolchain-for-intralinks
       - name: Check formatting
         run: |
           cargo fmt --check
           for tool in tools/*/; do
             cargo fmt --manifest-path "${tool}Cargo.toml" -- --check
           done
+      - name: Check generated README
+        run: |
+          just readme
+          git diff --exit-code -- README.md
       - name: Run Clippy
         run: |
           cargo clippy --all-targets --all-features -- -D warnings
@@ -146,6 +157,7 @@ jobs:
       - name: Run examples
         run: |
           cargo run --example badi_calendar -- Asia/Kolkata
+          cargo run --example gregorian_calendar -- Australia/Adelaide
           cargo run --example clock_time_on_date
           cargo run --example date_never_happens
           cargo run --example clock_regions_geojson > /dev/null

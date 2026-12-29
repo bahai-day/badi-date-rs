@@ -1,5 +1,5 @@
 //! Stepping through the Holy Days, Feasts, Ayyám-i-Há, the Fast and Naw-Rúz
-//! of the next nine years, 183–191 BE (Naw-Rúz 2026 to 2035), forward and
+//! of the next nine years, 184–192 BE (Naw-Rúz 2027 to 2036), forward and
 //! back.
 //!
 //! The expected days come from the official sources, not from the crate
@@ -18,8 +18,8 @@ use crate::{
     test_support::{OfficialYear, official_years},
 };
 
-const FIRST: u16 = 183;
-const LAST: u16 = 191;
+const FIRST: u16 = 184;
+const LAST: u16 = 192;
 
 fn official(year: u16) -> OfficialYear {
     official_years()
@@ -62,7 +62,7 @@ const FIXED: [(BahaiHolyDay, u64, u64); 8] = [
     (BahaiHolyDay::AscensionOfAbdulBaha, 14, 6),
 ];
 
-/// Every Holy Day of 183–191 BE, in order.
+/// Every Holy Day of 184–192 BE, in order.
 fn holy_days() -> Vec<(Date, BahaiHolyDay)> {
     let mut days = Vec::new();
     for year in FIRST..=LAST {
@@ -78,7 +78,7 @@ fn holy_days() -> Vec<(Date, BahaiHolyDay)> {
     days
 }
 
-/// Every Feast of 183–191 BE, in order: the first of months 1–18, and of
+/// Every Feast of 184–192 BE, in order: the first of months 1–18, and of
 /// ‘Alá’, the day after Ayyám-i-Há.
 fn feasts() -> Vec<Date> {
     let mut days = Vec::new();
@@ -92,12 +92,12 @@ fn feasts() -> Vec<Date> {
     days
 }
 
-/// The day before Naw-Rúz 183, where stepping forward starts.
+/// The day before Naw-Rúz 184, where stepping forward starts.
 fn before_first() -> BadiDate {
     badi(day_before(official(FIRST).naw_ruz))
 }
 
-/// Naw-Rúz 192, where stepping back starts.
+/// Naw-Rúz 193, where stepping back starts.
 fn after_last() -> BadiDate {
     badi(official(LAST + 1).naw_ruz)
 }

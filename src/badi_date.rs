@@ -96,7 +96,7 @@ impl BadiDate {
     /// ```
     /// use badi_date::{BadiDate, BadiMonth};
     ///
-    /// assert_eq!(BadiDate::naw_ruz(183)?, BadiDate::new(183, BadiMonth::Baha, 1)?);
+    /// assert_eq!(BadiDate::naw_ruz(184)?, BadiDate::new(184, BadiMonth::Baha, 1)?);
     /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///

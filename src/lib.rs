@@ -1,9 +1,16 @@
-//! The Badí‘ (Bahá’í) calendar for Rust.
+//! Rust implementation of the Badí‘ (Bahá’í) calendar.
 //!
-//! Convert between Badí‘ and Gregorian dates, add months in either calendar,
-//! and calculate local sunset, sunrise, and solar noon. Look up Bahá’í Holy
+//! Convert between Badí‘ and Gregorian dates, perform arithmetic in either calendar,
+//! and calculate local sunset and sunrise, which use clock times at
+//! designated high latitude regions automatically. Look up Bahá’í Holy
 //! Days, Feasts, Ayyám-i-Há, and the Fast for years 1 to 1155 of the Bahá’í
 //! Era (March 1844 to March 2999).
+//!
+//! The Bahá’í calendar, known as the Badí‘ calendar, is a solar calednar
+//! introduced by the Báb. Bahá’u’lláh confirmed and adopted it, fixing its
+//! commencement in 1844. Each year has 19 months of 19 days each,
+//! plus several intercalary days (Ayyám-i-Há) before the last month. See the
+//! [calendar overview](#the-badí-calendar-at-a-glance).
 //!
 //! Upgrading from 0.2? See the [0.3 migration guide](migration_0_3).
 //! Why the switch to Jiff? Chrono is no longer maintained, see [`chrono-compat`](#cargo-features)
@@ -18,7 +25,7 @@
 //! ```
 //!
 //! A Badí‘ day runs from **sunset to sunset**. Its Gregorian date is the day
-//! it **ends**. For example, Naw-Rúz (New Year) falls on 21 March 2026, so
+//! it **ends**. For example, Naw-Rúz (New Year) falls on 21 March 2027, so
 //! it begins at local sunset on 20 March. To find that sunset in Nairobi,
 //! put this in `src/main.rs` and run `cargo run`:
 //!
@@ -27,16 +34,16 @@
 //! use jiff::{civil::Date, tz};
 //!
 //! fn main() -> Result<(), Box<dyn std::error::Error>> {
-//!     let date = BadiDate::try_from(Date::new(2026, 3, 21)?)?;
+//!     let date = BadiDate::try_from(Date::new(2027, 3, 21)?)?;
 //!     assert_eq!(date.holy_day(), Some(BahaiHolyDay::NawRuz));
-//!     assert_eq!(date.to_string(), "183-01-01");
+//!     assert_eq!(date.to_string(), "184-01-01");
 //!
 //!     let nairobi = Location::new(
 //!         Coordinates::new(-1.2921, 36.8219)?,
 //!         tz::get!("Africa/Nairobi"),
 //!     );
 //!     let start = date.start(&nairobi);
-//!     assert_eq!(start.zoned().date(), Date::new(2026, 3, 20)?);
+//!     assert_eq!(start.zoned().date(), Date::new(2027, 3, 20)?);
 //!     println!("Naw-Rúz begins at {}", start.zoned());
 //!     println!("Today in Nairobi: {}", nairobi.now().date());
 //!     Ok(())
@@ -51,9 +58,9 @@
 //!
 //! | Type | Use it for | Jiff counterpart |
 //! |---|---|---|
-//! | [`BadiDate`] | A calendar date, such as 1 Bahá 183 | [`jiff::civil::Date`] |
-//! | [`BadiDateTime`] | A date and a wall-clock time, such as 19:00 on 1 Bahá 183 | [`jiff::civil::DateTime`] |
-//! | [`BadiMoment`] | An exact instant at a location, such as sunset in Vancouver | [`jiff::ZonedDateTime`] |
+//! | [`BadiDate`] | A calendar date without a time or location, such as 1 Bahá 184 | [`jiff::civil::Date`] |
+//! | [`BadiDateTime`] | A date and a wall-clock time at no particular location, such as `184-06-16 13:06` (13:06 on 16 Raḥmat 184 B.E. -- 9 July, 2027 -- Martyrdom of the Báb). | [`jiff::civil::DateTime`] |
+//! | [`BadiMoment`] | An exact instant at a [`Location`] (coordinates and a time zone), such as sunset in Vancouver | [`jiff::ZonedDateTime`] |
 //!
 //! Import [`BadiDateLike`] for methods shared by all three types, such as
 //! `holy_day`, `next_feast`, and `checked_add`. To list observances for a
@@ -63,20 +70,43 @@
 //!
 //! Arithmetic uses [Badí‘ calendar units](BadiDateLike#adding-and-subtracting)
 //! unless the method name includes `gregorian`. One Badí‘ month after
-//! Naw-Rúz 183 is 1 Jalál (9 April). One Gregorian month after Naw-Rúz
+//! Naw-Rúz 184 is 1 Jalál (9 April). One Gregorian month after Naw-Rúz
 //! is 13 Jalál (21 April).
 //!
 //! ```
 //! use badi_date::{BadiDate, BadiDateLike, BadiMonth};
 //! use jiff::ToSpan;
 //!
-//! let naw_ruz = BadiDate::naw_ruz(183)?;
+//! let naw_ruz = BadiDate::naw_ruz(184)?;
 //!
-//! assert_eq!(naw_ruz + 1.month(), BadiDate::new(183, BadiMonth::Jalal, 1)?);
+//! assert_eq!(naw_ruz + 1.month(), BadiDate::new(184, BadiMonth::Jalal, 1)?);
 //! assert_eq!(
 //!     naw_ruz.checked_add_gregorian(1.month())?,
-//!     BadiDate::new(183, BadiMonth::Jalal, 13)?,
+//!     BadiDate::new(184, BadiMonth::Jalal, 13)?,
 //! );
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! ## Iterating in either direction
+//!
+//! Use [`BadiDateLike::series`] to iterate forward or backward. Each value is
+//! calculated from the starting value. [`BadiDate::iter_days`] is the
+//! forward-only convenience for consecutive days.
+//!
+//! ```
+//! use badi_date::{BadiDate, BadiDateLike, BadiMonth};
+//! use jiff::ToSpan;
+//!
+//! let start = BadiDate::naw_ruz(185)?;
+//! let forward: Vec<_> = start.series(1.month()).take(3).collect();
+//! assert_eq!(forward, [
+//!     start,
+//!     BadiDate::new(185, BadiMonth::Jalal, 1)?,
+//!     BadiDate::new(185, BadiMonth::Jamal, 1)?,
+//! ]);
+//!
+//! let backward: Vec<_> = start.series(-1.day()).take(2).collect();
+//! assert_eq!(backward, [start, BadiDate::new(184, BadiMonth::Ala, 19)?]);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
@@ -86,8 +116,8 @@
 //! are a little longer or shorter than 24 hours. It follows that:
 //!
 //! - **In spring, the sun sets later each day.** If sunset is at 19:00 today
-//!   and 19:02 tomorrow, the date lasts 24 hours and 2 minutes. It has two
-//!   19:01s: one today, just after it starts, and one tomorrow, just before
+//!   and 19:02 tomorrow, the date lasts 24 hours and 2 minutes. 19:01
+//!   occurs _twice_: once today, just after it starts, and again tomorrow, just before
 //!   it ends.
 //! - **In fall, the sun sets earlier each day.** If sunset is at 19:02 today
 //!   and 19:00 tomorrow, the date lasts 23 hours and 58 minutes. It has no
@@ -109,13 +139,13 @@
 //!     Coordinates::new(-23.5505, -46.6333)?,
 //!     tz::get!("America/Sao_Paulo"),
 //! );
-//! let naw_ruz = BadiDate::naw_ruz(183)?;
+//! let naw_ruz = BadiDate::naw_ruz(184)?;
 //! let seven_pm = Time::new(19, 0, 0, 0)?;
 //! let moments = naw_ruz.and_time(seven_pm).and_location(&sao_paulo)?;
 //!
 //! // In São Paulo, 19:00 falls on the opening evening of Naw-Rúz.
 //! let meeting = moments.one().expect("one meeting time on this date");
-//! assert_eq!(meeting.zoned().date(), Date::new(2026, 3, 20)?);
+//! assert_eq!(meeting.zoned().date(), Date::new(2027, 3, 20)?);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
@@ -125,7 +155,7 @@
 //!   In a `const`, [`BadiDate::constant`] and [`Coordinates::constant`]
 //!   reject invalid values at compile time. Called at runtime, they panic
 //!   on invalid input.
-//! - `checked_add` and `checked_sub` return a [`Error`] if the result
+//! - `checked_add` and `checked_sub` return an [`Error`] if the result
 //!   falls outside the supported range. The `+` and `-` operators panic.
 //! - `holy_day()` returns `None` on an ordinary day. If the Sun never sets,
 //!   `Location::real_sunset` returns `Ok(None)`.
@@ -140,6 +170,8 @@
 //! Other programs in the [`examples`](https://github.com/bahai-day/badi-date-rs/tree/main/examples)
 //! directory run with `cargo run --example <name>`:
 //!
+//! - [`gregorian_calendar`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/gregorian_calendar.rs):
+//!   print the current Gregorian year with Bahá’í events and today highlighted.
 //! - [`clock_time_on_date`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/clock_time_on_date.rs):
 //!   find a clock time that occurs twice or never in Istanbul.
 //! - [`date_never_happens`](https://github.com/bahai-day/badi-date-rs/blob/main/examples/date_never_happens.rs):
@@ -149,18 +181,21 @@
 //!
 //! # The Badí‘ calendar at a glance
 //!
-//! The Badí‘ calendar is a solar calendar. Year 1 BE began at sunset on
+//! The Badí‘ calendar (also known as the Bahá’í calendar) is a solar calendar. Year 1 BE began at sunset on
 //! 20 March 1844. Its first day, 1 Bahá, corresponds to 21 March 1844.
 //!
 //! | Part | How it works |
 //! |---|---|
-//! | Week | Saturday, Jalál (“Glory”), through Friday, Istiqlál (“Independence”). |
-//! | Months | 19 months of 19 days each, from Bahá (“Splendour”) to ‘Alá’ (“Loftiness”). |
-//! | Ayyám-i-Há | Four or five intercalary days between Mulk (“Dominion”) and ‘Alá’ complete the solar year. Bahá’ís celebrate with fellowship and gifts. |
+//! | Day | Begins and ends at local sunset. “_In regions where the days and nights grow long, let times of prayer be gauged by clocks..._” ([Bahá’u’lláh, The Kitáb-i-Aqdas, ¶10](https://www.bahai.org/r/151718082)). In this crate, at latitudes of 60° and above, a fallback of 18:00 replaces sunset, and 06:00 replaces sunrise. [`ClockRegion`] designates exceptions decided by their respective National Spiritual Assemblies. |
+//! | Week | 7 days. Saturday, Jalál (“Glory”), through Friday, Istiqlál (“Independence”). |
+//! | Month | 19 months of 19 days each, from Bahá (“Splendour”) to ‘Alá’ (“Loftiness”). |
+//! | Nineteen Day Feast | A gathering held by each Bahá’í locality on the first day of each month that serves as “[the bedrock of Bahá’í community life](https://www.bahai.org/action/institutional-capacity/nineteen-day-feast).” Each Feast includes three parts: devotional, consultative, and social. |
+//! | Ayyám-i-Há | Four or five intercalary days between Mulk (“Dominion”) and ‘Alá’ complete the solar year, during which Bahá’ís are “to provide good cheer for themselves, their kindred and, beyond them, the poor and needy....” |
 //! | The Fast | Bahá’ís fast from sunrise to sunset during the 19 days of ‘Alá’, the last month. |
-//! | Nineteen Day Feast | The first day of each of the 19 months. Ayyám-i-Há has no Feast. |
 //! | Holy Days | Eleven each year. Work is suspended on nine of them. |
-//! | [Cycles of years](BadiCycle) | 19 named years, from Alif (“A”) to Váḥid (“Unity”), make a Váḥid. 19 Váḥids make a Kull-i-S͟hay’ (361 years). |
+//! | Naw-Rúz | Literally, “New Day.” The Bahá’í New Year on which a feast of celebration is held. One of the nine Holy Days on which work is suspended. |
+//! | Twin Holy Birthdays | The Birth of the Báb and the Birth of Bahá’u’lláh, two of the nine Holy Days on which work is suspended. The only dates on a lunar schedule, taking place on the first and second day following the eighth new moon after Naw-Rúz. |
+//! | [Váḥid and Kull-i-S͟hay’](BadiCycle) | Cycles of years. 19 named years, from Alif (“A”) to Váḥid (“Unity”), make a Váḥid. 19 Váḥids (361 years) make a Kull-i-S͟hay’ (“all things”). |
 //!
 //! ## How the dates are set
 //!
@@ -254,8 +289,8 @@
 //!
 //! | Type | JSON shape |
 //! |---|---|
-//! | [`BadiDate`] | `"183-14-05"` |
-//! | [`BadiDateTime`] | `{"date":"183-14-05","time":"19:00:00"}` |
+//! | [`BadiDate`] | `"184-14-05"` |
+//! | [`BadiDateTime`] | `{"date":"184-14-05","time":"19:00:00"}` |
 //! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
 //! | [`BahaiHolyDay`] | `"Ridvan9th"` |
@@ -278,7 +313,7 @@
 //!     Coordinates::new(-33.8688, 151.2093)?,
 //!     tz::get!("Australia/Sydney"),
 //! );
-//! let evening = Date::new(2026, 3, 20)?.at(18, 0, 0, 0);
+//! let evening = Date::new(2027, 3, 20)?.at(18, 0, 0, 0);
 //! let zoned = sydney.time_zone().to_zoned_datetime(evening)?;
 //! let moment = BadiMoment::at(zoned, &sydney)?;
 //!
@@ -288,7 +323,7 @@
 //! assert_eq!(back.location(), &sydney);
 //!
 //! assert_eq!(json, r#"{
-//!   "moment": "2026-03-20T18:00:00+11:00",
+//!   "moment": "2027-03-20T18:00:00+11:00",
 //!   "location": {
 //!     "coordinates": {
 //!       "latitude": -33.8688,

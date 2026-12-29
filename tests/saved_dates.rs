@@ -33,7 +33,7 @@ saved_in!(Cs, "badi_date::serde::cs");
 saved_in!(Rb, "badi_date::serde::rb");
 
 /// 2 Ayyám-i-Há and 1 ‘Alá’ 182 are saved as these texts and read back, and
-/// so is every day of 182 to 184 BE, and of the first and last years.
+/// so is every day of 182 to 186 BE, and of the first and last years.
 fn check<T>(ayyam_i_ha: &str, ala: &str)
 where
     T: DeserializeOwned + From<BadiDate> + PartialEq + Serialize + std::fmt::Debug,
@@ -47,7 +47,7 @@ where
         assert_eq!(serde_json::from_str::<T>(json).unwrap(), T::from(date));
     }
     let mut days = 0;
-    for year in [1, 182, 183, 184, 1155] {
+    for year in [1, 182, 183, 184, 185, 186, 1155] {
         let first = BadiDate::new(year, BadiMonth::Baha, 1).unwrap();
         for date in first.iter_days().take_while(|date| date.year() == year) {
             let json = serde_json::to_string(&T::from(date)).unwrap();
@@ -59,7 +59,7 @@ where
             days += 1;
         }
     }
-    assert!(days >= 5 * 365);
+    assert!(days >= 7 * 365);
 }
 
 fn refuses<T: DeserializeOwned + std::fmt::Debug>(texts: &[&str]) {

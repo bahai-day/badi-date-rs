@@ -166,6 +166,8 @@ fn case_places() -> Vec<(&'static str, Location, &'static [&'static str])> {
                 "2026-03-08",
                 "2026-11-01",
                 "2026-12-21",
+                "2027-03-14",
+                "2027-11-07",
             ],
         ),
         // Iran's clocks skipped midnight as daylight saving began, the night
@@ -189,12 +191,18 @@ fn case_places() -> Vec<(&'static str, Location, &'static [&'static str])> {
         (
             "Sydney",
             location(-33.8688, 151.2093, get!("Australia/Sydney")),
-            &["2026-04-05", "2026-10-04", "2026-12-21"],
+            &[
+                "2026-04-05",
+                "2026-10-04",
+                "2026-12-21",
+                "2028-04-02",
+                "2028-10-01",
+            ],
         ),
         (
             "Quito",
             location(-0.1807, -78.4678, get!("America/Guayaquil")),
-            &["2026-06-21"],
+            &["2026-06-21", "2029-03-20"],
         ),
         // Beyond 60°. Alaska and Finland at 18:00 standard time, 19:00 in
         // summer, also on the days the clocks change; Finland at sunset

@@ -36,10 +36,10 @@ use jiff::{SignedDuration, civil::{Date, Time}, tz};
 
 let zone = tz::get!("Europe/Berlin");
 let berlin = Location::new(Coordinates::new(52.5200, 13.4050)?, zone.clone());
-let civil = Date::new(2026, 3, 20)?.at(18, 0, 0, 0);
+let civil = Date::new(2027, 3, 20)?.at(18, 0, 0, 0);
 let moment = zone.to_zoned_datetime(civil)?;
 let badi = BadiMoment::at(moment, &berlin)?;
-assert_eq!(badi.date().to_string(), "182-19-19");
+assert_eq!(badi.date().to_string(), "183-19-19");
 
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
 let local = later.local();
@@ -88,14 +88,14 @@ use jiff::{civil::Date, tz};
 
 let zone = tz::get!("America/Mexico_City");
 let location = Location::new(Coordinates::new(19.4326, -99.1332)?, zone.clone());
-let now = zone.to_zoned_datetime(Date::new(2026, 3, 20)?.at(18, 0, 0, 0))?;
+let now = zone.to_zoned_datetime(Date::new(2027, 3, 20)?.at(18, 0, 0, 0))?;
 
 let badi = BadiMoment::at(now, &location)?;
 let feast = badi.date().next_feast()?;
 let begins = feast.start(&location);
 
-assert_eq!(feast, BadiDate::new(183, BadiMonth::Baha, 1)?);
-assert_eq!(begins.zoned().date(), Date::new(2026, 3, 20)?);
+assert_eq!(feast, BadiDate::new(184, BadiMonth::Baha, 1)?);
+assert_eq!(begins.zoned().date(), Date::new(2027, 3, 20)?);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
@@ -201,12 +201,12 @@ Each value is calculated from the start in constant work and memory.
 use badi_date::{BadiDate, BadiDateLike};
 use jiff::ToSpan;
 
-let start = BadiDate::naw_ruz(183)?;
+let start = BadiDate::naw_ruz(184)?;
 let forward: Vec<_> = start.series(1.week()).take(3).collect();
 assert_eq!(forward, [start, start + 1.week(), start + 2.weeks()]);
 
 let backward: Vec<_> = start.series(-1.day()).take(2).collect();
-assert_eq!(backward, [start, BadiDate::new(182, badi_date::BadiMonth::Ala, 19)?]);
+assert_eq!(backward, [start, BadiDate::new(183, badi_date::BadiMonth::Ala, 19)?]);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
@@ -249,7 +249,7 @@ let tokyo = Location::new(
     Coordinates::new(35.6895, 139.6917)?,
     chrono_compat::to_jiff_time_zone(Tokyo)?,
 );
-let moment = Utc.with_ymd_and_hms(2026, 3, 21, 0, 0, 0).unwrap();
+let moment = Utc.with_ymd_and_hms(2027, 3, 21, 0, 0, 0).unwrap();
 let badi = BadiMoment::at_chrono(moment, &tokyo)?;
 let back = DateTime::<Tz>::try_from(badi)?;
 assert_eq!(back, moment.with_timezone(&Tokyo));

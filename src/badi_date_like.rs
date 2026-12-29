@@ -147,10 +147,10 @@ pub trait BadiDateLike: Clone {
     /// use badi_date::{BadiDate, BadiDateLike, BadiMonth};
     /// use jiff::ToSpan;
     ///
-    /// // Naw-Rúz 183 is 21 March 2026. A Gregorian month later is 21 April.
-    /// let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1)?;
+    /// // Naw-Rúz 184 is 21 March 2027. A Gregorian month later is 21 April.
+    /// let naw_ruz = BadiDate::new(184, BadiMonth::Baha, 1)?;
     /// let later = naw_ruz.checked_add_gregorian(1.month())?;
-    /// assert_eq!(later, BadiDate::new(183, BadiMonth::Jalal, 13)?);
+    /// assert_eq!(later, BadiDate::new(184, BadiMonth::Jalal, 13)?);
     /// # Ok::<(), badi_date::Error>(())
     /// ```
     ///

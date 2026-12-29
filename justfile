@@ -20,10 +20,12 @@ binstall crate bin=crate:
 # Copy the crate's front-page docs (src/lib.rs) into README.md.
 # cargo-rdme links each type to the private module it is written in
 # (badi_date/badi_date/struct.X.html); docs.rs shows it at the top level
-# (badi_date/struct.X.html), so the sed fixes those links.
+# (badi_date/struct.X.html), so the sed substitution fixes those links.
+# Writing and renaming a temporary file works with both BSD and GNU sed.
 readme:
     cargo rdme --intralinks-all-features
-    sed -i '' -E 's#(https://docs\.rs/badi-date/latest/badi_date/)([a-z_]+/)+((struct|enum|trait|fn|type|constant)\.)#\1\3#g' README.md
+    sed -E 's#(https://docs\.rs/badi-date/latest/badi_date/)([a-z_]+/)+((struct|enum|trait|fn|type|constant)\.)#\1\3#g' README.md > README.md.new
+    mv README.md.new README.md
 
 # Build the docs as docs.rs does and open them in the browser (needs nightly
 # Rust, for the links to Jiff)

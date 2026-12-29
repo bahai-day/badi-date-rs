@@ -21,7 +21,7 @@ fn main() {
     );
     // In April the sunsets get later there, and in September earlier.
     for month in [BadiMonth::Jamal, BadiMonth::Mashiyyat] {
-        let date = BadiDate::new(183, month, 1).unwrap();
+        let date = BadiDate::new(184, month, 1).unwrap();
         // The date's two sunsets: always one moment each.
         let start = date.start(&istanbul);
         let end = date.end(&istanbul).unwrap();

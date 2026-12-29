@@ -1,6 +1,6 @@
 # badi-date CHANGELOG
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-29)
 
 This is a major rewrite of badi-date, and code written for 0.2 will need changes. It replaces Chrono with Jiff, extends the calendar to 1155 BE, and adds dates with a time (`BadiMoment` and `BadiDateTime`), locations, sunrise and sunset, weekdays and events.
 
@@ -91,7 +91,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [3fcdc57][], [29736cc][]: Implement `Copy` and `Hash` for `BadiDate`.
 - [59cdec0][], [971589f][]: Implement `std::error::Error` and `Clone` for `Error`.
 - [3fcdc57][]: Add `badi_date::prelude`, for importing the main types and traits in one line.
-- [442f521][], [46fb536][], [4ad4efb][]: Add the examples `badi_calendar`, `clock_time_on_date`, `date_never_happens` and `clock_regions_geojson`.
+- [442f521][], [46fb536][], [4ad4efb][]: Add the examples `badi_calendar`, `gregorian_calendar`, `clock_time_on_date`, `date_never_happens` and `clock_regions_geojson`.
 
 ### Performance
 
