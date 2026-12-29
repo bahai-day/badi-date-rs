@@ -95,6 +95,8 @@
 //!   is just after it ends.
 //! - **Where clocks change for daylight saving time**, an hour is missing on the
 //!   “spring forward” day and happens twice on the “fall back” day.
+//! - **Where a clock repeats a civil day**, a wall-clock time near sunset can
+//!   occur three times: twice on the repeated day and once on the next day.
 //!
 //! That's why [`BadiDateTime::and_location`] and its shorthand [`Location::at`]
 //! return [`LocalMoments`]. Use `one()` if you need exactly one match:

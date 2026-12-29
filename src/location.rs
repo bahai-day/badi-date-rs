@@ -168,8 +168,8 @@ impl Location {
     /// at this location.
     ///
     /// Shorthand for `BadiDate::new(year, month, day)?.and_time(time).and_location(self)`.
-    /// Returns [`LocalMoments::None`], [`LocalMoments::One`], or
-    /// [`LocalMoments::Two`].
+    /// Returns [`LocalMoments::None`], [`LocalMoments::One`],
+    /// [`LocalMoments::Two`], or [`LocalMoments::Multiple`].
     ///
     /// # Errors
     ///

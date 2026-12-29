@@ -62,7 +62,7 @@ fn moment_to_date() {
 }
 
 // 2. Round trip: moment, then date and clock time, then back at the same
-// location gives the same moment, alone or as one of two.
+// location gives the same moment, alone or among the returned moments.
 #[test]
 fn round_trip() {
     for (name, location, day) in cases() {
@@ -73,6 +73,7 @@ fn round_trip() {
             let found = match &back {
                 crate::LocalMoments::One(a) => a == &badi,
                 crate::LocalMoments::Two { earlier, later } => earlier == &badi || later == &badi,
+                crate::LocalMoments::Multiple(moments) => moments.contains(&badi),
                 crate::LocalMoments::None => false,
             };
             assert!(found, "{name} {day}: {moment} came back as {back:?}");
@@ -106,14 +107,13 @@ fn through_one_day() {
         let mut returned = BTreeSet::new();
         for minute in 0..24 * 60 {
             let clock: Time = first_clock + SignedDuration::from_mins(minute);
-            let moments: Vec<Timestamp> =
-                match date.and_time(clock).and_location(&location).unwrap() {
-                    crate::LocalMoments::One(a) => vec![a.zoned().timestamp()],
-                    crate::LocalMoments::Two { earlier, later } => {
-                        vec![earlier.zoned().timestamp(), later.zoned().timestamp()]
-                    }
-                    crate::LocalMoments::None => vec![],
-                };
+            let moments: Vec<Timestamp> = date
+                .and_time(clock)
+                .and_location(&location)
+                .unwrap()
+                .into_iter()
+                .map(|moment| moment.zoned().timestamp())
+                .collect();
             for moment in &moments {
                 assert!(
                     start <= *moment && *moment < end,

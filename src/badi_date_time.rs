@@ -43,8 +43,9 @@ impl BadiDateTime {
     /// Resolves this date and wall-clock time at `location`.
     ///
     /// Because sunset shifts slightly each day (and clocks shift for daylight
-    /// saving time), a wall-clock time on a Badí‘ date can occur once, twice
-    /// (returned in chronological order), or not at all. See [`LocalMoments`].
+    /// saving time), a wall-clock time on a Badí‘ date can occur once, twice,
+    /// or not at all. A repeated civil day can produce three or more occurrences.
+    /// All moments are returned in chronological order. See [`LocalMoments`].
     ///
     /// # Errors
     ///
@@ -65,18 +66,19 @@ impl BadiDateTime {
         moments.retain(|moment| {
             start.timestamp() <= moment.timestamp() && moment.timestamp() < end.timestamp()
         });
+        moments.sort_by_key(|moment| moment.timestamp());
+        moments.dedup_by_key(|moment| moment.timestamp());
         let at = |moment: ZonedDateTime| {
             BadiMoment::within(moment, location, self.date, start.clone(), end.clone())
         };
-        // Three or more would need the clock to show the same time three
-        // times within one Badí‘ day; no time zone does. The first and last are kept.
         Ok(match moments.as_slice() {
             [] => LocalMoments::None,
             [only] => LocalMoments::One(at(only.clone())),
-            [first, .., last] => LocalMoments::Two {
-                earlier: at(first.clone()),
-                later: at(last.clone()),
+            [earlier, later] => LocalMoments::Two {
+                earlier: at(earlier.clone()),
+                later: at(later.clone()),
             },
+            _ => LocalMoments::Multiple(moments.into_iter().map(at).collect()),
         })
     }
 }
@@ -301,11 +303,7 @@ mod tests {
                 let halfway = start + start.duration_until(end) / 2;
                 let found = date.and_time(halfway).and_location(&place).unwrap();
                 let expected = if start < end { 2 } else { 0 };
-                let count = match found {
-                    LocalMoments::None => 0,
-                    LocalMoments::One(_) => 1,
-                    LocalMoments::Two { .. } => 2,
-                };
+                let count = found.into_iter().count();
                 assert_eq!(count, expected, "{city} {day}: {start} to {end}");
             }
         }
@@ -342,8 +340,8 @@ mod tests {
             local.and_location(&ushuaia()).unwrap(),
             LocalMoments::One(badi)
         );
-        // Everywhere, every three hours through a day: the moment is the
-        // one, or one of the two.
+        // Everywhere, every three hours through a day: the moment is among
+        // those returned.
         for (name, place) in world() {
             for hour in (0..24).step_by(3) {
                 let moment = moment + SignedDuration::from_hours(hour);

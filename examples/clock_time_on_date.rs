@@ -1,5 +1,5 @@
-//! A clock time on a Badí‘ date, at a location, can happen once, twice or
-//! never.
+//! A clock time on a Badí‘ date, at a location, can happen once, twice, three
+//! or more times, or never.
 //!
 //! A Badí‘ date runs from one sunset to the next, and sunset moves a little
 //! each day. So a clock time close to sunset can fall both just after the
@@ -7,9 +7,9 @@
 //! the ending one and before the starting one (never). A clock time far
 //! from sunset, such as noon, happens once.
 //!
-//! The date's start and end (its sunsets) are always one moment each. Only
-//! placing a clock time on the date can give two or none, so that returns
-//! `LocalMoments`: `One`, `Two` or `None`.
+//! The date's start and end (its sunsets) are always one moment each. Placing
+//! a clock time on the date returns `LocalMoments`: `None`, `One`, `Two`, or
+//! `Multiple`. A repeated civil day can produce three occurrences.
 
 use badi_date::{BadiDate, BadiMonth, Coordinates, LocalMoments, Location};
 use jiff::{Unit, civil::Time, tz};
@@ -39,6 +39,12 @@ fn main() {
                 LocalMoments::One(moment) => println!("  {time} once: {}", moment.zoned()),
                 LocalMoments::Two { earlier, later } => {
                     println!("  {time} twice: {} and {}", earlier.zoned(), later.zoned());
+                }
+                LocalMoments::Multiple(moments) => {
+                    println!("  {time} {} times:", moments.len());
+                    for moment in moments {
+                        println!("    {}", moment.zoned());
+                    }
                 }
                 LocalMoments::None => println!("  {time} never"),
             }

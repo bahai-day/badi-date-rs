@@ -218,6 +218,14 @@ or Jiff `Span` limits and implement `FusedIterator`.
 `date.series(1.day())`. Use `next_day()` and `previous_day()` for cursor-style
 browsing and revisiting dates.
 
+## Resolving a local clock time
+
+`LocalMoments::Multiple(Vec<T>)` holds three or more occurrences in
+chronological order when a repeated civil day produces them. `one()` returns
+`None` for `Multiple`; `earliest()`, `latest()`, `map()` and iteration include
+every occurrence. `LocalMoments` is `Clone` but not `Copy`, because `Multiple`
+owns a `Vec`.
+
 ## Optional Chrono compatibility
 
 Enable the feature explicitly:

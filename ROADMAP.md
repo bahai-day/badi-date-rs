@@ -17,6 +17,8 @@ What is left to do.
 - Done: add Jiff-style `series(period)` on all three date types, with
   `BadiDate::iter_days()` as the forward convenience and duplicate-instant
   suppression for `BadiMoment`.
+- Done: preserve three or more local moments with `LocalMoments::Multiple`,
+  in chronological order and without duplicates.
 
 ## Documentation
 

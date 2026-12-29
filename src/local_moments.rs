@@ -1,15 +1,21 @@
-use std::{array, iter::Flatten};
+use std::{
+    array,
+    iter::{Chain, Flatten},
+    vec,
+};
 
 /// The result of resolving a wall-clock time on a Badí‘ date at a location.
 ///
 /// Near sunset (when sunset moves later or earlier than the day before) or
 /// during a daylight saving time transition, a given wall-clock time on a
-/// Badí‘ date can occur zero, one, or two times.
+/// Badí‘ date can occur zero, one, or two times. A repeated civil day can
+/// produce three or more occurrences.
 ///
 /// In [`LocalMoments::Two`], `earlier` is always chronologically before
-/// `later`. Note that the two moments can fall on two different Gregorian
-/// calendar days, not only during a daylight saving time fold.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+/// `later`. All variants with more than one moment are in chronological order.
+/// The moments can fall on different Gregorian calendar days, not only during
+/// a daylight saving time fold.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum LocalMoments<T> {
     /// The wall-clock time does not occur on this date at this location.
     None,
@@ -22,18 +28,21 @@ pub enum LocalMoments<T> {
         /// The later occurrence.
         later: T,
     },
+    /// The wall-clock time occurs at least three times, in chronological order
+    /// and without duplicate moments.
+    Multiple(Vec<T>),
 }
 
 impl<T> LocalMoments<T> {
-    /// Returns the moment if there is exactly one, or `None` if there are zero or two.
+    /// Returns the moment if there is exactly one, or `None` otherwise.
     pub fn one(self) -> Option<T> {
         match self {
             Self::One(moment) => Some(moment),
-            Self::None | Self::Two { .. } => None,
+            Self::None | Self::Two { .. } | Self::Multiple(_) => None,
         }
     }
 
-    /// Returns the single moment, the earlier of two moments, or `None`.
+    /// Returns the first moment, or `None` if the wall-clock time never occurs.
     pub fn earliest(self) -> Option<T> {
         match self {
             Self::None => None,
@@ -41,14 +50,16 @@ impl<T> LocalMoments<T> {
             | Self::Two {
                 earlier: moment, ..
             } => Some(moment),
+            Self::Multiple(moments) => moments.into_iter().next(),
         }
     }
 
-    /// Returns the single moment, the later of two moments, or `None`.
+    /// Returns the last moment, or `None` if the wall-clock time never occurs.
     pub fn latest(self) -> Option<T> {
         match self {
             Self::None => None,
             Self::One(moment) | Self::Two { later: moment, .. } => Some(moment),
+            Self::Multiple(mut moments) => moments.pop(),
         }
     }
 
@@ -61,21 +72,25 @@ impl<T> LocalMoments<T> {
                 earlier: convert(earlier),
                 later: convert(later),
             },
+            Self::Multiple(moments) => {
+                LocalMoments::Multiple(moments.into_iter().map(convert).collect())
+            }
         }
     }
 }
 
-/// Gives the moments in order: none, one, or the earlier and then the later.
+/// Gives every moment in chronological order.
 impl<T> IntoIterator for LocalMoments<T> {
     type Item = T;
-    type IntoIter = Flatten<array::IntoIter<Option<T>, 2>>;
+    type IntoIter = Chain<Flatten<array::IntoIter<Option<T>, 2>>, vec::IntoIter<T>>;
 
     fn into_iter(self) -> Self::IntoIter {
-        let moments = match self {
-            Self::None => [None, None],
-            Self::One(moment) => [Some(moment), None],
-            Self::Two { earlier, later } => [Some(earlier), Some(later)],
+        let (moments, multiple) = match self {
+            Self::None => ([None, None], Vec::new()),
+            Self::One(moment) => ([Some(moment), None], Vec::new()),
+            Self::Two { earlier, later } => ([Some(earlier), Some(later)], Vec::new()),
+            Self::Multiple(moments) => ([None, None], moments),
         };
-        moments.into_iter().flatten()
+        moments.into_iter().flatten().chain(multiple)
     }
 }

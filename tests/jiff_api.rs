@@ -117,9 +117,9 @@ fn local_moments_helpers_have_one_unambiguous_meaning() {
         earlier: 3,
         later: 7,
     };
-    assert_eq!(two.one(), None);
-    assert_eq!(two.earliest(), Some(3));
-    assert_eq!(two.latest(), Some(7));
+    assert_eq!(two.clone().one(), None);
+    assert_eq!(two.clone().earliest(), Some(3));
+    assert_eq!(two.clone().latest(), Some(7));
     assert_eq!(
         two.map(|n| n.to_string()),
         LocalMoments::Two {
@@ -129,6 +129,15 @@ fn local_moments_helpers_have_one_unambiguous_meaning() {
     );
     assert_eq!(LocalMoments::One(3).map(|n| n * 2), LocalMoments::One(6));
     assert_eq!(LocalMoments::<i32>::None.map(|n| n * 2), LocalMoments::None);
+
+    let multiple = LocalMoments::Multiple(vec![3, 7, 11]);
+    assert_eq!(multiple.clone().one(), None);
+    assert_eq!(multiple.clone().earliest(), Some(3));
+    assert_eq!(multiple.clone().latest(), Some(11));
+    assert_eq!(
+        multiple.map(|n| n.to_string()),
+        LocalMoments::Multiple(vec!["3".to_string(), "7".to_string(), "11".to_string(),])
+    );
 }
 
 #[test]
@@ -140,6 +149,11 @@ fn local_moments_are_given_in_order() {
         later: 7,
     };
     assert!(two.into_iter().eq([3, 7]));
+    assert!(
+        LocalMoments::Multiple(vec![3, 7, 11])
+            .into_iter()
+            .eq([3, 7, 11])
+    );
 }
 
 #[test]

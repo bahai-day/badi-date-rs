@@ -61,7 +61,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [8e3ec50][], [515b0dd][]: Add conversions between `BadiDate` and Jiff's `Date`. The `Date` is the Gregorian day the Badí‘ date ends on.
 - [df3108b][]: Support parsing a `BadiDate` from text: `"183-14-05".parse()`.
 - [cf584d5][]: Add `BadiDateTime`, a date with a clock time.
-- [515b0dd][]: Add `LocalMoments`, the result of looking up a clock time on a date at a location. It holds one moment, two or none, because sunset moves from day to day and clocks change for daylight saving time.
+- [515b0dd][]: Add `LocalMoments`, the result of looking up a clock time on a date at a location.
 - [4939020][]: Add `sunrise` and `sunset`, the times used for observance at a location: the real sunrise and sunset, or a fixed time, such as 18:00, where the community uses one.
 - [1e199ed][]: Add `real_sunrise` and `real_sunset`, which always follow the Sun.
 - [776e93f][]: Add `solar_noon` and `solar_midnight`, which follow the Sun everywhere.
