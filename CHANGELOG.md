@@ -108,8 +108,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [515b0dd][]: Add `jiff`, and make `chrono` and `chrono-tz` optional.
 - [49ad2a7][]: Replace `sunrise` with `solar-positioning`.
 - [8beb3a4][]: Replace `rust-i18n` with `icu_locale_core`.
-- [59cdec0][]: Add `wherror`, and remove `lazy_static`, `once_cell`, `now` and `time`.
-- [282528f][]: Remove `serde_json`.
+- [59cdec0][]: Add `wherror`, and remove `lazy_static` and `now`.
 - [442f521][]: Make `serde` optional.
 
 [075866b]: https://github.com/bahai-day/badi-date-rs/commit/075866b
@@ -118,7 +117,6 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [22b0b27]: https://github.com/bahai-day/badi-date-rs/commit/22b0b27
 [22c553d]: https://github.com/bahai-day/badi-date-rs/commit/22c553d
 [242797f]: https://github.com/bahai-day/badi-date-rs/commit/242797f
-[282528f]: https://github.com/bahai-day/badi-date-rs/commit/282528f
 [29736cc]: https://github.com/bahai-day/badi-date-rs/commit/29736cc
 [2f7cf80]: https://github.com/bahai-day/badi-date-rs/commit/2f7cf80
 [3433dd0]: https://github.com/bahai-day/badi-date-rs/commit/3433dd0
@@ -171,6 +169,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 
 - FIX: before 172 BE (2015), the Declaration of the Báb is 7 ‘Aẓamat (23 May) and the Martyrdom of the Báb is 16 Raḥmat (9 July), as the West kept them; both were a day late
 - FIX: a `BadiDate` or `LocalBadiDate` read from JSON is the date that was saved. Its day of the year was 0, so it was not equal to the saved date, had no Holy Day, and a `LocalBadiDate` began on the wrong day. A date that doesn't exist is now an error
+- CHORE: remove the unused dependencies `once_cell` and `time`; make `serde_json` a dev-dependency, as only the tests use it
 
 ## 0.2.7
 
