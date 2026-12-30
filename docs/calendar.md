@@ -1,14 +1,25 @@
 # Understanding the Badí‘ calendar
 
-The Bahá’í calendar, known as the Badí‘ calendar, was introduced by the Báb, Who
-left its future to the Promised One Whose coming He foretold
-([*The Bahá’í World*, vol. 17, p. 389][bw-389]). Bahá’u’lláh, that Promised One
-([Kitáb-i-Aqdas, note 146][note-146]), confirmed and adopted the calendar
-([note 26][note-26-calendar]), fixing its beginning at 1844, the year of the
-Báb’s declaration ([*The Bahá’í World*, vol. 17, p. 387][bw-387]).
+The Badí‘ calendar is the calendar of the
+[Bahá’í Faith](https://www.bahai.org/beliefs). It was introduced by
+[the Báb](https://www.bahai.org/the-bab) (1819–1850), Whose title means “the
+Gate”. The Báb declared His mission in 1844 and foretold the coming of a
+Promised One, leaving the calendar’s future to Him
+([*The Bahá’í World*, vol. 17, p. 389][bw-389]). That Promised One is
+[Bahá’u’lláh](https://www.bahai.org/bahaullah) (1817–1892), “the Glory of God”,
+the Founder of the Bahá’í Faith ([Kitáb-i-Aqdas, note 146][note-146]). He
+confirmed and adopted the calendar in the Kitáb-i-Aqdas, fixing its beginning
+at 1844, the year of the Báb’s declaration
+([note 26][note-26-calendar]; [*The Bahá’í World*, vol. 17, p. 387][bw-387]).
 
-A new calendar comes with each new revelation from God. The Universal House of
-Justice explains what this means ([letter of 10 July 2014][letter]):
+Bahá’ís believe in one God and in
+[progressive revelation](https://www.bahai.org/beliefs/god-his-creation/revelation/manifestations-god):
+that God guides humanity through a succession of Messengers — among them
+Moses, Buddha, Jesus, and Muḥammad — and that a new calendar marks a new
+dispensation, or era, in that succession. The Universal House of Justice, the
+international governing body of the Bahá’í Faith, explained this connection
+when it called on Bahá’ís everywhere to adopt one common implementation of the
+Badí‘ calendar ([letter of 10 July 2014][letter]):
 
 > The adoption of a new calendar in each dispensation is a symbol of the power
 > of Divine Revelation to reshape human perception of material, social, and
@@ -17,12 +28,15 @@ Justice explains what this means ([letter of 10 July 2014][letter]):
 
 The Báb and Bahá’u’lláh are the twin Manifestations of God
 ([*Messages 1963–1986*, glossary][covenant]) Who inaugurated the Bahá’í Era, and
-most of the [Holy Days](#the-holy-days) recall events in Their lives.
+most of the [Holy Days](#the-holy-days) recall events in Their lives — Their
+births, declarations, and passings.
 
-The year consists of 19 months of 19 days each, named after attributes of God,
-with the addition of a few days known as [Ayyám-i-Há](#ayyám-i-há). It begins at
-the March equinox, and each day begins at sunset. Since 2015, Bahá’ís in the
-East and the West have been united in one common calendar
+The Badí‘ calendar is a solar calendar divided into 19 months of 19 days each,
+[named by the Báb](#the-19-months) after attributes of God, with four or five
+intercalary days known as [Ayyám-i-Há](#ayyám-i-há) completing the
+[year](#the-year). It begins at [Naw-Rúz](#naw-rúz), at the March equinox, and
+[each day](#the-day) runs from sunset to sunset. Since Naw-Rúz 172 BE (2015),
+Bahá’ís in the East and the West have been united in one common calendar
 ([letter of 10 July 2014][letter]).
 
 ## The day

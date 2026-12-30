@@ -17,6 +17,12 @@ Texts from bahai.org: Copyright © Bahá’í International Community
   [bahai.org](https://www.bahai.org/action/institutional-capacity/nineteen-day-feast),
   retrieved 29 December 2026.
 
+- "The Báb" ([bahai.org](https://www.bahai.org/the-bab)), "Bahá’u’lláh"
+  ([bahai.org](https://www.bahai.org/bahaullah)), and "Manifestations of God"
+  ([bahai.org](https://www.bahai.org/beliefs/god-his-creation/revelation/manifestations-god)).
+  Background on the Báb and Bahá’u’lláh, the meaning of Their titles, and
+  progressive revelation, retrieved 30 December 2026.
+
 - *The Bahá’í World*, volume 17, 1976–1979. "Bahá’í Calendar, Festivals and
   Dates of Historical Significance", pp. 386–389. Bahá’í World Centre.
   [bahai.org, PDF page 410](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=410),

@@ -1,25 +1,29 @@
 //! Rust implementation of the Badí‘ (Bahá’í) calendar.
 //!
-//! The Bahá’í calendar, known as the [Badí‘ calendar](guide::calendar), was
-//! introduced by the Báb. Bahá’u’lláh confirmed and adopted it, fixing its
-//! beginning at 1844, the year of the Báb’s declaration. The year consists of 19
-//! months of 19 days each, named after attributes of God, with the addition of a
-//! few days known as Ayyám-i-Há. It begins at the March equinox, and each day
-//! begins at sunset.
+//! The [Badí‘ calendar](guide::calendar) is the solar calendar of the
+//! [Bahá’í Faith](https://www.bahai.org/beliefs), introduced by
+//! [the Báb](https://www.bahai.org/the-bab) and confirmed and adopted by
+//! [Bahá’u’lláh](https://www.bahai.org/bahaullah), the twin Founders of the
+//! Faith. It has 19 months of 19 days each, named after attributes of God,
+//! plus four or five intercalary days of
+//! [Ayyám-i-Há](guide::calendar#ayyám-i-há). [Naw-Rúz](guide::calendar#naw-rúz),
+//! the New Year, falls at the March equinox, and each day runs from sunset to
+//! sunset.
 //!
-//! Convert between Badí‘ and Gregorian dates, perform arithmetic in either
-//! calendar, find local sunset and sunrise for observance, and look up the
-//! Bahá’í [Holy Days](guide::calendar#the-holy-days), [Nineteen Day Feasts](guide::calendar#the-nineteen-day-feast),
+//! `badi-date` converts between Badí‘ and Gregorian dates, performs
+//! arithmetic in either calendar, finds local sunset and sunrise for
+//! observance, and looks up the Bahá’í [Holy Days](guide::calendar#the-holy-days),
+//! [Nineteen Day Feasts](guide::calendar#the-nineteen-day-feast),
 //! [Ayyám-i-Há](guide::calendar#ayyám-i-há), and [the Fast](guide::calendar#the-fast) for years 1 to 1155 of
-//! the [Bahá’í Era](guide::calendar#the-year) (B.E., March 1844 to March
-//! 2999).
+//! the [Bahá’í Era](guide::calendar#the-year) (BE, March 1844 to March 2999).
 //!
-//! Chrono and Chrono-Tz are deprecated and
-//! [no longer maintained by their author](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
-//! This crate has therefore moved to [Jiff](https://docs.rs/jiff), because the
-//! author [recommends it as a replacement](guide::migration_0_3#why-jiff) and it
-//! supports IANA time zones. The optional [`chrono-compat`](#cargo-features)
-//! feature converts between Chrono and this crate.
+//! Dates, times, and time zones are computed with [Jiff](https://docs.rs/jiff).
+//! Chrono and Chrono-Tz are [deprecated and no longer
+//! maintained](https://rustsec.org/advisories/RUSTSEC-2026-0543.html), and their
+//! maintainers [recommend moving to Jiff](guide::migration_0_3#why-jiff), which
+//! handles IANA time zones. The optional [`chrono-compat`](#cargo-features)
+//! feature converts between Chrono and this crate; updating from 0.2 is
+//! covered in [Migrating to 0.3](guide::migration_0_3).
 //!
 //! # Guides
 //!
@@ -220,10 +224,16 @@
 //! `holy_day()` returns `Option<BahaiHolyDay>`, `is_feast()` and
 //! `is_work_suspended()` return `bool`, and `events()` returns a
 //! `BTreeSet<BahaiEvent>`. One date can carry several events — [Naw-Rúz](guide::calendar#naw-rúz)
-//! (1 Bahá) is both a Feast and a Holy Day. For nearby observances, use
-//! `next_feast`, `previous_feast`, `next_holy_day`, `previous_holy_day`,
-//! `next_naw_ruz`, and `previous_naw_ruz` (all return `Result`, failing at the
-//! supported range limits), or `next_day_with_events` and `previous_day_with_events`.
+//! (1 Bahá) is both a Feast and a Holy Day.
+//!
+//! To find a nearby observance, use one of these methods, each returning
+//! `Result` and failing past the supported range limits:
+//!
+//! - `next_feast` and `previous_feast` find the nearest Nineteen Day Feast.
+//! - `next_holy_day` and `previous_holy_day` find the nearest Holy Day.
+//! - `next_naw_ruz` and `previous_naw_ruz` find the nearest Naw-Rúz.
+//! - `next_day_with_events` and `previous_day_with_events` find the nearest
+//!   date with any event, returning it together with its `BTreeSet<BahaiEvent>`.
 //!
 //! To list observances over a month or range, use the [`BahaiEvent`] constructors:
 //!
