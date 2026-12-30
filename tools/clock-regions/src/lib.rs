@@ -1,7 +1,7 @@
 //! Builds badi-date's clock regions (`src/clock_regions/generated.rs`)
 //! from national boundary data, and the places that test them
 //! (`tests/data/clock-region-places.tsv`). Sources and regions:
-//! `clock-regions.toml`; the method: `README.md`.
+//! `clock-regions.toml`; the method: `docs/clock-regions.md`.
 
 pub mod config;
 pub mod docs;

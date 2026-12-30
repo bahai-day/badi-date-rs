@@ -375,7 +375,7 @@ mod tests {
 
     // Checks the crate against the official dates for 172–221 BE: Naw-Rúz, the
     // Twin Holy Birthdays, and Ayyám-i-Há. How the dates are calculated and
-    // checked: `tools/year-table/README.md`.
+    // checked: `docs/dates.md`.
     #[test]
     fn matches_official_dates_172_to_221() {
         let mut years = Vec::new();

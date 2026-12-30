@@ -11,7 +11,7 @@ What is left to do.
 - Done: `BadiDate::naw_ruz(year)`, `BadiDate::ayyamiha(year, day)` and
   `BahaiHolyDay::badi_date(year)`.
 - Done: remove the checks against DE440; why the Paris formulas are used is in
-  `tools/year-table/README.md`.
+  `docs/dates.md`.
 - Done: read through the README, examples and `CHANGELOG.md` once more.
 - Done: full test coverage (`just coverage`): every path a program can reach.
 - Done: add Jiff-style `series(period)` on all three date types, with
@@ -28,17 +28,18 @@ What is left to do.
 
 ## Documentation
 
-- Guide pages on docs.rs, from `docs/guide/`:
-  - the Badí‘ calendar, for someone new to it;
-  - when a day begins, with the far north and south;
-  - how the dates are computed and checked;
+- Guide pages on docs.rs (`src/guide.rs`):
+  - Done: the Badí‘ calendar, for someone new to it;
+  - Done: when a day begins, with the far north and south;
+  - Done: how the dates are computed and checked;
+  - Done: the sources, with links to the originals;
   - formatting and reading text, with `docs/format.md` folded in;
   - the changelog.
 - Each type's docs say how it behaves: equality, order, arithmetic,
   conversions, JSON form and errors.
 - `ARCHITECTURE.md`: why the crate is shaped as it is, its modules, the data
   built by tools, when code may panic, and the tests.
-- Shorten the front page (`src/lib.rs`) to about half, with links to the
+- Done: shorten the front page (`src/lib.rs`) to about half, with links to the
   guide pages.
 - Done: README, outside the generated part: add badges, and remove the repeated
   upgrade note and the "Links" section.

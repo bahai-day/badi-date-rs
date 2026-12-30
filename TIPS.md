@@ -130,6 +130,12 @@
   Effendi, `src/main.rs` (<https://github.com/bahaidev/bahai-date-rust>).
 - **bahai.org paragraphs:** `https://www.bahai.org/r/<id>` opens the page at that
   paragraph; in the Rambla browser, `document.body.innerText` gives the text.
+  A book's `.xhtml` download has every paragraph's `<id>`, as
+  `<a class="sf" id="...">`. In a PDF, link the page: `.pdf#page=572`. Volumes
+  of *The Bahá’í World*: `https://dl.bahai.org/bahai-world/`.
+- **Markdown files in the package:** crates.io ("Code" tab) and docs.rs
+  ("Source") show them as source. `include_str!` in a module's docs shows them
+  formatted on docs.rs (`src/guide.rs`).
 - **Spelling:** Shoghi Effendi's transliteration, with its letter table and word
   list: <https://www.bahai.org/library/transliteration/>. ʿayn (ع) is U+2018 ‘
   (Badí‘, ‘Abdu’l-Bahá); hamza (ء) is U+2019 ’ (Bahá’í). Underlined pairs

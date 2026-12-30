@@ -7,7 +7,7 @@
 # it and writes the crate's region data and docs, the enum `ClockRegion`
 # included, into src/clock_regions/generated.rs. After any change, run the
 # tool: `cargo run` in tools/clock-regions. Method, checks and reasons:
-# tools/clock-regions/README.md.
+# docs/clock-regions.md.
 
 # The times kept outside every region beyond `latitude` north or south,
 # where no national rule is known: the day begins at 18:00 and sunrise is 06:00,
@@ -24,7 +24,7 @@ latitude = 60
 times.sunset = { clock = "18:00" }
 times.sunrise = { clock = "06:00" }
 
-# Tolerances, in metres ("Method", step 3, in the tool's README.md): within `near` of a neighbour's
+# Tolerances, in metres ("Method", step 3, in docs/clock-regions.md): within `near` of a neighbour's
 # land an outline is kept to `border` of the official line; elsewhere it is
 # at sea, kilometres from land, and kept to `sea`.
 [tolerance]
@@ -103,7 +103,7 @@ source = "ne"
 field = "ADM0_A3"
 
 # The regions, in this order. Every region goes through the same steps
-# ("Method" in the tool's README.md); a step whose field is not set is
+# ("Method" in docs/clock-regions.md); a step whose field is not set is
 # skipped:
 # 1. The features of `source` (in `layer`, where `field` is `is`), joined
 #    into one outline and measured in `projection`.
@@ -115,7 +115,7 @@ field = "ADM0_A3"
 # 4. `without`: land taken out, a source's features or a region built
 #    before, the part of it in its `clip`.
 # 5. `clip`: the part kept (west, south, east, north, in degrees).
-# `places`: the test places' rule ("Checks" in the tool's README.md). With
+# `places`: the test places' rule ("Checks" in docs/clock-regions.md). With
 # `by = "outline"`, a place is the region's if the official outline holds
 # it, and must then be in one of `countries`; with `by = "country"`, if it
 # is in one of `countries` (and at or north of `from_latitude`).

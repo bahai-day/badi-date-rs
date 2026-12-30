@@ -33,12 +33,13 @@ docs:
     cargo +nightly doc --all-features --no-deps -Zrustdoc-map --open
 
 # Lint the crate and the tools (each its own package), the Markdown files,
-# and the links in the crate docs
+# and the links in the crate docs, and run the code examples in the docs
 check:
     cargo clippy --all-targets --all-features
     for tool in tools/*/; do cargo clippy --all-targets --all-features --manifest-path "${tool}Cargo.toml"; done
     rumdl check .
     RUSTDOCFLAGS="-D rustdoc::broken_intra_doc_links" cargo doc --all-features --no-deps
+    cargo test --doc --all-features
 
 # Fix lints and format the crate, the tools (each its own package) and the
 # Markdown files

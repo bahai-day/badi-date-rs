@@ -1,6 +1,6 @@
 //! The places that test the regions (`tests/data/clock-region-places.tsv`):
 //! GeoNames' populated places near the official borders, each with its
-//! rule from the official, unsimplified outlines ("Checks" in README.md).
+//! rule from the official, unsimplified outlines ("Checks" in docs/clock-regions.md).
 
 use std::path::Path;
 

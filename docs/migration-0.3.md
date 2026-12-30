@@ -167,8 +167,8 @@ What behaves differently:
   saved by 0.2. Read the old numbers with your own type and pass them to
   `BadiDate::new`. A saved `LocalBadiDate` also has a `timezone` and
   `coordinates`, for its `Location`. A `BadiMonth` is saved as `"Qawl"`, not
-  `{"Month":14}`. Saved `Coordinates` and `BahaiHolyDay` values still read. For
-  other saved forms, see `badi_date::serde`.
+  `{"Month":14}`. Saved `Coordinates` and `BahaiHolyDay` values still read.
+  Other saved forms are in [`badi_date::serde`](https://docs.rs/badi-date/latest/badi_date/serde/).
 
 ## Adding and subtracting
 
