@@ -400,11 +400,14 @@ pub trait BadiDateLike: Clone {
 
     /// Returns the [`BahaiHolyDay`] on this date, or `None` if it is not a Holy Day.
     fn holy_day(&self) -> Option<BahaiHolyDay> {
-        BahaiHolyDay::ALL.iter().copied().find(|holy_day| {
-            holy_day
-                .day_of_year(self.year())
-                .is_ok_and(|day_of_year| day_of_year == self.day_of_year())
-        })
+        BahaiHolyDay::ALL
+            .iter()
+            .find(|holy_day| {
+                holy_day
+                    .day_of_year(self.year())
+                    .is_ok_and(|day_of_year| day_of_year == self.day_of_year())
+            })
+            .copied()
     }
 
     /// Returns the next Holy Day after this date (in this year, or Naw-Rúz of
