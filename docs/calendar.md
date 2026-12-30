@@ -1,66 +1,46 @@
 # Understanding the Badí‘ calendar
 
-The Bahá’í calendar, known as the Badí‘ calendar, is a solar calendar. This
-page explains its structure, its observances, and how its dates are fixed.
-The rules come from
-Bahá’u’lláh’s [Kitáb-i-Aqdas](https://www.bahai.org/library/authoritative-texts/bahaullah/kitab-i-aqdas/5),
-the official [Bahá’í calendar page](https://www.bahai.org/action/devotional-life/calendar),
-and the Universal House of Justice’s [message of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
-to the Bahá’ís of the World. Each quotation links to its passage, and
-[Works Cited](crate::guide::sources) gives the full references.
+The Bahá’í calendar, known as the Badí‘ calendar, was introduced by the Báb, Who
+left its future to the Promised One Whose coming He foretold
+([*The Bahá’í World*, vol. 17, p. 389][bw-389]). Bahá’u’lláh, that Promised One
+([Kitáb-i-Aqdas, note 146][note-146]), confirmed and adopted the calendar
+([note 26][note-26-calendar]), fixing its beginning at 1844, the year of the
+Báb’s declaration ([*The Bahá’í World*, vol. 17, p. 387][bw-387]).
 
-## Origins and the calendar year
+A new calendar comes with each new revelation from God. The Universal House of
+Justice explains what this means ([letter of 10 July 2014][letter]):
 
-As [bahai.org](https://www.bahai.org/action/devotional-life/calendar) states:
+> The adoption of a new calendar in each dispensation is a symbol of the power
+> of Divine Revelation to reshape human perception of material, social, and
+> spiritual reality. Through it, sacred moments are distinguished, humanity’s
+> place in time and space reimagined, and the rhythm of life recast.
 
-> The Bahá’í calendar, known as the Badí‘ calendar, was introduced by the Báb.
-> Bahá’u’lláh confirmed and adopted this calendar, fixing its commencement at
-> the year of the Báb’s declaration in 1844.
+The Báb and Bahá’u’lláh are the twin Manifestations of God
+([*Messages 1963–1986*, glossary][covenant]) Who inaugurated the Bahá’í Era, and
+most of the [Holy Days](#the-holy-days) recall events in Their lives.
 
-Year 1 of the Bahá’í Era (designated **B.E.**) began at sunset on 20 March
-1844; its first day, 1 Bahá, corresponds to 21 March 1844. In the words of
-the Universal House of Justice:
-
-> The Báb introduced the calendar and its broad pattern of periods and cycles,
-> months and days. Bahá’u’lláh provided essential clarifications and additions.
-> Aspects were elucidated by ‘Abdu’l‑Bahá, and arrangements for its adoption
-> in the West were put in place at the direction of Shoghi Effendi, as
-> described in the volumes of *The Bahá’í World*.
-
-Because the Bahá’í Era was inaugurated by twin Founders — Bahá’u’lláh and the
-Báb — the [Holy Days](#the-holy-days) include events related to the birth,
-declaration, and passing of both. A Badí‘ year consists of **19 months of
-19 days each** (361 days), plus four or five [intercalary days](#ayyám-i-há)
-called Ayyám-i-Há, which precede the month of [the Fast](#the-fast), ‘Alá’,
-and lead up to [Naw-Rúz](#naw-rúz), the first day of the next year. Years
-group into [cycles of 19 and 361 years](#cycles-of-years).
+The year consists of 19 months of 19 days each, named after attributes of God,
+with the addition of a few days known as [Ayyám-i-Há](#ayyám-i-há). It begins at
+the March equinox, and each day begins at sunset. Since 2015, Bahá’ís in the
+East and the West have been united in one common calendar
+([letter of 10 July 2014][letter]).
 
 ## The day
 
-According to [bahai.org](https://www.bahai.org/action/devotional-life/calendar),
-“a day is the period from sunset to sunset”. A Nineteen Day Feast, Holy Day,
-or other observance therefore **begins at local sunset on the evening before**
-its listed Gregorian date: Naw-Rúz on 21 March is marked from sunset on
-20 March to sunset on 21 March.
+A day is the period from sunset to sunset
+([Kitáb-i-Aqdas, note 26][note-26-calendar]). A Holy Day or Feast therefore
+begins at sunset on the evening before its Gregorian date. If Naw-Rúz falls on
+21 March, it is kept from sunset on 20 March to sunset on 21 March.
 
-In regions of high latitude where days and nights grow long, times are
-gauged by clocks. Bahá’u’lláh writes in the
-[Kitáb-i-Aqdas, ¶10](https://www.bahai.org/r/474608985):
-
-> In regions where the days and nights grow long, let times of prayer be
-> gauged by clocks and other instruments that mark the passage of the hours.
-
-Its notes explain that this provision refers to territories in the extreme
-north and south and applies also to fasting
-([Kitáb-i-Aqdas notes, note 17](https://www.bahai.org/r/151718082)).
+In the far north and south, where days and nights grow long, the times for
+prayer and fasting are [set by the clock](crate::guide::clock_regions)
+([¶10][aqdas-10] and [note 17][note-17]).
 
 ## The week
 
-The week has **7 days**, from Jalál (Saturday) to Istiqlál (Friday). Each day
-has an Arabic name and a meaning.
-A Badí‘ date’s weekday matches the Gregorian day on which it ends. Names,
-order, and meanings are from *The Bahá’í World*, volume 17, p. 388
-([bahai.org, PDF page 412](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=412)):
+The week has seven days, from Saturday to Friday, each with a name of its own
+([*The Bahá’í World*, vol. 17, p. 388][bw-388]). They are listed here with the
+Gregorian day on which each one ends.
 
 | Number | Day | Meaning | Gregorian day |
 |---|---|---|---|
@@ -74,8 +54,10 @@ order, and meanings are from *The Bahá’í World*, volume 17, p. 388
 
 ## The 19 months
 
-The Báb named each of the [19 months](https://www.bahai.org/action/devotional-life/calendar)
-after attributes of God. Months are numbered 1 to 19.
+Each month has 19 days. The Báb named the months after attributes of God
+([Kitáb-i-Aqdas, note 147][note-147]), and the days of each month have the same
+19 names ([*The Bahá’í World*, vol. 17, p. 388][bw-388]). The first is Bahá, the
+name that “overshadoweth the whole of creation” ([¶127][aqdas-127]).
 
 | # | Month | Meaning | Starts on day of year (Naw-Rúz = 1) |
 |---|---|---|---|
@@ -97,179 +79,99 @@ after attributes of God. Months are numbered 1 to 19.
 | 16 | S͟haraf | Honour | 286 |
 | 17 | Sulṭán | Sovereignty | 305 |
 | 18 | Mulk | Dominion | 324 |
-| 19 | ‘Alá’ | Loftiness | 347 or 348 (immediately after Ayyám-i-Há) |
+| 19 | ‘Alá’ | Loftiness | 347 or 348 (after Ayyám-i-Há) |
 
-The 18th month, Mulk, ends on day 342. The four or five days of
-[Ayyám-i-Há](#ayyám-i-há) follow on days 343–346 or 343–347, and ‘Alá’,
-the 19th month and [month of the Fast](#the-fast), runs for 19 days up to the
-next [Naw-Rúz](#naw-rúz).
+## The year
+
+The 19 months make 361 days, and the four or five days of
+[Ayyám-i-Há](#ayyám-i-há) complete the solar year. They come before the last
+month, ‘Alá’, the month of [the Fast](#the-fast), which is followed by
+[Naw-Rúz](#naw-rúz), the first day of the new year.
+
+Years are counted in the Bahá’í Era, designated **B.E.** or **BE**, which began
+at sunset on 20 March 1844.
 
 ## Ayyám-i-Há
 
-Ayyám-i-Há (“the Days of Há”) are the four or five intercalary days between
-Mulk and ‘Alá’ that complete the solar year. Bahá’u’lláh ordained their place
-in the [Kitáb-i-Aqdas, ¶16](https://www.bahai.org/r/425697371):
+Ayyám-i-Há, “the Days of Há”, are the days that belong to no month. Bahá’u’lláh
+gave them their place before the month of fasting ([¶16][aqdas-16] and
+[note 27][note-27]):
 
-> Let the days in excess of the months be placed before the month of fasting.
 > We have ordained that these, amid all nights and days, shall be the
 > manifestations of the letter Há, and thus they have not been bounded by
 > the limits of the year and its months.
 
-In the same verse He called these “days of giving that precede the season of
-restraint”, during which the people of Bahá should “provide good cheer for
-themselves, their kindred and, beyond them, the poor and needy”. The notes to
-the Aqdas explain that the letter **Há** has an abjad numerical value of five,
-corresponding to the maximum number of intercalary days
-([note 28](https://www.bahai.org/r/514072563)).
-
-Their number is not fixed by leap-year arithmetic on the Gregorian calendar:
-it varies with the timing of the vernal equinox (and hence of
-[Naw-Rúz](#naw-rúz)) in successive years, as the
-[Universal House of Justice’s letter of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1)
-states. Ayyám-i-Há itself has **no Nineteen Day Feast**.
+They are days of joy, hospitality, gifts and charity ([note 29][note-29]). The
+Arabic letter Há also stands for the number five, the most days there can be
+([note 28][note-28]). The next March equinox decides whether a year has four or
+five ([letter of 10 July 2014][letter]).
 
 ## The Fast
 
-The Fast is the 19-day period of fasting ordained in the Bayán by the Báb in
-the month of ‘Alá’ (“Loftiness”) and confirmed by Bahá’u’lláh
-(Kitáb-i-Aqdas notes, [note 25](https://www.bahai.org/r/810122249) and [note 26](https://www.bahai.org/r/264825159)). It
-immediately follows [Ayyám-i-Há](#ayyám-i-há) and ends before
-[Naw-Rúz](#naw-rúz), which Bahá’u’lláh designated as a feast at its close:
-“We have enjoined upon you fasting during a brief period, and at its close
-have designated for you Naw-Rúz as a feast”
-([Kitáb-i-Aqdas, ¶16](https://www.bahai.org/r/425697371)).
-
-Fasting consists of abstention from food and drink from **sunrise to sunset**:
-“Abstain from food and drink from sunrise to sundown”
-([Kitáb-i-Aqdas, ¶17](https://www.bahai.org/r/350617202)).
-Shoghi Effendi describes its character in words quoted in [note 25](https://www.bahai.org/r/141824824) as
-“essentially a period of meditation and prayer, of spiritual recuperation”,
-adding that “Fasting is symbolic, and a reminder of abstinence from selfish
-and carnal desires.” The Aqdas exempts certain categories of people as an act
-of grace (“The traveler, the ailing, those who are with child or giving suck,
-are not bound by the Fast” — [¶16](https://www.bahai.org/r/425697371)).
-
-At high latitudes, [clock-gauged times](#the-day) apply to fasting as to prayer.
-
-## The Nineteen Day Feast
-
-On the first day of each of the 19 months, local Bahá’í communities hold the
-**Nineteen Day Feast**. Day 1 of [Ayyám-i-Há](#ayyám-i-há)
-is not a Feast.
-
-Bahá’u’lláh ordained it in the
-[Kitáb-i-Aqdas, ¶57](https://www.bahai.org/r/076186152):
-“Verily, it is enjoined upon you to offer a feast, once in every month,
-though only water be served; for God hath purposed to bind hearts together,
-albeit through both earthly and heavenly means.” The official page on the
-[Nineteen Day Feast](https://www.bahai.org/action/institutional-capacity/nineteen-day-feast)
-calls these gatherings “the bedrock of Bahá’í community life” and quotes
-‘Abdu’l-Bahá that the Feast “is held to foster comradeship and love, to call
-God to mind and supplicate Him with contrite hearts, and to encourage
-benevolent pursuits”. Its program comprises devotional (prayers),
-consultative (community affairs), and social portions.
-
-## The Holy Days
-
-There are **11 Bahá’í Holy Days** in each year. Work is suspended on **nine**
-of them; the two exceptions are the Day of the Covenant and the Ascension of
-‘Abdu’l-Bahá. As the Universal House of Justice reaffirmed on
-[10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
-previous guidance on “the beginning of the day at sunset, the suspension of
-work, and the hours at which certain Holy Days are commemorated” remains
-binding.
-
-The Holy Days below are in year order, with their dates from 172 BE.
-The nine fixed solar dates are set out in the letter of 10 July 2014; the
-three days of the Festival of Riḍván fall within the Festival’s span from
-13 Jalál to 5 Jamál. The [Twin Holy Birthdays](#the-twin-holy-birthdays) move
-with the Moon:
-
-| Holy Day | Date from 172 BE | Work suspended |
-|---|---|---|
-| Naw-Rúz | 1 Bahá | Yes |
-| First Day of Riḍván | 13 Jalál | Yes |
-| Ninth Day of Riḍván | 2 Jamál | Yes |
-| Twelfth Day of Riḍván | 5 Jamál | Yes |
-| Declaration of the Báb | 8 ‘Aẓamat | Yes |
-| Ascension of Bahá’u’lláh | 13 ‘Aẓamat | Yes |
-| Martyrdom of the Báb | 17 Raḥmat | Yes |
-| [Birth of the Báb](#the-twin-holy-birthdays) | First day after the eighth new moon after Naw-Rúz | Yes |
-| [Birth of Bahá’u’lláh](#the-twin-holy-birthdays) | Second day after the eighth new moon after Naw-Rúz | Yes |
-| Day of the Covenant | 4 Qawl | No |
-| Ascension of ‘Abdu’l-Bahá | 6 Qawl | No |
-
-Before 172 BE, certain dates were kept on
-[different fixed days in the West](#how-the-dates-are-set). Every Holy Day
-[begins at sunset](#the-day) on the eve of its listed Gregorian date.
+Bahá’u’lláh designated the 19 days of ‘Alá’, the last month, as a period when
+adult Bahá’ís fast from sunrise to sunset ([¶16][aqdas-16] and
+[¶17][aqdas-17]). It is a time of prayer, meditation and spiritual renewal
+([note 25][note-25-purpose]). Travelers, the sick, and women who are pregnant or
+nursing are exempt ([¶16][aqdas-16]).
 
 ## Naw-Rúz
 
-**Naw-Rúz** (“New Day”) is the Bahá’í New Year, **1 Bahá**, the first day of
-the year and a [Holy Day](#the-holy-days) on which work is suspended. It
-is also the day of a [Nineteen Day Feast](#the-nineteen-day-feast). It comes immediately after
-[the Fast](#the-fast).
+Naw-Rúz, meaning “New Day”, is the Bahá’í New Year and the feast that follows
+the Fast ([¶16][aqdas-16]). It coincides with the March equinox, and falls on 20
+or 21 March in every year of the [official table][table], through 2064.
+[How the dates are set](#how-the-dates-are-set) gives the exact rule.
 
-Bahá’u’lláh fixed its astronomical basis in the Kitáb-i-Aqdas
-([¶16](https://www.bahai.org/r/425697371),
-[note 26](https://www.bahai.org/r/264825159), and
-[Questions and Answers, 35](https://www.bahai.org/r/581958935)), as quoted by
-the Universal House of Justice:
+## The Nineteen Day Feast
 
-> The Festival of Naw-Rúz falleth on the day that the sun entereth the sign
-> of Aries, ... even should this occur no more than one minute before sunset.
+On the first day of every month, Bahá’ís in each locality gather for the
+Nineteen Day Feast. Bahá’u’lláh ordained it to bind hearts together, even if
+“only water be served” ([¶57][aqdas-57]). It includes prayers, consultation on
+the affairs of the community, and fellowship
+([*Messages 1963–1986*, glossary][glossary-feast]). There is no Nineteen Day
+Feast in Ayyám-i-Há.
 
-Naw-Rúz therefore coincides with the vernal (March) equinox and can fall on
-20, 21, or 22 March. The [equinox and Ṭihrán’s sunset](#how-the-dates-are-set)
-fix the exact Badí‘ day. Its timing also
-determines how many days of [Ayyám-i-Há](#ayyám-i-há) precede it in that year.
+## The Holy Days
+
+There are eleven Holy Days, and Bahá’ís suspend work on nine of them
+([*The Bahá’í World*, vol. 17, p. 387][bw-387]). These are their dates from
+172 BE (2015), as set in the [letter of 10 July 2014][letter]:
+
+| Holy Day | What it marks | Date | Work suspended |
+|---|---|---|---|
+| Naw-Rúz | The New Year | 1 Bahá | Yes |
+| First Day of Riḍván | Bahá’u’lláh’s declaration of His mission, 1863 | 13 Jalál | Yes |
+| Ninth Day of Riḍván | The same festival | 2 Jamál | Yes |
+| Twelfth Day of Riḍván | The end of the festival | 5 Jamál | Yes |
+| Declaration of the Báb | The beginning of the Bahá’í Era, 1844 | 8 ‘Aẓamat | Yes |
+| Ascension of Bahá’u’lláh | His passing, 1892 | 13 ‘Aẓamat | Yes |
+| Martyrdom of the Báb | The day He gave His life, 1850 | 17 Raḥmat | Yes |
+| Birth of the Báb | His birth, 1819 | [Moves each year](#the-twin-holy-birthdays) | Yes |
+| Birth of Bahá’u’lláh | His birth, 1817 | The next day | Yes |
+| Day of the Covenant | ‘Abdu’l-Bahá as the Center of Bahá’u’lláh’s Covenant | 4 Qawl | No |
+| Ascension of ‘Abdu’l-Bahá | His passing, 1921 | 6 Qawl | No |
 
 ## The Twin Holy Birthdays
 
-The **Festival of the Twin Birthdays** comprises the Birth of the Báb and the
-Birth of Bahá’u’lláh, two [Holy Days](#the-holy-days) on which work is
-suspended. They were traditionally observed according to their correspondence
-to the first and second days of Muḥarram in the Islamic calendar. Bahá’u’lláh
-affirms ([Questions and Answers, 2](https://www.bahai.org/r/466078462)), as
-quoted in the Universal House of Justice’s letter:
+Bahá’u’lláh was born in 1817 and the Báb in 1819, on consecutive days of the
+Islamic calendar, which follows the Moon ([Kitáb-i-Aqdas, note 138][note-138]).
+Bahá’u’lláh says that these two days “are accounted as one in the sight of God”
+([Questions and Answers, 2][qa-2]).
 
-> These two days are accounted as one in the sight of God.
-
-Of all the Holy Days, these two retain a lunar schedule within the solar Badí‘
-year. In its [message of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1),
-the Universal House of Justice settled how their lunar character is
-accommodated:
-
-> We have decided that they will now be observed on the first and the second
-> day following the occurrence of the eighth new moon after Naw-Rúz, as
-> determined in advance by astronomical tables using Ṭihrán as the point of
-> reference.
-
-This makes their observance move year to year within the Badí‘ months of
-Mas͟híyyat, ‘Ilm, and Qudrat (roughly mid-October to mid-November in the
-Gregorian calendar), rather than on fixed solar dates. The new moon here is
-the Moon’s conjunction with the Sun (the dark moon), not the first visible
-crescent that begins an Islamic month, as the Department of the Secretariat
-explained in its
-[letter of 24 November 2014](https://bahai-library.com/pdf/uhj/uhj_twin_birthdays_update.pdf).
+They are the only Holy Days that still follow the Moon: the first and second days
+after the eighth new moon after Naw-Rúz, between mid-October and mid-November
+([letter of 10 July 2014][letter]). The new moon is the moment the Moon passes
+between the Earth and the Sun, not the first visible crescent that begins an
+Islamic month ([letter of 24 November 2014][new-moon]).
 
 ## Cycles of years
 
-Years group into nested cycles of 19:
+The Báb also grouped the years by 19
+([*The Bahá’í World*, vol. 17, p. 389][bw-389]):
 
-- A **Váḥid** (Arabic for “unity”) is a cycle of **19 named years**, numbered
-  1 to 19, from Alif (“A”) to Váḥid (“Unity”). Each year in the Váḥid has a
-  name and an English meaning.
-- A **Kull-i-S͟hay’** (“all things”) is a cycle of **19 Váḥids** — **361 years**.
+- A **Váḥid**, “unity”, is 19 years, each with its own name.
+- A **Kull-i-S͟hay’**, “all things”, is 19 Váḥids, or 361 years.
 
-To mark the start of the universal implementation, the Universal House of
-Justice wrote on 10 July 2014: “The setting of the sun on 20 March 2015 will
-signalize the end of the year 171, the close of the ninth Váḥid of the first
-Kull-i-Shay’ of the Bahá’í Era” — 9 Váḥids of 19 years make 171 years. Year
-184 BE, for instance, falls in Váḥid 10 of the first Kull-i-S͟hay’.
-
-The 19 year names and their meanings come from *The Bahá’í World*, volume 17,
-p. 389 ([bahai.org, PDF page 413](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=413)):
+The year 184 BE, for example, is Aḥad, the 13th year of the tenth Váḥid.
 
 | # | Name | Meaning | # | Name | Meaning |
 |---|---|---|---|---|---|
@@ -286,39 +188,64 @@ p. 389 ([bahai.org, PDF page 413](https://dl.bahai.org/bahai-world/the-bahai-wor
 
 ## How the dates are set
 
-Since **172 BE** (beginning at sunset on 20 March 2015), the calendar has been
-implemented uniformly for the Bahá’í world following the Universal House of
-Justice’s [message of 10 July 2014](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1).
-That letter clarified three matters: “the means for the determination of
-Naw-Rúz, the accommodation of the lunar character of the Twin Holy Birthdays
-within the solar year, and the fixing of the dates of the Holy Days within the
-Badí‘ calendar”.
+The dates are the same all over the world. They are set by sunset in one city,
+Ṭihrán, the birthplace of Bahá’u’lláh ([letter of 10 July 2014][letter]).
 
-**Ṭihrán is the standard point of reference.** The letter states:
+**Naw-Rúz** is the day, in Ṭihrán, that contains the March equinox
+([Questions and Answers, 35][qa-35]):
 
-> We have decided that Ṭihrán, the birthplace of the Abhá Beauty, will be the
-> spot on the earth that will serve as the standard for determining, by means
-> of astronomical computations from reliable sources, the moment of the
-> vernal equinox in the northern hemisphere and thereby the day of Naw-Rúz
-> for the Bahá’í world.
+- If the equinox comes **before sunset**, even by a minute, Naw-Rúz is the day
+  that **ends** at that sunset.
+- If it comes **at or after sunset**, Naw-Rúz is the day that **begins** at that
+  sunset.
 
-For [Naw-Rúz](#naw-rúz), Ṭihrán local sunset is the dividing moment of the
-Badí‘ day containing the equinox:
+**The Twin Holy Birthdays** are the two days that follow the day, in Ṭihrán,
+that contains the eighth new moon after Naw-Rúz.
 
-- If the equinox occurs **before sunset** in Ṭihrán, even by one minute,
-  Naw-Rúz is the Badí‘ day that **ends** at that sunset.
-- If the equinox occurs **at or after sunset** in Ṭihrán, Naw-Rúz is the
-  Badí‘ day that **begins** at that sunset.
+**The other Holy Days** keep the same Badí‘ date every year.
 
-For [the Twin Holy Birthdays](#the-twin-holy-birthdays), astronomical tables
-computed for Ṭihrán identify the Badí‘ day containing the eighth new moon
-(conjunction) after Naw-Rúz; they are observed on the first and second day
-following it. The remaining Holy Days keep the fixed Badí‘ dates quoted in
-[The Holy Days](#the-holy-days).
+**Before 172 BE**, Bahá’ís in the West kept fixed Gregorian dates
+([*The Bahá’í World*, vol. 17, pp. 386–389][bw-386], and
+[*Messages 1963–1986*, ¶147.16][messages-147]): Naw-Rúz on 21 March, the
+Declaration of the Báb on 23 May (7 ‘Aẓamat), the Martyrdom of the Báb on 9 July
+(16 Raḥmat), the Birth of the Báb on 20 October, and the Birth of Bahá’u’lláh on
+12 November.
 
-**Before 172 BE**, these fixed Gregorian dates were observed in the
-West ([*The Bahá’í World*, vol. 17, pp. 386–389](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=410),
-and [*Messages from the Universal House of Justice 1963–1986*, ¶147.16](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=251)):
-Naw-Rúz on **21 March**, the Declaration of the Báb on **23 May** (7 ‘Aẓamat),
-the Martyrdom of the Báb on **9 July** (16 Raḥmat), and the Twin Holy Birthdays
-on their Gregorian anniversaries of **20 October** and **12 November**.
+[How the dates are computed and checked](crate::guide::dates) shows the
+astronomy behind them.
+
+## Learn more
+
+- [The Bahá’í calendar][bahai-calendar] on bahai.org, with this year’s dates
+- [The Nineteen Day Feast][feast], its history and spirit
+- [The Bahá’í Faith](https://www.bahai.org), its teachings and its community
+- [Works Cited](crate::guide::sources), the full references for this page
+
+[aqdas-10]: https://www.bahai.org/r/474608985
+[aqdas-16]: https://www.bahai.org/r/425697371
+[aqdas-17]: https://www.bahai.org/r/350617202
+[aqdas-57]: https://www.bahai.org/r/076186152
+[aqdas-127]: https://www.bahai.org/r/806141417
+[note-17]: https://www.bahai.org/r/151718082
+[note-25-purpose]: https://www.bahai.org/r/141824824
+[note-26-calendar]: https://www.bahai.org/r/892468152
+[note-27]: https://www.bahai.org/r/627388678
+[note-28]: https://www.bahai.org/r/586709138
+[note-29]: https://www.bahai.org/r/251713249
+[note-138]: https://www.bahai.org/r/604752382
+[note-146]: https://www.bahai.org/r/986519276
+[note-147]: https://www.bahai.org/r/256095920
+[qa-2]: https://www.bahai.org/r/466078462
+[qa-35]: https://www.bahai.org/r/581958935
+[letter]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20140710_001/1
+[table]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-2001-2022/muhj-2001-2022.pdf#page=572
+[new-moon]: https://bahai-library.com/pdf/uhj/uhj_twin_birthdays_update.pdf
+[bw-386]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=410
+[bw-387]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=411
+[bw-388]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=412
+[bw-389]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=413
+[covenant]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=627
+[glossary-feast]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=639
+[messages-147]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=251
+[feast]: https://www.bahai.org/action/institutional-capacity/nineteen-day-feast
+[bahai-calendar]: https://www.bahai.org/action/devotional-life/calendar

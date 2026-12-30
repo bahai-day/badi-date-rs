@@ -8,11 +8,18 @@
 
 Rust implementation of the Badí‘ (Bahá’í) calendar.
 
+The Bahá’í calendar, known as the [Badí‘ calendar](https://docs.rs/badi-date/latest/badi_date/guide/calendar/), was
+introduced by the Báb. Bahá’u’lláh confirmed and adopted it, fixing its
+beginning at 1844, the year of the Báb’s declaration. The year consists of 19
+months of 19 days each, named after attributes of God, with the addition of a
+few days known as Ayyám-i-Há. It begins at the March equinox, and each day
+begins at sunset.
+
 Convert between Badí‘ and Gregorian dates, perform arithmetic in either
 calendar, find local sunset and sunrise for observance, and look up the
 Bahá’í [Holy Days](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-holy-days), [Nineteen Day Feasts](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-nineteen-day-feast),
 [Ayyám-i-Há](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#ayyám-i-há), and [the Fast](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-fast) for years 1 to 1155 of
-the [Bahá’í Era](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#origins-and-the-calendar-year) (B.E., March 1844 to March
+the [Bahá’í Era](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-year) (B.E., March 1844 to March
 2999).
 
 Chrono and Chrono-Tz are deprecated and
@@ -24,8 +31,8 @@ feature converts between Chrono and this crate.
 
 ## Guides
 
-- [Understanding the Badí‘ calendar](https://docs.rs/badi-date/latest/badi_date/guide/calendar/): its months, week and
-  Holy Days, and how the dates are set
+- [Understanding the Badí‘ calendar](https://docs.rs/badi-date/latest/badi_date/guide/calendar/): where it comes from,
+  its months and Holy Days, and how the dates are set
 - [How the dates are computed and checked](https://docs.rs/badi-date/latest/badi_date/guide/dates/): the astronomy
   behind them
 - [Clock regions](https://docs.rs/badi-date/latest/badi_date/guide/clock_regions/): where the day begins at a clock time

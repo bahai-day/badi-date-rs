@@ -33,15 +33,24 @@ Texts from bahai.org: Copyright © Bahá’í International Community
     [29](https://www.bahai.org/r/892461349)
   - [¶17](https://www.bahai.org/r/350617202), fasting from sunrise to sunset
   - [¶57](https://www.bahai.org/r/076186152), the Nineteen Day Feast
+  - [¶127](https://www.bahai.org/r/806141417), the 19 months, and
+    [note 147](https://www.bahai.org/r/256095920)
+  - [note 138](https://www.bahai.org/r/604752382), the Twin Holy Birthdays, and
+    [note 146](https://www.bahai.org/r/986519276), the One the Báb foretold
   - Questions and Answers, [2](https://www.bahai.org/r/466078462), the Twin
     Holy Birthdays, and [35](https://www.bahai.org/r/581958935), Naw-Rúz
 
 - The Universal House of Justice. *Messages from the Universal House of
-  Justice 1963–1986*, ¶147.16 and glossary, "Naw-Rúz" and "Holy Day": before
-  172 BE the West kept Naw-Rúz on 21 March and the Twin Holy Birthdays on
-  their Gregorian anniversaries, 20 October and 12 November.
-  [bahai.org, PDF page 251](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=251),
-  retrieved 29 December 2026.
+  Justice 1963–1986*, bahai.org, retrieved 29 December 2026:
+  - [¶147.16, PDF page 251](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=251),
+    and glossary, "Holy Day",
+    [PDF page 633](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=633):
+    before 172 BE the West kept Naw-Rúz on 21 March and the Twin Holy
+    Birthdays on their Gregorian anniversaries, 20 October and 12 November
+  - Glossary, on the Covenant and the twin Manifestations of God,
+    [PDF page 627](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=627)
+  - Glossary, "Naw-Rúz" and "Nineteen Day Feast",
+    [PDF page 639](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=639)
 
 - The Universal House of Justice. Letter to the Bahá’ís of the World,
   10 July 2014.

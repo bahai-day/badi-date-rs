@@ -1,10 +1,17 @@
 //! Rust implementation of the Badí‘ (Bahá’í) calendar.
 //!
+//! The Bahá’í calendar, known as the [Badí‘ calendar](guide::calendar), was
+//! introduced by the Báb. Bahá’u’lláh confirmed and adopted it, fixing its
+//! beginning at 1844, the year of the Báb’s declaration. The year consists of 19
+//! months of 19 days each, named after attributes of God, with the addition of a
+//! few days known as Ayyám-i-Há. It begins at the March equinox, and each day
+//! begins at sunset.
+//!
 //! Convert between Badí‘ and Gregorian dates, perform arithmetic in either
 //! calendar, find local sunset and sunrise for observance, and look up the
 //! Bahá’í [Holy Days](guide::calendar#the-holy-days), [Nineteen Day Feasts](guide::calendar#the-nineteen-day-feast),
 //! [Ayyám-i-Há](guide::calendar#ayyám-i-há), and [the Fast](guide::calendar#the-fast) for years 1 to 1155 of
-//! the [Bahá’í Era](guide::calendar#origins-and-the-calendar-year) (B.E., March 1844 to March
+//! the [Bahá’í Era](guide::calendar#the-year) (B.E., March 1844 to March
 //! 2999).
 //!
 //! Chrono and Chrono-Tz are deprecated and
@@ -16,8 +23,8 @@
 //!
 //! # Guides
 //!
-//! - [Understanding the Badí‘ calendar](guide::calendar): its months, week and
-//!   Holy Days, and how the dates are set
+//! - [Understanding the Badí‘ calendar](guide::calendar): where it comes from,
+//!   its months and Holy Days, and how the dates are set
 //! - [How the dates are computed and checked](guide::dates): the astronomy
 //!   behind them
 //! - [Clock regions](guide::clock_regions): where the day begins at a clock time
