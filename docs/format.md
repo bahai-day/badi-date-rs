@@ -15,7 +15,7 @@ Váḥid 10 of Kull-i-S͟hay’ 1.
 
 | Code  | Gives                                 | Example   | Taken from |
 |-------|---------------------------------------|-----------|------------|
-| `%Y`  | year, unpadded                        | 183       | `%Y`; unpadded as in badiDate and Time4J[^badidate][^time4j] |
+| `%Y`  | year, 3 digits                        | 183       | `%Y`; zero-padded as in strftime[^chrono] |
 | `%m`  | month, 2 digits; Ayyám-i-Há is 00     | 14        | `%m`; Ayyám-i-Há 0 as in badidatetime |
 | `%d`  | day, 2 digits                         | 05        | `%d` |
 | `%e`  | day, space-padded                     | " 5"      | `%e` |
@@ -46,11 +46,11 @@ The examples are in English. In Arabic, `%B` gives the Arabic word and
 | Code       | Gives                         | Example    | Taken from |
 |------------|-------------------------------|------------|------------|
 | `%F`       | `%0Y-%m-%d`                   | 183-14-05  | `%F`; the same as the date's plain text form |
-| `%-` `%0` `%_` | before a number code: no padding, zeros, spaces | `%-d` → 5, `%0Y` → 183 | chrono's padding signs |
+| `%-` `%0` `%_` | before a number code: no padding, zeros, spaces | `%-d` → 5, `%-Y` → 183 | chrono's padding signs |
 | `%%`       | a percent sign                | %          | `%%` |
 | `%n` `%t`  | a new line, a tab             |            | `%n` `%t` |
 
-`%0Y` pads the year to 3 digits: 019 for 19 BE.
+`%Y` pads the year to 3 digits: 019 for 19 BE. `%-Y` removes the padding.
 
 ## Times
 

@@ -107,7 +107,7 @@ fn pieces(code: &Code) -> Option<Vec<MomentItem>> {
     };
     let one = |item| Some(vec![item]);
     match (letter, colons) {
-        ('Y', 0) if numeric => date_number(Year, Pad::None),
+        ('Y', 0) if numeric => date_number(Year, Pad::Zero),
         ('m', 0) if numeric => date_number(Month, Pad::Zero),
         ('d', 0) if numeric => date_number(Day, Pad::Zero),
         ('e', 0) if numeric => date_number(Day, Pad::Space),

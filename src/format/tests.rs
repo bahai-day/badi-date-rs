@@ -68,7 +68,8 @@ fn padding_signs() {
     let year_19 = BadiDate::new(19, BadiMonth::Baha, 1).unwrap();
     assert_eq!(text(&year_19, "%0Y"), "019");
     assert_eq!(text(&year_19, "%_Y"), " 19");
-    assert_eq!(text(&year_19, "%Y"), "19");
+    assert_eq!(text(&year_19, "%Y"), "019");
+    assert_eq!(text(&year_19, "%-Y"), "19");
 }
 
 // Ayyám-i-Há is month 00.
@@ -179,7 +180,7 @@ fn ready_made_formats() {
     // The ready-made format matches its format string.
     assert_eq!(
         DateFormat::DAY_MONTH_YEAR,
-        DateFormat::parse("%-d %B %Y").unwrap()
+        DateFormat::parse("%-d %B %-Y").unwrap()
     );
     assert_eq!(DateFormat::YEAR_MONTH_DAY, DateFormat::parse("%F").unwrap());
 }
@@ -478,7 +479,7 @@ fn every_day_of_the_table_reads_back() {
 fn the_first_and_last_supported_years() {
     let first = date(1, BadiMonth::Baha, 1);
     assert_eq!(text(&first, "%F"), "001-01-01");
-    assert_eq!(text(&first, "%Y %0Y %-Y"), "1 001 1");
+    assert_eq!(text(&first, "%Y %0Y %-Y"), "001 001 1");
     assert_eq!(text(&first, "%:K %:V %:y %:Y"), "1 01 01 Alif");
     let last = date(1155, BadiMonth::Ala, 19);
     assert_eq!(text(&last, "%F"), "1155-19-19");
