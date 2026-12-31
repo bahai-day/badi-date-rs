@@ -1,5 +1,61 @@
-//! Forms for saving a [`BadiDate`], to share dates with other languages'
-//! Badí‘ libraries (requires the `serde` Cargo feature).
+//! Forms for saving Badí‘ dates and times (requires the `serde` Cargo feature).
+//!
+//! # Default JSON forms
+//!
+//! Dates serialize with month `00` for
+//! [Ayyám-i-Há](crate::guide::calendar#ayyám-i-há).
+//!
+//! | Type | JSON shape |
+//! |---|---|
+//! | [`BadiDate`] | `"184-14-05"` |
+//! | [`BadiDateTime`] | `{`<br>`  "date": "184-14-05",`<br>`  "time": "19:00:00"`<br>`}` |
+//! | [`BadiMoment`] | `{`<br>`  "date": "184-14-01",`<br>`  "moment": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
+//! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |
+//! | [`YearName`] | `"Javab"` |
+//! | [`BahaiHolyDay`] | `"Ridvan9th"` |
+//! | [`BahaiEvent`] | `"Feast"` or `{`<br>`  "HolyDay": "NawRuz"`<br>`}` |
+//! | [`Coordinates`] | `{`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
+//! | [`Location`] | `{`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428,`<br>`  "time_zone": "America/Lima"`<br>`}` |
+//!
+//! For a [`BadiMoment`], `moment` is the exact instant as a Jiff `ZonedDateTime`
+//! string and the rest of the fields give its place:
+//!
+//! ```
+//! use badi_date::prelude::*;
+//! use jiff::{civil::Time, tz};
+//!
+//! let lima = Location::new(
+//!     Coordinates::new(-12.0464, -77.0428)?,
+//!     tz::get!("America/Lima"),
+//! );
+//! // The Nineteen Day Feast of Qawl, at 19:00.
+//! let feast = lima
+//!     .at(184, BadiMonth::Qawl, 1, Time::new(19, 0, 0, 0)?)?
+//!     .one()
+//!     .ok_or("19:00 doesn't come exactly once")?;
+//!
+//! let json = serde_json::to_string_pretty(&feast)?;
+//! assert_eq!(json, r#"{
+//!   "date": "184-14-01",
+//!   "moment": "2027-11-22T19:00:00-05:00[America/Lima]",
+//!   "latitude": -12.0464,
+//!   "longitude": -77.0428
+//! }"#);
+//!
+//! let back: BadiMoment = serde_json::from_str(&json)?;
+//! assert_eq!(back, feast);
+//! assert_eq!(back.location(), &lima);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! `date` is included for people to read and for searching. When a moment is
+//! read, its Badí‘ date is worked out again from `moment` and the place, so
+//! `date` can be omitted when writing JSON by hand or in another program. An
+//! approximate [`Location`], or a moment at one, also has `"approximate": true`.
+//! The time zone must be an IANA name or a fixed offset (`±HH[:MM[:SS]]`);
+//! serializing a POSIX or unknown time zone returns an error.
+//!
+//! # Other Badí‘ libraries' date formats
 //!
 //! A [`BadiDate`] is saved as text, such as `"183-14-05"`. To save it in
 //! another form, name the form above the field:
@@ -33,7 +89,7 @@
 //! | Form | Language and library | 5 Qawl 183 | 2 Ayyám-i-Há 182 | Ayyám-i-Há is |
 //! |---|---|---|---|---|
 //! | [`text`] (default) | Rust, this crate | `"183-14-05"` | `"182-00-02"` | month 0 |
-//! | [`js`] | JavaScript, badiDate; Swift, BadiDateSwift | `{"year":183,"month":14,"day":5}` | `{"year":182,"month":20,"day":2}` | month 20 |
+//! | [`js`] | JavaScript, badiDate; Swift, BadiDateSwift | `{`<br>`  "year": 183,`<br>`  "month": 14,`<br>`  "day": 5`<br>`}` | `{`<br>`  "year": 182,`<br>`  "month": 20,`<br>`  "day": 2`<br>`}` | month 20 |
 //! | [`py`] | Python, badidatetime | `"0183-14-05"` | `"0182-00-02"` | month 0 |
 //! | [`noda`] | C#, Noda Time | `"0183-14-05 (Badi)"` | `"0182-18-21 (Badi)"` | days 20 and on of month 18 |
 //! | [`java`] | Java, Time4J | `"Bahai-1-10-12-14-5"` | `"Bahai-1-10-11-Ayyam-i-Ha-2"` | a name |
@@ -46,6 +102,10 @@
 use ::serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 
 use crate::{BadiCycle, BadiDate, BadiDateLike, BadiMonth, YearName, badi_date::digits};
+#[cfg(doc)]
+use crate::{
+    BadiDateTime, BadiMoment, BadiWeekday, BahaiEvent, BahaiHolyDay, Coordinates, Location,
+};
 
 /// The month numbered 1–19. 0 is Ayyám-i-Há only in this crate's own form.
 fn numbered_month(number: u8) -> Option<BadiMonth> {
