@@ -386,8 +386,8 @@ fn case_places() -> Vec<(&'static str, Location, &'static [&'static str])> {
 /// The Badí‘ date that ends on `day`, and its start and end at `location`.
 pub fn day_at(location: &Location, day: &str) -> (BadiDate, Timestamp, Timestamp) {
     let date = ending(day);
-    let start = date.start(location).zoned().timestamp();
-    let end = date.end(location).unwrap().zoned().timestamp();
+    let start = date.start(location).zoned_date_time().timestamp();
+    let end = date.end(location).unwrap().zoned_date_time().timestamp();
     (date, start, end)
 }
 
@@ -402,13 +402,13 @@ pub fn assert_moved(
 ) {
     let moved = moved.unwrap_or_else(|error| panic!("{context}: {error}"));
     let location = from.location();
-    let start = date.start(location).zoned().timestamp();
-    let end = date.end(location).unwrap().zoned().timestamp();
-    assert_eq!(moved.date(), *date, "{context}");
+    let start = date.start(location).zoned_date_time().timestamp();
+    let end = date.end(location).unwrap().zoned_date_time().timestamp();
+    assert_eq!(moved.badi_date(), *date, "{context}");
     assert!(
-        start <= moved.zoned().timestamp() && moved.zoned().timestamp() < end,
+        start <= moved.zoned_date_time().timestamp() && moved.zoned_date_time().timestamp() < end,
         "{context}: {} outside {start} to {end}",
-        moved.zoned().timestamp()
+        moved.zoned_date_time().timestamp()
     );
     // The share as fractions of each day, in floating point, not the
     // library's whole-nanosecond arithmetic. Rounded down to the
@@ -416,12 +416,12 @@ pub fn assert_moved(
     // share, never after it (with a hundredth of a nanosecond for
     // floating-point rounding).
     let nanoseconds = |delta: SignedDuration| delta.as_nanos() as f64;
-    let from_start = from.date().start(location).zoned().timestamp();
-    let from_end = from.date().end(location).unwrap().zoned().timestamp();
+    let from_start = from.badi_date().start(location).zoned_date_time().timestamp();
+    let from_end = from.badi_date().end(location).unwrap().zoned_date_time().timestamp();
     let share =
-        nanoseconds(from.zoned().timestamp() - from_start) / nanoseconds(from_end - from_start);
+        nanoseconds(from.zoned_date_time().timestamp() - from_start) / nanoseconds(from_end - from_start);
     let exact = share * nanoseconds(end - start);
-    let landed = nanoseconds(moved.zoned().timestamp() - start);
+    let landed = nanoseconds(moved.zoned_date_time().timestamp() - start);
     assert!(
         exact - 1.01 <= landed && landed <= exact + 0.01,
         "{context}: landed {landed} ns into the date, the share is {exact}"

@@ -86,7 +86,7 @@ fn the_day_after_a_clock_change() {
         ),
     ] {
         assert_eq!(
-            BadiMoment::at(moment(text), place).unwrap().date(),
+            BadiMoment::at(moment(text), place).unwrap().badi_date(),
             BadiDate::new(year, month, day).unwrap(),
             "{text}"
         );
@@ -100,14 +100,14 @@ fn the_same_moment_everywhere_is_equal() {
     let moment = moment("2024-03-20T12:00:00Z");
     let here = BadiMoment::at(moment, &Location::TEHRAN).unwrap();
     let later = &here + SignedDuration::from_nanos(1);
-    let mut dates = HashSet::from([here.date()]);
+    let mut dates = HashSet::from([here.badi_date()]);
     let mut moments = HashSet::from([here.clone()]);
     for (name, place) in world() {
         let there = BadiMoment::at(moment, &place).unwrap();
         assert_eq!(here, there, "{name}");
         assert_eq!(here.cmp(&there), Ordering::Equal, "{name}");
         assert!(there < later, "{name}");
-        dates.insert(there.date());
+        dates.insert(there.badi_date());
         moments.insert(there);
         assert_eq!(moments.len(), 1, "{name}");
     }
@@ -123,11 +123,11 @@ fn the_same_moment_everywhere_is_equal() {
 fn sunrise_of_a_badi_moment() {
     let noon = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &Location::TEHRAN).unwrap();
     let today = noon.sunrise();
-    near_usno(today.zoned().timestamp(), "2026-03-20T02:38Z");
-    assert_eq!(today.date(), noon.date());
+    near_usno(today.zoned_date_time().timestamp(), "2026-03-20T02:38Z");
+    assert_eq!(today.badi_date(), noon.badi_date());
     assert_eq!(today.location(), noon.location());
     let tomorrow = noon.end().unwrap().sunrise();
-    near_usno(tomorrow.zoned().timestamp(), "2026-03-21T02:37Z");
+    near_usno(tomorrow.zoned_date_time().timestamp(), "2026-03-21T02:37Z");
 }
 
 // The solar noon against the US Naval Observatory's upper transit
@@ -140,8 +140,8 @@ fn sunrise_of_a_badi_moment() {
 fn solar_noon() {
     let tehran = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &Location::TEHRAN).unwrap();
     let noon = tehran.solar_noon();
-    near_usno(noon.zoned().timestamp(), "2026-03-20T12:12+03:30");
-    assert_eq!(noon.date(), tehran.date());
+    near_usno(noon.zoned_date_time().timestamp(), "2026-03-20T12:12+03:30");
+    assert_eq!(noon.badi_date(), tehran.badi_date());
 
     let ushuaia = location(
         -54.8019,
@@ -157,11 +157,11 @@ fn solar_noon() {
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let tromso = BadiMoment::at(moment("2026-12-21T12:00:00Z"), &tromso).unwrap();
     near_usno(
-        tromso.solar_noon().zoned().timestamp(),
+        tromso.solar_noon().zoned_date_time().timestamp(),
         "2026-12-21T11:42+01:00",
     );
     assert_eq!(
-        tromso.standard_noon().zoned().timestamp(),
+        tromso.standard_noon().zoned_date_time().timestamp(),
         moment("2026-12-21T12:00:00+01:00")
     );
 }
@@ -174,17 +174,17 @@ fn solar_noon() {
 fn real_sunrise_and_sunset_beyond_60() {
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let noon = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &tromso).unwrap();
-    assert_eq!(noon.sunrise().zoned().time(), time(6, 0, 0, 0));
+    assert_eq!(noon.sunrise().zoned_date_time().time(), time(6, 0, 0, 0));
     assert_eq!(
-        noon.end().unwrap().zoned().timestamp(),
+        noon.end().unwrap().zoned_date_time().timestamp(),
         moment("2026-03-20T18:00:00+01:00")
     );
     let sunrise = BadiMoment::at(noon.real_sunrise().unwrap(), &tromso).unwrap();
-    near_usno(sunrise.zoned().timestamp(), "2026-03-20T04:44Z");
-    assert_eq!(sunrise.date(), noon.date());
+    near_usno(sunrise.zoned_date_time().timestamp(), "2026-03-20T04:44Z");
+    assert_eq!(sunrise.badi_date(), noon.badi_date());
     let sunset = BadiMoment::at(noon.real_sunset().unwrap(), &tromso).unwrap();
-    near_usno(sunset.zoned().timestamp(), "2026-03-20T17:02Z");
-    assert_ne!(sunset.date(), noon.date());
+    near_usno(sunset.zoned_date_time().timestamp(), "2026-03-20T17:02Z");
+    assert_ne!(sunset.badi_date(), noon.badi_date());
 }
 
 // The last supported date, 19 ‘Alá’ 1155 BE, ends at a sunset that begins
@@ -197,11 +197,11 @@ fn real_sun_times_on_the_last_supported_date() {
 
     let tehran = last.start(&Location::TEHRAN);
     let sunset: Timestamp = tehran.real_sunset().unwrap().into();
-    let end = tehran.zoned().timestamp() + tehran.day_duration();
+    let end = tehran.zoned_date_time().timestamp() + tehran.day_duration();
     assert_eq!(sunset, end);
 
     let tromso = last.start(&location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo")));
-    let noon = tromso.solar_noon().zoned().timestamp();
+    let noon = tromso.solar_noon().zoned_date_time().timestamp();
     let mean_noon = moment("2999-03-19T10:44:00Z");
     assert!(
         (noon - mean_noon).abs() <= SignedDuration::from_mins(17),

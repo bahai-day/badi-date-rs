@@ -91,7 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => Location::TEHRAN,
     };
     let now = location.now();
-    let today = now.zoned().date();
+    let today = now.zoned_date_time().date();
     let year = today.year();
     println!(
         "{year}. Today ({}): {today}\n",

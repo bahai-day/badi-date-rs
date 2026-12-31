@@ -50,7 +50,7 @@ fn at_chrono_accepts_utc_fixed_offset_and_chrono_tz_values() {
     let clock = Nairobi.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
     let expected = BadiMoment::at_chrono(clock, &nairobi).unwrap();
     assert_eq!(
-        expected.zoned().timestamp().to_string(),
+        expected.zoned_date_time().timestamp().to_string(),
         "2026-03-20T15:00:00Z"
     );
     assert_eq!(
@@ -91,7 +91,7 @@ fn at_chrono_and_back_around_the_world() {
                 .unwrap();
         let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
         let badi = BadiMoment::at_chrono(clock, &place).unwrap();
-        assert_eq!(badi.zoned().timestamp().to_string(), utc, "{zone}");
+        assert_eq!(badi.zoned_date_time().timestamp().to_string(), utc, "{zone}");
         assert_eq!(badi.time(), Time::new(18, 0, 0, 0).unwrap(), "{zone}");
         let back = DateTime::<Tz>::try_from(badi).unwrap();
         assert_eq!((back, back.timezone()), (clock, zone));
@@ -147,7 +147,7 @@ fn every_chrono_tz_variant_converts() {
         let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
         let moment = BadiMoment::at_chrono(clock, &lima).unwrap();
         assert_eq!(
-            moment.zoned().timestamp().as_second(),
+            moment.zoned_date_time().timestamp().as_second(),
             clock.timestamp(),
             "{}",
             zone.name()
@@ -163,8 +163,8 @@ fn nanoseconds_and_supported_range_edges_survive() {
         .unwrap();
     let kathmandu = place(27.7172, 85.324, "Asia/Kathmandu");
     let moment = BadiMoment::at_chrono(naive.and_utc(), &kathmandu).unwrap();
-    assert_eq!(moment.zoned().time().nanosecond(), 999);
-    assert_eq!(moment.zoned().subsec_nanosecond(), 999_999_999);
+    assert_eq!(moment.zoned_date_time().time().nanosecond(), 999);
+    assert_eq!(moment.zoned_date_time().subsec_nanosecond(), 999_999_999);
     let chrono = DateTime::<Tz>::try_from(moment).unwrap();
     assert_eq!(chrono.timestamp_subsec_nanos(), 999_999_999);
 
@@ -205,13 +205,13 @@ fn a_fraction_of_a_second_before_1970_survives() {
     let sunset = BadiDate::new(100, BadiMonth::Baha, 1)
         .unwrap()
         .start(&auckland);
-    assert_ne!(sunset.zoned().subsec_nanosecond(), 0);
+    assert_ne!(sunset.zoned_date_time().subsec_nanosecond(), 0);
     let chrono = DateTime::<Tz>::try_from(sunset.clone()).unwrap();
     assert_eq!(
         chrono
             .with_timezone(&Utc)
             .to_rfc3339_opts(chrono::SecondsFormat::Nanos, true),
-        sunset.zoned().timestamp().to_string()
+        sunset.zoned_date_time().timestamp().to_string()
     );
     assert_eq!(BadiMoment::at_chrono(chrono, &auckland).unwrap(), sunset);
 }
@@ -252,7 +252,7 @@ fn a_chrono_leap_second_becomes_the_second_before_it() {
             expected.to_zoned_datetime(jiff::tz::TimeZone::UTC).time()
         );
         let moment = BadiMoment::at_chrono(day.and_time(leap).and_utc(), &Location::TEHRAN);
-        assert_eq!(moment.unwrap().zoned().timestamp(), expected);
+        assert_eq!(moment.unwrap().zoned_date_time().timestamp(), expected);
     }
     assert_eq!(
         "23:59:60.5".parse::<Time>().unwrap(),

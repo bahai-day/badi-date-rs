@@ -174,7 +174,7 @@ mod tests {
         date.and_time(time)
             .and_location(&ushuaia())
             .unwrap()
-            .map(|moment| moment.zoned().timestamp())
+            .map(|moment| moment.zoned_date_time().timestamp())
     }
 
     // Sunset in Ushuaia, to the minute, from the US Naval Observatory
@@ -204,7 +204,7 @@ mod tests {
             let date = BadiDate::new(183, month, 1).unwrap();
             assert_eq!(moments(date, clock), expected, "{clock} on {date}");
             let at = ushuaia().at(183, month, 1, clock).unwrap();
-            let at = at.map(|moment| moment.zoned().timestamp());
+            let at = at.map(|moment| moment.zoned_date_time().timestamp());
             assert_eq!(at, expected, "{clock} on {date}");
         }
     }
@@ -276,7 +276,7 @@ mod tests {
                     .and_time(clock)
                     .and_location(&place)
                     .unwrap()
-                    .map(|moment| moment.zoned().timestamp())
+                    .map(|moment| moment.zoned_date_time().timestamp())
             };
             assert_eq!(at(skipped_on, skipped), LocalMoments::None, "{place:?}");
             assert_eq!(
@@ -321,7 +321,7 @@ mod tests {
         ] {
             let found = date.and_time(clock).and_location(&tromso).unwrap();
             assert_eq!(
-                found.map(|moment| moment.zoned().timestamp()),
+                found.map(|moment| moment.zoned_date_time().timestamp()),
                 LocalMoments::One(moment(expected))
             );
         }

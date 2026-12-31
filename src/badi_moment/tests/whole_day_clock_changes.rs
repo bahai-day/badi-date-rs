@@ -28,7 +28,7 @@ fn a_move_onto_the_skipped_date_lands_on_the_next() {
     let masail_19 = BadiDate::new(168, BadiMonth::Masail, 19).unwrap();
     let sharaf_1 = BadiDate::new(168, BadiMonth::Sharaf, 1).unwrap();
     let thursday = BadiMoment::at(moment("2011-12-29T12:00:00-10:00"), &apia).unwrap();
-    assert_eq!(thursday.date().next_day().unwrap(), masail_19);
+    assert_eq!(thursday.badi_date().next_day().unwrap(), masail_19);
     // 1 S͟haraf is one whole day long, so noon lands near noon.
     for days in [1, 2] {
         let next = thursday.checked_add(days.days());
@@ -37,10 +37,10 @@ fn a_move_onto_the_skipped_date_lands_on_the_next() {
     // Back from 1 S͟haraf, the skipped date gives 1 S͟haraf again, as Jiff's
     // `yesterday` gives Saturday again.
     let saturday = BadiMoment::at(moment("2011-12-31T12:00:00+14:00"), &apia).unwrap();
-    assert_eq!(saturday.previous_day().unwrap().date(), sharaf_1);
+    assert_eq!(saturday.previous_day().unwrap().badi_date(), sharaf_1);
     assert_eq!(
-        saturday.zoned().yesterday().unwrap().date(),
-        saturday.zoned().date()
+        saturday.zoned_date_time().yesterday().unwrap().date(),
+        saturday.zoned_date_time().date()
     );
 }
 
@@ -65,15 +65,15 @@ fn anchorage_six(day: &str, before_change: bool) -> Timestamp {
 fn moves_onto_and_off_a_date_of_two_days() {
     let middle = anchorage_six("1867-10-17", true) + SignedDuration::from_hours(12);
     let from = BadiMoment::at(middle, &anchorage()).unwrap();
-    assert_eq!(from.date(), ending("1867-10-18"));
+    assert_eq!(from.badi_date(), ending("1867-10-18"));
     assert_moved("onto", &from, from.next_day(), &ending("1867-10-19"));
     let onto = from.next_day().unwrap();
     assert_eq!(
-        onto.zoned().timestamp(),
+        onto.zoned_date_time().timestamp(),
         anchorage_six("1867-10-18", true) + SignedDuration::from_hours(24)
     );
     assert_moved("off", &onto, onto.next_day(), &ending("1867-10-20"));
-    assert_eq!(onto.previous_day().unwrap().zoned().timestamp(), middle);
+    assert_eq!(onto.previous_day().unwrap().zoned_date_time().timestamp(), middle);
 }
 
 // The 180th meridian with a clock on each side of the date line: the same
@@ -88,7 +88,7 @@ fn the_date_line_names_the_same_sunset_twice() {
         let ahead = BadiMoment::at(moment, &east).unwrap();
         let behind = BadiMoment::at(moment, &west).unwrap();
         assert_eq!(ahead.start(), behind.start(), "{moment}");
-        assert_eq!(ahead.date(), behind.date().next_day().unwrap(), "{moment}");
+        assert_eq!(ahead.badi_date(), behind.badi_date().next_day().unwrap(), "{moment}");
     }
 }
 
@@ -123,7 +123,7 @@ fn a_repeated_day_makes_a_date_of_two_days() {
     for before_change in [true, false] {
         let evening = anchorage_six("1867-10-18", before_change) + SignedDuration::from_hours(2);
         let badi = BadiMoment::at(evening, &anchorage()).unwrap();
-        assert_eq!(badi.date(), ending("1867-10-19"), "{evening}");
+        assert_eq!(badi.badi_date(), ending("1867-10-19"), "{evening}");
     }
 }
 
@@ -171,7 +171,7 @@ fn a_repeated_civil_day_preserves_all_three_moments() {
             .and_location(&place)
             .unwrap()
             .into_iter()
-            .map(|moment| moment.zoned().timestamp())
+            .map(|moment| moment.zoned_date_time().timestamp())
             .collect();
         assert_eq!(found, expected, "{date} in {place:?}");
 
@@ -183,7 +183,7 @@ fn a_repeated_civil_day_preserves_all_three_moments() {
             .and_location(&place)
             .unwrap()
             .into_iter()
-            .map(|moment| moment.zoned().timestamp())
+            .map(|moment| moment.zoned_date_time().timestamp())
             .collect();
         assert_eq!(round_trip, expected, "middle moment in {place:?}");
     }

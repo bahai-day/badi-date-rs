@@ -25,8 +25,8 @@ fn happens(date: &BadiDate, location: &Location) -> bool {
 
 /// Moments at the edges of `date` at `location`, and every ten minutes.
 fn moments_in(date: &BadiDate, location: &Location) -> Vec<Timestamp> {
-    let start = date.start(location).zoned().timestamp();
-    let end = date.end(location).unwrap().zoned().timestamp();
+    let start = date.start(location).zoned_date_time().timestamp();
+    let end = date.end(location).unwrap().zoned_date_time().timestamp();
     let mut moments = vec![
         start,
         start + SignedDuration::from_nanos(1),
@@ -59,7 +59,7 @@ fn a_day_onto_each_date_keeps_the_share() {
             }
             for moment in moments_in(&neighbour, &location) {
                 let from = BadiMoment::at(moment, &location).unwrap();
-                assert_eq!(from.date(), neighbour, "{name} {day}: {moment}");
+                assert_eq!(from.badi_date(), neighbour, "{name} {day}: {moment}");
                 let moved = if forward {
                     from.next_day()
                 } else {
@@ -84,14 +84,14 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         if !happens(&date, &location) || !happens(&next, &location) {
             continue;
         }
-        let next_start = next.start(&location).zoned().timestamp();
-        let next_end = next.end(&location).unwrap().zoned().timestamp();
+        let next_start = next.start(&location).zoned_date_time().timestamp();
+        let next_end = next.end(&location).unwrap().zoned_date_time().timestamp();
         let at_sunset = BadiMoment::at(start, &location)
             .unwrap()
             .next_day()
             .unwrap();
         assert_eq!(
-            at_sunset.zoned().timestamp(),
+            at_sunset.zoned_date_time().timestamp(),
             next_start,
             "{name} {day}: sunset"
         );
@@ -109,11 +109,11 @@ fn sunset_lands_on_sunset_and_halfway_on_halfway() {
         // within a nanosecond of half the next day.
         let next_length = (next_end - next_start).as_nanos();
         let expected = next_start + SignedDuration::from_nanos((next_length / 2) as i64);
-        let gap = (halfway.zoned().timestamp() - expected).abs();
+        let gap = (halfway.zoned_date_time().timestamp() - expected).abs();
         assert!(
             gap <= SignedDuration::from_nanos(1),
             "{name} {day}: halfway landed {}, expected {expected}",
-            halfway.zoned().timestamp()
+            halfway.zoned_date_time().timestamp()
         );
     }
 }
@@ -217,11 +217,11 @@ fn there_and_back() {
                 from.next_day().unwrap().previous_day().unwrap(),
                 from.previous_day().unwrap().next_day().unwrap(),
             ] {
-                let gap = (back.zoned().timestamp() - moment).abs();
+                let gap = (back.zoned_date_time().timestamp() - moment).abs();
                 assert!(
                     gap <= SignedDuration::from_nanos(2),
                     "{name} {day}: {moment}, back at {}",
-                    back.zoned().timestamp()
+                    back.zoned_date_time().timestamp()
                 );
             }
         }

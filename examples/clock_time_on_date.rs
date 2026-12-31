@@ -26,8 +26,8 @@ fn main() {
         let start = date.start(&istanbul);
         let end = date.end(&istanbul).unwrap();
         println!("{date} in Istanbul");
-        println!("  begins at sunset {}", start.zoned());
-        println!("  ends at sunset   {}", end.zoned());
+        println!("  begins at sunset {}", start.zoned_date_time());
+        println!("  ends at sunset   {}", end.zoned_date_time());
 
         // The clock time halfway between the two sunsets' clock times, and
         // noon, placed on the date: one moment, two or none.
@@ -36,14 +36,14 @@ fn main() {
         let halfway = halfway.round(Unit::Second).unwrap();
         for time in [halfway, Time::constant(12, 0, 0, 0)] {
             match date.and_time(time).and_location(&istanbul).unwrap() {
-                LocalMoments::One(moment) => println!("  {time} once: {}", moment.zoned()),
+                LocalMoments::One(moment) => println!("  {time} once: {}", moment.zoned_date_time()),
                 LocalMoments::Two { earlier, later } => {
-                    println!("  {time} twice: {} and {}", earlier.zoned(), later.zoned());
+                    println!("  {time} twice: {} and {}", earlier.zoned_date_time(), later.zoned_date_time());
                 }
                 LocalMoments::Multiple(moments) => {
                     println!("  {time} {} times:", moments.len());
                     for moment in moments {
-                        println!("    {}", moment.zoned());
+                        println!("    {}", moment.zoned_date_time());
                     }
                 }
                 LocalMoments::None => println!("  {time} never"),

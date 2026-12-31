@@ -53,8 +53,8 @@
 //!         tz::get!("Africa/Nairobi"),
 //!     );
 //!     let start = naw_ruz.start(&nairobi);
-//!     assert_eq!(start.zoned().date(), Date::new(2027, 3, 20)?);
-//!     println!("Naw-Rúz begins at {}", start.zoned());
+//!     assert_eq!(start.zoned_date_time().date(), Date::new(2027, 3, 20)?);
+//!     println!("Naw-Rúz begins at {}", start.zoned_date_time());
 //!     println!("Today in Nairobi: {}", nairobi.now().date());
 //!     Ok(())
 //! }
@@ -341,7 +341,7 @@
 //!
 //! // In São Paulo, 19:00 falls on the opening evening of Naw-Rúz.
 //! let meeting = moments.one().expect("one meeting time on this date");
-//! assert_eq!(meeting.zoned().date(), Date::new(2027, 3, 20)?);
+//! assert_eq!(meeting.zoned_date_time().date(), Date::new(2027, 3, 20)?);
 //! # Ok::<(), badi_date::Error>(())
 //! ```
 //!
@@ -364,7 +364,7 @@
 //! [`BadiDate`] formats as `YYY-MM-DD` (month `00` for
 //! [Ayyám-i-Há](guide::calendar#ayyám-i-há), such as `"183-14-05"`), and `str::parse`
 //! reads that form back. `BadiDateTime` and `BadiMoment` do not implement `Display`:
-//! read `date()`, `time()`, `zoned()`, or `local()` on them, or format them.
+//! read `date()`, `time()`, `zoned_date_time()`, or `local()` on them, or format them.
 //!
 //! With the [`unstable-format`](#cargo-features) feature, format and parse dates,
 //! date-times, and moments in English or Arabic:

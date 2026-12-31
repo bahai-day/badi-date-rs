@@ -52,8 +52,8 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
         let start = naw_ruz().start(&location);
-        assert_eq!(start.zoned().date().to_string(), "2026-03-20", "{name}");
-        near_usno(start.zoned().timestamp(), usno);
+        assert_eq!(start.zoned_date_time().date().to_string(), "2026-03-20", "{name}");
+        near_usno(start.zoned_date_time().timestamp(), usno);
     }
 }
 
@@ -64,7 +64,7 @@ fn one_moment_at_five_places() {
     let check = |text: &str, places: &[&Location], expected: BadiDate| {
         for place in places {
             let found = BadiMoment::at(moment(text), place).unwrap();
-            assert_eq!(found.date(), expected, "{text} {place:?}");
+            assert_eq!(found.badi_date(), expected, "{text} {place:?}");
         }
     };
     let [tehran, littleton, sydney, quito, kiritimati] =

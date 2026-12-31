@@ -89,7 +89,7 @@ impl TryFrom<BadiMoment> for DateTime<Tz> {
     type Error = Error;
 
     fn try_from(moment: BadiMoment) -> Result<Self, Self::Error> {
-        let timestamp = moment.zoned().timestamp();
+        let timestamp = moment.zoned_date_time().timestamp();
         // The location's zone: before a place had a clock, the moment's own is
         // only an offset.
         let jiff_zone = moment.location().time_zone();

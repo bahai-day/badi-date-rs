@@ -389,7 +389,7 @@ fn zone_codes() {
         let format = MomentFormat::parse(code).unwrap();
         assert_eq!(badi.format(&format).to_string(), expected, "{code}");
         assert_eq!(
-            badi.zoned().clone().strftime(code).to_string(),
+            badi.zoned_date_time().clone().strftime(code).to_string(),
             expected,
             "{code}"
         );

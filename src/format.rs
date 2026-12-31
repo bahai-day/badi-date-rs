@@ -562,7 +562,7 @@ impl TimeItem {
 
 impl ZoneItem {
     fn write(self, date_time: &BadiMoment, out: &mut String) -> fmt::Result {
-        let moment = date_time.zoned();
+        let moment = date_time.zoned_date_time();
         let info = moment.time_zone().to_offset_info(moment.timestamp());
         let offset = info.offset().seconds();
         let sign = if offset < 0 { '-' } else { '+' };
@@ -674,7 +674,7 @@ impl Formattable for BadiMoment {
         out: &mut String,
     ) -> fmt::Result {
         match item {
-            MomentItem::Date(item) => item.write(self.date(), language, out),
+            MomentItem::Date(item) => item.write(self.badi_date(), language, out),
             MomentItem::Time(item) => item.write(self.time(), out),
             MomentItem::Zone(item) => item.write(self, out),
         }

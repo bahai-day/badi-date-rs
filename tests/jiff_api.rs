@@ -66,9 +66,9 @@ fn a_moment_accepts_timestamps_and_owned_or_borrowed_zoned_values() {
     let from_owned = BadiMoment::at(zoned, &kathmandu()).unwrap();
     assert_eq!(from_timestamp, from_owned);
     assert_eq!(from_timestamp, from_borrowed);
-    assert_eq!(from_timestamp.zoned().timestamp(), timestamp);
+    assert_eq!(from_timestamp.zoned_date_time().timestamp(), timestamp);
     assert_eq!(
-        from_timestamp.zoned().time_zone().iana_name(),
+        from_timestamp.zoned_date_time().time_zone().iana_name(),
         Some("Asia/Kathmandu")
     );
     assert_eq!(from_timestamp.local().time(), from_timestamp.time());
@@ -84,12 +84,12 @@ fn signed_duration_arithmetic_accepts_both_signs_and_checks_the_range() {
         let forward = start.checked_add(hour).unwrap();
         let backward = start.checked_add(-hour).unwrap();
         assert_eq!(
-            forward.zoned().timestamp(),
-            start.zoned().timestamp() + hour
+            forward.zoned_date_time().timestamp(),
+            start.zoned_date_time().timestamp() + hour
         );
         assert_eq!(
-            backward.zoned().timestamp(),
-            start.zoned().timestamp() - hour
+            backward.zoned_date_time().timestamp(),
+            start.zoned_date_time().timestamp() - hour
         );
         assert_eq!(forward.checked_sub(hour).unwrap(), start);
         assert_eq!(start.checked_sub(-hour).unwrap(), forward);
@@ -167,11 +167,11 @@ fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
         panic!("01:30 in New York must occur twice");
     };
     assert_eq!(
-        earlier.zoned().timestamp().to_string(),
+        earlier.zoned_date_time().timestamp().to_string(),
         "2026-11-01T05:30:00Z"
     );
     assert_eq!(
-        later.zoned().timestamp().to_string(),
+        later.zoned_date_time().timestamp().to_string(),
         "2026-11-01T06:30:00Z"
     );
     assert!(earlier < later);
@@ -185,7 +185,12 @@ fn location_at_in_a_gap_a_fold_and_an_ordinary_time() {
         )
         .unwrap();
     assert_eq!(
-        ordinary.one().unwrap().zoned().timestamp().to_string(),
+        ordinary
+            .one()
+            .unwrap()
+            .zoned_date_time()
+            .timestamp()
+            .to_string(),
         "2026-11-01T07:30:00Z"
     );
 
@@ -219,7 +224,7 @@ fn an_hour_only_the_time_zone_rule_repeats_comes_once() {
             .and_time(Time::new(hour, minute, 0, 0).unwrap())
             .and_location(&nuuk)
             .unwrap()
-            .map(|moment| moment.zoned().timestamp().to_string())
+            .map(|moment| moment.zoned_date_time().timestamp().to_string())
     };
     for (minute, utc) in [
         (0, "2023-10-29T01:00:00Z"),
@@ -285,7 +290,7 @@ fn json_shapes() {
         (auckland(), "2026-03-21T13:00:00+13:00[Pacific/Auckland]"),
         (new_york(), "2026-03-20T20:00:00-04:00[America/New_York]"),
     ] {
-        let there = BadiMoment::at(moment.zoned(), &place).unwrap();
+        let there = BadiMoment::at(moment.zoned_date_time(), &place).unwrap();
         let json = serde_json::to_string(&there).unwrap();
         assert_eq!(saved_moment(&json), written);
         let back: BadiMoment = serde_json::from_str(&json).unwrap();
@@ -333,7 +338,7 @@ fn the_saved_moment_decides_the_date() {
         format!("{{{rest}"),
     ] {
         let read: BadiMoment = serde_json::from_str(&json).unwrap();
-        assert_eq!(read.date(), naw_ruz, "{json}");
+        assert_eq!(read.badi_date(), naw_ruz, "{json}");
     }
 }
 
@@ -345,8 +350,14 @@ fn the_saved_moment_decides_the_date() {
 fn a_saved_offset_keeps_the_instant() {
     let json = r#"{"zoned_date_time":"2026-03-21T12:00:00-04:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}"#;
     let read: BadiMoment = serde_json::from_str(json).unwrap();
-    assert_eq!(read.zoned().timestamp(), timestamp("2026-03-21T16:00:00Z"));
-    assert_eq!(read.zoned().time(), Time::new(11, 0, 0, 0).unwrap());
+    assert_eq!(
+        read.zoned_date_time().timestamp(),
+        timestamp("2026-03-21T16:00:00Z")
+    );
+    assert_eq!(
+        read.zoned_date_time().time(),
+        Time::new(11, 0, 0, 0).unwrap()
+    );
 }
 
 // Ṭihrán's clock was UTC+3:25:44 in 1844 (IANA, `asia`). The offset is saved
@@ -444,11 +455,11 @@ fn a_clock_change_at_noon_does_not_skip_the_day() {
     let date = ending("2000-01-15");
     let midnight = date.standard_midnight(&khartoum);
     assert_eq!(
-        midnight.zoned().timestamp().to_string(),
+        midnight.zoned_date_time().timestamp().to_string(),
         "2000-01-14T22:00:00Z"
     );
     let morning: Timestamp = "2000-01-15T06:00:00Z".parse().unwrap();
-    assert_eq!(BadiMoment::at(morning, &khartoum).unwrap().date(), date);
+    assert_eq!(BadiMoment::at(morning, &khartoum).unwrap().badi_date(), date);
 }
 
 // Abidjan's clock went from 00:00:00 to 00:16:08 on 1 January 1912 (IANA,
@@ -459,7 +470,7 @@ fn midnight_in_a_gap_is_the_first_moment_after_it() {
     let date = ending("1912-01-01");
     let midnight = date.standard_midnight(&abidjan);
     assert_eq!(
-        midnight.zoned().timestamp().to_string(),
+        midnight.zoned_date_time().timestamp().to_string(),
         "1912-01-01T00:16:08Z"
     );
 }

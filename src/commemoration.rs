@@ -224,10 +224,10 @@ mod tests {
         let declaration_date = BahaiHolyDay::DeclarationOfTheBab.badi_date(183).unwrap();
         let start = declaration_date.start(&berlin);
         let expected = start
-            .zoned()
+            .zoned_date_time()
             .checked_add(SignedDuration::from_hours(2))
             .unwrap();
-        assert_eq!(moment.zoned().timestamp(), expected.timestamp());
+        assert_eq!(moment.zoned_date_time().timestamp(), expected.timestamp());
     }
 
     // Standard time reads later on the clock during DST.
@@ -375,10 +375,10 @@ mod tests {
         let m = c.moment().expect("AfterSunset has a moment");
         // The moment is 2 hours after sunset.
         let expected = declaration_m
-            .zoned()
+            .zoned_date_time()
             .checked_add(SignedDuration::from_hours(2))
             .unwrap();
-        assert_eq!(m.zoned().timestamp(), expected.timestamp());
+        assert_eq!(m.zoned_date_time().timestamp(), expected.timestamp());
 
         let ordinary_m = ordinary.start(&berlin);
         assert!(ordinary_m.holy_day().is_none());

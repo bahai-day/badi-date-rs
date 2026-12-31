@@ -44,7 +44,7 @@ fn null_island_and_the_date_line() {
     );
     let date = BadiDate::try_from(evening).unwrap();
     near_usno(
-        date.sunrise(&null_island).zoned().timestamp(),
+        date.sunrise(&null_island).zoned_date_time().timestamp(),
         "2026-03-20T06:04Z",
     );
     // On UTC+12 the sunset at 06:11 UT is 18:11 on the clock.

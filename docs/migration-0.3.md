@@ -95,7 +95,7 @@ let feast = badi.date().next_feast()?;
 let begins = feast.start(&location);
 
 assert_eq!(feast, BadiDate::new(184, BadiMonth::Baha, 1)?);
-assert_eq!(begins.zoned().date(), Date::new(2027, 3, 20)?);
+assert_eq!(begins.zoned_date_time().date(), Date::new(2027, 3, 20)?);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
@@ -108,7 +108,7 @@ the sunset that begins it.
 | `LocalBadiDate::from_datetime(now, Some(coordinates))` | `BadiMoment::at(now, &location)` |
 | `LocalBadiDate::from_datetime(now, None)` | the same, with `Location::approximate_from_time_zone(zone)?` |
 | `LocalBadiDate::new(year, month, day, zone, coordinates)` | `BadiDate::new(year, month, day)`, with the `Location` kept beside it |
-| `date.start()` | `date.start(&location)`: a `BadiMoment`. Its `zoned()` is the Gregorian date and time |
+| `date.start()` | `date.start(&location)`: a `BadiMoment`. Its `zoned_date_time()` is the Gregorian date and time |
 | `date.midnight()` | `date.standard_midnight(&location)`: 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(Time::midnight()).and_location(&location)?.earliest()` |
 | `date.end()` | `date.end(&location)?` |
 | `date.timezone()`, `date.coordinates()` | `location.time_zone()`, `location.coordinates()` |
@@ -153,7 +153,7 @@ What behaves differently:
   time zone. Two `BadiMoment`s are equal only at the same instant. To compare
   dates, or keep them in a `HashSet`, use `BadiDate`.
 - **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
-  `Display`: print its `date()` and `zoned()`.
+  `Display`: print its `date()` and `zoned_date_time()`.
   `Coordinates` print latitude first, with five decimals.
 - **Names.** Months are written with ‘ and ’ (U+2018, U+2019), not ʻ and ʼ
   (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,

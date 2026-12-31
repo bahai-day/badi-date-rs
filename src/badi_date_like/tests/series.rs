@@ -178,7 +178,7 @@ fn moment_series_skips_duplicate_instants_across_samoa_skipped_day() {
     let thursday = BadiMoment::at(moment("2011-12-29T12:00:00-10:00"), &apia).unwrap();
     let forward: Vec<BadiMoment> = thursday.series(1.day()).take(4).collect();
     assert_eq!(
-        forward.iter().map(BadiMoment::date).collect::<Vec<_>>(),
+        forward.iter().map(BadiMoment::badi_date).collect::<Vec<_>>(),
         [
             date(168, 15, 18),
             date(168, 16, 1),
@@ -191,7 +191,7 @@ fn moment_series_skips_duplicate_instants_across_samoa_skipped_day() {
     let saturday = BadiMoment::at(moment("2011-12-31T12:00:00+14:00"), &apia).unwrap();
     let backward: Vec<BadiMoment> = saturday.series(-1.day()).take(3).collect();
     assert_eq!(
-        backward.iter().map(BadiMoment::date).collect::<Vec<_>>(),
+        backward.iter().map(BadiMoment::badi_date).collect::<Vec<_>>(),
         [date(168, 16, 1), date(168, 15, 18), date(168, 15, 17)]
     );
     assert!(backward.windows(2).all(|pair| pair[0] > pair[1]));

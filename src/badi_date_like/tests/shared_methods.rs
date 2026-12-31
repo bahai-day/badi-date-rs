@@ -141,7 +141,7 @@ fn badi_moment_matches_its_date() {
             {
                 let moved = on_value(&value);
                 assert_eq!(
-                    moved.as_ref().ok().map(BadiMoment::date),
+                    moved.as_ref().ok().map(BadiMoment::badi_date),
                     on_date(&date).ok(),
                     "{name} on {date} in {city}"
                 );
@@ -168,7 +168,7 @@ fn a_day_back_just_after_sunset() {
                 .start(&place)
                 .checked_add(SignedDuration::from_secs(5))
                 .unwrap();
-            assert_eq!(from.date(), month(183, number, 2), "{city}");
+            assert_eq!(from.badi_date(), month(183, number, 2), "{city}");
             for moved in [
                 from.previous_day(),
                 from.with_day(1),
@@ -231,7 +231,7 @@ fn midnight_is_at_the_standard_offset() {
     for (date, location, expected) in cases {
         let midnight = date.standard_midnight(&location);
         assert_eq!(
-            midnight.zoned().timestamp(),
+            midnight.zoned_date_time().timestamp(),
             expected.parse::<Timestamp>().unwrap(),
             "{date}"
         );

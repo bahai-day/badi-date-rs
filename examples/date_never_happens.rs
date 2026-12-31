@@ -69,7 +69,7 @@ fn main() {
         // The date begins and ends at the same sunset: it has no moments.
         let start = never.start(&location);
         assert_eq!(start, never.end(&location).unwrap());
-        println!("  {never} begins and ends at {}", start.zoned());
+        println!("  {never} begins and ends at {}", start.zoned_date_time());
 
         // Stepping through dates without a location never meets this.
         let before = never.previous_day().unwrap();
@@ -81,13 +81,13 @@ fn main() {
             .to_zoned_datetime(Date::from(before).at(12, 0, 0, 0))
             .unwrap();
         let moment = BadiMoment::at(noon_before, &location).unwrap();
-        assert_eq!(moment.date(), before);
+        assert_eq!(moment.badi_date(), before);
         let after = moment + 1.day();
-        assert_eq!(after.date(), never.next_day().unwrap());
+        assert_eq!(after.badi_date(), never.next_day().unwrap());
         println!(
             "  at {name}: {before} → next day: {} at {}",
-            after.date(),
-            after.zoned()
+            after.badi_date(),
+            after.zoned_date_time()
         );
 
         // A clock time on that date, at that place, never happens.

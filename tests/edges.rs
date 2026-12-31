@@ -27,7 +27,7 @@ fn last_date() -> BadiDate {
 }
 
 fn clock(moment: &BadiMoment) -> String {
-    moment.zoned().datetime().to_string()
+    moment.zoned_date_time().datetime().to_string()
 }
 
 /// `latitude`, `longitude` on a clock `hours` from UTC.
@@ -112,7 +112,7 @@ fn a_day_skipped_at_the_date_line() {
     ] {
         let (never, next) = (ending(skipped), ending(after));
         assert_eq!(never.start(&place), next.start(&place), "{name}");
-        assert_eq!(never.start(&place).date(), next, "{name}");
+        assert_eq!(never.start(&place).badi_date(), next, "{name}");
         assert_eq!(never.sunrise(&place), next.sunrise(&place), "{name}");
         assert_eq!(never.solar_noon(&place), next.solar_noon(&place), "{name}");
         // Samoa was on daylight saving time then.
@@ -143,13 +143,13 @@ fn a_day_skipped_at_the_date_line() {
         else {
             panic!("{name}: noon on {before} must come once")
         };
-        assert_eq!((&noon + 1.day()).date(), next, "{name}");
-        assert_eq!(noon.next_day().unwrap().date(), next, "{name}");
+        assert_eq!((&noon + 1.day()).badi_date(), next, "{name}");
+        assert_eq!(noon.next_day().unwrap().badi_date(), next, "{name}");
         // Noon to noon over the skipped day is still about 24 hours.
         let next_noon = noon.checked_add_gregorian(1.day()).unwrap();
         assert_eq!(clock(&next_noon), format!("{after}T12:00:00"), "{name}");
         assert_eq!(
-            next_noon.zoned().timestamp() - noon.zoned().timestamp(),
+            next_noon.zoned_date_time().timestamp() - noon.zoned_date_time().timestamp(),
             SignedDuration::from_hours(24),
             "{name}"
         );
@@ -192,7 +192,7 @@ fn a_day_repeated_at_the_date_line() {
         };
         assert_eq!([clock(&earlier), clock(&later)], noons, "{name}");
         assert_eq!(
-            later.zoned().timestamp() - earlier.zoned().timestamp(),
+            later.zoned_date_time().timestamp() - earlier.zoned_date_time().timestamp(),
             SignedDuration::from_hours(24),
             "{name}"
         );
@@ -230,8 +230,8 @@ fn both_60th_parallels_all_the_way_round() {
         for (day, daylight) in [("2026-06-21", june), ("2026-12-21", december)] {
             let context = format!("{on:?} {day}");
             let date = ending(day);
-            let sunset = date.end(&on).unwrap().zoned().timestamp();
-            let lasted = sunset - date.sunrise(&on).zoned().timestamp();
+            let sunset = date.end(&on).unwrap().zoned_date_time().timestamp();
+            let lasted = sunset - date.sunrise(&on).zoned_date_time().timestamp();
             let off = (lasted - SignedDuration::from_mins(daylight)).abs();
             assert!(off < SignedDuration::from_mins(2), "{context}: {lasted}");
 
@@ -357,11 +357,11 @@ fn midnight_and_noon_are_in_standard_time() {
             (start.standard_noon(), noon),
         ] {
             assert_eq!(clock(&found), format!("{day}T{time}"), "{place:?}");
-            assert_eq!(found.date(), date, "{place:?} {day}");
+            assert_eq!(found.badi_date(), date, "{place:?} {day}");
         }
         assert_eq!(
-            date.standard_noon(place).zoned().timestamp()
-                - date.standard_midnight(place).zoned().timestamp(),
+            date.standard_noon(place).zoned_date_time().timestamp()
+                - date.standard_midnight(place).zoned_date_time().timestamp(),
             SignedDuration::from_hours(12),
             "{place:?} {day}"
         );
@@ -405,17 +405,17 @@ fn standard_time_is_the_same_whichever_half_is_marked_daylight_saving() {
             assert_eq!(clock(&found.1), format!("{day}T{noon}"), "{place:?}");
             // Winter time is UTC, so they are 0:00 and 12:00 UTC all year.
             assert_eq!(
-                found.0.zoned().timestamp().to_string(),
+                found.0.zoned_date_time().timestamp().to_string(),
                 format!("{day}T00:00:00Z"),
                 "{place:?}"
             );
             assert_eq!(
-                found.1.zoned().timestamp().to_string(),
+                found.1.zoned_date_time().timestamp().to_string(),
                 format!("{day}T12:00:00Z"),
                 "{place:?}"
             );
-            assert_eq!(found.0.date(), date, "{place:?} {day}");
-            assert_eq!(found.1.date(), date, "{place:?} {day}");
+            assert_eq!(found.0.badi_date(), date, "{place:?} {day}");
+            assert_eq!(found.1.badi_date(), date, "{place:?} {day}");
         }
     }
 }
@@ -428,13 +428,13 @@ fn solar_midnight_is_halfway_between_the_noons() {
     for place in sun_places() {
         for day in ["2026-02-11", "2026-03-21", "2026-06-21", "2026-12-21"] {
             let date = ending(day);
-            let before = (date - 1.day()).solar_noon(&place).zoned().timestamp();
-            let after = date.solar_noon(&place).zoned().timestamp();
+            let before = (date - 1.day()).solar_noon(&place).zoned_date_time().timestamp();
+            let after = date.solar_noon(&place).zoned_date_time().timestamp();
             let halfway = before + (after - before) / 2;
             let midnight = date.solar_midnight(&place);
-            let off = (midnight.zoned().timestamp() - halfway).abs();
+            let off = (midnight.zoned_date_time().timestamp() - halfway).abs();
             assert!(off < SignedDuration::from_secs(2), "{place:?} {day}: {off}");
-            assert_eq!(midnight.date(), date, "{place:?} {day}");
+            assert_eq!(midnight.badi_date(), date, "{place:?} {day}");
             let start = date.start(&place);
             assert_eq!(start.solar_midnight(), midnight);
         }
@@ -483,14 +483,14 @@ fn solar_noon_and_midnight_where_clock_times_are_kept() {
             (date.solar_noon(place), noon),
         ] {
             let mean: Timestamp = mean.parse().unwrap();
-            let off = (found.zoned().timestamp() - mean).abs();
+            let off = (found.zoned_date_time().timestamp() - mean).abs();
             assert!(off <= SignedDuration::from_mins(17), "{day}: {found:?}");
-            assert_eq!(found.date(), date, "{day}: {found:?}");
+            assert_eq!(found.badi_date(), date, "{day}: {found:?}");
         }
     }
     let before_zero = ending("2026-12-21").solar_midnight(&tromso);
     assert_eq!(
-        before_zero.zoned().date(),
+        before_zero.zoned_date_time().date(),
         "2026-12-20".parse::<Date>().unwrap()
     );
 }
@@ -544,13 +544,13 @@ fn before_a_place_had_a_clock() {
     ] {
         let date = ending(day);
         let start = date.start(place);
-        let began = start.zoned();
+        let began = start.zoned_date_time();
         assert_eq!(Some(began.date()), Date::from(date).yesterday().ok());
         assert!((17..=18).contains(&began.hour()), "{place:?} {began}");
         let expected: Timestamp = midnight.parse().unwrap();
         let noon = expected + SignedDuration::from_hours(12);
-        assert_eq!(date.standard_midnight(place).zoned().timestamp(), expected);
-        assert_eq!(date.standard_noon(place).zoned().timestamp(), noon);
+        assert_eq!(date.standard_midnight(place).zoned_date_time().timestamp(), expected);
+        assert_eq!(date.standard_noon(place).zoned_date_time().timestamp(), noon);
         for found in [
             start.standard_midnight(),
             start.standard_noon(),
@@ -558,9 +558,9 @@ fn before_a_place_had_a_clock() {
             start.solar_noon(),
             start.sunrise(),
         ] {
-            assert_eq!(found.date(), date, "{place:?} {found:?}");
-            let again = BadiMoment::at(found.zoned(), place).unwrap();
-            assert_eq!(again.zoned().offset(), found.zoned().offset(), "{found:?}");
+            assert_eq!(found.badi_date(), date, "{place:?} {found:?}");
+            let again = BadiMoment::at(found.zoned_date_time(), place).unwrap();
+            assert_eq!(again.zoned_date_time().offset(), found.zoned_date_time().offset(), "{found:?}");
         }
     }
     // The clock shows its own midnight, not UTC's.
@@ -575,7 +575,7 @@ fn before_a_place_had_a_clock() {
         panic!("13:00 must come once")
     };
     let expected: Timestamp = "1937-08-31T01:00:00Z".parse().unwrap();
-    assert_eq!(once.zoned().timestamp(), expected);
+    assert_eq!(once.zoned_date_time().timestamp(), expected);
     // The Sun set there after that jump, so on the new clock.
     let july_31 = "1942-07-31".parse().unwrap();
     let sunset = iqaluit.real_sunset(july_31).unwrap().unwrap();
@@ -647,8 +647,8 @@ fn stepping_at_the_ends_of_the_calendar() {
     );
     assert_matches!(last.end(), Err(Error::DateNotSupported));
     assert_matches!(last_date().end(&auckland), Err(Error::DateNotSupported));
-    assert_eq!(last.previous_day().unwrap().date(), last_date() - 1.day());
-    assert_eq!(first.next_day().unwrap().date(), first_date() + 1.day());
+    assert_eq!(last.previous_day().unwrap().badi_date(), last_date() - 1.day());
+    assert_eq!(first.next_day().unwrap().badi_date(), first_date() + 1.day());
 }
 
 // Years and months no calendar here has: past Jiff's last year, before 1 BE,

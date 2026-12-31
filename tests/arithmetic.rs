@@ -30,7 +30,7 @@ fn moment(place: &Location, day: Date, hour: i8) -> BadiMoment {
 }
 
 fn clock(moment: &BadiMoment) -> String {
-    moment.zoned().datetime().to_string()
+    moment.zoned_date_time().datetime().to_string()
 }
 
 // 183 BE has 4 days of Ayyám-i-Há and 182 BE has 5 (World Centre table).
@@ -345,8 +345,9 @@ fn a_moment_over_a_clock_change() {
             assert_eq!(noon.checked_add_gregorian(duration).unwrap(), hours);
         }
         let badi_day = &noon + 1.day();
-        assert_eq!(badi_day.date(), noon.date() + 1.day());
-        let off = (badi_day.zoned().timestamp() - hours.zoned().timestamp()).abs();
+        assert_eq!(badi_day.badi_date(), noon.badi_date() + 1.day());
+        let off =
+            (badi_day.zoned_date_time().timestamp() - hours.zoned_date_time().timestamp()).abs();
         assert!(
             !off.is_zero() && off < SignedDuration::from_mins(3),
             "{badi_day:?}"
@@ -366,15 +367,15 @@ fn hours_on_a_moment_are_exact_and_cross_sunset() {
             18
         };
         let before = moment(&place, gregorian(2026, 3, 20), hour);
-        assert_eq!(before.date(), badi(182, 19, 19), "{place:?}");
+        assert_eq!(before.badi_date(), badi(182, 19, 19), "{place:?}");
         let after = &before + 2.hours();
         assert_eq!(clock(&after), format!("2026-03-20T{}:00:00", hour + 2));
-        assert_eq!(after.date(), badi(183, 1, 1), "{place:?}");
+        assert_eq!(after.badi_date(), badi(183, 1, 1), "{place:?}");
         assert_eq!(&after - 120.minutes(), before);
         // Days first, then hours: a day on, it is still before sunset.
         let mixed = &before + 1.day().hours(2);
         assert_eq!(mixed, (&before + 1.day()) + 2.hours());
-        assert_eq!(mixed.date(), badi(183, 1, 2), "{place:?}");
+        assert_eq!(mixed.badi_date(), badi(183, 1, 2), "{place:?}");
     }
 }
 
@@ -492,7 +493,10 @@ fn second_60_becomes_59() {
             r#"{{"zoned_date_time":"{text}[Asia/Tehran]","latitude":35.6892,"longitude":51.389}}"#
         );
         let read: BadiMoment = serde_json::from_str(&json).unwrap();
-        assert_eq!(read.zoned().timestamp().to_string(), "2016-12-31T23:59:59Z");
+        assert_eq!(
+            read.zoned_date_time().timestamp().to_string(),
+            "2016-12-31T23:59:59Z"
+        );
     }
     for text in ["23:59:60", "T235960"] {
         let json = format!(r#"{{"date":"173-16-02","time":"{text}"}}"#);

@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(name) => Location::approximate_from_time_zone(TimeZone::get(&name)?)?,
         None => Location::TEHRAN,
     };
-    let today = location.now().date();
+    let today = location.now().badi_date();
     let year = today.year();
     println!(
         "{year} BE. Today ({}): {} {}\n",

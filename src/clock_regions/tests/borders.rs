@@ -328,7 +328,7 @@ fn assert_keeps(name: &str, place: &Location, rule: Rule) {
         };
         for (what, found, expected) in [
             ("start", &start, begins),
-            ("sunrise", sunrise.zoned(), rises),
+            ("sunrise", sunrise.zoned_date_time(), rises),
         ] {
             assert_eq!(found.date(), evening, "{name} {what}: {found}");
             match expected {

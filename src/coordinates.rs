@@ -244,7 +244,7 @@ mod tests {
                     assert_eq!(start.datetime(), day.at(18, 0, 0, 0), "{pole:?} {day}");
                     let sunrise = BadiDate::try_from(day).unwrap().sunrise(&pole);
                     assert_eq!(
-                        sunrise.zoned().datetime(),
+                        sunrise.zoned_date_time().datetime(),
                         day.at(6, 0, 0, 0),
                         "{pole:?} {day}"
                     );

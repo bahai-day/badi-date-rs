@@ -57,7 +57,7 @@
   seconds with `strftime`'s `%:z`. In brackets (`[+05:53:28]`), its parser
   refuses an offset with seconds. An overflow is not `is_range()`.
 - **A moment's clock can differ from its place's time zone:**
-  `BadiMoment::zoned()` has a fixed offset for years when the place had no
+  `BadiMoment::zoned_date_time()` has a fixed offset for years when the place had no
   clock (`Location::clock_at`), such as Troll in 1844.
 - **Jiff timestamps before 1970:** `as_second()` and `subsec_nanosecond()` are
   both below zero. Chrono's `DateTime::from_timestamp` counts the fraction up

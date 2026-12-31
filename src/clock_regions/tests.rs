@@ -259,13 +259,13 @@ fn noon_is_one_rule_in_every_region() {
                 (date.standard_noon(&place), 12),
             ] {
                 assert_eq!(
-                    found.zoned().timestamp(),
+                    found.zoned_date_time().timestamp(),
                     clock(&place, day, hour + later),
                     "{place:?} {day}"
                 );
-                assert_eq!(found.date(), date, "{place:?}");
+                assert_eq!(found.badi_date(), date, "{place:?}");
             }
-            let solar = date.solar_noon(&place).zoned().timestamp();
+            let solar = date.solar_noon(&place).zoned_date_time().timestamp();
             assert!(is_real(solar), "{place:?} {solar}");
         }
     }
@@ -300,7 +300,7 @@ fn finland_around_the_fast() {
     }
     let ala_9 = ending("2027-03-10");
     assert_eq!(ala_9.month(), BadiMonth::Ala);
-    let sunrise = ala_9.sunrise(&helsinki).zoned().timestamp();
+    let sunrise = ala_9.sunrise(&helsinki).zoned_date_time().timestamp();
     near_usno(sunrise, "2027-03-10T06:53+02:00");
 }
 
@@ -315,14 +315,14 @@ fn finland_sunrise_around_the_fast() {
         let date = ending(day);
         assert_ne!(date.month(), BadiMonth::Ala);
         assert_eq!(
-            date.sunrise(&helsinki).zoned().timestamp(),
+            date.sunrise(&helsinki).zoned_date_time().timestamp(),
             clock(&helsinki, day, 6)
         );
     }
     for day in ["2027-03-02", "2027-03-20"] {
         let date = ending(day);
         assert_eq!(date.month(), BadiMonth::Ala);
-        let sunrise = date.sunrise(&helsinki).zoned().timestamp();
+        let sunrise = date.sunrise(&helsinki).zoned_date_time().timestamp();
         assert!(is_real(sunrise), "{sunrise}");
     }
 }

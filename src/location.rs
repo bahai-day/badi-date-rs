@@ -267,7 +267,7 @@ impl Location {
         check_day(day, naw_ruz(1)?)?;
         let mean = self.mean_solar_noon(self.this_or_next_day_not_skipped(day)?)?;
         let noon = self.coordinates.solar_noon_near(mean)?;
-        Ok(self.zoned(noon.timestamp()))
+        Ok(self.zoned_date_time(noon.timestamp()))
     }
 
     /// Returns the solar midnight in the night before Gregorian `day`'s solar
@@ -288,7 +288,7 @@ impl Location {
             .checked_sub(SignedDuration::from_hours(12))
             .in_range()?;
         let midnight = self.coordinates.solar_midnight_near(mean)?;
-        Ok(self.zoned(midnight.timestamp()))
+        Ok(self.zoned_date_time(midnight.timestamp()))
     }
 
     /// Returns the astronomical sunset in the evening of Gregorian `date`
@@ -309,7 +309,7 @@ impl Location {
     pub fn real_sunset(&self, date: Date) -> Result<Option<ZonedDateTime>, Error> {
         let (start, end) = self.evening(self.this_or_previous_day_not_skipped(date)?)?;
         let sunset = self.coordinates.sunset_between(start, end)?;
-        Ok(sunset.map(|sunset| self.zoned(sunset.timestamp())))
+        Ok(sunset.map(|sunset| self.zoned_date_time(sunset.timestamp())))
     }
 
     /// Returns the astronomical sunrise in the morning of Gregorian `date`
@@ -330,7 +330,7 @@ impl Location {
         let start = self.mean_solar_noon(self.previous_day_not_skipped(date)?)?;
         let end = self.mean_solar_noon(date)?;
         let sunrise = self.coordinates.sunrise_between(start, end)?;
-        Ok(sunrise.map(|sunrise| self.zoned(sunrise.timestamp())))
+        Ok(sunrise.map(|sunrise| self.zoned_date_time(sunrise.timestamp())))
     }
 
     /// Returns the [`Commemoration`](crate::Commemoration) for `holy_day` in
@@ -421,7 +421,7 @@ impl Location {
     }
 
     /// `timestamp` on this location's clock ([`Self::clock_at`]).
-    pub(crate) fn zoned(&self, timestamp: Timestamp) -> ZonedDateTime {
+    pub(crate) fn zoned_date_time(&self, timestamp: Timestamp) -> ZonedDateTime {
         timestamp.to_zoned_datetime(self.clock_at(timestamp))
     }
 
@@ -469,7 +469,7 @@ impl Location {
     fn at_offset(&self, civil: DateTime, offset: tz::Offset) -> Result<ZonedDateTime, Error> {
         offset
             .to_timestamp(civil)
-            .map(|timestamp| self.zoned(timestamp))
+            .map(|timestamp| self.zoned_date_time(timestamp))
             .in_range()
     }
 
@@ -990,7 +990,7 @@ mod tests {
             (&edmonton, "2026-12-21", "2026-12-21T15:48Z"),
             (&edmonton, "2027-03-10", "2027-03-10T14:01Z"),
         ] {
-            near_usno(ending(day).sunrise(location).zoned().timestamp(), usno);
+            near_usno(ending(day).sunrise(location).zoned_date_time().timestamp(), usno);
         }
     }
 
@@ -1121,7 +1121,7 @@ mod tests {
             }
             let before = sunset.timestamp() - SignedDuration::from_nanos(1);
             let moment = BadiMoment::at(before, &place).unwrap();
-            assert_eq!(moment.date(), last_date, "{place:?}");
+            assert_eq!(moment.badi_date(), last_date, "{place:?}");
             assert_matches!(
                 BadiMoment::at(sunset.timestamp(), &place),
                 Err(Error::DateNotSupported)
