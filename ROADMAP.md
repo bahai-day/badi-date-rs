@@ -43,7 +43,7 @@ What is left to do.
   `BadiMoment`: use `moment` as the prose noun consistently (defined once as
   an instant in time at a `Location`, with the Badí‘ date and clock time
   there), and keep `date` and `clock time` for those two things. Keep
-  `LocalMoments`, `MomentFormat`, `MomentItem` and the JSON `"moment"` key as
+  `LocalMoments`, `MomentFormat`, `MomentItem` and the JSON `"zoned_date_time"` key as
   they are.
 - Done: shorten the front page (`src/lib.rs`) to about half, with links to the
   guide pages.

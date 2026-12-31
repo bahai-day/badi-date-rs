@@ -28,12 +28,15 @@ mod tests;
 /// their local Badí‘ dates differ.
 #[derive(Clone, Debug)]
 pub struct BadiMoment {
-    moment: ZonedDateTime,
+    /// The Badí‘ date without clock time
+    badi_date: BadiDate,
+    /// The Jiff [`ZonedDateTime`]
+    zoned_date_time: ZonedDateTime,
+    /// The [`Location`] of this [`BadiMoment`]
     location: Location,
-    date: BadiDate,
-    /// The sunset that begins `date` at `location`.
+    /// The sunset [`ZonedDateTime`] that begins `date` at `location`.
     start: ZonedDateTime,
-    /// The sunset that ends `date` at `location`.
+    /// The sunset [`ZonedDateTime`] that ends `date` at `location`.
     end: ZonedDateTime,
 }
 
@@ -102,7 +105,7 @@ impl BadiMoment {
         if end <= moment {
             // A moment at sunset belongs to the day that begins then.
             return Ok(Self {
-                moment,
+                zoned_date_time: moment,
                 ..Self::at_sunset(location, evening, end)?
             });
         }
@@ -131,7 +134,7 @@ impl BadiMoment {
     fn at_same_location(&self, moment: ZonedDateTime) -> Result<Self, Error> {
         if self.start <= moment && moment < self.end {
             Ok(Self {
-                moment: self.location.zoned(moment.timestamp()),
+                zoned_date_time: self.location.zoned(moment.timestamp()),
                 ..self.clone()
             })
         } else {
@@ -142,7 +145,7 @@ impl BadiMoment {
     /// The moment `find` gives at this location for this Badí‘ date, such as
     /// its sunrise ([`Location::sunrise`]).
     fn sun_time(&self, find: fn(&Location, Date) -> Result<ZonedDateTime, Error>) -> BadiMoment {
-        find(&self.location, Date::from(self.date))
+        find(&self.location, Date::from(self.badi_date))
             .and_then(|moment| self.at_same_location(moment))
             .expect("the Sun's times are defined on every supported date")
     }
@@ -164,16 +167,16 @@ impl BadiMoment {
     /// A moment already known to fall within `date` at `location`, from the
     /// sunset `start` to the sunset `end`.
     pub(crate) fn within(
-        moment: ZonedDateTime,
+        zoned_date_time: ZonedDateTime,
         location: &Location,
-        date: BadiDate,
+        badi_date: BadiDate,
         start: ZonedDateTime,
         end: ZonedDateTime,
     ) -> Self {
         Self {
-            moment,
+            zoned_date_time,
             location: location.clone(),
-            date,
+            badi_date,
             start,
             end,
         }
@@ -181,7 +184,7 @@ impl BadiMoment {
 
     /// Returns the Badí‘ date in progress at this moment and location.
     pub fn date(&self) -> BadiDate {
-        self.date
+        self.badi_date
     }
 
     /// Returns the Badí‘ date and local wall-clock time, without the location.
@@ -191,12 +194,12 @@ impl BadiMoment {
 
     /// Returns the local wall-clock time at the location.
     pub fn time(&self) -> Time {
-        self.moment.time()
+        self.zoned_date_time.time()
     }
 
     /// Returns the underlying instant on the location's clock.
     pub fn zoned(&self) -> &ZonedDateTime {
-        &self.moment
+        &self.zoned_date_time
     }
 
     /// Returns this moment's [`Location`].
@@ -213,7 +216,7 @@ impl BadiMoment {
     /// Badí‘ date at its location.
     pub fn start(&self) -> BadiMoment {
         Self {
-            moment: self.start.clone(),
+            zoned_date_time: self.start.clone(),
             ..self.clone()
         }
     }
@@ -224,7 +227,7 @@ impl BadiMoment {
     /// This is true elapsed duration, so a daylight saving time change between
     /// sunset and this moment does not shift it.
     pub fn after_sunset(&self) -> SignedDuration {
-        self.moment.timestamp() - self.start.timestamp()
+        self.zoned_date_time.timestamp() - self.start.timestamp()
     }
 
     /// Returns the total elapsed duration of this Badí‘ day at its location,
@@ -275,7 +278,7 @@ impl BadiMoment {
     /// returns this failure as [`Error::CalculationFailed`].
     pub fn real_sunrise(&self) -> Option<ZonedDateTime> {
         self.location
-            .real_sunrise(Date::from(self.date))
+            .real_sunrise(Date::from(self.badi_date))
             .expect("real sunrise search cannot fail for a valid location and date")
     }
 
@@ -304,7 +307,7 @@ impl BadiMoment {
     /// returns this failure as [`Error::CalculationFailed`].
     pub fn real_sunset(&self) -> Option<ZonedDateTime> {
         self.location
-            .real_sunset(Date::from(self.date))
+            .real_sunset(Date::from(self.badi_date))
             .expect("real sunset search cannot fail for a valid location and date")
     }
 
@@ -329,7 +332,7 @@ impl BadiMoment {
     /// Panics if the starting sunset calculation fails; see
     /// [`BadiDate::standard_noon`].
     pub fn standard_noon(&self) -> BadiMoment {
-        self.date.standard_noon(&self.location)
+        self.badi_date.standard_noon(&self.location)
     }
 
     /// Returns midnight in standard time on this moment’s Badí’ date: 0:00, or
@@ -341,7 +344,7 @@ impl BadiMoment {
     /// Panics if the starting sunset calculation fails; see
     /// [`BadiDate::standard_midnight`].
     pub fn standard_midnight(&self) -> BadiMoment {
-        self.date.standard_midnight(&self.location)
+        self.badi_date.standard_midnight(&self.location)
     }
 
     /// Returns a [`Commemoration`] for `holy_day` at this moment’s location,
@@ -352,7 +355,7 @@ impl BadiMoment {
             CommemorationRule::AllDay => Commemoration::without_moment(holy_day),
             CommemorationRule::StandardTime(time) => {
                 let moment = self
-                    .date
+                    .badi_date
                     .at_standard_time(*time, &self.location)
                     .expect("standard time is within the calendar");
                 Commemoration::with_moment(holy_day, moment)
@@ -530,7 +533,7 @@ impl BadiDate {
     /// over it.
     fn at_standard_time(&self, time: Time, location: &Location) -> Result<BadiMoment, Error> {
         let start = self.checked_start(location)?;
-        let moment = location.on_clock(Date::from(start.date), time)?;
+        let moment = location.on_clock(Date::from(start.badi_date), time)?;
         start.at_same_location(location.in_standard_time(moment, time)?)
     }
 }
@@ -569,8 +572,8 @@ impl BadiDateLike for BadiMoment {
 
     fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
         let amount = amount.into();
-        let date = amount.move_date(self.date)?;
-        let moved = if date == self.date {
+        let date = amount.move_date(self.badi_date)?;
+        let moved = if date == self.badi_date {
             self.clone()
         } else {
             self.with_date(date)?
@@ -578,12 +581,12 @@ impl BadiDateLike for BadiMoment {
         if !amount.has_time() {
             return Ok(moved);
         }
-        let moment = amount.move_timestamp(moved.moment.timestamp())?;
+        let moment = amount.move_timestamp(moved.zoned_date_time.timestamp())?;
         moved.at_same_location(self.location.zoned(moment))
     }
 
     fn checked_add_gregorian<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
-        self.at_same_location(amount.into().move_gregorian_moment(&self.moment)?)
+        self.at_same_location(amount.into().move_gregorian_moment(&self.zoned_date_time)?)
     }
 
     fn with_date(&self, date: BadiDate) -> Result<Self, Error> {
@@ -599,19 +602,22 @@ impl BadiDateLike for BadiMoment {
             .checked_add(SignedDuration::from_nanos(offset))
             .in_range()?;
         let moment = self.location.zoned(moment.timestamp());
-        Ok(Self { moment, ..day })
+        Ok(Self {
+            zoned_date_time: moment,
+            ..day
+        })
     }
 }
 
 impl From<BadiMoment> for ZonedDateTime {
     fn from(moment: BadiMoment) -> Self {
-        moment.moment
+        moment.zoned_date_time
     }
 }
 
 impl From<BadiMoment> for Timestamp {
     fn from(moment: BadiMoment) -> Self {
-        moment.moment.timestamp()
+        moment.zoned_date_time.timestamp()
     }
 }
 
@@ -619,7 +625,7 @@ impl From<BadiMoment> for Timestamp {
 /// `Eq`, `PartialOrd`, `Ord` and `Hash` below follow it.
 impl PartialEq for BadiMoment {
     fn eq(&self, other: &Self) -> bool {
-        self.moment.timestamp() == other.moment.timestamp()
+        self.zoned_date_time.timestamp() == other.zoned_date_time.timestamp()
     }
 }
 
@@ -633,13 +639,15 @@ impl PartialOrd for BadiMoment {
 
 impl Ord for BadiMoment {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.moment.timestamp().cmp(&other.moment.timestamp())
+        self.zoned_date_time
+            .timestamp()
+            .cmp(&other.zoned_date_time.timestamp())
     }
 }
 
 impl Hash for BadiMoment {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.moment.timestamp().hash(state);
+        self.zoned_date_time.timestamp().hash(state);
     }
 }
 
@@ -655,15 +663,17 @@ impl Serialize for BadiMoment {
         let time_zone = self.location.time_zone().clone();
         let moment = format!(
             "{}{}",
-            self.moment.strftime("%FT%T%.f%:z"),
-            self.moment.with_time_zone(time_zone).strftime("[%:Q]"),
+            self.zoned_date_time.strftime("%FT%T%.f%:z"),
+            self.zoned_date_time
+                .with_time_zone(time_zone)
+                .strftime("[%:Q]"),
         );
         let coordinates = self.location.coordinates();
         let approximate = self.location.saved_approximate(&serializer);
         let len = 4 + usize::from(approximate.is_some());
         let mut fields = serializer.serialize_struct("BadiMoment", len)?;
-        fields.serialize_field("date", &self.date)?;
-        fields.serialize_field("moment", &moment)?;
+        fields.serialize_field("badi_date", &self.badi_date)?;
+        fields.serialize_field("zoned_date_time", &moment)?;
         fields.serialize_field("latitude", &coordinates.latitude())?;
         fields.serialize_field("longitude", &coordinates.longitude())?;
         if let Some(approximate) = approximate {
@@ -680,9 +690,10 @@ impl<'de> Deserialize<'de> for BadiMoment {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Fields {
-            #[serde(default, rename = "date")]
-            _date: String,
-            moment: String,
+            // Ignore the `badi_date` field; `zoned_date_time` is the source of truth.
+            #[serde(default, rename = "badi_date")]
+            _badi_date: String,
+            zoned_date_time: String,
             latitude: f64,
             longitude: f64,
             #[serde(default)]
@@ -690,7 +701,7 @@ impl<'de> Deserialize<'de> for BadiMoment {
         }
         let fields = Fields::deserialize(deserializer)?;
         let (instant, time_zone) = fields
-            .moment
+            .zoned_date_time
             .strip_suffix(']')
             .and_then(|text| text.split_once('['))
             .ok_or_else(|| {
@@ -708,7 +719,7 @@ impl<'de> Deserialize<'de> for BadiMoment {
         // it isn't, the time zone's rules have changed since the moment was
         // saved, and the offset gives the instant.
         let instant = jiff::fmt::temporal::DateTimeParser::new()
-            .parse_zoned_datetime_with(&BUNDLED, &fields.moment)
+            .parse_zoned_datetime_with(&BUNDLED, &fields.zoned_date_time)
             .map_or(instant, |zoned| zoned.timestamp());
         Self::at(instant, &location).map_err(serde::de::Error::custom)
     }

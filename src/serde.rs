@@ -9,7 +9,7 @@
 //! |---|---|
 //! | [`BadiDate`] | `"184-14-05"` |
 //! | [`BadiDateTime`] | `{`<br>`  "date": "184-14-05",`<br>`  "time": "19:00:00"`<br>`}` |
-//! | [`BadiMoment`] | `{`<br>`  "date": "184-14-01",`<br>`  "moment": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
+//! | [`BadiMoment`] | `{`<br>`  "badi_date": "184-14-01",`<br>`  "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
 //! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
 //! | [`BahaiHolyDay`] | `"Ridvan9th"` |
@@ -36,8 +36,8 @@
 //!
 //! let json = serde_json::to_string_pretty(&feast)?;
 //! assert_eq!(json, r#"{
-//!   "date": "184-14-01",
-//!   "moment": "2027-11-22T19:00:00-05:00[America/Lima]",
+//!   "badi_date": "184-14-01",
+//!   "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",
 //!   "latitude": -12.0464,
 //!   "longitude": -77.0428
 //! }"#);

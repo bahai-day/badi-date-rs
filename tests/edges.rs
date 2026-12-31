@@ -733,14 +733,15 @@ fn malformed_saved_moments_and_places_are_errors() {
         (r#""2026-03-20[Pacific/Fiji]""#, false),
         ("5", false),
     ] {
-        let json = format!(r#"{{"moment":{moment},"latitude":-18.1248,"longitude":178.4501}}"#);
+        let json =
+            format!(r#"{{"zoned_date_time":{moment},"latitude":-18.1248,"longitude":178.4501}}"#);
         let read = serde_json::from_str::<BadiMoment>(&json);
         assert_eq!(read.is_ok(), valid, "{json}");
     }
     for json in [
         r#"{"latitude":-18.1248,"longitude":178.4501}"#,
-        r#"{"moment":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-18.1248}"#,
-        r#"{"moment":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-98.1,"longitude":178.4501}"#,
+        r#"{"zoned_date_time":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-18.1248}"#,
+        r#"{"zoned_date_time":"2026-03-20T18:00:00Z[Pacific/Fiji]","latitude":-98.1,"longitude":178.4501}"#,
     ] {
         assert_matches!(serde_json::from_str::<BadiMoment>(json), Err(_), "{json}");
     }

@@ -271,7 +271,7 @@ fn json_shapes() {
     let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &sao_paulo()).unwrap();
     assert_eq!(
         serde_json::to_string(&moment).unwrap(),
-        r#"{"date":"183-01-01","moment":"2026-03-20T21:00:00-03:00[America/Sao_Paulo]","latitude":-23.5505,"longitude":-46.6333}"#
+        r#"{"badi_date":"183-01-01","zoned_date_time":"2026-03-20T21:00:00-03:00[America/Sao_Paulo]","latitude":-23.5505,"longitude":-46.6333}"#
     );
     assert_eq!(
         serde_json::to_string(&sao_paulo()).unwrap(),
@@ -298,7 +298,7 @@ fn json_shapes() {
 #[cfg(feature = "serde")]
 fn saved_moment(json: &str) -> String {
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
-    value["moment"].as_str().unwrap().to_string()
+    value["zoned_date_time"].as_str().unwrap().to_string()
 }
 
 // `approximate` is saved only when it is true, and is false when missing.
@@ -325,11 +325,11 @@ fn approximate_is_saved_only_when_true() {
 #[cfg(feature = "serde")]
 #[test]
 fn the_saved_moment_decides_the_date() {
-    let rest = r#""moment":"2026-03-20T20:00:00-04:00[America/New_York]","latitude":40.7128,"longitude":-74.0060}"#;
+    let rest = r#""zoned_date_time":"2026-03-20T20:00:00-04:00[America/New_York]","latitude":40.7128,"longitude":-74.0060}"#;
     let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1).unwrap();
     for json in [
-        format!(r#"{{"date":"183-01-01",{rest}"#),
-        format!(r#"{{"date":"170-05-05",{rest}"#),
+        format!(r#"{{"badi_date":"183-01-01",{rest}"#),
+        format!(r#"{{"badi_date":"170-05-05",{rest}"#),
         format!("{{{rest}"),
     ] {
         let read: BadiMoment = serde_json::from_str(&json).unwrap();
@@ -343,7 +343,7 @@ fn the_saved_moment_decides_the_date() {
 #[cfg(feature = "serde")]
 #[test]
 fn a_saved_offset_keeps_the_instant() {
-    let json = r#"{"moment":"2026-03-21T12:00:00-04:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}"#;
+    let json = r#"{"zoned_date_time":"2026-03-21T12:00:00-04:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}"#;
     let read: BadiMoment = serde_json::from_str(json).unwrap();
     assert_eq!(read.zoned().timestamp(), timestamp("2026-03-21T16:00:00Z"));
     assert_eq!(read.zoned().time(), Time::new(11, 0, 0, 0).unwrap());
