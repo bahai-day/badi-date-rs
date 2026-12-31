@@ -85,7 +85,10 @@ fn same_parts<T: BadiDateLike>(value: &T, date: &BadiDate) {
     assert_eq!(value.day_of_year(), date.day_of_year());
     assert_eq!(value.is_confirmed(), date.is_confirmed());
     assert_eq!(value.is_feast(), date.is_feast());
-    assert_eq!(value.holy_day(), date.holy_day());
+    assert_eq!(
+        value.holy_day().map(|c| c.holy_day()),
+        date.holy_day().map(|c| c.holy_day()),
+    );
     assert_eq!(value.events(), date.events());
     assert_eq!(
         value.next_day_with_events().unwrap().1,

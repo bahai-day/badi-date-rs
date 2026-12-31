@@ -58,7 +58,7 @@
 //! fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!     let naw_ruz = BadiDate::try_from(Date::new(2027, 3, 21)?)?;
 //!     assert_eq!(naw_ruz, BadiDate::naw_ruz(184)?);
-//!     assert_eq!(naw_ruz.holy_day(), Some(BahaiHolyDay::NawRuz));
+//!     assert_eq!(naw_ruz.holy_day().map(|c| c.holy_day()), Some(BahaiHolyDay::NawRuz));
 //!     assert_eq!(naw_ruz.to_string(), "184-01-01");
 //!
 //!     let nairobi = Location::new(
@@ -600,6 +600,7 @@ pub use badi_month::BadiMonth;
 pub use badi_weekday::BadiWeekday;
 pub use bahai_holy_day::BahaiHolyDay;
 pub use clock_regions::ClockRegion;
+pub use commemoration::{Commemoration, CommemorationRule};
 pub use coordinates::Coordinates;
 pub use error::Error;
 pub use events::BahaiEvent;
@@ -619,6 +620,7 @@ mod badi_weekday;
 mod badi_year;
 mod bahai_holy_day;
 mod clock_regions;
+mod commemoration;
 mod coordinates;
 mod error;
 mod events;

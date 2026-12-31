@@ -103,15 +103,24 @@ fn next_and_previous_holy_day() {
     let badi = date(181, 5, 2);
     let next = badi.next_holy_day().unwrap();
     assert_eq!(next, date(181, 6, 17)); // Martyrdom of the Báb
-    assert_eq!(next.holy_day(), Some(BahaiHolyDay::MartyrdomOfTheBab));
-    assert!(next.holy_day().unwrap().work_suspended());
+    assert_eq!(
+        next.holy_day().map(|c| c.holy_day()),
+        Some(BahaiHolyDay::MartyrdomOfTheBab)
+    );
+    assert!(next.holy_day().unwrap().holy_day().work_suspended());
     let next = next.next_holy_day().unwrap();
     assert_eq!(next, date(181, 12, 19)); // Birth of the Báb
-    assert_eq!(next.holy_day(), Some(BahaiHolyDay::BirthOfTheBab));
+    assert_eq!(
+        next.holy_day().map(|c| c.holy_day()),
+        Some(BahaiHolyDay::BirthOfTheBab)
+    );
     let next = next.next_holy_day().unwrap();
     assert_eq!(next, date(181, 13, 1)); // Birth of Bahá’u’lláh
-    assert_eq!(next.holy_day(), Some(BahaiHolyDay::BirthOfBahaullah));
-    assert_eq!(next.next_day().unwrap().holy_day(), None);
+    assert_eq!(
+        next.holy_day().map(|c| c.holy_day()),
+        Some(BahaiHolyDay::BirthOfBahaullah)
+    );
+    assert!(next.next_day().unwrap().holy_day().is_none());
     let next = next.next_holy_day().unwrap().next_holy_day().unwrap();
     assert_eq!(next, date(181, 14, 6)); // Ascension of ‘Abdu’l-Bahá
 
@@ -123,14 +132,17 @@ fn next_and_previous_holy_day() {
     let badi = BadiDate::ayyamiha(181, 2).unwrap();
     let naw_ruz = badi.next_holy_day().unwrap();
     assert_eq!(naw_ruz, date(182, 1, 1));
-    assert_eq!(naw_ruz.holy_day(), Some(BahaiHolyDay::NawRuz));
+    assert_eq!(
+        naw_ruz.holy_day().map(|c| c.holy_day()),
+        Some(BahaiHolyDay::NawRuz)
+    );
     let ascension = naw_ruz.previous_holy_day().unwrap();
     assert_eq!(ascension, date(181, 14, 6));
     assert_eq!(
-        ascension.holy_day(),
+        ascension.holy_day().map(|c| c.holy_day()),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
     );
-    assert!(!ascension.holy_day().unwrap().work_suspended());
+    assert!(!ascension.holy_day().unwrap().holy_day().work_suspended());
 }
 
 // Events and Holy Days at the ends of the supported range: an error, never
@@ -147,7 +159,7 @@ fn events_and_holy_days_at_the_ends_of_the_range() {
     );
     let ascension = date(1155, 14, 6);
     assert_eq!(
-        ascension.holy_day(),
+        ascension.holy_day().map(|c| c.holy_day()),
         Some(BahaiHolyDay::AscensionOfAbdulBaha)
     );
     assert_matches!(ascension.next_holy_day(), Err(Error::DateNotSupported));

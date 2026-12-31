@@ -109,7 +109,7 @@ fn step_forward_through_holy_days() {
     let mut got = Vec::new();
     for _ in &expected {
         date = date.next_holy_day().unwrap();
-        got.push((gregorian(&date), date.holy_day().unwrap()));
+        got.push((gregorian(&date), date.holy_day().unwrap().holy_day()));
     }
     assert_eq!(got, expected);
 }
@@ -122,7 +122,7 @@ fn step_back_through_holy_days() {
     let mut got = Vec::new();
     for _ in &expected {
         date = date.previous_holy_day().unwrap();
-        got.push((gregorian(&date), date.holy_day().unwrap()));
+        got.push((gregorian(&date), date.holy_day().unwrap().holy_day()));
     }
     assert_eq!(got, expected);
 }
@@ -134,15 +134,19 @@ fn from_an_ordinary_day_to_a_holy_day() {
     let expected = holy_days();
     let holy: BTreeSet<Date> = expected.iter().map(|(day, _)| *day).collect();
     for (day, holy_day) in &expected {
-        assert_eq!(badi(*day).holy_day(), Some(*holy_day), "{day}");
+        assert_eq!(
+            badi(*day).holy_day().map(|c| c.holy_day()),
+            Some(*holy_day),
+            "{day}"
+        );
         let before = day_before(*day);
         if !holy.contains(&before) {
-            assert_eq!(badi(before).holy_day(), None, "{before}");
+            assert!(badi(before).holy_day().is_none(), "{before}");
             assert_eq!(gregorian(&badi(before).next_holy_day().unwrap()), *day);
         }
         let after = day_after(*day);
         if !holy.contains(&after) {
-            assert_eq!(badi(after).holy_day(), None, "{after}");
+            assert!(badi(after).holy_day().is_none(), "{after}");
             assert_eq!(gregorian(&badi(after).previous_holy_day().unwrap()), *day);
         }
     }
@@ -232,7 +236,7 @@ fn ridvan() {
                 12 => Some(BahaiHolyDay::Ridvan12th),
                 _ => None,
             };
-            assert_eq!(date.holy_day(), holy_day, "{context}");
+            assert_eq!(date.holy_day().map(|c| c.holy_day()), holy_day, "{context}");
             assert_eq!(date.is_feast(), day == 8, "{context}");
             assert_eq!(
                 first_date.checked_add((i32::from(day) - 1).days()).unwrap(),

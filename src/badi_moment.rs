@@ -10,8 +10,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeStru
 #[cfg(feature = "serde")]
 use crate::location::BUNDLED;
 use crate::{
-    BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, Error, Location, error::InRange,
-    location::NOON,
+    BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, Commemoration, CommemorationRule, Error,
+    Location, error::InRange, location::NOON,
 };
 
 #[cfg(test)]
@@ -332,7 +332,7 @@ impl BadiMoment {
         self.date.standard_noon(&self.location)
     }
 
-    /// Returns midnight in standard time on this moment's Badí‘ date: 0:00, or
+    /// Returns midnight in standard time on this moment’s Badí’ date: 0:00, or
     /// 1:00 on the clock during daylight saving time
     /// ([`BadiDate::standard_midnight`]).
     ///
@@ -342,6 +342,32 @@ impl BadiMoment {
     /// [`BadiDate::standard_midnight`].
     pub fn standard_midnight(&self) -> BadiMoment {
         self.date.standard_midnight(&self.location)
+    }
+
+    /// Returns a [`Commemoration`] for `holy_day` at this moment’s location,
+    /// with the exact time filled in for rules that have one.
+    pub(crate) fn commemoration_at_location(&self, holy_day: crate::BahaiHolyDay) -> Commemoration {
+        let rule = holy_day.commemoration_rule();
+        match &rule {
+            CommemorationRule::AllDay => Commemoration::without_moment(holy_day),
+            CommemorationRule::StandardTime(time) => {
+                let moment = self
+                    .date
+                    .at_standard_time(*time, &self.location)
+                    .expect("standard time is within the calendar");
+                Commemoration::with_moment(holy_day, moment)
+            }
+            CommemorationRule::AfterSunset(duration) => {
+                let moment = self
+                    .start
+                    .checked_add(*duration)
+                    .expect("2 hours after sunset is within the calendar");
+                let moment = self
+                    .at_same_location(self.location.zoned(moment.timestamp()))
+                    .expect("after-sunset moment is on the same date");
+                Commemoration::with_moment(holy_day, moment)
+            }
+        }
     }
 }
 
@@ -530,6 +556,15 @@ impl BadiDateLike for BadiMoment {
 
     fn date(&self) -> BadiDate {
         BadiMoment::date(self)
+    }
+
+    fn holy_day(&self) -> Option<Commemoration> {
+        let holy_day = *crate::BahaiHolyDay::ALL.iter().find(|holy_day| {
+            holy_day
+                .day_of_year(self.year())
+                .is_ok_and(|day_of_year| day_of_year == self.day_of_year())
+        })?;
+        Some(self.commemoration_at_location(holy_day))
     }
 
     fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {

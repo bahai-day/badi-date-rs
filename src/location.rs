@@ -322,6 +322,24 @@ impl Location {
         Ok(sunrise.map(|sunrise| self.zoned(sunrise.timestamp())))
     }
 
+    /// Returns the [`Commemoration`](crate::Commemoration) for `holy_day` in
+    /// Badí' `year` at this location, with the exact time filled in for rules
+    /// that have one ([`CommemorationRule::StandardTime`](crate::CommemorationRule::StandardTime)
+    /// and [`CommemorationRule::AfterSunset`](crate::CommemorationRule::AfterSunset)).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::DateNotSupported`] if `year` is outside 1–1155 BE.
+    pub fn holy_day(
+        &self,
+        holy_day: crate::BahaiHolyDay,
+        year: u16,
+    ) -> Result<crate::Commemoration, Error> {
+        let date = holy_day.badi_date(year)?;
+        let moment = date.start(self);
+        Ok(moment.commemoration_at_location(holy_day))
+    }
+
     /// The error for no `event` at this location on the Gregorian `day`.
     pub(crate) fn no_sun_event(&self, event: SunEvent, day: Date) -> Error {
         let coordinates = self.coordinates;

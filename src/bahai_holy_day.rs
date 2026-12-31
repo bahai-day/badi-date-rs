@@ -2,10 +2,13 @@ use icu_locale_core::{
     LanguageIdentifier,
     subtags::{Language, language},
 };
-use jiff::civil::Date;
+use jiff::{
+    SignedDuration,
+    civil::{Date, Time},
+};
 
 use crate::{
-    BadiDate, Error,
+    BadiDate, Commemoration, CommemorationRule, Error,
     badi_year::{
         LAST_YEAR_SUPPORTED, birth_of_bab, birth_of_bahaullah, check_year, declaration_of_the_bab,
         martyrdom_of_the_bab,
@@ -179,6 +182,47 @@ impl BahaiHolyDay {
         )
     }
 
+    /// Returns the [`CommemorationRule`] for this Holy Day.
+    ///
+    /// Source: letter written on behalf of the Universal House of Justice to
+    /// an individual, 8 February 2012 (*Messages* ¶184.2–184.3,
+    /// [PDF page 453](https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-2001-2022/muhj-2001-2022.pdf#page=453),
+    /// retrieved 2026-12-29).
+    pub(crate) fn commemoration_rule(&self) -> CommemorationRule {
+        match self {
+            Self::NawRuz
+            | Self::Ridvan9th
+            | Self::Ridvan12th
+            | Self::BirthOfTheBab
+            | Self::BirthOfBahaullah
+            | Self::DayOfTheCovenant => CommemorationRule::AllDay,
+
+            Self::Ridvan1st => CommemorationRule::StandardTime(Time::constant(15, 0, 0, 0)),
+
+            Self::AscensionOfBahaullah => {
+                CommemorationRule::StandardTime(Time::constant(3, 0, 0, 0))
+            }
+
+            Self::MartyrdomOfTheBab => CommemorationRule::StandardTime(Time::constant(12, 0, 0, 0)),
+
+            Self::AscensionOfAbdulBaha => {
+                CommemorationRule::StandardTime(Time::constant(1, 0, 0, 0))
+            }
+
+            Self::DeclarationOfTheBab => {
+                CommemorationRule::AfterSunset(SignedDuration::from_hours(2))
+            }
+        }
+    }
+
+    /// Returns a [`Commemoration`] for this Holy Day, without a location.
+    ///
+    /// The [`Commemoration::moment`] is `None`; for the exact time, use
+    /// [`Location::holy_day`](crate::Location::holy_day).
+    pub fn commemoration(&self) -> Commemoration {
+        Commemoration::without_moment(*self)
+    }
+
     /// The day of the year of each Holy Day in `year`, in order.
     pub(crate) fn days_of_year(year: u16) -> Result<Vec<(u16, BahaiHolyDay)>, Error> {
         Self::ALL
@@ -330,7 +374,11 @@ mod tests {
                     "{holy_day:?} {year}"
                 );
                 let date = BadiDate::try_from(on).unwrap();
-                assert_eq!(date.holy_day(), Some(holy_day), "{on}");
+                assert_eq!(
+                    date.holy_day().map(|c| c.holy_day()),
+                    Some(holy_day),
+                    "{on}"
+                );
             }
         }
         for (holy_day, month, day) in [
@@ -340,20 +388,23 @@ mod tests {
             let date = holy_day.badi_date(171).unwrap();
             assert_eq!((date.month(), date.day()), (month, day), "{holy_day:?}");
             // The day after, the Holy Day from 172 BE, is an ordinary day.
-            assert_eq!(date.next_day().unwrap().holy_day(), None, "{holy_day:?}");
+            assert!(
+                date.next_day().unwrap().holy_day().is_none(),
+                "{holy_day:?}"
+            );
         }
         // 2015, the first year of the letter of 10 July 2014, whose Naw-Rúz
         // is 21 March: 8 ‘Aẓamat is 24 May and 17 Raḥmat is 10 July.
         assert_eq!(
-            ending("2015-05-24").holy_day(),
+            ending("2015-05-24").holy_day().map(|c| c.holy_day()),
             Some(BahaiHolyDay::DeclarationOfTheBab)
         );
-        assert_eq!(ending("2015-05-23").holy_day(), None);
+        assert!(ending("2015-05-23").holy_day().is_none());
         assert_eq!(
-            ending("2015-07-10").holy_day(),
+            ending("2015-07-10").holy_day().map(|c| c.holy_day()),
             Some(BahaiHolyDay::MartyrdomOfTheBab)
         );
-        assert_eq!(ending("2015-07-09").holy_day(), None);
+        assert!(ending("2015-07-09").holy_day().is_none());
     }
 
     // Outside 1–1155 BE, `DateNotSupported`.
@@ -437,14 +488,14 @@ mod tests {
             BadiDate::new(171, BadiMonth::Baha, 1).unwrap()
         );
         assert_eq!(
-            ending("2014-10-20").holy_day(),
+            ending("2014-10-20").holy_day().map(|c| c.holy_day()),
             Some(BahaiHolyDay::BirthOfTheBab)
         );
         assert_eq!(
-            ending("2014-11-12").holy_day(),
+            ending("2014-11-12").holy_day().map(|c| c.holy_day()),
             Some(BahaiHolyDay::BirthOfBahaullah)
         );
-        assert_eq!(ending("2014-11-13").holy_day(), None);
+        assert!(ending("2014-11-13").holy_day().is_none());
 
         // Stepping from the Birth of Bahá’u’lláh in 171 to the Birth of the
         // Báb in 172: the Day of the Covenant (4 Qawl) and the Ascension of

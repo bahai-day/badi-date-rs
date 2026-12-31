@@ -63,8 +63,8 @@ fn print_month(first: Date, today: Date) -> Result<(), Box<dyn std::error::Error
     let last = first.last_of_month();
     for day in first.series(1.day()).take_while(|day| *day <= last) {
         let badi = BadiDate::try_from(day)?;
-        if let Some(holy_day) = badi.holy_day() {
-            holy_days.push((day.day(), holy_day.name(&langid!("en"))));
+        if let Some(c) = badi.holy_day() {
+            holy_days.push((day.day(), c.holy_day().name(&langid!("en"))));
         }
         let cell = format!("{:2} {:<3}", day.day(), markers(badi));
         let cell = format!("{cell:<CELL_WIDTH$}");

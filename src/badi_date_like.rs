@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use jiff::{Span, ToSpan};
 
 use crate::{
-    BadiArithmetic, BadiCycle, BadiDate, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay, Error,
-    YearName, badi_year::LAST_YEAR_CONFIRMED,
+    BadiArithmetic, BadiCycle, BadiDate, BadiMonth, BadiWeekday, BahaiEvent, BahaiHolyDay,
+    Commemoration, Error, YearName, badi_year::LAST_YEAR_CONFIRMED,
 };
 
 #[cfg(test)]
@@ -253,7 +253,7 @@ pub trait BadiDateLike: Clone {
     /// suspended (see [`BahaiHolyDay::work_suspended`]).
     fn is_work_suspended(&self) -> bool {
         self.holy_day()
-            .is_some_and(|holy_day| holy_day.work_suspended())
+            .is_some_and(|c| c.holy_day().work_suspended())
     }
 
     /// Moves to the same month and day in `year`.
@@ -398,8 +398,15 @@ pub trait BadiDateLike: Clone {
         self.with_date(self.date().plus_days(-1)?)
     }
 
-    /// Returns the [`BahaiHolyDay`] on this date, or `None` if it is not a Holy Day.
-    fn holy_day(&self) -> Option<BahaiHolyDay> {
+    /// Returns the [`Commemoration`] for the Holy Day on this date, or `None`
+    /// if it is not a Holy Day.
+    ///
+    /// On a [`BadiDate`] or [`BadiDateTime`](crate::BadiDateTime),
+    /// [`Commemoration::moment`] is `None` (no location). On a
+    /// [`BadiMoment`](crate::BadiMoment), the moment is filled in for rules
+    /// that have a set time ([`CommemorationRule::StandardTime`](crate::CommemorationRule::StandardTime)
+    /// and [`CommemorationRule::AfterSunset`](crate::CommemorationRule::AfterSunset)).
+    fn holy_day(&self) -> Option<Commemoration> {
         BahaiHolyDay::ALL
             .iter()
             .find(|holy_day| {
@@ -407,7 +414,7 @@ pub trait BadiDateLike: Clone {
                     .day_of_year(self.year())
                     .is_ok_and(|day_of_year| day_of_year == self.day_of_year())
             })
-            .copied()
+            .map(|holy_day| Commemoration::without_moment(*holy_day))
     }
 
     /// Returns the next Holy Day after this date (in this year, or Naw-Rúz of
@@ -454,8 +461,8 @@ pub trait BadiDateLike: Clone {
     /// Holy Day), sorted in [`BahaiEvent`] order. Empty if there are none.
     fn events(&self) -> BTreeSet<BahaiEvent> {
         let mut events: BTreeSet<BahaiEvent> = BTreeSet::new();
-        if let Some(holy_day) = self.holy_day() {
-            events.insert(BahaiEvent::HolyDay(holy_day));
+        if let Some(c) = self.holy_day() {
+            events.insert(BahaiEvent::HolyDay(c.holy_day()));
         }
         if self.is_feast() {
             events.insert(BahaiEvent::Feast);
