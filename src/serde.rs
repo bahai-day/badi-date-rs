@@ -92,9 +92,12 @@
 //! | [`js`] | JavaScript, badiDate; Swift, BadiDateSwift | `{`<br>`  "year": 183,`<br>`  "month": 14,`<br>`  "day": 5`<br>`}` | `{`<br>`  "year": 182,`<br>`  "month": 20,`<br>`  "day": 2`<br>`}` | month 20 |
 //! | [`py`] | Python, badidatetime | `"0183-14-05"` | `"0182-00-02"` | month 0 |
 //! | [`noda`] | C#, Noda Time | `"0183-14-05 (Badi)"` | `"0182-18-21 (Badi)"` | days 20 and on of month 18 |
-//! | [`java`] | Java, Time4J | `"Bahai-1-10-12-14-5"` | `"Bahai-1-10-11-Ayyam-i-Ha-2"` | a name |
+//! | [`java`] | Java, Time4J | `"Bahai-1-10-12-14-5"`[^java] | `"Bahai-1-10-11-Ayyam-i-Ha-2"` | a name |
 //! | [`cs`] | C#, Badí‘ Noda Time | `"183-14-5"` | `"182-0-2"` | month 0 |
 //! | [`rb`] | Ruby, bahai_date | `"183.14.5"` | `"182.-1.2"` | month -1 |
+//!
+//! [^java]: Cycle positions, not year and date: Kull-i-S͟hay’ 1, Váḥid 10,
+//! year 12 of the Váḥid, month 14 and day 5. [`java`] gives the full layout.
 //!
 //! Each form is read with the same line above the field, and the date is
 //! checked as in [`BadiDate::new`].
