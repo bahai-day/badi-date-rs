@@ -66,7 +66,7 @@ use jiff::{civil::Date, tz};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let naw_ruz = BadiDate::try_from(Date::new(2027, 3, 21)?)?;
     assert_eq!(naw_ruz, BadiDate::naw_ruz(184)?);
-    assert_eq!(naw_ruz.holy_day(), Some(BahaiHolyDay::NawRuz));
+    assert_eq!(naw_ruz.holy_day().map(|c| c.holy_day()), Some(BahaiHolyDay::NawRuz));
     assert_eq!(naw_ruz.to_string(), "184-01-01");
 
     let nairobi = Location::new(
@@ -226,10 +226,47 @@ Each is represented by a [`BahaiEvent`](https://docs.rs/badi-date/latest/badi_da
 or `HolyDay(BahaiHolyDay)`).
 
 For a single date, [`BadiDateLike`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html) methods answer most questions directly:
-`holy_day()` returns `Option<BahaiHolyDay>`, `is_feast()` and
+`holy_day()` returns `Option<`[`Commemoration`](https://docs.rs/badi-date/latest/badi_date/struct.Commemoration.html)`>`, `is_feast()` and
 `is_work_suspended()` return `bool`, and `events()` returns a
 `BTreeSet<BahaiEvent>`. One date can carry several events — [Naw-Rúz](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#naw-rúz)
 (1 Bahá) is both a Feast and a Holy Day.
+
+A [`Commemoration`](https://docs.rs/badi-date/latest/badi_date/struct.Commemoration.html) carries the [`BahaiHolyDay`](https://docs.rs/badi-date/latest/badi_date/enum.BahaiHolyDay.html), its [`CommemorationRule`](https://docs.rs/badi-date/latest/badi_date/enum.CommemorationRule.html)
+(the time of day the commemoration is held), and — on a [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) — the
+exact [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) for rules with a set time. The three rules come from the
+letters of the Universal House of Justice:
+
+- [`AllDay`](https://docs.rs/badi-date/latest/badi_date/enum.CommemorationRule.html#variant.AllDay) — the friends may gather at any time.
+- [`StandardTime`](https://docs.rs/badi-date/latest/badi_date/enum.CommemorationRule.html#variant.StandardTime) — a set hour in local
+  standard time (the clock reads one hour later during daylight saving time).
+- [`AfterSunset`](https://docs.rs/badi-date/latest/badi_date/enum.CommemorationRule.html#variant.AfterSunset) — a duration after sunset.
+
+Without a location ([`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html), [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html)),
+[`Commemoration::moment`](https://docs.rs/badi-date/latest/badi_date/struct.Commemoration.html#method.moment) is `None`. With a location ([`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html), or
+[`Location::holy_day`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.holy_day)), the moment is filled in for `StandardTime` and
+`AfterSunset`.
+
+```rust
+use badi_date::prelude::*;
+use jiff::tz;
+
+// On a BadiDate, holy_day() gives the rule but no moment.
+let ridvan_1 = BadiDate::new(183, BadiMonth::Jalal, 13)?;
+let c = ridvan_1.holy_day().expect("First Day of Riḍván");
+assert_eq!(c.holy_day(), BahaiHolyDay::Ridvan1st);
+assert!(matches!(c.rule(), CommemorationRule::StandardTime(_)));
+assert!(c.moment().is_none());
+
+// With a location, the exact time is filled in.
+let tokyo = Location::new(
+    Coordinates::new(35.6762, 139.6503)?,
+    tz::get!("Asia/Tokyo"),
+);
+let c = tokyo.holy_day(BahaiHolyDay::MartyrdomOfTheBab, 183)?;
+let moment = c.moment().expect("StandardTime has a moment");
+// Japan has no DST, so noon standard = 12:00 on the clock.
+assert_eq!(moment.time().hour(), 12);
+```
 
 To find a nearby observance, use one of these methods, each returning
 `Result` and failing past the supported range limits:
@@ -258,7 +295,7 @@ assert!(march.iter().any(|(date, events)| {
     *date == naw_ruz && events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz))
 }));
 
-// Every date with an observance in a Badí‘ month, or in an inclusive range:
+// Every date with an observance in a Badí’ month, or in an inclusive range:
 let qawl = BahaiEvent::in_month(183, BadiMonth::Qawl)?;
 assert_eq!(qawl[0].0, BadiDate::new(183, BadiMonth::Qawl, 1)?);
 assert!(BahaiEvent::between(naw_ruz, naw_ruz.next_day()?).len() >= 1);

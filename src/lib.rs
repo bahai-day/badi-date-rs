@@ -221,10 +221,48 @@
 //! or `HolyDay(BahaiHolyDay)`).
 //!
 //! For a single date, [`BadiDateLike`] methods answer most questions directly:
-//! `holy_day()` returns `Option<BahaiHolyDay>`, `is_feast()` and
+//! `holy_day()` returns `Option<`[`Commemoration`]`>`, `is_feast()` and
 //! `is_work_suspended()` return `bool`, and `events()` returns a
 //! `BTreeSet<BahaiEvent>`. One date can carry several events — [Naw-Rúz](guide::calendar#naw-rúz)
 //! (1 Bahá) is both a Feast and a Holy Day.
+//!
+//! A [`Commemoration`] carries the [`BahaiHolyDay`], its [`CommemorationRule`]
+//! (the time of day the commemoration is held), and — on a [`BadiMoment`] — the
+//! exact [`BadiMoment`] for rules with a set time. The three rules come from the
+//! letters of the Universal House of Justice:
+//!
+//! - [`AllDay`](CommemorationRule::AllDay) — the friends may gather at any time.
+//! - [`StandardTime`](CommemorationRule::StandardTime) — a set hour in local
+//!   standard time (the clock reads one hour later during daylight saving time).
+//! - [`AfterSunset`](CommemorationRule::AfterSunset) — a duration after sunset.
+//!
+//! Without a location ([`BadiDate`], [`BadiDateTime`]),
+//! [`Commemoration::moment`] is `None`. With a location ([`BadiMoment`], or
+//! [`Location::holy_day`]), the moment is filled in for `StandardTime` and
+//! `AfterSunset`.
+//!
+//! ```rust
+//! use badi_date::prelude::*;
+//! use jiff::tz;
+//!
+//! // On a BadiDate, holy_day() gives the rule but no moment.
+//! let ridvan_1 = BadiDate::new(183, BadiMonth::Jalal, 13)?;
+//! let c = ridvan_1.holy_day().expect("First Day of Riḍván");
+//! assert_eq!(c.holy_day(), BahaiHolyDay::Ridvan1st);
+//! assert!(matches!(c.rule(), CommemorationRule::StandardTime(_)));
+//! assert!(c.moment().is_none());
+//!
+//! // With a location, the exact time is filled in.
+//! let tokyo = Location::new(
+//!     Coordinates::new(35.6762, 139.6503)?,
+//!     tz::get!("Asia/Tokyo"),
+//! );
+//! let c = tokyo.holy_day(BahaiHolyDay::MartyrdomOfTheBab, 183)?;
+//! let moment = c.moment().expect("StandardTime has a moment");
+//! // Japan has no DST, so noon standard = 12:00 on the clock.
+//! assert_eq!(moment.time().hour(), 12);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 //!
 //! To find a nearby observance, use one of these methods, each returning
 //! `Result` and failing past the supported range limits:
@@ -253,7 +291,7 @@
 //!     *date == naw_ruz && events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz))
 //! }));
 //!
-//! // Every date with an observance in a Badí‘ month, or in an inclusive range:
+//! // Every date with an observance in a Badí’ month, or in an inclusive range:
 //! let qawl = BahaiEvent::in_month(183, BadiMonth::Qawl)?;
 //! assert_eq!(qawl[0].0, BadiDate::new(183, BadiMonth::Qawl, 1)?);
 //! assert!(BahaiEvent::between(naw_ruz, naw_ruz.next_day()?).len() >= 1);
