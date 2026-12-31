@@ -42,8 +42,8 @@ pub enum CommemorationRule {
     ///
     /// "About" is the wording of the letters (15 March 1992, 25 May 1997);
     /// the time stored here is the standard-time hour the letters name. At a
-    /// location, the clock reads one hour later during daylight saving time
-    /// (e.g. 1:00 standard = 2:00 on the clock).
+    /// location, the clock shifts by the daylight-saving offset (1 hour in
+    /// most places, 30 minutes in others).
     StandardTime(Time),
 
     /// A duration after sunset: the Declaration of the Báb (about 2 hours

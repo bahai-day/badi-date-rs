@@ -15,14 +15,15 @@ the line to each National Spiritual Assembly in "the high latitudes", and
 the clock may also fix "the ending of each day in the Bahá’í
 calendar".[^uhj-1976-1978] No official source gives a latitude.
 
-Where a national rule sets clock times, they are kept: when the day
-begins, and sunrise. Where no rule is found, the fallback beyond 60°
-north or south, and the real sun closer to the equator. Both are found
-the same way: the time kept for the place, then either that clock time on
-the Gregorian day the date ends on (for when the day begins, in its
-evening) or the real sunset or sunrise of that day. Noon and midnight are
-one rule everywhere, so no region sets them:
-[`BadiDate::standard_noon`](crate::BadiDate::standard_noon).
+Where the crate has a region's rule — from a National Spiritual Assembly, or
+from badiDate where no national rule was found — `sunset()` and `sunrise()`
+keep the times that rule sets. Outside every region, the fallback beyond 60°
+north or south sets 18:00 and 06:00, and closer to the equator the real Sun is
+used. A clock time for when the day begins is kept on the Gregorian evening the
+Badí‘ date ends on, and its clock time for sunrise on that Gregorian morning.
+Standard noon and standard midnight have one rule
+everywhere, so no region sets them: [`BadiDate::standard_noon`](crate::BadiDate::standard_noon)
+and [`BadiDate::standard_midnight`](crate::BadiDate::standard_midnight).
 
 The regions are Rust source, which the crate compiles: nothing is read or can
 fail at run time. The crate checks that data as it compiles: every region has
@@ -164,9 +165,9 @@ the shapes.
 ## Method
 
 The tool `tools/clock-regions`, in the crate's repository, builds the regions,
-and anyone can run it to reproduce them. Every region goes through steps 1 to 5
-in order; a step is skipped where the region's field for it, named in
-parentheses, is not set in `docs/clock-regions.toml`.
+and anyone can run it to reproduce them. Steps 1 to 5 run in order for each
+region, and a step whose field (named in parentheses) is not set in
+`docs/clock-regions.toml` is skipped. Step 6 always runs.
 
 1. **Outlines** (`source`). Finland's municipalities reach out to the
    territorial-sea line; Norway's territorial area, from Kartverket's
@@ -185,8 +186,8 @@ parentheses, is not set in `docs/clock-regions.toml`.
 3. **Simplified** (`near` or `sea_tolerance`). Against neighbours
    (`near`): within 3 km of a neighbour's land, each edge is kept to 20 m
    of the official line; elsewhere it is at sea, kilometres from land, and
-   kept to 500 m. So no land or island is cut off, and land borders are
-   exact to 20 m. Otherwise to one tolerance all round (`sea_tolerance`):
+   kept to 500 m. So no land or island is cut off, and land borders stay
+   within 20 m of the official line. Otherwise to one tolerance all round (`sea_tolerance`):
    Canada's to 2 km, Shetland's to 500 m.
 4. **Land taken out** (`without`). Canada's region is without Greenland's
    land and without Alaska's outline as simplified here, so the two meet

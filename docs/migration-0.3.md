@@ -109,7 +109,7 @@ the sunset that begins it.
 | `LocalBadiDate::from_datetime(now, None)` | the same, with `Location::approximate_from_time_zone(zone)?` |
 | `LocalBadiDate::new(year, month, day, zone, coordinates)` | `BadiDate::new(year, month, day)`, with the `Location` kept beside it |
 | `date.start()` | `date.start(&location)`: a `BadiMoment`. Its `zoned()` is the Gregorian date and time |
-| `date.midnight()` | `date.standard_midnight(&location)`: now 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(Time::midnight()).and_location(&location)?.earliest()` |
+| `date.midnight()` | `date.standard_midnight(&location)`: 0:00 standard time, so 1:00 on the clock during daylight saving time. For 0:00 on the clock: `date.and_time(Time::midnight()).and_location(&location)?.earliest()` |
 | `date.end()` | `date.end(&location)?` |
 | `date.timezone()`, `date.coordinates()` | `location.time_zone()`, `location.coordinates()` |
 | `BadiDateOps`, `HolyDayProviding` | `BadiDateLike` |

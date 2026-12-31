@@ -6,10 +6,11 @@ so that anyone can check the results.
 
 ## The rule in practice
 
-**Naw-Rúz.** In 2026 the equinox is at 14:45:57 Universal Time on 20 March,
-and the sun sets in Ṭihrán at 14:45:56. The equinox comes after sunset, so
-Naw-Rúz 183 is the day that begins at that sunset, listed as 21 March 2026.
-The World Centre table gives the same date.
+**Naw-Rúz.** In 2026 the equinox is at 14:45:57 UTC on 20 March, and the sun
+sets at [`Location::TEHRAN`](crate::Location::TEHRAN) at 14:45:56 UTC (both
+times rounded to the nearest second). The equinox comes after sunset, so
+Naw-Rúz 183 is the Badí‘ day that begins at that sunset, listed as 21 March
+2026. The World Centre table gives the same date.
 
 **The Twin Holy Birthdays.** The new moon of March 2015 falls on 20 March,
 19 ‘Alá’ 171, though the Islamic month may begin on 21 March.[^secretariat]
@@ -17,14 +18,16 @@ New moons are counted from the sunset that ends Naw-Rúz.
 
 ## How the crate computes them
 
-The Universal House of Justice's letter of 10 July 2014 calls for "astronomical computations from reliable sources".[^uhj]
-The dates are computed once and kept in the crate as a table, one entry per
-year for 172–1155 BE: the day in March of Naw-Rúz and the Badí‘ day of the
-year (Naw-Rúz is day 1) of the Birth of the Báb (Naw-Rúz 1156 too, which ends
+The Universal House of Justice's letter of 10 July 2014 calls for
+"astronomical computations from reliable sources".[^uhj] The dates are
+computed once and kept in the crate as a table, one entry per year for
+172–1155 BE: the day in March of Naw-Rúz and the Badí‘ day of the year
+(Naw-Rúz is day 1) of the Birth of the Báb (Naw-Rúz 1156 too, which ends
 1155 BE). Everything else follows: the Birth of Bahá’u’lláh is the next day,
 and Ayyám-i-Há fills the days up to the next Naw-Rúz. Reading the table takes
-nanoseconds; the only astronomy the crate does as it runs is sunset at the
-coordinates. Before 172 BE fixed dates apply, with no table.
+nanoseconds; at run time the crate computes only local solar times for a
+`Location` (sunset, sunrise, solar noon and solar midnight). Before 172 BE
+fixed dates apply, with no table.
 
 The tool `tools/year-table`, in the crate's repository, generates the table,
 and anyone can run it to reproduce it. It uses published astronomical

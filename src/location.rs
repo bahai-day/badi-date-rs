@@ -50,8 +50,11 @@ fn check_day(day: Date, first: Date) -> Result<(), Error> {
 ///   "19:00 on 1 Jamál") and to apply fixed clock times (such as 18:00) at
 ///   extreme latitudes.
 ///
-/// Create an exact location with [`Location::new`], or an approximate one from
-/// a time zone's main city with [`Location::approximate_from_time_zone`].
+/// Create an exact location with [`Location::new`], an approximate one from a
+/// time zone's main city with [`Location::approximate_from_time_zone`], or an
+/// approximate one from coarse device coordinates with
+/// [`Location::new_approximate`]. The approximate flag is a label for callers:
+/// it does not change the coordinates or any time calculations.
 #[derive(Clone, Debug, Eq)]
 pub struct Location {
     coordinates: Coordinates,
@@ -107,8 +110,10 @@ impl Location {
         }
     }
 
-    /// Creates a location marked as approximate (for example, from coarse
-    /// device location).
+    /// Creates a location marked as approximate, for example from
+    /// reduced-precision coordinates supplied by a device's location service
+    /// for privacy. The coordinates are kept as given and are not rounded or
+    /// otherwise changed by the flag.
     pub fn new_approximate(coordinates: Coordinates, time_zone: TimeZone) -> Self {
         Self {
             approximate: true,
@@ -134,7 +139,9 @@ impl Location {
         ))
     }
 
-    /// Returns a copy of this location marked as approximate.
+    /// Returns this location marked as approximate, keeping its coordinates
+    /// and time zone unchanged. Use it when coordinates already come from an
+    /// approximate source, such as a device's coarse-location setting.
     pub fn approximate(self) -> Self {
         Self {
             approximate: true,
@@ -142,7 +149,11 @@ impl Location {
         }
     }
 
-    /// Returns `true` if this location's coordinates are approximate.
+    /// Returns `true` if this location is marked as approximate: constructed
+    /// with [`Self::approximate_from_time_zone`] or [`Self::new_approximate`],
+    /// or marked with [`Self::approximate`]. The flag records how the
+    /// coordinates were obtained; it affects equality and serialization, not
+    /// date or solar-time calculations.
     pub fn is_approximate(&self) -> bool {
         self.approximate
     }

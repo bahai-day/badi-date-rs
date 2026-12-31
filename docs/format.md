@@ -114,11 +114,3 @@ Parsing a format string returns an error for:
     century", `%Y` "zero-padded" 0001; month 0 is Ayyám-i-Há
     (`badidatetime/_timedateutils.py`, `MONTHNAMES`); commit aaaaa2f,
     <https://github.com/cnobile2012/bahai-calendar>.
-
-[^badidate]: Jan Greis, badiDate, `DOCUMENTATION.md`, "Formatting
-    Tokens": `y` "Badí' year without leading zeros", the default format
-    `'d MM+ y BE'`; commit 89baa49, <https://github.com/janrg/badiDate>.
-
-[^time4j]: Meno Hochschild, Time4J, `BadiCalendar.java`, a German pattern
-    printing "1.5.11.2.13"; commit 35120a1,
-    <https://github.com/MenoData/Time4J>.

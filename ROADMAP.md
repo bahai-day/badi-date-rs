@@ -44,8 +44,7 @@ What is left to do.
   an instant in time at a `Location`, with the Badí‘ date and clock time
   there), and keep `date` and `clock time` for those two things. Keep
   `LocalMoments`, `MomentFormat`, `MomentItem` and the JSON `"moment"` key as
-  they are. Also fix the stale claim in `src/lib.rs` that `BadiDateTime` and
-  `BadiMoment` implement `Display` (neither does).
+  they are.
 - Done: shorten the front page (`src/lib.rs`) to about half, with links to the
   guide pages.
 - Done: README, outside the generated part: add badges, and remove the repeated

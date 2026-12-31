@@ -171,11 +171,13 @@ Islamic calendar, which follows the Moon ([Kitáb-i-Aqdas, note 138][note-138]).
 Bahá’u’lláh says that these two days “are accounted as one in the sight of God”
 ([Questions and Answers, 2][qa-2]).
 
-They are the only Holy Days that still follow the Moon: the first and second days
-after the eighth new moon after Naw-Rúz, between mid-October and mid-November
-([letter of 10 July 2014][letter]). The new moon is the moment the Moon passes
-between the Earth and the Sun, not the first visible crescent that begins an
-Islamic month ([letter of 24 November 2014][new-moon]).
+They are the only Holy Days that still follow the Moon. They fall on two Badí‘
+days set by the eighth new moon after Naw-Rúz in Ṭihrán
+([exact rule](#how-the-dates-are-set)), between mid-October and mid-November
+([letter of 10 July 2014][letter]). The new
+moon is the moment the Moon passes between the Earth and the Sun, not the first
+visible crescent that begins an Islamic month
+([letter of 24 November 2014][new-moon]).
 
 ## Cycles of years
 
@@ -213,8 +215,10 @@ The dates are the same all over the world. They are set by sunset in one city,
 - If it comes **at or after sunset**, Naw-Rúz is the day that **begins** at that
   sunset.
 
-**The Twin Holy Birthdays** are the two days that follow the day, in Ṭihrán,
-that contains the eighth new moon after Naw-Rúz.
+**The Twin Holy Birthdays** are the two Badí‘ days that follow the Badí‘ day,
+in Ṭihrán, that contains the eighth new moon after Naw-Rúz. A new moon at or
+after sunset belongs to the Badí‘ day that begins at that sunset, just as for
+Naw-Rúz above.
 
 **The other Holy Days** keep the same Badí‘ date every year.
 

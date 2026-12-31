@@ -1,18 +1,17 @@
 //! Rust implementation of the Badí‘ (Bahá’í) calendar.
 //!
-//! The [Badí‘ calendar](guide::calendar) is the solar calendar of the
-//! [Bahá’í Faith](https://www.bahai.org/beliefs), introduced by
-//! [the Báb](https://www.bahai.org/the-bab) and confirmed and adopted by
+//! The [Badí‘ calendar](guide::calendar) is a solar calendar introduced by
+//! [the Báb](https://www.bahai.org/the-bab) and confirmed by
 //! [Bahá’u’lláh](https://www.bahai.org/bahaullah), the twin Founders of the
-//! Faith. It has 19 months of 19 days each, named after attributes of God,
+//! [Bahá’í Faith](https://www.bahai.org). It has 19 months of 19 days each, named after attributes of God,
 //! plus four or five intercalary days of
 //! [Ayyám-i-Há](guide::calendar#ayyám-i-há). [Naw-Rúz](guide::calendar#naw-rúz),
 //! the New Year, falls at the March equinox, and each day runs from sunset to
 //! sunset.
 //!
 //! `badi-date` converts between Badí‘ and Gregorian dates, performs
-//! arithmetic in either calendar, finds local sunset and sunrise for
-//! observance, and looks up the Bahá’í [Holy Days](guide::calendar#the-holy-days),
+//! arithmetic in either calendar, finds local sunset, sunrise, and solar noon (see [Clock regions](guide::clock_regions)) for
+//! prayers and fasting, and provides the Bahá’í [Holy Days](guide::calendar#the-holy-days),
 //! [Nineteen Day Feasts](guide::calendar#the-nineteen-day-feast),
 //! [Ayyám-i-Há](guide::calendar#ayyám-i-há), and [the Fast](guide::calendar#the-fast) for years 1 to 1155 of
 //! the [Bahá’í Era](guide::calendar#the-year) (BE, March 1844 to March 2999).
@@ -141,7 +140,7 @@
 //! [the supported years](#supported-years-and-confirmation) and converts to the
 //! Badí‘ date ending on it. With a timestamp instead of a calendar date, use
 //! [`BadiMoment::at`] to find the Badí‘ day in progress at an exact instant at a
-//! given [`Location`](#today-locations-and-time-zones). Dates can also be
+//! given [`Location`]. Dates can also be
 //! [read from text and written as text](#formatting-and-parsing), such as
 //! `"183-14-05"`.
 //!
@@ -168,8 +167,14 @@
 //! [`BadiMoment`] for the current instant at that location, and
 //! [`BadiMoment::at`] does the same for any timestamp (`location.now().date()` is
 //! today's Badí‘ date there). If you know only the time zone,
-//! [`Location::approximate_from_time_zone`] uses its main city; check or set
-//! [`Location::is_approximate`] so readers know the coordinates are approximate.
+//! [`Location::approximate_from_time_zone`] uses its main city and already marks
+//! the location approximate. If a device gives reduced-precision coordinates
+//! for privacy, pass them to [`Location::new_approximate`] or call
+//! [`Location::approximate`] on a location you already have. The flag records
+//! how the coordinates were obtained and does not change any calculations;
+//! read it with
+//! [`Location::is_approximate`] (or [`BadiMoment::is_approximate`]) to tell a
+//! user their location is approximate.
 //!
 //! - **Sunrise and sunset for observance.** [`Location::sunset`] and
 //!   [`Location::sunrise`] give the times the calendar uses. They follow the Sun,
@@ -185,8 +190,10 @@
 //!   [US Naval Observatory definition](https://aa.usno.navy.mil/faq/RST_defs)
 //!   (the Sun's center 50′ below a sea-level horizon). They return `Ok(None)`
 //!   when the Sun never sets or never rises. On a `BadiMoment`,
-//!   `real_sunrise()` and `real_sunset()` return `Option<ZonedDateTime>`, and
-//!   `day_duration()` gives the length of that Badí‘ day from sunset to sunset.
+//!   `real_sunrise()` and `real_sunset()` return `Option<ZonedDateTime>` and
+//!   panic if the calculation fails, and `day_duration()` gives the length from
+//!   the start of that Badí‘ day to its end (fixed clock times rather than
+//!   sunset where clock times are used, so not always 24 hours).
 //! - **Noon and midnight.** `solar_noon` and `solar_midnight` follow the Sun
 //!   (`Location::solar_noon(day)` or `moment.solar_noon()`).
 //!   `moment.standard_noon()` and `moment.standard_midnight()` use 12:00 and
@@ -233,7 +240,8 @@
 //!
 //! - [`AllDay`](CommemorationRule::AllDay) — the friends may gather at any time.
 //! - [`StandardTime`](CommemorationRule::StandardTime) — a set hour in local
-//!   standard time (the clock reads one hour later during daylight saving time).
+//!   standard time (the clock shifts by the daylight-saving offset, one hour in
+//!   most time zones).
 //! - [`AfterSunset`](CommemorationRule::AfterSunset) — a duration after sunset.
 //!
 //! Without a location ([`BadiDate`], [`BadiDateTime`]),
@@ -419,8 +427,10 @@
 //!
 //! Every [`BadiDate`] displays in the numeric form `year-month-day`, zero-padded
 //! as `YYY-MM-DD`, with month `00` for [Ayyám-i-Há](guide::calendar#ayyám-i-há). `FromStr`
-//! (`str::parse`) reads that same form back. `BadiDateTime` and `BadiMoment` also
-//! implement `Display`.
+//! (`str::parse`) reads that same form back. `BadiDateTime` and `BadiMoment` do
+//! not implement `Display`: read their parts with [`BadiDateTime::date`] and
+//! [`BadiDateTime::time`], or [`BadiMoment::date`] and [`BadiMoment::zoned`] (or
+//! [`BadiMoment::local`]), or format them with `unstable-format` below.
 //!
 //! ```rust
 //! use badi_date::prelude::*;
