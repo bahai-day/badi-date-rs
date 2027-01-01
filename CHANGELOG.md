@@ -66,7 +66,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [cf584d5][]: Add `BadiDateTime`, a date with a clock time.
 - [515b0dd][]: Add `LocalMoments`, the result of looking up a clock time on a date at a location.
 - [4939020][]: Add `sunrise` and `sunset`, the times used for observance at a location: the real sunrise and sunset, or a fixed time, such as 18:00, where the community uses one.
-- Add `noon`, the noon used for observance at a location: solar noon where sunrise goes by the Sun, and 12:00 standard time where it goes by the clock.
+- [091b437][]: Add `noon`, the noon used for observance at a location: solar noon where sunrise goes by the Sun, and 12:00 standard time where it goes by the clock.
 - [1e199ed][]: Add `real_sunrise` and `real_sunset`, which always follow the Sun.
 - [776e93f][]: Add `solar_noon` and `solar_midnight`, which follow the Sun everywhere.
 - [776e93f][]: Add `standard_noon`, which is 12:00 standard time. During daylight saving time, that is 13:00 on the clock.
@@ -118,6 +118,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [442f521][]: Make `serde` optional.
 
 [075866b]: https://github.com/bahai-day/badi-date-rs/commit/075866b
+[091b437]: https://github.com/bahai-day/badi-date-rs/commit/091b437
 [189ee50]: https://github.com/bahai-day/badi-date-rs/commit/189ee50
 [1e199ed]: https://github.com/bahai-day/badi-date-rs/commit/1e199ed
 [22b0b27]: https://github.com/bahai-day/badi-date-rs/commit/22b0b27
