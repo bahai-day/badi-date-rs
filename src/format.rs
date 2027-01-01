@@ -244,13 +244,13 @@ const MONTH_NAME: DateItem = DateItem::Name(DateName::Month, NameForm::Name);
 const YEAR: DateItem = DateItem::Number(DateNumber::Year, Pad::None);
 
 impl DateFormat {
-    /// Day, month name, year: "5 Qawl 183" (`%-d %B %Y`)
+    /// Day, month name, year: "5 Qawl 183" (`%-d %B %-Y`)
     pub const DAY_MONTH_YEAR: DateFormat = DateFormat {
         items: Cow::Borrowed(&[DAY, text(" "), MONTH_NAME, text(" "), YEAR]),
     };
 
     /// Weekday, day, month name, year: "Istiqlál, 5 Qawl 183"
-    /// (`%A, %-d %B %Y`)
+    /// (`%A, %-d %B %-Y`)
     pub const WEEKDAY_DAY_MONTH_YEAR: DateFormat = DateFormat {
         items: Cow::Borrowed(&[
             DateItem::Name(DateName::Weekday, NameForm::Name),
@@ -318,7 +318,7 @@ const MINUTE: TimeItem = TimeItem::Number(TimeNumber::Minute, Pad::Zero);
 
 impl DateTimeFormat {
     /// Day, month name, year, hour and minute: "5 Qawl 183 14:05"
-    /// (`%-d %B %Y %H:%M`)
+    /// (`%-d %B %-Y %H:%M`)
     pub const DAY_MONTH_YEAR_TIME: DateTimeFormat = DateTimeFormat {
         items: Cow::Borrowed(&[
             DateTimeItem::Date(DAY),
@@ -387,7 +387,7 @@ impl From<DateFormat> for DateTimeFormat {
 
 impl MomentFormat {
     /// Day, month name, year, hour, minute and time zone:
-    /// "5 Qawl 183 09:05 JST" (`%-d %B %Y %H:%M %Z`)
+    /// "5 Qawl 183 09:05 JST" (`%-d %B %-Y %H:%M %Z`)
     pub const DAY_MONTH_YEAR_TIME_ZONE: MomentFormat = MomentFormat {
         items: Cow::Borrowed(&[
             MomentItem::Date(DAY),

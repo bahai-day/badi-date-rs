@@ -367,8 +367,8 @@ reads that form back. [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_dat
 clock time, such as `"183-14-05T19:00:00"`, and parses that form too. `BadiMoment` does not implement `Display`:
 read `badi_date()`, `time()`, `zoned_date_time()`, or `local()` on it, or format it.
 
-With the [`unstable-format`](#cargo-features) feature, format and parse dates,
-date-times, and moments in English or Arabic:
+With the [`unstable-format`](#cargo-features) feature, format and parse dates
+and date-times, and format moments, in English or Arabic:
 
 ```rust
 use badi_date::format::DateFormat;
@@ -458,8 +458,9 @@ All features are optional. The crate uses Jiff's bundled
 
 Enable `serde` (`cargo add badi-date@0.3 --features serde`) and add `serde_json`
 to serialize to JSON: `BadiDate` serializes as `"184-14-05"` and `BadiMonth` as
-`"Jalal"`. The [`serde` module](https://docs.rs/badi-date/latest/badi_date/serde/) lists every type's JSON shape,
-`BadiMoment`'s saved fields, and other Badí‘ libraries' date formats.
+`"Jalal"`. The [`serde` module](https://docs.rs/badi-date/latest/badi_date/serde/) lists the JSON shape of every type
+that can be saved, `BadiMoment`'s saved fields, and other Badí‘ libraries' date
+formats.
 
 ## Development
 

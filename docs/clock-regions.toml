@@ -10,8 +10,14 @@
 # docs/clock-regions.md.
 
 # The times kept outside every region beyond `latitude` north or south,
-# where no national rule is known: the day begins at 18:00 and sunrise is 06:00,
-# the line and times Canada's National Spiritual Assembly set for Canada.
+# where no national rule is known: the day begins at 18:00 and sunrise is 06:00.
+# The line and 18:00 are what Canada's National Spiritual Assembly set for
+# Canada; its sunrise is 06:30. 06:00 is badiDate's sunrise in every other
+# northern region: Finland, Iceland, Norway, Alaska, and Sweden's Norrland,
+# which has no known national rule and is in this fallback
+# (`DOCUMENTATION.md`, lines 316-323,
+# <https://github.com/janrg/badiDate/blob/master/DOCUMENTATION.md>,
+# retrieved 31 December 2026).
 # The two times are `sunset` (when the day begins) and `sunrise`. Each is
 # "sun", the real sun, or { clock = "HH:MM" }, with `standard_time = true`
 # for a clock time in standard time (an hour later during daylight saving)
@@ -144,10 +150,19 @@ places = { by = "outline", countries = ["FI", "AX"], rule = "Finland" }
 # All of Norway, Svalbard and Jan Mayen included: its rule is for the whole
 # country, south of 60° too. Its territorial area (`Territorialområde`): the mainland, Svalbard and Jan
 # Mayen, with their sea; Bouvetøya, at 54° S, is left out.
+#
+# Decision: Finland's outline as built here is taken out, so the two meet
+# exactly on the border of 2025. Only Finland has published it. Norway's data
+# has the border of 2002: this source (April 2025), and Kartverket's
+# municipality map (17 December 2026) and N50 map (25 December 2026). On land
+# the two countries' data agree. The known issue this leaves, and the sources,
+# are in Norway's ruling below. Once Kartverket publishes the new border,
+# download its data again, build, and remove the known issue.
 name = "Norway"
 source = "no_territory"
 layer = "Territorialområde"
 projection = "EPSG:25832"
+without = [{ region = "Finland" }]
 clip = [-12, 56, 36, 82]
 near = ["SWE", "DNK", "FIN", "RUS"]
 places = { by = "outline", countries = ["NO", "SJ"], rule = "Norway" }
@@ -271,6 +286,7 @@ rule = "18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, 
 the_crate = "the rule"
 region = "Norway"
 area = "Norway, Svalbard and Jan Mayen included"
+note = "**Known issue:** where the border with Finland moved in the Tana river in 2025, by up to about 480 m, the strips that became Norway's are in no region. Their times are right: beyond 60° the crate keeps the same ones."
 # The morning from 06:00, the day's start unchanged by summer time. Its noon,
 # 12:00 standard time, is the crate's rule everywhere.
 times.sunset = { clock = "18:00" }
@@ -281,6 +297,9 @@ sources = [
     { kind = "rule", text = "From July 2007 to July 2020 the North Calotte (Finnmark, Troms and northern Nordland) was under the National Spiritual Assembly of Finland (*Bahá’í-nytt*, November 2020)", url = "https://www.bahai.no/s/Bahai-Nytt-202011-BE177-nr-02.pdf" },
     { kind = "boundary", text = "Kartverket, Norges maritime grenser, product specification: `Territorialområde`, \"statens suverenitetsområde, gjelder alt landområde og havområde innenfor territorialgrensa\" (the state's sovereign territory, all land and sea within the territorial limit); the dataset covers mainland Norway, Jan Mayen, Svalbard and Bouvetøya", url = "http://skjema.geonorge.no/SOSI/produktspesifikasjon/NorgesMaritimeGrenser/20211115/maritimegrenser.xsd", retrieved = "23 December 2026" },
     { kind = "data", text = "Kartverket, Norges maritime grenser, Geonorge dataset `e106adf4-c9d8-4fce-a9b5-7886a4126d23`, layer `Territorialområde`, ordered through Geonorge's download API; Bouvetøya left out", url = "https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23", retrieved = "23 December 2026", credit = "© Kartverket." },
+    { kind = "boundary", text = "The border with Finland: the changes found in the two countries' survey of 2025, signed in Oslo on 22 August 2025, are in force from 1 June 2026 \"niin kuin siitä on sovittu\" (as has been agreed), Finland's Government Decree 471/2026", url = "https://www.finlex.fi/fi/lainsaadanto/2026/471", retrieved = "31 December 2026" },
+    { kind = "boundary", text = "Kartverket, June 2025, on the same survey: \"følger riksgrensa djupålen i Tana\" (the border follows the deepest channel of the Tana)", url = "https://www.kartverket.no/en/about-kartverket/nyheter/til-lands/2025/juni/grenseoppgang-norge-finland-2025", retrieved = "31 December 2026" },
+    { kind = "data", text = "The border with Finland is taken from Finland's outline ([`ClockRegion::Finland`]), which has the border of 2025: the National Land Survey of Finland, 15 June 2026, \"The updated state boundary has been published in the National Land Survey of Finland’s map services\"", url = "https://www.maanmittauslaitos.fi/en/topical_issues/no-significant-changes-norway-finland-border-changes-flow-teno-river-have-minor", retrieved = "31 December 2026" },
 ]
 
 [[rulings]]

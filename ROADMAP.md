@@ -26,6 +26,12 @@ What is left to do.
   tag-triggered crates.io publication; update Cargo dependencies and Actions
   weekly with Dependabot.
 
+## Next version
+
+- Known issue: update Norway's border with Finland to the one of 2025, from
+  Kartverket's new data. What to do and why are beside Norway's region in
+  `docs/clock-regions.toml`.
+
 ## Documentation
 
 - Guide pages on docs.rs (`src/guide.rs`):

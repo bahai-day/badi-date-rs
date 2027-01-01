@@ -150,7 +150,10 @@ fn winds_around(ring: &[Coordinates], point: Coordinates) -> bool {
 
 // Known places lie inside their own region's polygons and no other's:
 // Helsinki in Finland, Tromsø in Norway, Anchorage in Alaska, Yellowknife in
-// Canada, Lerwick in Shetland, Reykjavík in Iceland; Stockholm in none.
+// Canada, Lerwick in Shetland, Reykjavík in Iceland; Stockholm in none. The
+// last three are in the Tana river, on Finland's side of the border of 2025
+// (National Land Survey of Finland's 2026 outline) and on Norway's side of the
+// older one.
 #[test]
 fn places_lie_in_their_polygons() {
     let places = [
@@ -161,6 +164,9 @@ fn places_lie_in_their_polygons() {
         ([60.155, -1.145], Some(ClockRegion::UnitedKingdom)),
         ([64.1466, -21.9426], Some(ClockRegion::Iceland)),
         ([59.3293, 18.0686], None),
+        ([69.9623, 26.6776], Some(ClockRegion::Finland)),
+        ([70.0904, 27.9552], Some(ClockRegion::Finland)),
+        ([69.5462, 25.8368], Some(ClockRegion::Finland)),
     ];
     for ([latitude, longitude], expected) in places {
         let point = Coordinates::new(latitude, longitude).unwrap();

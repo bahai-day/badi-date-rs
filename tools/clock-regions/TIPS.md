@@ -25,6 +25,11 @@
   and `.../projection/UUID`; its description: `kartkatalog.geonorge.no/api/search?text=...`
   (`Abstract`). Norges maritime grenser has no GeoJSON; its GML builds
   each ring from boundary pieces (`curveMember`), some stored backwards.
+- **Which border with Finland a Norwegian file has:** go by the line, not the
+  file's date (N50 dates the old line 2026). The border of 2002 passes
+  69.6580° N, 25.9009° E, in the Tana river; the border of 2025 is 476 m from
+  that point. In Norges maritime grenser, `datafangstdato` on the `Riksgrense`
+  lines is the survey's date.
 - **pyproj's reference values:** `uv run --with pyproj python -I` with
   `Transformer.from_crs(a, b, always_xy=True)`; `CRS(code).to_proj4()`
   gives the PROJ string.

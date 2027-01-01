@@ -76,7 +76,7 @@ Countries, 1:10m
 |---|---|
 | 57.8–58.0° N | Latvia, Estonia, United Kingdom |
 | 58.1–59.6° N | Estonia, United Kingdom |
-| 60.0° N | Finland, Greenland, United Kingdom (Shetland, to 60.85° N) |
+| 60.0° N | Finland, Greenland, United Kingdom (Shetland) |
 | 60.9–61.3° N | Finland, Greenland |
 | 61.4–62.3° N | Finland, Greenland, Faroe Islands |
 | 62.4–63.3° N | Finland, Greenland |
@@ -100,9 +100,9 @@ Countries, 1:10m
   of Denmark gives the day as beginning at sunset and names no exception
   for the Faroe Islands or Greenland.[^denmark]
 
-The United Kingdom, the only country lying south of 60° that crosses it, keeps
-the real sun in Shetland: its National Assembly gives the Holy Days and the Fast
-by sunset, with no exception for the north.[^uk]
+The United Kingdom keeps the real sun in Shetland, beyond 60°: its National
+Assembly gives the Holy Days and the Fast by sunset, with no exception for the
+north.[^uk]
 
 ### No switch, and no line or times set by the user
 
@@ -191,7 +191,9 @@ region, and a step whose field (named in parentheses) is not set in
    Canada's to 2 km, Shetland's to 500 m.
 4. **Land taken out** (`without`). Canada's region is without Greenland's
    land and without Alaska's outline as simplified here, so the two meet
-   exactly.
+   exactly. So do Norway's and Finland's: Norway's is without Finland's,
+   which has the newer border (known issue:
+   [`ClockRegion::Norway`](crate::ClockRegion::Norway)).
 5. **Only where a time differs from the fallback** (`clip`). A region is
    kept only where its times (`[[rulings]]` in `clock-regions.toml`), from
    a national rule or, where none is found, from badiDate, differ from the
