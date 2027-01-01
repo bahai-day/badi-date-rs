@@ -39,7 +39,7 @@ let berlin = Location::new(Coordinates::new(52.5200, 13.4050)?, zone.clone());
 let civil = Date::new(2027, 3, 20)?.at(18, 0, 0, 0);
 let moment = zone.to_zoned_datetime(civil)?;
 let badi = BadiMoment::at(moment, &berlin)?;
-assert_eq!(badi.date().to_string(), "183-19-19");
+assert_eq!(badi.badi_date().to_string(), "183-19-19");
 
 let later = badi.checked_add(SignedDuration::from_mins(30))?;
 let local = later.local();
@@ -91,7 +91,7 @@ let location = Location::new(Coordinates::new(19.4326, -99.1332)?, zone.clone())
 let now = zone.to_zoned_datetime(Date::new(2027, 3, 20)?.at(18, 0, 0, 0))?;
 
 let badi = BadiMoment::at(now, &location)?;
-let feast = badi.date().next_feast()?;
+let feast = badi.badi_date().next_feast()?;
 let begins = feast.start(&location);
 
 assert_eq!(feast, BadiDate::new(184, BadiMonth::Baha, 1)?);
@@ -153,7 +153,7 @@ What behaves differently:
   time zone. Two `BadiMoment`s are equal only at the same instant. To compare
   dates, or keep them in a `HashSet`, use `BadiDate`.
 - **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
-  `Display`: print its `date()` and `zoned_date_time()`.
+  `Display`: print its `badi_date()` and `zoned_date_time()`.
   `Coordinates` print latitude first, with five decimals.
 - **Names.** Months are written with ‘ and ’ (U+2018, U+2019), not ʻ and ʼ
   (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,

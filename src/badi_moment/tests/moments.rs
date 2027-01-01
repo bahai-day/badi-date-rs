@@ -452,7 +452,7 @@ fn fields_are_read_in_order() {
         serde_json::from_str(r#"[19.4326,-99.1332,"America/Mexico_City",false]"#).unwrap();
     assert_eq!(place, mexico_city);
     let read: BadiMoment = serde_json::from_str(
-        r#"["183-01-01","2026-03-21T12:00:00-06:00[America/Mexico_City]",19.4326,-99.1332,true]"#,
+        "[\"183-01-01\",\"2026-03-21T12:00:00-06:00[America/Mexico_City]\",[19.4326,-99.1332,\"America/Mexico_City\",true]]",
     )
     .unwrap();
     assert_eq!(read.badi_date(), month(183, 1, 1));

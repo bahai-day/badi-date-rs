@@ -1,7 +1,12 @@
+use std::{fmt, str::FromStr};
+
 use jiff::{
     Span, ToSpan, ZonedDateTime,
     civil::{Date, Time},
 };
+
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     BadiArithmetic, BadiDate, BadiDateLike, BadiDateSeries, BadiMoment, Error, LocalMoments,
@@ -18,7 +23,6 @@ use crate::{
 /// does not implement `Ord` because whether 19:00 comes before or after 12:00
 /// on the same Badí‘ date depends on when sunset occurs at a given location.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct BadiDateTime {
     date: BadiDate,
     time: Time,
@@ -80,6 +84,39 @@ impl BadiDateTime {
             },
             _ => LocalMoments::Multiple(moments.into_iter().map(at).collect()),
         })
+    }
+}
+
+impl fmt::Display for BadiDateTime {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}T{}", self.date, self.time)
+    }
+}
+
+impl FromStr for BadiDateTime {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (date, time) = text
+            .split_once('T')
+            .ok_or_else(|| Error::DateTextInvalid(text.to_string()))?;
+        Ok(Self::new(date.parse()?, time.parse()?))
+    }
+}
+
+#[cfg(feature = "serde")]
+impl Serialize for BadiDateTime {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for BadiDateTime {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 

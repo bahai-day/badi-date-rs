@@ -658,8 +658,6 @@ impl Hash for BadiMoment {
 #[cfg(feature = "serde")]
 impl Serialize for BadiMoment {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        // An error for a time zone that can't be saved.
-        self.location.saved_time_zone::<S::Error>()?;
         // The text Jiff writes, but with the offset's seconds, if any, so
         // that the offset alone gives the exact instant. The time zone is
         // the location's: `moment` has another for years when the place had
@@ -672,23 +670,16 @@ impl Serialize for BadiMoment {
                 .with_time_zone(time_zone)
                 .strftime("[%:Q]"),
         );
-        let coordinates = self.location.coordinates();
-        let approximate = self.location.saved_approximate(&serializer);
-        let len = 4 + usize::from(approximate.is_some());
-        let mut fields = serializer.serialize_struct("BadiMoment", len)?;
+        let mut fields = serializer.serialize_struct("BadiMoment", 3)?;
         fields.serialize_field("badi_date", &self.badi_date)?;
         fields.serialize_field("zoned_date_time", &moment)?;
-        fields.serialize_field("latitude", &coordinates.latitude())?;
-        fields.serialize_field("longitude", &coordinates.longitude())?;
-        if let Some(approximate) = approximate {
-            fields.serialize_field("approximate", &approximate)?;
-        }
+        fields.serialize_field("location", &self.location)?;
         fields.end()
     }
 }
 
 /// Deserializes through [`BadiMoment::at`], so the Badí‘ date is worked out
-/// again from the moment. The saved `date` is for readers, and is not used.
+/// again from the moment. The saved `badi_date` is for readers, and is not used.
 #[cfg(feature = "serde")]
 impl<'de> Deserialize<'de> for BadiMoment {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -698,10 +689,7 @@ impl<'de> Deserialize<'de> for BadiMoment {
             #[serde(default, rename = "badi_date")]
             _badi_date: String,
             zoned_date_time: String,
-            latitude: f64,
-            longitude: f64,
-            #[serde(default)]
-            approximate: bool,
+            location: Location,
         }
         let fields = Fields::deserialize(deserializer)?;
         let (instant, time_zone) = fields
@@ -711,11 +699,12 @@ impl<'de> Deserialize<'de> for BadiMoment {
             .ok_or_else(|| {
                 serde::de::Error::custom("the moment must end with its time zone in brackets")
             })?;
-        let location = Location::from_saved(
-            fields.latitude,
-            fields.longitude,
+        let coordinates = fields.location.coordinates();
+        Location::from_saved::<D::Error>(
+            coordinates.latitude(),
+            coordinates.longitude(),
             time_zone,
-            fields.approximate,
+            fields.location.is_approximate(),
         )?;
         let instant: Timestamp = instant.parse().map_err(serde::de::Error::custom)?;
         // Jiff and other libraries round an offset's seconds. If the offset
@@ -725,6 +714,6 @@ impl<'de> Deserialize<'de> for BadiMoment {
         let instant = jiff::fmt::temporal::DateTimeParser::new()
             .parse_zoned_datetime_with(&BUNDLED, &fields.zoned_date_time)
             .map_or(instant, |zoned| zoned.timestamp());
-        Self::at(instant, &location).map_err(serde::de::Error::custom)
+        Self::at(instant, &fields.location).map_err(serde::de::Error::custom)
     }
 }

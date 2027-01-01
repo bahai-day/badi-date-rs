@@ -53,6 +53,14 @@ fn date_time_uses_a_jiff_clock_time() {
     let time = Time::new(14, 5, 9, 26_490_000).unwrap();
     let date_time = BadiDateTime::new(date, time);
     assert_eq!(date_time.date(), date);
+    assert_eq!(date_time.to_string(), "183-14-05T14:05:09.02649");
+    let text = "183-14-05T19:00:00";
+    let parsed: BadiDateTime = text.parse().unwrap();
+    assert_eq!(parsed, date.and_time(Time::new(19, 0, 0, 0).unwrap()));
+    assert_eq!(parsed.to_string(), text);
+    assert_matches!("183-14-05 19:00:00".parse::<BadiDateTime>(), Err(_));
+    assert_matches!("183-14-20T19:00:00".parse::<BadiDateTime>(), Err(_));
+    assert_matches!("183-14-05T25:00:00".parse::<BadiDateTime>(), Err(_));
     assert_eq!(date_time.time(), time);
     assert_eq!(date.and_time(time), date_time);
 }
@@ -271,12 +279,12 @@ fn json_shapes() {
     let date_time = date.and_time(Time::new(19, 0, 0, 0).unwrap());
     assert_eq!(
         serde_json::to_string(&date_time).unwrap(),
-        r#"{"date":"183-00-02","time":"19:00:00"}"#
+        "\"183-00-02T19:00:00\""
     );
     let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &sao_paulo()).unwrap();
     assert_eq!(
         serde_json::to_string(&moment).unwrap(),
-        r#"{"badi_date":"183-01-01","zoned_date_time":"2026-03-20T21:00:00-03:00[America/Sao_Paulo]","latitude":-23.5505,"longitude":-46.6333}"#
+        "{\"badi_date\":\"183-01-01\",\"zoned_date_time\":\"2026-03-20T21:00:00-03:00[America/Sao_Paulo]\",\"location\":{\"latitude\":-23.5505,\"longitude\":-46.6333,\"time_zone\":\"America/Sao_Paulo\"}}"
     );
     assert_eq!(
         serde_json::to_string(&sao_paulo()).unwrap(),
@@ -299,7 +307,7 @@ fn json_shapes() {
     }
 }
 
-/// The `moment` text in a saved [`BadiMoment`].
+/// The `zoned_date_time` text in a saved [`BadiMoment`].
 #[cfg(feature = "serde")]
 fn saved_moment(json: &str) -> String {
     let value: serde_json::Value = serde_json::from_str(json).unwrap();
@@ -317,7 +325,10 @@ fn approximate_is_saved_only_when_true() {
     );
     let moment = BadiMoment::at(timestamp("2026-03-21T00:00:00Z"), &rough).unwrap();
     let json = serde_json::to_string(&moment).unwrap();
-    assert!(json.ends_with(r#","approximate":true}"#), "{json}");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&json).unwrap()["location"]["approximate"],
+        serde_json::Value::Bool(true)
+    );
     let back: BadiMoment = serde_json::from_str(&json).unwrap();
     assert!(back.is_approximate());
     let back: BadiMoment =
@@ -330,7 +341,7 @@ fn approximate_is_saved_only_when_true() {
 #[cfg(feature = "serde")]
 #[test]
 fn the_saved_moment_decides_the_date() {
-    let rest = r#""zoned_date_time":"2026-03-20T20:00:00-04:00[America/New_York]","latitude":40.7128,"longitude":-74.0060}"#;
+    let rest = "\"zoned_date_time\":\"2026-03-20T20:00:00-04:00[America/New_York]\",\"location\":{\"latitude\":40.7128,\"longitude\":-74.0060,\"time_zone\":\"America/New_York\"}}";
     let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1).unwrap();
     for json in [
         format!(r#"{{"badi_date":"183-01-01",{rest}"#),
@@ -348,7 +359,7 @@ fn the_saved_moment_decides_the_date() {
 #[cfg(feature = "serde")]
 #[test]
 fn a_saved_offset_keeps_the_instant() {
-    let json = r#"{"zoned_date_time":"2026-03-21T12:00:00-04:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}"#;
+    let json = "{\"zoned_date_time\":\"2026-03-21T12:00:00-04:00[America/Lima]\",\"location\":{\"latitude\":-12.0464,\"longitude\":-77.0428,\"time_zone\":\"America/Lima\"}}";
     let read: BadiMoment = serde_json::from_str(json).unwrap();
     assert_eq!(
         read.zoned_date_time().timestamp(),

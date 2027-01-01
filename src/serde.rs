@@ -8,8 +8,8 @@
 //! | Type | JSON shape |
 //! |---|---|
 //! | [`BadiDate`] | `"184-14-05"` |
-//! | [`BadiDateTime`] | `{`<br>`  "date": "184-14-05",`<br>`  "time": "19:00:00"`<br>`}` |
-//! | [`BadiMoment`] | `{`<br>`  "badi_date": "184-14-01",`<br>`  "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
+//! | [`BadiDateTime`] | `"184-14-05T19:00:00"` |
+//! | [`BadiMoment`] | `{`<br>`  "badi_date": "184-14-01",`<br>`  "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "location": {`<br>`    "latitude": -12.0464,`<br>`    "longitude": -77.0428,`<br>`    "time_zone": "America/Lima"`<br>`  }`<br>`}` |
 //! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |
 //! | [`YearName`] | `"Javab"` |
 //! | [`BahaiHolyDay`] | `"Ridvan9th"` |
@@ -17,7 +17,7 @@
 //! | [`Coordinates`] | `{`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428`<br>`}` |
 //! | [`Location`] | `{`<br>`  "latitude": -12.0464,`<br>`  "longitude": -77.0428,`<br>`  "time_zone": "America/Lima"`<br>`}` |
 //!
-//! For a [`BadiMoment`], `moment` is the exact instant as a Jiff `ZonedDateTime`
+//! For a [`BadiMoment`], `zoned_date_time` is the exact instant as a Jiff `ZonedDateTime`
 //! string and the rest of the fields give its place:
 //!
 //! ```
@@ -38,8 +38,11 @@
 //! assert_eq!(json, r#"{
 //!   "badi_date": "184-14-01",
 //!   "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",
-//!   "latitude": -12.0464,
-//!   "longitude": -77.0428
+//!   "location": {
+//!     "latitude": -12.0464,
+//!     "longitude": -77.0428,
+//!     "time_zone": "America/Lima"
+//!   }
 //! }"#);
 //!
 //! let back: BadiMoment = serde_json::from_str(&json)?;
@@ -48,10 +51,10 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! `date` is included for people to read and for searching. When a moment is
-//! read, its Badí‘ date is worked out again from `moment` and the place, so
-//! `date` can be omitted when writing JSON by hand or in another program. An
-//! approximate [`Location`], or a moment at one, also has `"approximate": true`.
+//! `badi_date` is included for people to read and for searching. When a moment is
+//! read, its Badí‘ date is worked out again from `zoned_date_time` and the place, so
+//! `badi_date` can be omitted when writing JSON by hand or in another program. An
+//! approximate [`Location`], or a moment at one, also has `"approximate": true` inside `"location"`.
 //! The time zone must be an IANA name or a fixed offset (`±HH[:MM[:SS]]`);
 //! serializing a POSIX or unknown time zone returns an error.
 //!

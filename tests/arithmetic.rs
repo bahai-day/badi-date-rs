@@ -490,7 +490,7 @@ fn first_and_last_of_month() {
 fn second_60_becomes_59() {
     for text in ["2016-12-31T23:59:60Z", "20161231T235960Z"] {
         let json = format!(
-            r#"{{"zoned_date_time":"{text}[Asia/Tehran]","latitude":35.6892,"longitude":51.389}}"#
+            r#"{{"zoned_date_time":"{text}[Asia/Tehran]","location":{{"latitude":35.6892,"longitude":51.389,"time_zone":"Asia/Tehran"}}}}"#
         );
         let read: BadiMoment = serde_json::from_str(&json).unwrap();
         assert_eq!(
@@ -499,7 +499,7 @@ fn second_60_becomes_59() {
         );
     }
     for text in ["23:59:60", "T235960"] {
-        let json = format!(r#"{{"date":"173-16-02","time":"{text}"}}"#);
+        let json = format!("\"173-16-02T{text}\"");
         let read: BadiDateTime = serde_json::from_str(&json).unwrap();
         assert_eq!(read.time(), Time::constant(23, 59, 59, 0));
     }
