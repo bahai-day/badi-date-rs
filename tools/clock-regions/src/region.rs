@@ -27,8 +27,8 @@ pub fn crs(config: &Config, name: &str) -> Result<Crs> {
 }
 
 /// Builds `region`, given the regions built before it. Every region goes
-/// through the same steps, each on where its field is set ("Method" in the
-/// docs/clock-regions.md): read and join; add `sea`; simplify, against `near`
+/// through the same steps, each on where its field is set ("Method" in
+/// tools/clock-regions/README.md): read and join; add `sea`; simplify, against `near`
 /// or to `sea_tolerance`; take out each `without`; cut to `clip`.
 pub fn build(
     config: &Config,

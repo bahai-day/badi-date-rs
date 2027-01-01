@@ -7,7 +7,7 @@
 //!
 //! | Type | JSON shape |
 //! |---|---|
-//! | [`BadiDate`] | `"184-14-05"` |
+//! | [`BadiDate`] | `"184-14-05"`; `"184-00-05"` in Ayyám-i-Há |
 //! | [`BadiDateTime`] | `"184-14-05T19:00:00"` |
 //! | [`BadiMoment`] | `{`<br>`  "badi_date": "184-14-01",`<br>`  "zoned_date_time": "2027-11-22T19:00:00-05:00[America/Lima]",`<br>`  "location": {`<br>`    "latitude": -12.0464,`<br>`    "longitude": -77.0428,`<br>`    "time_zone": "America/Lima"`<br>`  }`<br>`}` |
 //! | [`BadiMonth`], [`BadiWeekday`] | `"Jalal"` |

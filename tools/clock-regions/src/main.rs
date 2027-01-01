@@ -9,7 +9,7 @@ use clap::{Parser, Subcommand};
 
 /// Builds badi-date's clock regions (src/clock_regions/generated.rs) and
 /// the places that test them (tests/data/clock-region-places.tsv) from
-/// national boundary data. Method: docs/clock-regions.md.
+/// national boundary data. Method: tools/clock-regions/README.md.
 #[derive(Parser)]
 #[command(args_conflicts_with_subcommands = true)]
 struct Cli {

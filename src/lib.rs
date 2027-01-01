@@ -362,11 +362,20 @@
 //!
 //! ## Formatting and parsing
 //!
-//! [`BadiDate`] formats as `YYY-MM-DD` (month `00` for
-//! [Ayyám-i-Há](guide::calendar#ayyám-i-há), such as `"183-14-05"`), and `str::parse`
-//! reads that form back. [`BadiDateTime`] formats as the date, `T`, and the Jiff
-//! clock time, such as `"183-14-05T19:00:00"`, and parses that form too. `BadiMoment` does not implement `Display`:
-//! read `badi_date()`, `time()`, `zoned_date_time()`, or `local()` on it, or format it.
+//! [`BadiDate`] formats as `YYY-MM-DD` — year zero-padded to at least 3 digits
+//! (4 digits from year 1000 BE), and month `00` for
+//! [Ayyám-i-Há](guide::calendar#ayyám-i-há) — for example `"183-14-05"` (5 Qawl 183)
+//! or `"183-00-05"` (5 Ayyám-i-Há 183). `str::parse` reads it back, also with an
+//! unpadded month or day such as `"183-14-5"`. [`BadiDateTime`] formats as the date,
+//! `T`, and the Jiff clock time, such as `"183-14-05T19:00:00"`, and parses that
+//! form too.
+//!
+//! `BadiMoment` does not implement `Display`. Read its Badí‘ date with
+//! [`badi_date()`](BadiMoment::badi_date), its clock time with
+//! [`time()`](BadiMoment::time), or its zoned time with
+//! [`zoned_date_time()`](BadiMoment::zoned_date_time) or [`local()`](BadiMoment::local).
+//! With the `unstable-format` feature, format a moment with `BadiMoment::format`
+//! and a `MomentFormat` from the `format` module.
 //!
 //! With the [`unstable-format`](#cargo-features) feature, format and parse dates
 //! and date-times, and format moments, in English or Arabic:
@@ -443,6 +452,9 @@
 //!   see what happens when a place crosses the International Date Line.
 //! - [`clock_regions_geojson`](https://docs.rs/crate/badi-date/latest/source/examples/clock_regions_geojson.rs):
 //!   export clock regions as GeoJSON for a map.
+//! - [`latitude_day_lengths`](https://docs.rs/crate/badi-date/latest/source/examples/latitude_day_lengths.rs):
+//!   compare sunrise, sunset, and day and night length at 30°, 60°, and 66°
+//!   north (default) or at latitudes, ranges, and a year you pass.
 //!
 //! # Cargo features
 //!

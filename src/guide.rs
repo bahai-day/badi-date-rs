@@ -8,7 +8,7 @@ pub mod calendar {}
 #[doc = include_str!("../docs/dates.md")]
 pub mod dates {}
 
-/// Where the day begins at a clock time instead of sunset, and why.
+/// Where the day begins at a clock time instead of sunset: rules, fallback, and boundaries.
 #[doc = include_str!("../docs/clock-regions.md")]
 pub mod clock_regions {}
 

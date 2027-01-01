@@ -1,7 +1,7 @@
 //! Places near the edges of the clock regions: border towns, lighthouses
 //! and islands, the 60th parallel, and both sides of the 180th meridian.
-//! Each place's rule follows from the official borders (sources in
-//! `docs/clock-regions.md`).
+//! Each place's rule follows from the official borders (sources on the
+//! `ClockRegion` variants).
 //!
 //! What each rule means on the clock, three evenings in 2026: 10 March
 //! (‘Alá’ 182; daylight saving not yet in Europe), 21 June (summer) and
@@ -127,8 +127,8 @@ const PLACES: &[(&str, f64, f64, &str, Rule)] = &[
     // an equidistance line east of it), so it is not Canada's: off
     // Demarcation Point, about 11 km off Alaska, 9 km west of the meridian.
     ("Beaufort Sea", 69.78, -141.2, "America/Anchorage", Clock),
-    // Shetland keeps the real sun beyond 60° ("Why 60°" in
-    // docs/clock-regions.md), within the United Kingdom's
+    // Shetland keeps the real sun beyond 60° (`ClockRegion::UnitedKingdom`),
+    // within the United Kingdom's
     // territorial sea, 12 nautical miles (about 22 km; Territorial Sea Act
     // 1987, section 1); the open sea beyond it does not.
     ("15 km west of Foula", 60.135, -2.4, "Europe/London", Sunset),
@@ -263,7 +263,7 @@ fn each_place_keeps_its_regions_clock() {
 // Every populated place near the regions' borders, in
 // tests/data/clock-region-places.tsv: GeoNames' places within 5 km of an
 // official border or 0.1° of 60° N, with their rules from the official,
-// unsimplified borders (docs/clock-regions.md).
+// unsimplified borders (tools/clock-regions/README.md).
 #[test]
 fn places_near_the_borders() {
     let mut count = 0;

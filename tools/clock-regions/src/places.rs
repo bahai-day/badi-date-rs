@@ -1,6 +1,6 @@
 //! The places that test the regions (`tests/data/clock-region-places.tsv`):
 //! GeoNames' populated places near the official borders, each with its
-//! rule from the official, unsimplified outlines ("Checks" in docs/clock-regions.md).
+//! rule from the official, unsimplified outlines ("Checks" in this tool's README).
 
 use std::path::Path;
 
@@ -17,7 +17,7 @@ pub const HEADER: &str =
     "# Populated places near the clock regions' borders, from GeoNames (CC BY 4.0,
 # https://www.geonames.org), each with its rule from the official borders; built by
 # tools/clock-regions (README.md there). Retrieved on the date given with GeoNames
-# in docs/clock-regions.md.
+# in tools/clock-regions/README.md.
 name\tcountry\tlatitude\tlongitude\ttime_zone\trule
 ";
 

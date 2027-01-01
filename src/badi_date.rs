@@ -34,10 +34,12 @@ const AYYAMIHA_DAY_1: u16 = 18 * 19 + 1;
 ///
 /// # Formatting and parsing
 ///
-/// `Display` formats a date as `YYY-MM-DD` (zero-padded, with `00` for
-/// Ayyám-i-Há), such as `"183-14-05"`. `FromStr` parses the same format, and
-/// with the `serde` feature, serde saves and reads it. For other saved forms,
-/// see the `badi_date::serde` module.
+/// `Display` formats a date as `YYY-MM-DD` (year zero-padded to at least 3
+/// digits; month `00` for Ayyám-i-Há), such as `"183-14-05"` (5 Qawl 183) or
+/// `"183-00-05"` (5 Ayyám-i-Há 183). `FromStr` reads it back, also with an
+/// unpadded month or day such as `"183-14-5"`. With the `serde` feature, serde
+/// saves and reads this form; for other saved forms, see the
+/// `badi_date::serde` module.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialOrd, PartialEq)]
 pub struct BadiDate {
     year: u16,
