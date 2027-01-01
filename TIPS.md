@@ -52,6 +52,8 @@
   Jiff's defaults; `TimeZoneDatabase::bundled()` never does. To test it, point
   the variable `TZDIR` at a folder of wrong zone files.
 - **Jiff text and errors:** its parser reads second 60 as 59.
+  `Time`'s parser also takes a whole date-time, and refuses `1230` as maybe a
+  month and day; with a `T` in front it takes only a clock time.
   `display_with_offset` rounds an offset's seconds but not the clock time, so
   parsing it back moves the moment: round the offset first, or write the
   seconds with `strftime`'s `%:z`. In brackets (`[+05:53:28]`), its parser

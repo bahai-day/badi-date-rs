@@ -59,6 +59,11 @@ pub enum Error {
     #[error("{0:?} is not a date in the form YYY-MM-DD")]
     DateTextInvalid(String),
 
+    /// Text is not a date and clock time in the form YYY-MM-DDTHH:MM:SS, such
+    /// as "183-14-05T19:00:00"
+    #[error("{0:?} is not a date and clock time in the form YYY-MM-DDTHH:MM:SS")]
+    DateTimeTextInvalid(String),
+
     // The range
     /// The date passed in is not in the supported range
     #[error("the date is not supported: years must be 1–{LAST_YEAR_SUPPORTED} BE")]

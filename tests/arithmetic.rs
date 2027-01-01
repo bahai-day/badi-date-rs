@@ -498,7 +498,7 @@ fn second_60_becomes_59() {
             "2016-12-31T23:59:59Z"
         );
     }
-    for text in ["23:59:60", "T235960"] {
+    for text in ["23:59:60", "235960"] {
         let json = format!("\"173-16-02T{text}\"");
         let read: BadiDateTime = serde_json::from_str(&json).unwrap();
         assert_eq!(read.time(), Time::constant(23, 59, 59, 0));

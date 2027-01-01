@@ -6,7 +6,7 @@ use badi_date::{
 };
 use jiff::{
     SignedDuration, Timestamp,
-    civil::{Date, Time},
+    civil::{Date, DateTime, Time},
     tz,
 };
 
@@ -63,6 +63,58 @@ fn date_time_uses_a_jiff_clock_time() {
     assert_matches!("183-14-05T25:00:00".parse::<BadiDateTime>(), Err(_));
     assert_eq!(date_time.time(), time);
     assert_eq!(date.and_time(time), date_time);
+}
+
+// The clock time after the `T` is read as Jiff's `DateTime` reads it.
+#[test]
+fn date_time_text_takes_the_clock_times_jiff_takes() {
+    let expected = [
+        ("19:00:00", Some(Time::constant(19, 0, 0, 0))),
+        ("19:00:00,5", Some(Time::constant(19, 0, 0, 500_000_000))),
+        ("1230", Some(Time::constant(12, 30, 0, 0))),
+        ("19:00:0", None),
+        ("24:00:00", None),
+        ("T19:00:00", None),
+        ("2026-06-01T19:00:00", None),
+    ];
+    let jiff = expected.map(|(after_t, _)| {
+        let read = format!("2026-06-01T{after_t}").parse::<DateTime>();
+        (after_t, read.ok().map(|read| read.time()))
+    });
+    assert_eq!(jiff, expected);
+    let badi = expected.map(|(after_t, _)| {
+        let read = format!("183-14-05T{after_t}").parse::<BadiDateTime>();
+        (after_t, read.ok().map(|read| read.time()))
+    });
+    assert_eq!(badi, expected);
+}
+
+// The date has no place, so an offset or a time zone is refused, real or not;
+// so is a date alone, or with another separator.
+#[test]
+fn date_time_text_is_only_a_date_and_a_clock_time() {
+    for text in [
+        "183-14-05T19:00:00-03:00",
+        "183-14-05T19:00:00+03:30",
+        "183-14-05T19:00:00Z",
+        "183-14-05T2026-06",
+        "183-14-05T19:00:00[Asia/Tehran]",
+        "183-14-05T19:00:00[No/Where]",
+        "183-14-05T19:00:00-03:00[America/Sao_Paulo]",
+        "183-14-05T19:00:00[u-ca=hebrew]",
+        "183-14-05TT19:00:00",
+        "183-14-05T2026-06-01T19:00:00",
+        "183-14-05 19:00:00",
+        "183-14-05",
+        "",
+    ] {
+        let error = text.parse::<BadiDateTime>().unwrap_err();
+        assert_matches!(&error, Error::DateTimeTextInvalid(read) if read == text, "{text}");
+    }
+    assert_eq!(
+        "183-14-05".parse::<BadiDateTime>().unwrap_err().to_string(),
+        "\"183-14-05\" is not a date and clock time in the form YYY-MM-DDTHH:MM:SS"
+    );
 }
 
 #[test]

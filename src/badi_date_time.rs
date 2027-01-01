@@ -93,14 +93,23 @@ impl fmt::Display for BadiDateTime {
     }
 }
 
+/// Reads the plain text form that `Display` writes, such as
+/// `"183-14-05T19:00:00"`: a date, `T`, and a clock time as Jiff reads it. Text
+/// in another form is [`Error::DateTimeTextInvalid`]. That includes a UTC
+/// offset or a time zone at the end, which Jiff's `DateTime` ignores: this type
+/// has no place for one to belong to.
 impl FromStr for BadiDateTime {
     type Err = Error;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let (date, time) = text
+        let in_clock_time = |byte: u8| byte.is_ascii_digit() || matches!(byte, b':' | b'.' | b',');
+        let (date, _) = text
             .split_once('T')
-            .ok_or_else(|| Error::DateTextInvalid(text.to_string()))?;
-        Ok(Self::new(date.parse()?, time.parse()?))
+            .filter(|(_, time)| time.bytes().all(in_clock_time))
+            .ok_or_else(|| Error::DateTimeTextInvalid(text.to_string()))?;
+        // The `T` goes to Jiff too: without it, Jiff refuses `1230` as maybe a
+        // month and day.
+        Ok(Self::new(date.parse()?, text[date.len()..].parse()?))
     }
 }
 
