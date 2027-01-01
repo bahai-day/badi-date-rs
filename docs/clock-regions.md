@@ -231,56 +231,65 @@ and Högsäter, Sweden, at 59.9° N, on Norway's. The shapes built here differ
 from the official borders for none of them, apart from gazetteer errors.
 
 [^aqdas-10]: Bahá’u’lláh, *The Kitáb-i-Aqdas*, ¶10,
-    <https://www.bahai.org/r/474608985>.
+    <https://www.bahai.org/r/474608985>, retrieved 31 December 2026.
 
 [^aqdas-note-17]: *The Kitáb-i-Aqdas*, Notes, note 17,
-    <https://www.bahai.org/r/896863119>.
+    <https://www.bahai.org/r/896863119>, retrieved 31 December 2026.
 
 [^synopsis]: *The Kitáb-i-Aqdas*, Synopsis and Codification,
-    <https://www.bahai.org/r/195359824>.
+    <https://www.bahai.org/r/195359824>, retrieved 31 December 2026.
 
 [^uhj-1976-1978]: Letters written on behalf of the Universal House of
     Justice, 27 July 1976 and 13 June 1978, in *Notes on Obligatory Prayers
     and Ablutions*, quoted in *Lights of Guidance*, "In High Latitudes the
     National Spiritual Assembly May Fix Hours of Prayer and Fasting by the
-    Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>.
+    Clock", <https://oceanoflights.org/lights-of-guidance-039-en/>,
+    retrieved 31 December 2026.
 
-[^prayer]: "Prayer", <https://www.bahai.org/beliefs/life-spirit/devotion/prayer>.
+[^prayer]: "Prayer", <https://www.bahai.org/beliefs/life-spirit/devotion/prayer>,
+    retrieved 31 December 2026.
 
 [^uhj-1974]: The Universal House of Justice, Naw-Rúz 1974, to all National
     Spiritual Assemblies,
-    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>.
+    <https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/19740321_001/1>,
+    retrieved 31 December 2026.
 
 [^uhj-1969]: The Universal House of Justice, letter to the National
     Spiritual Assembly of the British Isles, 8 August 1969, in *Lights of
     Guidance*, "Fasting in High Latitudes",
-    <https://oceanoflights.org/lights-of-guidance-016-en/>.
+    <https://oceanoflights.org/lights-of-guidance-016-en/>, retrieved
+    31 December 2026.
 
 [^nz]: The National Spiritual Assembly of the Bahá’ís of New Zealand,
     guidelines for Local Spiritual Assemblies, "Holy Days", revised 2022:
     "The Bahá’í day ends and a new one begins at sunset",
-    <https://guidelines.bahai.org.nz/wp-content/uploads/2022/07/GLSA-08-Holy-Days.pdf>.
+    <https://guidelines.bahai.org.nz/wp-content/uploads/2022/07/GLSA-08-Holy-Days.pdf>,
+    retrieved 31 December 2026.
 
 [^soroosh]: Soroosh, `badi_date` (Dart), `lib/badi_date.dart`, commit
-    90c40b8, <https://github.com/Soroosh/badi_date>.
+    90c40b8, <https://github.com/Soroosh/badi_date>, retrieved
+    31 December 2026.
 
 [^geonames]: GeoNames, populated places by country,
-    <https://download.geonames.org/export/dump/>.
+    <https://download.geonames.org/export/dump/>, retrieved
+    20 December 2026.
 
 [^denmark]: Bahá’í-samfundet i Danmark, "Helligdage",
-    <https://www.bahai.dk/deltag/helligdage/>: "i Badi kalenderen
-    (bahá’íernes kalender) begynder dagen ved solnedgang" (in the Badí‘
-    calendar the day begins at sunset).
+    <https://www.bahai.dk/deltag/helligdage/>, retrieved 31 December 2026:
+    "i Badi kalenderen (bahá’íernes kalender) begynder dagen ved solnedgang"
+    (in the Badí‘ calendar the day begins at sunset).
 
 [^uk]: The National Spiritual Assembly of the Bahá’ís of the United
     Kingdom; quote and link on
     [`ClockRegion::UnitedKingdom`](crate::ClockRegion::UnitedKingdom).
 
 [^java]: `ZoneRulesProvider.registerProvider`,
-    <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>.
+    <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/zone/ZoneRulesProvider.html>,
+    retrieved 31 December 2026.
 
 [^temporal]: "Remove time zone and calendar protocols and classes",
-    <https://github.com/tc39/proposal-temporal/issues/2826>.
+    <https://github.com/tc39/proposal-temporal/issues/2826>, retrieved
+    31 December 2026.
 
 [^kosherjava]: `AstronomicalCalendar.java`, class documentation,
-    <https://github.com/KosherJava/zmanim>.
+    <https://github.com/KosherJava/zmanim>, retrieved 31 December 2026.

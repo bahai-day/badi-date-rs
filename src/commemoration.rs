@@ -40,15 +40,14 @@ pub enum CommemorationRule {
     /// Ascension of Bahá'u'lláh (3:00), the Martyrdom of the Báb (about
     /// noon) and the Ascension of 'Abdu'l-Bahá (1:00).
     ///
-    /// "About" is the wording of the letters (15 March 1992, 25 May 1997);
-    /// the time stored here is the standard-time hour the letters name. At a
-    /// location, the clock shifts by the daylight-saving offset (1 hour in
-    /// most places, 30 minutes in others).
+    /// "About" is the wording of the letter of 8 February 2012; the time
+    /// stored here is the standard-time hour it names. At a location, the
+    /// clock shifts by the daylight-saving offset (1 hour in most places, 30
+    /// minutes in others).
     StandardTime(Time),
 
-    /// A duration after sunset: the Declaration of the Báb (about 2 hours
-    /// after sunset, from Shoghi Effendi's letter of 12 August 1944,
-    /// *Unfolding Destiny* p. 170).
+    /// A duration after sunset: the Declaration of the Báb ("at about 2 hours
+    /// after sunset", from the same letter).
     AfterSunset(SignedDuration),
 }
 

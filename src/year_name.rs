@@ -15,8 +15,9 @@ use crate::{
 
 // The names in order. Spelled as in Shoghi
 // Effendi's transliteration (‘ for ‘ayn, ’ for hamza). badiDate writes
-// Vahháb in Arabic presentation forms and Badí‘ with a Persian yeh; here
-// they are in plain Arabic letters, as the month names are.
+// Vahháb in Arabic presentation forms, Badí‘ with a Persian yeh, and Aḥad and
+// Abhá without their hamza; here they are in plain Arabic letters, with the
+// hamza, as the month names are.
 
 const TRANSLITERATION: [&str; 19] = [
     "Alif", "Bá’", "Ab", "Dál", "Báb", "Váv", "Abad", "Jád", "Bahá", "Ḥubb", "Bahháj", "Javáb",
@@ -46,8 +47,8 @@ const ENGLISH: [&str; 19] = [
 ];
 
 const ARABIC: [&str; 19] = [
-    "أ", "ب", "أب", "د", "باب", "و", "أبد", "جاد", "بهاء", "حب", "بهاج", "جواب", "احد", "وهاب",
-    "وداد", "بديع", "بهي", "ابهى", "واحد",
+    "أ", "ب", "أب", "د", "باب", "و", "أبد", "جاد", "بهاء", "حب", "بهاج", "جواب", "أحد", "وهاب",
+    "وداد", "بديع", "بهي", "أبهى", "واحد",
 ];
 
 // The names by language, a row each, English first. Adding a language is

@@ -180,13 +180,38 @@ mod tests {
         assert_eq!(BadiMonth::Jalal.meaning(&langid!("en-GB")), "Glory");
     }
 
-    // Arabic script. The meaning in Arabic is the Arabic word itself, as in
+    // Arabic script, by month number, from the sources in `TRANSLATIONS.md`,
+    // "Arabic (ar)". The meaning in Arabic is the Arabic word itself, as in
     // badiDate (`src/locale/ar.ts`: `monthL = month`).
     #[test]
     fn month_names_in_arabic() {
-        assert_eq!(BadiMonth::Jalal.name(&langid!("ar")), "جلال");
-        assert_eq!(BadiMonth::Ala.name(&langid!("ar")), "علاء");
-        assert_eq!(BadiMonth::Ala.meaning(&langid!("ar")), "علاء");
+        let names = [
+            "أيام الهاء",
+            "بهاء",
+            "جلال",
+            "جمال",
+            "عظمة",
+            "نور",
+            "رحمة",
+            "كلمات",
+            "كمال",
+            "أسماء",
+            "عزة",
+            "مشية",
+            "علم",
+            "قدرة",
+            "قول",
+            "مسائل",
+            "شرف",
+            "سلطان",
+            "ملك",
+            "علاء",
+        ];
+        for (number, name) in (0..).zip(names) {
+            let month = BadiMonth::try_from(number).unwrap();
+            assert_eq!(month.name(&langid!("ar")), name);
+            assert_eq!(month.meaning(&langid!("ar")), name);
+        }
     }
 
     // A language the crate doesn't have gives the transliteration for the name
@@ -272,12 +297,12 @@ mod tests {
             (YearName::Hubb, "Ḥubb", "Love", "حب"),
             (YearName::Bahhaj, "Bahháj", "Delightful", "بهاج"),
             (YearName::Javab, "Javáb", "Answer", "جواب"),
-            (YearName::Ahad, "Aḥad", "Single", "احد"),
+            (YearName::Ahad, "Aḥad", "Single", "أحد"),
             (YearName::Vahhab, "Vahháb", "Bountiful", "وهاب"),
             (YearName::Vidad, "Vidád", "Affection", "وداد"),
             (YearName::Badi, "Badí‘", "Beginning", "بديع"),
             (YearName::Bahi, "Bahí", "Luminous", "بهي"),
-            (YearName::Abha, "Abhá", "Most Luminous", "ابهى"),
+            (YearName::Abha, "Abhá", "Most Luminous", "أبهى"),
             (YearName::Vahid, "Váḥid", "Unity", "واحد"),
         ];
         assert_eq!(cases.len(), YearName::ALL.len());

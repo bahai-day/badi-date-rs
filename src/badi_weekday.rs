@@ -1,10 +1,7 @@
 //! Named weekdays. Names, order, meanings and Gregorian days from *The
 //! Bahá’í World*, volume 17, p. 388 (`docs/sources/README.md`): "The days of
 //! the week are named as follows", from Jalál, Saturday, to Istiqlál, Friday.
-//! The Arabic script is the crate's own spelling of those names: the same
-//! words as in badiDate (<https://github.com/janrg/badiDate>,
-//! `src/locale/ar.ts`, retrieved 2026-12-27), without the article and vowel
-//! marks.
+//! The source of the Arabic script is in `TRANSLATIONS.md`.
 
 use jiff::civil::Weekday;
 

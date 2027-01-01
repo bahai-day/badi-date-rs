@@ -2,12 +2,13 @@
 
 What official Bahá’í sources give, by language. Which ones the crate
 accepts: "Names in other languages only from official sources" below.
-All retrieved 2026-12-23.
+All retrieved 2026-12-23, except where a later date is given.
 
 ## What each language has
 
 | Language | Months | Ayyám-i-Há | Holy Days | Era | Weekdays, years, Váḥid, Kull-i-Shay’ |
 |---|---|---|---|---|---|
+| Arabic (ar) | all 19 | yes | all 11 | yes | all, but only 2 of the years |
 | Persian (fa) | all 19, with meanings | yes | all 11 | yes | none |
 | Chinese (zh) | all 19, meanings in English | yes | all 11 | yes | none |
 | Russian (ru) | all 19, with meanings (Esslemont) | yes | in running text | yes | none |
@@ -25,6 +26,36 @@ and Kull-i-Shay’ only in transliteration with English meanings, the same
 as the crate's English lists. The Persian, French, Spanish, Portuguese and
 Russian Aqdas notes refer readers to vol. 18 for the month and weekday
 names; the German refers to vol. 20.
+
+## Arabic (ar)
+
+The names are Arabic words, so Arabic gives the names themselves, not
+translations. Two books give them, both in
+[Works Cited](docs/sources/README.md).
+
+**The calendar:** the letter of Nabíl in *Amr va Khalq*.
+
+- Months: 1 شهر البهاء, 2 شهر الجلال, 3 شهر الجمال, 4 شهر العظمة,
+  5 شهر النور, 6 شهر الرحمة, 7 شهر الكلمات, 8 شهر الكمال, 9 شهر الأسماء,
+  10 شهر العزّة, 11 شهر المشيّة, 12 شهر العلم, 13 شهر القدرة, 14 شهر القول,
+  15 شهر المسائل, 16 شهر الشرف, 17 شهر السلطان, 18 شهر الملك, 19 شهر العلاء.
+- Weekdays: 1 يوم الجلال, 2 يوم الجمال, 3 يوم الكمال, 4 يوم الفضال,
+  5 يوم العدال, 6 يوم الاستجلال, 7 يوم الاستقلال.
+- Cycles, with the compiler's note: Váḥid واحد, Kull-i-Shay’ كلّشئ.
+- Years: the note names two, باب (5) and ابد (7), from Nabíl's other writings.
+  How the crate spells all 19 is at the top of `src/year_name.rs`.
+
+**Ayyám-i-Há and the Holy Days:** *Understanding the Bahá’í Faith*. It has the
+months and weekdays too, and writes month 11 المشيئة.
+
+- Ayyám-i-Há: أيّام الهاء.
+- Era: التاريخ البهائي, from 1844.
+- Holy Days: عيد النوروز; عيد الرضوان (اليوم الأول والتاسع والثاني عشر);
+  عيد بعثة حضرة الباب; صعود حضرة بهاء الله; استشهاد حضرة الباب;
+  مولد حضرة الباب; مولد حضرة بهاء الله; يوم الميثاق; صعود حضرة عبدالبهاء.
+
+The crate writes each name without شهر (month), يوم (day), ال (the) and the
+vowel marks.
 
 ## Persian (fa)
 
@@ -164,6 +195,9 @@ request #25).
 
 Accepted:
 
+- Arabic ([sources](#arabic-ar)): the months, Ayyám-i-Há and the weekdays;
+  the years, which are Arabic words already, spelled from the
+  transliteration.
 - Persian and Chinese, from bahai.org's calendar pages: the month names,
   Ayyám-i-Há, the Holy Days and the era. Neither page has weekday or year
   names.[^bahai-org-calendars]

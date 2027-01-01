@@ -53,47 +53,49 @@ prayer and fasting are [set by the clock](crate::guide::clock_regions)
 ## The week
 
 The week has seven days, from Saturday to Friday, each with a name of its own
-([*The Bahá’í World*, vol. 17, p. 388][bw-388]). They are listed here with the
-Gregorian day on which each one ends.
+([*The Bahá’í World*, vol. 17, p. 388][bw-388]). They are listed here with their
+Arabic ([letter of Nabíl, p. 4][nabil-letter]) and the Gregorian day on which
+each one ends.
 
-| Number | Day | Meaning | Gregorian day |
-|---|---|---|---|
-| 1 | Jalál | Glory | Saturday |
-| 2 | Jamál | Beauty | Sunday |
-| 3 | Kamál | Perfection | Monday |
-| 4 | Fiḍál | Grace | Tuesday |
-| 5 | ‘Idál | Justice | Wednesday |
-| 6 | Istijlál | Majesty | Thursday |
-| 7 | Istiqlál | Independence | Friday |
+| Number | Day | Arabic | Meaning | Gregorian day |
+|---|---|---|---|---|
+| 1 | Jalál | جلال | Glory | Saturday |
+| 2 | Jamál | جمال | Beauty | Sunday |
+| 3 | Kamál | كمال | Perfection | Monday |
+| 4 | Fiḍál | فضال | Grace | Tuesday |
+| 5 | ‘Idál | عدال | Justice | Wednesday |
+| 6 | Istijlál | استجلال | Majesty | Thursday |
+| 7 | Istiqlál | استقلال | Independence | Friday |
 
 ## The 19 months
 
 Each month has 19 days. The Báb named the months after attributes of God
 ([Kitáb-i-Aqdas, note 147][note-147]), and the days of each month have the same
 19 names ([*The Bahá’í World*, vol. 17, p. 388][bw-388]). The first is Bahá, the
-name that “overshadoweth the whole of creation” ([¶127][aqdas-127]).
+name that “overshadoweth the whole of creation” ([¶127][aqdas-127]). The Arabic
+is from the same [letter of Nabíl, pp. 3–4][nabil-letter].
 
-| # | Month | Meaning | Starts on day of year (Naw-Rúz = 1) |
-|---|---|---|---|
-| 1 | Bahá | Splendour | 1 |
-| 2 | Jalál | Glory | 20 |
-| 3 | Jamál | Beauty | 39 |
-| 4 | ‘Aẓamat | Grandeur | 58 |
-| 5 | Núr | Light | 77 |
-| 6 | Raḥmat | Mercy | 96 |
-| 7 | Kalimát | Words | 115 |
-| 8 | Kamál | Perfection | 134 |
-| 9 | Asmá’ | Names | 153 |
-| 10 | ‘Izzat | Might | 172 |
-| 11 | Mas͟híyyat | Will | 191 |
-| 12 | ‘Ilm | Knowledge | 210 |
-| 13 | Qudrat | Power | 229 |
-| 14 | Qawl | Speech | 248 |
-| 15 | Masá’il | Questions | 267 |
-| 16 | S͟haraf | Honour | 286 |
-| 17 | Sulṭán | Sovereignty | 305 |
-| 18 | Mulk | Dominion | 324 |
-| 19 | ‘Alá’ | Loftiness | 347 or 348 (after Ayyám-i-Há) |
+| # | Month | Arabic | Meaning | Starts on day of year (Naw-Rúz = 1) |
+|---|---|---|---|---|
+| 1 | Bahá | بهاء | Splendour | 1 |
+| 2 | Jalál | جلال | Glory | 20 |
+| 3 | Jamál | جمال | Beauty | 39 |
+| 4 | ‘Aẓamat | عظمة | Grandeur | 58 |
+| 5 | Núr | نور | Light | 77 |
+| 6 | Raḥmat | رحمة | Mercy | 96 |
+| 7 | Kalimát | كلمات | Words | 115 |
+| 8 | Kamál | كمال | Perfection | 134 |
+| 9 | Asmá’ | أسماء | Names | 153 |
+| 10 | ‘Izzat | عزة | Might | 172 |
+| 11 | Mas͟híyyat | مشية | Will | 191 |
+| 12 | ‘Ilm | علم | Knowledge | 210 |
+| 13 | Qudrat | قدرة | Power | 229 |
+| 14 | Qawl | قول | Speech | 248 |
+| 15 | Masá’il | مسائل | Questions | 267 |
+| 16 | S͟haraf | شرف | Honour | 286 |
+| 17 | Sulṭán | سلطان | Sovereignty | 305 |
+| 18 | Mulk | ملك | Dominion | 324 |
+| 19 | ‘Alá’ | علاء | Loftiness | 347 or 348 (after Ayyám-i-Há) |
 
 ## The year
 
@@ -107,9 +109,9 @@ at sunset on 20 March 1844.
 
 ## Ayyám-i-Há
 
-Ayyám-i-Há, “the Days of Há”, are the days that belong to no month. Bahá’u’lláh
-gave them their place before the month of fasting ([¶16][aqdas-16] and
-[note 27][note-27]):
+Ayyám-i-Há, “the Days of Há” (Arabic [أيام الهاء][momen]), are the days that
+belong to no month. Bahá’u’lláh gave them their place before the month of
+fasting ([¶16][aqdas-16] and [note 27][note-27]):
 
 > We have ordained that these, amid all nights and days, shall be the
 > manifestations of the letter Há, and thus they have not been bounded by
@@ -184,23 +186,25 @@ visible crescent that begins an Islamic month
 The Báb also grouped the years by 19
 ([*The Bahá’í World*, vol. 17, p. 389][bw-389]):
 
-- A **Váḥid**, “unity”, is 19 years, each with its own name.
-- A **Kull-i-S͟hay’**, “all things”, is 19 Váḥids, or 361 years.
+- A **Váḥid** (واحد), “unity”, is 19 years, each with its own name.
+- A **Kull-i-S͟hay’** (كلّشئ), “all things”, is 19 Váḥids, or 361 years.
 
-The year 184 BE, for example, is Aḥad, the 13th year of the tenth Váḥid.
+The Arabic of both is from [*Amr va Khalq*, vol. 4, p. 5][amr-5]. The year
+184 BE, for example, is Aḥad, the 13th year of the tenth Váḥid. The years’
+Arabic is spelled here from their transliterated names.
 
-| # | Name | Meaning | # | Name | Meaning |
-|---|---|---|---|---|---|
-| 1 | Alif | A | 11 | Bahháj | Delightful |
-| 2 | Bá’ | B | 12 | Javáb | Answer |
-| 3 | Ab | Father | 13 | Aḥad | Single |
-| 4 | Dál | D | 14 | Vahháb | Bountiful |
-| 5 | Báb | Gate | 15 | Vidád | Affection |
-| 6 | Váv | V | 16 | Badí‘ | Beginning |
-| 7 | Abad | Eternity | 17 | Bahí | Luminous |
-| 8 | Jád | Generosity | 18 | Abhá | Most Luminous |
-| 9 | Bahá | Splendour | 19 | Váḥid | Unity |
-| 10 | Ḥubb | Love | | | |
+| # | Name | Arabic | Meaning | # | Name | Arabic | Meaning |
+|---|---|---|---|---|---|---|---|
+| 1 | Alif | أ | A | 11 | Bahháj | بهاج | Delightful |
+| 2 | Bá’ | ب | B | 12 | Javáb | جواب | Answer |
+| 3 | Ab | أب | Father | 13 | Aḥad | أحد | Single |
+| 4 | Dál | د | D | 14 | Vahháb | وهاب | Bountiful |
+| 5 | Báb | باب | Gate | 15 | Vidád | وداد | Affection |
+| 6 | Váv | و | V | 16 | Badí‘ | بديع | Beginning |
+| 7 | Abad | أبد | Eternity | 17 | Bahí | بهي | Luminous |
+| 8 | Jád | جاد | Generosity | 18 | Abhá | أبهى | Most Luminous |
+| 9 | Bahá | بهاء | Splendour | 19 | Váḥid | واحد | Unity |
+| 10 | Ḥubb | حب | Love | | | | |
 
 ## How the dates are set
 
@@ -262,6 +266,9 @@ astronomy behind them.
 [bw-387]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=411
 [bw-388]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=412
 [bw-389]: https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=413
+[nabil-letter]: https://reference.bahai.org/fa/t/c/AK4/ak4-8.html
+[amr-5]: https://reference.bahai.org/fa/t/c/AK4/ak4-9.html
+[momen]: https://bahaimaktaba.org/books/%d9%81%d9%87%d9%85-%d8%a7%d9%84%d8%af%d9%8a%d9%86-%d8%a7%d9%84%d8%a8%d9%87%d8%a7%d8%a6%d9%89/#chap_10
 [covenant]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=627
 [glossary-feast]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=639
 [messages-147]: https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/muhj-1963-1986/muhj-1963-1986.pdf#page=251

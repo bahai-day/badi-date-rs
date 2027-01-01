@@ -135,6 +135,12 @@
   A book's `.xhtml` download has every paragraph's `<id>`, as
   `<a class="sf" id="...">`. In a PDF, link the page: `.pdf#page=572`. Volumes
   of *The Bahá’í World*: `https://dl.bahai.org/bahai-world/`.
+- **Bahá’í texts in Arabic and Persian, with search:**
+  `https://www.bahai.org/fa/library/authoritative-texts/search?n=1#q=WORD`
+  (raise `n` to search again) and `https://bahaimaktaba.org/?s=WORD`; both
+  need the Rambla browser. Older books are on `reference.bahai.org/fa/` and
+  `/ar/` as page images with no search:
+  `https://reference.bahai.org/fa/t/c/AK4/images/4.gif` is page 4.
 - **Markdown files in the package:** crates.io ("Code" tab) and docs.rs
   ("Source") show them as source. `include_str!` in a module's docs shows them
   formatted on docs.rs (`src/guide.rs`).
