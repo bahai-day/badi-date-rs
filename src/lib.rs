@@ -145,11 +145,12 @@
 //! [`Location::is_approximate`] (also on [`BadiMoment`]) to tell users their
 //! location is approximate.
 //!
-//! - **Sunrise and sunset for observance:** [`Location::sunset`] and
-//!   [`Location::sunrise`] follow the Sun, except in a
+//! - **Sunrise, noon, and sunset for observance:** [`Location::sunrise`],
+//!   [`Location::noon`], and [`Location::sunset`] follow the Sun, except in a
 //!   [clock region](guide::clock_regions) with fixed clock times or
-//!   [beyond 60° north or south](guide::calendar#the-day), where 18:00 and 06:00
-//!   replace them. [`Location::clock_region`] returns the region at a location.
+//!   [beyond 60° north or south](guide::calendar#the-day), where 06:00, 12:00
+//!   standard time, and 18:00 replace them. [`Location::clock_region`] returns
+//!   the region at a location.
 //! - **Astronomical sunrise and sunset:** [`Location::real_sunrise`] and
 //!   [`Location::real_sunset`] ignore clock rules and return `Ok(None)` when the
 //!   Sun does not rise or set. On a `BadiMoment`, they return

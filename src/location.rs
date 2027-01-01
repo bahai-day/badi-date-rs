@@ -250,6 +250,31 @@ impl Location {
         SunEvent::Sunrise.at(self, self.this_or_next_day_not_skipped(day)?)
     }
 
+    /// Returns the noon on Gregorian `day` as observed at this location. It
+    /// goes with [`Self::sunrise`]: the solar noon ([`Self::solar_noon`]) when
+    /// sunrise goes by the Sun on `day`, or 12:00 standard time, 13:00 on the
+    /// clock during daylight saving time, when sunrise goes by the clock
+    /// ([why](crate::guide::clock_regions#clock-times-in-the-far-north-and-south)).
+    ///
+    /// If the location's clock skipped `day`, returns the next non-skipped
+    /// day's noon.
+    ///
+    /// # Errors
+    ///
+    /// - [`Error::DateNotSupported`] if `day` is before 21 March 1844
+    ///   or after 19 March 2999 (19 ‘Alá’ 1155 BE).
+    /// - [`Error::CalculationFailed`] if the solar noon calculation
+    ///   fails.
+    pub fn noon(&self, day: Date) -> Result<ZonedDateTime, Error> {
+        check_day(day, naw_ruz(1)?)?;
+        let day = self.this_or_next_day_not_skipped(day)?;
+        if SunEvent::Sunrise.by_clock(self, day).is_some() {
+            self.in_standard_time(self.on_clock(day, NOON)?, NOON)
+        } else {
+            self.solar_noon(day)
+        }
+    }
+
     /// Returns the solar noon on Gregorian `day`: when the Sun crosses the
     /// local meridian, the north-south line, close to its highest point.
     ///
@@ -1076,7 +1101,7 @@ mod tests {
     }
 
     // A day the clock skipped (Samoa, Friday 30 December 2011) has the
-    // evening before's sunset and the morning after's sunrise.
+    // evening before's sunset and the morning after's sunrise and noon.
     #[test]
     fn sunset_and_sunrise_on_a_day_the_clock_skipped() {
         let apia = location(-13.8333, -171.7667, jiff::tz::get!("Pacific/Apia"));
@@ -1089,6 +1114,9 @@ mod tests {
         assert_matches!(saturday, Some(_));
         assert_eq!(apia.real_sunrise(day(30)).unwrap(), saturday);
         assert_ne!(apia.real_sunrise(day(29)).unwrap(), saturday);
+        let noon = apia.noon(day(31)).unwrap();
+        assert_eq!(noon.date(), day(31));
+        assert_eq!(apia.noon(day(30)).unwrap(), noon);
     }
 
     // The last day is the one 19 ‘Alá’ 1155 ends on, with a clock time (the
@@ -1108,11 +1136,13 @@ mod tests {
         ] {
             let sunset = place.sunset(last).unwrap();
             assert_matches!(place.sunrise(last), Ok(_), "{place:?}");
+            assert_matches!(place.noon(last), Ok(_), "{place:?}");
             assert_matches!(place.solar_noon(last), Ok(_), "{place:?}");
             for after in [last.tomorrow().unwrap(), "3500-06-01".parse().unwrap()] {
                 for found in [
                     place.sunset(after),
                     place.sunrise(after),
+                    place.noon(after),
                     place.solar_noon(after),
                 ] {
                     assert_matches!(

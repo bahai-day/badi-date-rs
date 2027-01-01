@@ -114,6 +114,7 @@ fn a_day_skipped_at_the_date_line() {
         assert_eq!(never.start(&place), next.start(&place), "{name}");
         assert_eq!(never.start(&place).badi_date(), next, "{name}");
         assert_eq!(never.sunrise(&place), next.sunrise(&place), "{name}");
+        assert_eq!(never.noon(&place), next.noon(&place), "{name}");
         assert_eq!(never.solar_noon(&place), next.solar_noon(&place), "{name}");
         // Samoa was on daylight saving time then.
         let midnight = if name == "Apia" {
@@ -638,6 +639,7 @@ fn the_real_sun_at_the_ends_of_jiff_is_an_error() {
             for result in [
                 place.real_sunset(day),
                 place.real_sunrise(day),
+                place.noon(day).map(Some),
                 place.solar_noon(day).map(Some),
                 place.solar_midnight(day).map(Some),
             ] {

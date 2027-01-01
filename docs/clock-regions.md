@@ -25,6 +25,22 @@ Standard noon and standard midnight have one rule
 everywhere, so no region sets them: [`BadiDate::standard_noon`](crate::BadiDate::standard_noon)
 and [`BadiDate::standard_midnight`](crate::BadiDate::standard_midnight).
 
+`noon()` goes with sunrise, one rule for every place, so no region sets it
+either:
+
+- On a day when sunrise goes by the Sun, noon is solar noon.
+- On a day when sunrise goes by the clock, noon is 12:00 standard time. During
+  daylight saving time, clocks show that as 13:00.
+
+Noon is the middle of the day, between sunrise and sunset. When the clock sets
+those at about 06:00 and 18:00, the middle is 12:00. A clock sunrise and sunset
+spare people from calculating the Sun's times, and a solar noon between them
+would bring the calculation back. In the far north in midwinter the Sun stays
+below the horizon all day, so nobody can see solar noon. During the Fast, near
+the equinox, the Sun rises and sets at ordinary times even in Finland, and its
+National Spiritual Assembly goes by the Sun then
+([`ClockRegion::Finland`](crate::ClockRegion::Finland)).
+
 The regions are Rust source, which the crate compiles: nothing is read or can
 fail at run time. The crate checks that data as it compiles: every region has
 an entry with at least one polygon, and every point and bound is within ±90°

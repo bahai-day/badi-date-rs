@@ -25,6 +25,7 @@ What is left to do.
   generators, examples, packaging, audits and coverage, with protected
   tag-triggered crates.io publication; update Cargo dependencies and Actions
   weekly with Dependabot.
+- Done: `noon`, the noon observed at a location, beside `sunrise` and `sunset`.
 
 ## Next version
 

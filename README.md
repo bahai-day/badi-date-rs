@@ -151,11 +151,12 @@ use [`Location::new_approximate`](https://docs.rs/badi-date/latest/badi_date/str
 [`Location::is_approximate`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.is_approximate) (also on [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html)) to tell users their
 location is approximate.
 
-- **Sunrise and sunset for observance:** [`Location::sunset`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.sunset) and
-  [`Location::sunrise`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.sunrise) follow the Sun, except in a
+- **Sunrise, noon, and sunset for observance:** [`Location::sunrise`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.sunrise),
+  [`Location::noon`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.noon), and [`Location::sunset`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.sunset) follow the Sun, except in a
   [clock region](https://docs.rs/badi-date/latest/badi_date/guide/clock_regions/) with fixed clock times or
-  [beyond 60° north or south](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-day), where 18:00 and 06:00
-  replace them. [`Location::clock_region`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.clock_region) returns the region at a location.
+  [beyond 60° north or south](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-day), where 06:00, 12:00
+  standard time, and 18:00 replace them. [`Location::clock_region`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.clock_region) returns
+  the region at a location.
 - **Astronomical sunrise and sunset:** [`Location::real_sunrise`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.real_sunrise) and
   [`Location::real_sunset`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.real_sunset) ignore clock rules and return `Ok(None)` when the
   Sun does not rise or set. On a `BadiMoment`, they return

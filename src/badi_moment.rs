@@ -286,6 +286,17 @@ impl BadiMoment {
             .expect("real sunrise search cannot fail for a valid location and date")
     }
 
+    /// Returns the noon during this moment's Badí‘ date as observed at its
+    /// location ([`Location::noon`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the solar noon calculation fails. [`Location::noon`] returns
+    /// this failure as [`Error::CalculationFailed`].
+    pub fn noon(&self) -> BadiMoment {
+        self.sun_time(Location::noon)
+    }
+
     /// Returns the Sun's noon during this moment's Badí‘ date
     /// ([`Location::solar_noon`]).
     ///
@@ -431,6 +442,21 @@ impl BadiDate {
     /// [`Error::CalculationFailed`].
     pub fn sunrise(&self, location: &Location) -> BadiMoment {
         self.start(location).sunrise()
+    }
+
+    /// Returns the noon during this Badí‘ date at `location`, as observed
+    /// there ([`Location::noon`]).
+    ///
+    /// If this date never happens at `location`, returns the noon of the next
+    /// date that does ([`Self::start`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the starting sunset or solar noon calculation fails.
+    /// [`Location::sunset`] and [`Location::noon`] return these failures as
+    /// [`Error::CalculationFailed`].
+    pub fn noon(&self, location: &Location) -> BadiMoment {
+        self.start(location).noon()
     }
 
     /// Returns the Sun's noon during this Badí‘ date at `location`

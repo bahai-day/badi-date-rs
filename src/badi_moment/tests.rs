@@ -133,15 +133,17 @@ fn sunrise_of_a_badi_moment() {
 // The solar noon against the US Naval Observatory's upper transit
 // (standard time, retrieved 23 and 27 December 2026 from
 // https://aa.usno.navy.mil/api/rstt/oneday?date=DATE&coords=LAT,LON&tz=OFFSET&dst=false):
-// Ṭihrán, Ushuaia and Sydney. Where the Sun does not rise, noon still comes:
-// Tromsø, 21 December 2026, civil twilight 09:31 to 13:53 (+01:00), noon
-// midway, 11:42, while `standard_noon` is 12:00 on the clock.
+// Ṭihrán, Ushuaia and Sydney, where `noon` is the same one. Where the Sun does
+// not rise, noon still comes: Tromsø, 21 December 2026, civil twilight 09:31
+// to 13:53 (+01:00), noon midway, 11:42, while `standard_noon` is 12:00 on the
+// clock.
 #[test]
 fn solar_noon() {
     let tehran = BadiMoment::at(moment("2026-03-20T12:00:00Z"), &Location::TEHRAN).unwrap();
     let noon = tehran.solar_noon();
     near_usno(noon.zoned_date_time().timestamp(), "2026-03-20T12:12+03:30");
     assert_eq!(noon.badi_date(), tehran.badi_date());
+    assert_eq!(tehran.noon(), noon);
 
     let ushuaia = location(
         -54.8019,
@@ -150,9 +152,11 @@ fn solar_noon() {
     );
     let noon = ushuaia.solar_noon(date(2026, 3, 20)).unwrap();
     near_usno(noon.timestamp(), "2026-03-20T13:41-03:00");
+    assert_eq!(ushuaia.noon(date(2026, 3, 20)).unwrap(), noon);
     let sydney = location(-33.8688, 151.2093, jiff::tz::get!("Australia/Sydney"));
     let noon = sydney.solar_noon(date(2026, 6, 21)).unwrap();
     near_usno(noon.timestamp(), "2026-06-21T11:57+10:00");
+    assert_eq!(sydney.noon(date(2026, 6, 21)).unwrap(), noon);
 
     let tromso = location(69.6492, 18.9553, jiff::tz::get!("Europe/Oslo"));
     let tromso = BadiMoment::at(moment("2026-12-21T12:00:00Z"), &tromso).unwrap();

@@ -41,7 +41,7 @@ pub(crate) const fn clock(hours: u32, minutes: u32) -> Time {
 }
 
 /// The times a place keeps: its sunset, when the day begins, and its
-/// sunrise. Noon and midnight have one rule everywhere ([`BadiDate::standard_noon`]).
+/// sunrise. Noon goes with the sunrise ([`SunEvent::by_clock`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct SunTimes {
     sunset: Rule,
@@ -94,13 +94,7 @@ impl SunEvent {
     /// sunsets that begin and end each day of ‘Alá’ are real. The real Sun is
     /// [`Location::real_sunrise`] or [`Location::real_sunset`].
     pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, Error> {
-        if let Rule::Clock {
-            time,
-            standard_time,
-            sun_in_fast,
-        } = SunTimes::at(location.coordinates()).rule(self)
-            && !(sun_in_fast && self.in_fast(day))
-        {
+        if let Some((time, standard_time)) = self.by_clock(location, day) {
             let moment = location.on_clock(day, time)?;
             return if standard_time {
                 location.in_standard_time(moment, time)
@@ -117,6 +111,20 @@ impl SunEvent {
             SunEvent::Sunset => location.real_sunset(day)?,
         };
         sun.ok_or_else(|| location.no_sun_event(self, day))
+    }
+
+    /// The clock time this event goes by at `location` on the Gregorian `day`,
+    /// and whether it is in standard time; `None` when it goes by the real Sun.
+    /// Noon goes with the sunrise ([`Location::noon`]).
+    pub(crate) fn by_clock(self, location: &Location, day: Date) -> Option<(Time, bool)> {
+        match SunTimes::at(location.coordinates()).rule(self) {
+            Rule::Clock {
+                time,
+                standard_time,
+                sun_in_fast,
+            } if !(sun_in_fast && self.in_fast(day)) => Some((time, standard_time)),
+            _ => None,
+        }
     }
 
     /// Whether this event on the Gregorian `day` begins or falls in the Fast:

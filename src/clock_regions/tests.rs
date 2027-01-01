@@ -238,11 +238,11 @@ fn clock(location: &Location, day: &str, hour: i8) -> Timestamp {
     location.time_zone().to_timestamp(shown).unwrap()
 }
 
-// Noon and midnight are one rule in every region, in the fallback (Nuuk) and
-// with the real sun (Denver): 12:00 and 0:00 standard time, an hour later on
-// the clock in summer time; Iceland has none. The solar noon is the Sun's in
-// all of them, never on the hour. 5 March 2025 is in ‘Alá’, when Finland keeps
-// the real sunset and sunrise.
+// The standard noon and midnight are one rule in every region, in the fallback
+// (Nuuk) and with the real sun (Denver): 12:00 and 0:00 standard time, an hour
+// later on the clock in summer time; Iceland has none. The solar noon is the
+// Sun's in all of them, never on the hour. 5 March 2025 is in ‘Alá’, when
+// Finland keeps the real sunset and sunrise.
 #[test]
 fn noon_is_one_rule_in_every_region() {
     let places = [
@@ -330,5 +330,71 @@ fn finland_sunrise_around_the_fast() {
         assert_eq!(date.month(), BadiMonth::Ala);
         let sunrise = date.sunrise(&helsinki).zoned_date_time().timestamp();
         assert!(is_real(sunrise), "{sunrise}");
+    }
+}
+
+// Finland's noon around the Fast: the Sun's on each day of ‘Alá’ only, as the
+// National Spiritual Assembly says ("auringon korkeimmasta hetkestä eli
+// keskipäivästä", from the Sun's highest moment, that is noon); otherwise
+// 12:00, and 13:00 in summer time. In Helsinki on 10 March 2027 the Sun's is
+// at 12:31 (US Naval Observatory, upper transit, retrieved 1 January 2027).
+// Days as in `finland_around_the_fast`.
+#[test]
+fn finland_noon_around_the_fast() {
+    let helsinki = location(60.1699, 24.9384, jiff::tz::get!("Europe/Helsinki"));
+    for (day, hour) in [
+        ("2027-03-01", 12),
+        ("2027-03-21", 12),
+        ("2026-12-21", 12),
+        ("2026-06-21", 13),
+    ] {
+        let noon = ending(day).noon(&helsinki).zoned_date_time().timestamp();
+        assert_eq!(noon, clock(&helsinki, day, hour), "{day}");
+    }
+    for day in ["2027-03-02", "2027-03-20"] {
+        let noon = ending(day).noon(&helsinki).zoned_date_time().timestamp();
+        assert!(is_real(noon), "{day}: {noon}");
+    }
+    let noon = ending("2027-03-10").noon(&helsinki);
+    near_usno(noon.zoned_date_time().timestamp(), "2027-03-10T12:31+02:00");
+}
+
+// The noon kept where sunrise goes by the clock, in June and December:
+// Finland, Norway, Alaska, Canada, and the fallback in Norrland (Umeå) and
+// Nuuk 12:00 standard time, 13:00 in summer time; Iceland, with no summer
+// time, 12:00 all year. A date, a moment on it and a location give the same
+// one, on the same date. Lerwick, in Shetland, goes by the Sun: the US Naval
+// Observatory's upper transit, retrieved 1 January 2027. The other places that
+// go by the Sun: `solar_noon` in `src/badi_moment/tests.rs`.
+#[test]
+fn the_noon_each_region_keeps() {
+    for (latitude, longitude, zone, june) in [
+        (60.1699, 24.9384, "Europe/Helsinki", 13),
+        (59.9139, 10.7522, "Europe/Oslo", 13),
+        (61.2181, -149.9003, "America/Anchorage", 13),
+        (62.454, -114.3718, "America/Edmonton", 13),
+        (63.8258, 20.263, "Europe/Stockholm", 13),
+        (64.18, -51.72, "America/Nuuk", 13),
+        (64.1466, -21.9426, "Atlantic/Reykjavik", 12),
+    ] {
+        let place = location(latitude, longitude, jiff::tz::TimeZone::get(zone).unwrap());
+        for (day, hour) in [("2026-06-21", june), ("2026-12-21", 12)] {
+            let date = ending(day);
+            let noon = date.noon(&place);
+            let expected = clock(&place, day, hour);
+            assert_eq!(noon.zoned_date_time().timestamp(), expected, "{zone} {day}");
+            assert_eq!(noon.badi_date(), date, "{zone} {day}");
+            assert_eq!(date.start(&place).noon(), noon, "{zone} {day}");
+            let found = place.noon(gregorian(day)).unwrap();
+            assert_eq!(found.timestamp(), expected, "{zone} {day}");
+        }
+    }
+    let lerwick = location(60.155, -1.145, jiff::tz::get!("Europe/London"));
+    for (day, usno) in [
+        ("2026-06-21", "2026-06-21T12:06Z"),
+        ("2026-12-21", "2026-12-21T12:03Z"),
+    ] {
+        let noon = lerwick.noon(gregorian(day)).unwrap();
+        near_usno(noon.timestamp(), usno);
     }
 }
