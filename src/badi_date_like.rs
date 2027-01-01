@@ -49,7 +49,7 @@ mod tests;
 /// Adding months works the same way in
 /// [Noda Time](https://github.com/nodatime/nodatime). It is slightly different
 /// in [Time4J](https://github.com/MenoData/Time4J), where a month back from
-/// Ayyám-i-Há is 19 S͟haraf instead of Mulk.
+/// Ayyám-i-Há is 19 Sulṭán instead of Mulk.
 ///
 /// `+` and `-` panic if the result is outside 1–1155 BE;
 /// [`checked_add`](Self::checked_add) and [`checked_sub`](Self::checked_sub)

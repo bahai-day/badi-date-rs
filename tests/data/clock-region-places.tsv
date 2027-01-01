@@ -1,6 +1,7 @@
 # Populated places near the clock regions' borders, from GeoNames (CC BY 4.0,
 # https://www.geonames.org), each with its rule from the official borders; built by
-# tools/clock-regions (README.md there).
+# tools/clock-regions (README.md there). Retrieved on the date given with GeoNames
+# in docs/clock-regions.md.
 name	country	latitude	longitude	time_zone	rule
 Siivola	FI	65.83333	24.25	Europe/Helsinki	Finland
 Hellälä	FI	65.80901	24.16159	Europe/Helsinki	Finland

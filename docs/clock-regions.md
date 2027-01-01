@@ -55,10 +55,11 @@ hours after sunrise".[^uhj-1974]
 the line Canada's National Assembly set for Canada. No Bahá’í institution has
 confirmed it for anywhere else:
 
-- The clock rule is confirmed from 59.8° N, Finland's southern
+- The clock rule is confirmed from 58.0° N, Norway's southern coast
+  (`ClockRegion::Norway`), and in Finland from 59.8° N, its southern
   edge (`ClockRegion::Finland`).
-- Every location with a confirmed sunset rule lies closer to the equator,
-  apart from Shetland, to 60.86° N (`ClockRegion::UnitedKingdom`):
+- Every location with a confirmed sunset rule lies closer to the equator
+  than 60°, apart from Shetland, to 60.86° N (`ClockRegion::UnitedKingdom`):
   Dublin, 53.3° N, is "too far south for the application of this
   law";[^uhj-1969] New Zealand, to 47° S, keeps sunset.[^nz]
 - No Bahá’í source was found for any location beyond 55° S; no town lies

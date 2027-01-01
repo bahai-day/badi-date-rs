@@ -16,7 +16,8 @@ use crate::shape::Outline;
 pub const HEADER: &str =
     "# Populated places near the clock regions' borders, from GeoNames (CC BY 4.0,
 # https://www.geonames.org), each with its rule from the official borders; built by
-# tools/clock-regions (README.md there).
+# tools/clock-regions (README.md there). Retrieved on the date given with GeoNames
+# in docs/clock-regions.md.
 name\tcountry\tlatitude\tlongitude\ttime_zone\trule
 ";
 

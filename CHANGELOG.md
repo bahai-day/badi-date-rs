@@ -1,6 +1,6 @@
 # badi-date CHANGELOG
 
-## 0.3.0 (2026-12-29)
+## 0.3.0 (unpublished)
 
 This is a major rewrite of badi-date, and code written for 0.2 will need changes. It replaces Chrono with Jiff, extends the calendar to 1155 BE, and adds dates with a time (`BadiMoment` and `BadiDateTime`), locations, sunrise and sunset, weekdays and events.
 

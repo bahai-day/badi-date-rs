@@ -1,6 +1,7 @@
 # Sunrise and sunset from the US Naval Observatory, rounded to the minute,
 # on each city's standard time (no daylight saving), offset in hours:
 # https://aa.usno.navy.mil/api/rstt/oneday?date=DATE&coords=LAT,LON&tz=OFFSET&dst=false
+# (retrieved 2026-12-19)
 city	latitude	longitude	time_zone	offset	date	sunrise	sunset
 New York	40.7128	-74.0060	America/New_York	-5	2015-03-15	06:08	18:02
 New York	40.7128	-74.0060	America/New_York	-5	2026-03-02	06:28	17:49

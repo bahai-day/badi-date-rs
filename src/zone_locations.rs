@@ -2,7 +2,8 @@
 //! [`Location::approximate_from_time_zone`][crate::Location::approximate_from_time_zone].
 //! The files in `tzdata/` are
 //! IANA's, from release 2025b, copied unchanged:
-//! <https://data.iana.org/time-zones/releases/tzdata2025b.tar.gz>.
+//! <https://data.iana.org/time-zones/releases/tzdata2025b.tar.gz>, retrieved
+//! 2026-12-17.
 //!
 //! Release 2026f has the same cities at the same coordinates, but its
 //! `backward` no longer links `EST5EDT`, `CST6CDT`, `MST7MDT` and `PST8PDT`

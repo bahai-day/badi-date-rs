@@ -84,18 +84,21 @@ reference for Ṭihrán is taken from the World Geodetic System
 [^vsop2013]: J.-L. Simon, G. Francou, A. Fienga and H. Manche, "New analytical
     planetary theories VSOP2013 and TOP2013", *Astronomy & Astrophysics* 557,
     A49 (2013), <https://doi.org/10.1051/0004-6361/201321843>. Files:
-    <https://ftp.imcce.fr/pub/ephem/planets/vsop2013/solution/>.
+    <https://ftp.imcce.fr/pub/ephem/planets/vsop2013/solution/>,
+    retrieved 2026-12-15.
 
 [^elpmpp02]: J. Chapront and G. Francou, ELP/MPP02, *Astronomy &
     Astrophysics* 404, 735 (2003). Files and the authors' note "Lunar
     solution ELP, version ELP/MPP02" (Paris Observatory, SYRTE, 2002):
-    <ftp://polac.obspm.fr/pub/2_lunar_solutions/2_elpmpp02/>.
+    <ftp://polac.obspm.fr/pub/2_lunar_solutions/2_elpmpp02/>,
+    retrieved 2026-12-15.
 
 [^sofa]: International Astronomical Union, Standards of Fundamental Astronomy
-    (SOFA), <https://www.iausofa.org/>.
+    (SOFA), <https://www.iausofa.org/>, retrieved 2026-12-15.
 
 [^agnew]: D. C. Agnew, "The future(s) of UT1: a geophysical discussion",
-    *Metrologia* 63, 015010 (2026), <https://doi.org/10.1088/1681-7575/ae449f>.
+    *Metrologia* 63, 015010 (2026), <https://doi.org/10.1088/1681-7575/ae449f>,
+    retrieved 2026-12-15.
 
 [^de440]: NASA Jet Propulsion Laboratory, "Export Information",
     <https://ssd.jpl.nasa.gov/planets/eph_export.html>, retrieved 2026-12-15.
@@ -103,17 +106,20 @@ reference for Ṭihrán is taken from the World Geodetic System
 [^delta-t]: `solar-positioning`, module `delta_t`: Espenak and Meeus, with
     Espenak's 2014 update; from 2015, a fit to IERS observations through
     mid-2026, then to the median of Agnew's (2026) simulations,
-    <https://docs.rs/solar-positioning/0.8.0/solar_positioning/delta_t/>.
+    <https://docs.rs/solar-positioning/0.8.0/solar_positioning/delta_t/>,
+    retrieved 2026-12-15.
 
 [^noda]: Noda Time, `src/NodaTime/Calendars/BadiYearMonthDayCalculator.cs`,
-    <https://github.com/nodatime/nodatime>.
+    <https://github.com/nodatime/nodatime>, retrieved 2026-12-16.
 
 [^glittle]: Glen Little, Badí‘ Calendar browser extension,
-    `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>.
+    `public/holyDays.js`, <https://github.com/glittle/badi-chrome-ext>,
+    retrieved 2026-12-16.
 
 [^lessan]: Lessan Vaezi, `bahai_date` (Ruby), <https://github.com/lessan/bahai-date>;
     bahaidate.today, "Table of dates", archived 3 May 2015,
-    <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>.
+    <https://web.archive.org/web/20150503231522/http://www.bahaidate.today:80/table-of-dates>,
+    both retrieved 2026-12-16.
 
 [^fifty-years]: The Universal House of Justice, Department of the
     Secretariat, letter to all National Spiritual Assemblies,

@@ -34,9 +34,9 @@ pub struct BadiMoment {
     zoned_date_time: ZonedDateTime,
     /// The [`Location`] of this [`BadiMoment`]
     location: Location,
-    /// The sunset [`ZonedDateTime`] that begins `date` at `location`.
+    /// The sunset [`ZonedDateTime`] that begins `badi_date` at `location`.
     start: ZonedDateTime,
-    /// The sunset [`ZonedDateTime`] that ends `date` at `location`.
+    /// The sunset [`ZonedDateTime`] that ends `badi_date` at `location`.
     end: ZonedDateTime,
 }
 
@@ -339,7 +339,7 @@ impl BadiMoment {
         self.badi_date.standard_noon(&self.location)
     }
 
-    /// Returns midnight in standard time on this moment’s Badí‘ date: 0:00, or
+    /// Returns midnight in standard time on this moment's Badí‘ date: 0:00, or
     /// 1:00 on the clock during daylight saving time
     /// ([`BadiDate::standard_midnight`]).
     ///
@@ -351,7 +351,7 @@ impl BadiMoment {
         self.badi_date.standard_midnight(&self.location)
     }
 
-    /// Returns a [`Commemoration`] for `holy_day` at this moment’s location,
+    /// Returns a [`Commemoration`] for `holy_day` at this moment's location,
     /// with the exact time filled in for rules that have one.
     pub(crate) fn commemoration_at_location(&self, holy_day: crate::BahaiHolyDay) -> Commemoration {
         let rule = holy_day.commemoration_rule();

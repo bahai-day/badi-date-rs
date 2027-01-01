@@ -200,13 +200,13 @@
 //!
 //! ```rust
 //! use badi_date::prelude::*;
-//! use jiff::tz;
+//! use jiff::{civil::Time, tz};
 //!
 //! // On a BadiDate, holy_day() gives the rule but no moment.
 //! let ridvan_1 = BadiDate::new(183, BadiMonth::Jalal, 13)?;
 //! let c = ridvan_1.holy_day().expect("First Day of Riḍván");
 //! assert_eq!(c.holy_day(), BahaiHolyDay::Ridvan1st);
-//! assert!(matches!(c.rule(), CommemorationRule::StandardTime(_)));
+//! assert_eq!(*c.rule(), CommemorationRule::StandardTime(Time::constant(15, 0, 0, 0)));
 //! assert!(c.moment().is_none());
 //!
 //! // With a location, the exact time is filled in.

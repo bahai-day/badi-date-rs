@@ -105,7 +105,8 @@ Parsing a format string returns an error for:
 [^chrono]: chrono 0.4.46, `src/format/strftime.rs`, the table of
     specifiers and the padding modifiers `%-?`, `%_?` and `%0?`; `%+` is
     the full ISO 8601 date and time,
-    <https://docs.rs/chrono/0.4.46/chrono/format/strftime/index.html>.
+    <https://docs.rs/chrono/0.4.46/chrono/format/strftime/index.html>,
+    retrieved 19 December 2026.
 
 [^badidatetime]: Carl J. Nobile, badidatetime (Python),
     `docs/source/documentation.rst`: `%B` "Full month name" Bahá, `%A`
@@ -113,4 +114,5 @@ Parsing a format string returns an error for:
     zero-padded decimal number", `%V` the week, `%y` "Year without
     century", `%Y` "zero-padded" 0001; month 0 is Ayyám-i-Há
     (`badidatetime/_timedateutils.py`, `MONTHNAMES`); commit aaaaa2f,
-    <https://github.com/cnobile2012/bahai-calendar>.
+    <https://github.com/cnobile2012/bahai-calendar>, retrieved
+    18 December 2026.

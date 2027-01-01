@@ -98,7 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         location.time_zone().iana_name().unwrap_or_default()
     );
     println!("F Feast   A Ayyám-i-Há   ~ Fast   ✦ Holy Day");
-    println!("Holy days are named below their months. Today is highlighted.\n");
+    println!("Holy Days are named below their months. Today is highlighted.\n");
     for month in 1..=12 {
         print_month(Date::new(year, month, 1)?, today)?;
     }

@@ -5,7 +5,8 @@ use crate::{
 
 /// The number 19 has special significance in the Bahá’í Faith and in the Badí‘ calendar:
 /// 19 months of 19 days each, 19 years per Váḥid, 19 Váḥids in a Kull-i-S͟hay’, and
-/// other non-calendar roles ([Bahaipedia: Nineteen](https://bahaipedia.org/Nineteen)).
+/// other non-calendar roles ([Bahaipedia: Nineteen](https://bahaipedia.org/Nineteen),
+/// retrieved 2026-12-27).
 const NINETEEN: u16 = 19;
 
 /// A Badí‘ year's position in the calendar's nested cycles:
@@ -106,8 +107,8 @@ impl BadiCycle {
 mod tests {
     //! The Kull-i-S͟hay’, the Váḥid and the named year in the Váḥid.
     //! Expected values from A. Bolhuis, "The First Kull-i-S͟hay’ of the
-    //! Bahá’í Era", <https://bahai-library.com/bolhuis_kull_shay>: its table
-    //! puts each Gregorian year of Naw-Rúz in a Váḥid (column 1–19) and a
+    //! Bahá’í Era", <https://bahai-library.com/bolhuis_kull_shay>
+    //! (retrieved 2026-12-18): its table puts each Gregorian year of Naw-Rúz in a Váḥid (column 1–19) and a
     //! named year of the Váḥid (row 1–19, Alif to Váhid), and says "Nineteen
     //! cycles constitute a period called Kull-i-Shay".
 

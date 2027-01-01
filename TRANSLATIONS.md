@@ -6,7 +6,7 @@ All retrieved 2026-12-23, except where a later date is given.
 
 ## What each language has
 
-| Language | Months | Ayyám-i-Há | Holy Days | Era | Weekdays, years, Váḥid, Kull-i-Shay’ |
+| Language | Months | Ayyám-i-Há | Holy Days | Era | Weekdays, years, Váḥid, Kull-i-S͟hay’ |
 |---|---|---|---|---|---|
 | Arabic (ar) | all 19 | yes | all 11 | yes | all, but only 2 of the years |
 | Persian (fa) | all 19, with meanings | yes | all 11 | yes | none |
@@ -22,7 +22,7 @@ Kitáb-i-Aqdas notes, not as a list of titles.
 
 The Bahá’í World vol. 18, "Bahá’í Calendar, Festivals and Dates of
 Historical Significance", pp. 598–601, gives the weekdays, years, Váḥid
-and Kull-i-Shay’ only in transliteration with English meanings, the same
+and Kull-i-S͟hay’ only in transliteration with English meanings, the same
 as the crate's English lists. The Persian, French, Spanish, Portuguese and
 Russian Aqdas notes refer readers to vol. 18 for the month and weekday
 names; the German refers to vol. 20.
@@ -41,7 +41,7 @@ translations. Two books give them, both in
   15 شهر المسائل, 16 شهر الشرف, 17 شهر السلطان, 18 شهر الملك, 19 شهر العلاء.
 - Weekdays: 1 يوم الجلال, 2 يوم الجمال, 3 يوم الكمال, 4 يوم الفضال,
   5 يوم العدال, 6 يوم الاستجلال, 7 يوم الاستقلال.
-- Cycles, with the compiler's note: Váḥid واحد, Kull-i-Shay’ كلّشئ.
+- Cycles, with the compiler's note: Váḥid واحد, Kull-i-S͟hay’ كلّشئ.
 - Years: the note names two, باب (5) and ابد (7), from Nabíl's other writings.
   How the crate spells all 19 is at the top of `src/year_name.rs`.
 
