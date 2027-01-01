@@ -140,6 +140,11 @@ What behaves differently:
 - **Results.** `next_feast`, `previous_feast`, `next_naw_ruz`, `next_day` and
   the others like them return a `Result`; in 0.2 they panicked past the
   supported years. So do `number_of_days` and `BahaiHolyDay::day_of_year`.
+- **Holy Days.** `date.holy_day()` returns an `Option<Commemoration>`, not an
+  `Option<BahaiHolyDay>`. For the Holy Day itself, use
+  `date.holy_day().map(|c| c.holy_day())`. A `Commemoration` also has the rule
+  for when the Holy Day is commemorated, `rule()`, and at a location the exact
+  time, `moment()`, if the rule sets one.
 - **Years** are `u16`, not `u8`, and run to 1155 BE, not 221.
 - **No coordinates.** In 0.2, the day then began at 18:00.
   `approximate_from_time_zone` uses sunset at the time zone's main city.

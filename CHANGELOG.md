@@ -34,6 +34,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - **RUNTIME** [8beb3a4][]: Name the days of Riḍván as bahai.org does: `First Day of Riḍván`, `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`. In 0.2 they were `1st day of Riḍván`, `9th day of Riḍván` and `12th day of Riḍván`.
 - [59cdec0][]: Return a `Result` from methods that move to another date, such as `next_feast` and `next_day`. In 0.2, moving outside the supported years panicked.
 - [3433dd0][]: Return a `Result` from `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`, with an error for a year that is not supported.
+- [a27936a][]: Return `Option<Commemoration>` from `holy_day()` instead of `Option<BahaiHolyDay>`. To get the Holy Day, call `holy_day()` on the `Commemoration`.
 - [2f7cf80][]: Change years from `u8` to `u16`, to fit years up to 1155 BE.
 - [ce3607a][]: Replace the fields of `Coordinates` with the methods `latitude()` and `longitude()`, so that they can't be set to invalid values.
 - **RUNTIME** [59cdec0][]: Return an error for invalid `Coordinates`. 0.2 accepted any numbers.
@@ -72,13 +73,14 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [ae93178][]: Add `BahaiEvent`, for listing the Feasts, Holy Days, Fast and Ayyám-i-Há in a month or between two dates.
 - [3fcdc57][]: Add `events`, which returns the events on a date.
 - [3fcdc57][]: Add `next_day_with_events` and `previous_day_with_events`, which find the closest days with events.
+- [a27936a][]: Add `Commemoration` and `CommemorationRule`, which give the time a Holy Day is commemorated: any time during the day, a set hour in standard time, or a set time after sunset. `BahaiHolyDay::commemoration` returns the rule. `Location::holy_day` also returns the exact time in a Badí‘ year at a location, if the rule sets one.
 - [5d0f37c][]: Add `BadiWeekday`, for the weekdays.
 - [fb2eaf9][]: Add `BadiCycle` and `YearName`, for the Váḥid, the Kull-i-S͟hay’ and the names of the years.
 - [8d53a01][]: Add `Location::approximate_from_time_zone`, which returns an approximate location for a time zone: its main city.
 - [ef6247b][], [22c553d][]: Add `Location::TEHRAN` and `Coordinates::TEHRAN`, the point of reference for Naw-Rúz and the Twin Holy Birthdays.
 - [b5b112d][], [f6372bb][]: Support formatting and parsing dates with a format string, in English and Arabic, behind the `unstable-format` feature. For example, `%-d %B %Y` gives `5 Qawl 183`.
 - [075866b][]: Add `badi_date::serde`, with formats for sharing saved dates with Badí‘ libraries in JavaScript, Swift, Python, C#, Java and Ruby.
-- [5d26f7b][]: Serialize a `BadiMoment` with its Badí‘ date, its Gregorian date, clock time and time zone as Jiff writes them, and its coordinates: `{"badi_date":"184-14-01","zoned_date_time":"2027-11-22T19:00:00-05:00[America/Lima]","latitude":-12.0464,"longitude":-77.0428}`. When it is read, `moment` and the coordinates decide the date. A `Location` has `latitude`, `longitude` and `time_zone`. `approximate` is written only when it is true.
+- [5d26f7b][], [7bd5a5d][]: Serialize a `BadiMoment` with its Badí‘ date, its Gregorian date, clock time and time zone as Jiff writes them, and its location: `{"badi_date":"184-14-01","zoned_date_time":"2027-11-22T19:00:00-05:00[America/Lima]","location":{"latitude":-12.0464,"longitude":-77.0428,"time_zone":"America/Lima"}}`. When it is read, `zoned_date_time` and `location` decide the date. A `Location` has `latitude`, `longitude` and `time_zone`. `approximate` is written only when it is true.
 - [f241737][]: Add `checked_add_gregorian` and `checked_sub_gregorian`, for adding and subtracting Gregorian months and years.
 - [ddcf97f][]: Add `BadiDate::naw_ruz(year)` and `BadiDate::ayyamiha(year, day)`, which return Naw-Rúz or a day of Ayyám-i-Há in a Badí‘ year.
 - [ddcf97f][], [963d961][]: Add `BahaiHolyDay::badi_date(year)` and `BahaiHolyDay::gregorian_date(year)`, which return the Badí‘ or Gregorian date of a Holy Day in a Badí‘ year.
@@ -141,6 +143,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [6870bf7]: https://github.com/bahai-day/badi-date-rs/commit/6870bf7
 [6d8296a]: https://github.com/bahai-day/badi-date-rs/commit/6d8296a
 [776e93f]: https://github.com/bahai-day/badi-date-rs/commit/776e93f
+[7bd5a5d]: https://github.com/bahai-day/badi-date-rs/commit/7bd5a5d
 [80e3030]: https://github.com/bahai-day/badi-date-rs/commit/80e3030
 [834794e]: https://github.com/bahai-day/badi-date-rs/commit/834794e
 [8713e3c]: https://github.com/bahai-day/badi-date-rs/commit/8713e3c
@@ -150,6 +153,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [963d961]: https://github.com/bahai-day/badi-date-rs/commit/963d961
 [971589f]: https://github.com/bahai-day/badi-date-rs/commit/971589f
 [9dc1a9b]: https://github.com/bahai-day/badi-date-rs/commit/9dc1a9b
+[a27936a]: https://github.com/bahai-day/badi-date-rs/commit/a27936a
 [a41ef5e]: https://github.com/bahai-day/badi-date-rs/commit/a41ef5e
 [aa09846]: https://github.com/bahai-day/badi-date-rs/commit/aa09846
 [aade1b0]: https://github.com/bahai-day/badi-date-rs/commit/aade1b0
