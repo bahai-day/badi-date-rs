@@ -339,7 +339,7 @@ impl BadiMoment {
         self.badi_date.standard_noon(&self.location)
     }
 
-    /// Returns midnight in standard time on this moment’s Badí’ date: 0:00, or
+    /// Returns midnight in standard time on this moment’s Badí‘ date: 0:00, or
     /// 1:00 on the clock during daylight saving time
     /// ([`BadiDate::standard_midnight`]).
     ///

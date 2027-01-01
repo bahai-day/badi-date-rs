@@ -90,8 +90,8 @@ impl SunEvent {
     /// fallback's latitude north or south, the fallback's; elsewhere the real
     /// Sun. A clock time is that time on `day`'s clock, unless it is kept
     /// "with the real sun in the Fast": then the real Sun on each day of
-    /// ‘Alá, and for the sunset also on the evening before the first, so the
-    /// sunsets that begin and end each day of ‘Alá are real. The real Sun is
+    /// ‘Alá’, and for the sunset also on the evening before the first, so the
+    /// sunsets that begin and end each day of ‘Alá’ are real. The real Sun is
     /// [`Location::real_sunrise`] or [`Location::real_sunset`].
     pub(crate) fn at(self, location: &Location, day: Date) -> Result<ZonedDateTime, Error> {
         if let Rule::Clock {
@@ -120,7 +120,7 @@ impl SunEvent {
     }
 
     /// Whether this event on the Gregorian `day` begins or falls in the Fast:
-    /// the sunrise on each day of ‘Alá, or the sunsets that begin and end
+    /// the sunrise on each day of ‘Alá’, or the sunsets that begin and end
     /// each. A day outside the supported range is in no month.
     fn in_fast(self, day: Date) -> bool {
         let in_ala =

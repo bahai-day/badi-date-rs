@@ -57,7 +57,7 @@ fn clock(clock: &Clock) -> String {
 }
 
 /// The times in words: when the day begins and sunrise, then those
-/// that are the real sun during ‘Alá.
+/// that are the real sun during ‘Alá’.
 pub fn times(times: &SunTimes) -> String {
     let sunset = match &times.sunset {
         Rule::Sun(_) => "the day begins at sunset".to_string(),
@@ -79,7 +79,7 @@ pub fn times(times: &SunTimes) -> String {
         } else {
             format!("{} and {last}", first.join(", "))
         };
-        text.push_str(&format!("; the real {names} during ‘Alá"));
+        text.push_str(&format!("; the real {names} during ‘Alá’"));
     }
     text
 }

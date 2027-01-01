@@ -31,6 +31,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - [3b4cacb][]: Remove `english` and `arabic`. Use `name` or `meaning` with a language instead.
 - [29736cc][]: Remove `additional_meanings` and `description`, with no replacement.
 - **RUNTIME** [242797f][]: Write month names with ‘ and ’ instead of ʻ and ʼ, as in Shoghi Effendi's transliteration.
+- **RUNTIME** [f106388][]: Write Asmá’ and Ayyám-i-Há in Arabic with their hamza: `أسماء` and `أيام الهاء`. In 0.2 they were `اسماء` and `ايام الهاء`.
 - **RUNTIME** [8beb3a4][]: Name the days of Riḍván as bahai.org does: `First Day of Riḍván`, `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`. In 0.2 they were `1st day of Riḍván`, `9th day of Riḍván` and `12th day of Riḍván`.
 - [59cdec0][]: Return a `Result` from methods that move to another date, such as `next_feast` and `next_day`. In 0.2, moving outside the supported years panicked.
 - [3433dd0][]: Return a `Result` from `BadiMonth::number_of_days` and `BahaiHolyDay::day_of_year`, with an error for a year that is not supported.
@@ -170,6 +171,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 [ddcf97f]: https://github.com/bahai-day/badi-date-rs/commit/ddcf97f
 [df3108b]: https://github.com/bahai-day/badi-date-rs/commit/df3108b
 [ef6247b]: https://github.com/bahai-day/badi-date-rs/commit/ef6247b
+[f106388]: https://github.com/bahai-day/badi-date-rs/commit/f106388
 [f241737]: https://github.com/bahai-day/badi-date-rs/commit/f241737
 [f6372bb]: https://github.com/bahai-day/badi-date-rs/commit/f6372bb
 [fb2eaf9]: https://github.com/bahai-day/badi-date-rs/commit/fb2eaf9

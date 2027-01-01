@@ -33,12 +33,12 @@ pub struct Commemoration {
 pub enum CommemorationRule {
     /// The friends may gather at any time during the day: Naw-Rúz, the Ninth
     /// and Twelfth Days of Riḍván, the Birth of the Báb, the Birth of
-    /// Bahá'u'lláh and the Day of the Covenant.
+    /// Bahá’u’lláh and the Day of the Covenant.
     AllDay,
 
     /// A set standard-time hour: the First Day of Riḍván (about 15:00), the
-    /// Ascension of Bahá'u'lláh (3:00), the Martyrdom of the Báb (about
-    /// noon) and the Ascension of 'Abdu'l-Bahá (1:00).
+    /// Ascension of Bahá’u’lláh (3:00), the Martyrdom of the Báb (about
+    /// noon) and the Ascension of ‘Abdu’l-Bahá (1:00).
     ///
     /// "About" is the wording of the letter of 8 February 2012; the time
     /// stored here is the standard-time hour it names. At a location, the
@@ -167,10 +167,10 @@ mod tests {
             .unwrap()
             .1;
 
-        // Ascension of Bahá'u'lláh (3:00 standard) in 183 BE.
+        // Ascension of Bahá’u’lláh (3:00 standard) in 183 BE.
         let ascension_date = BahaiHolyDay::AscensionOfBahaullah.badi_date(183).unwrap();
         let moment = ascension_date.start(&london);
-        let commemoration = moment.holy_day().expect("Ascension of Bahá'u'lláh");
+        let commemoration = moment.holy_day().expect("Ascension of Bahá’u’lláh");
         assert_eq!(commemoration.holy_day(), BahaiHolyDay::AscensionOfBahaullah);
         let time_moment = commemoration.moment().expect("StandardTime has a moment");
         // 3:00 standard. London in May is BST (UTC+1), so the clock reads 4:00.
@@ -219,7 +219,7 @@ mod tests {
         assert_eq!(commemoration.holy_day(), BahaiHolyDay::DeclarationOfTheBab);
         let moment = commemoration.moment().expect("AfterSunset has a moment");
 
-        // The moment is 2 hours after the sunset that starts the Badí' day.
+        // The moment is 2 hours after the sunset that starts the Badí‘ day.
         let declaration_date = BahaiHolyDay::DeclarationOfTheBab.badi_date(183).unwrap();
         let start = declaration_date.start(&berlin);
         let expected = start
@@ -230,7 +230,7 @@ mod tests {
     }
 
     // Standard time reads later on the clock during DST.
-    // Ascension of 'Abdu'l-Bahá: 1:00 standard = 2:00 on the clock.
+    // Ascension of ‘Abdu’l-Bahá: 1:00 standard = 2:00 on the clock.
     #[test]
     fn standard_time_during_dst() {
         // Auckland in November is on NZDT (UTC+13), one hour ahead of NZST.
@@ -307,7 +307,7 @@ mod tests {
             .unwrap()
             .1;
 
-        // Naw-Rúz 183 (AllDay), Ascension of Bahá'u'lláh (StandardTime 3:00),
+        // Naw-Rúz 183 (AllDay), Ascension of Bahá’u’lláh (StandardTime 3:00),
         // Declaration of the Báb (AfterSunset 2 h), and an ordinary day.
         let naw_ruz = BadiDate::new(183, BadiMonth::Baha, 1).unwrap();
         let ascension = BahaiHolyDay::AscensionOfBahaullah.badi_date(183).unwrap();

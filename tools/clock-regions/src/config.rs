@@ -77,8 +77,8 @@ pub enum SunWord {
 
 /// A clock time, `"HH:MM"`; in standard time, an hour later during
 /// daylight saving; the real sun instead during the Fast: for sunset, the
-/// sunsets that begin and end each day of ‘Alá, and for sunrise, each
-/// day of ‘Alá.
+/// sunsets that begin and end each day of ‘Alá’, and for sunrise, each
+/// day of ‘Alá’.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Clock {

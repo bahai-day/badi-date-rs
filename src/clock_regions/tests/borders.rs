@@ -4,7 +4,7 @@
 //! `docs/clock-regions.md`).
 //!
 //! What each rule means on the clock, three evenings in 2026: 10 March
-//! (‘Alá 182; daylight saving not yet in Europe), 21 June (summer) and
+//! (‘Alá’ 182; daylight saving not yet in Europe), 21 June (summer) and
 //! 21 December (winter).
 //! - Sunset: a real sunset and sunrise, never on the exact minute.
 //! - Clock (beyond 60° where no rule is known): 18:00, sunrise 06:00.
@@ -13,7 +13,7 @@
 //!   06:00.
 //! - Canada: 18:00, sunrise 06:30.
 //! - Finland: 18:00 standard time, so 19:00 during daylight saving; sunrise
-//!   06:00 or 07:00; in ‘Alá the real sunset and sunrise.
+//!   06:00 or 07:00; in ‘Alá’ the real sunset and sunrise.
 //! - Alaska, all of it: 18:00, sunrise 06:00 standard time, so 19:00 and
 //!   07:00 during daylight saving.
 
@@ -245,7 +245,7 @@ const PLACES: &[(&str, f64, f64, &str, Rule)] = &[
     ("180° W", 51.7, -180.0, "America/Adak", Sunset),
 ];
 
-/// The three evenings, and whether each is in ‘Alá.
+/// The three evenings, and whether each is in ‘Alá’.
 const EVENINGS: [(&str, bool); 3] = [
     ("2026-03-10", true),
     ("2026-06-21", false),

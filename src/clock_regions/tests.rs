@@ -241,7 +241,7 @@ fn clock(location: &Location, day: &str, hour: i8) -> Timestamp {
 // Noon and midnight are one rule in every region, in the fallback (Nuuk) and
 // with the real sun (Denver): 12:00 and 0:00 standard time, an hour later on
 // the clock in summer time; Iceland has none. The solar noon is the Sun's in
-// all of them, never on the hour. 5 March 2025 is in ‘Alá, when Finland keeps
+// all of them, never on the hour. 5 March 2025 is in ‘Alá’, when Finland keeps
 // the real sunset and sunrise.
 #[test]
 fn noon_is_one_rule_in_every_region() {
@@ -283,9 +283,9 @@ fn is_real(moment: Timestamp) -> bool {
 }
 
 // Finland around the Fast: 18:00 standard time (19:00 in summer), except
-// that every sunset that begins or ends a day of ‘Alá is the real one, and
-// so is each sunrise of ‘Alá. In 183 BE Ayyám-i-Há ends on 1 March 2027,
-// ‘Alá runs 2–20 March, and Naw-Rúz 184 is 21 March (World Centre table);
+// that every sunset that begins or ends a day of ‘Alá’ is the real one, and
+// so is each sunrise of ‘Alá’. In 183 BE Ayyám-i-Há ends on 1 March 2027,
+// ‘Alá’ runs 2–20 March, and Naw-Rúz 184 is 21 March (World Centre table);
 // 182 BE has 5 days of Ayyám-i-Há, 25 February to 1 March 2026, the last of
 // which begins at 18:00, and the Fast at sunset. The real sunrise in Helsinki
 // on 10 March 2027 is 06:53 (US Naval Observatory).
@@ -310,7 +310,7 @@ fn finland_around_the_fast() {
     near_usno(sunrise, "2027-03-10T06:53+02:00");
 }
 
-// Finland's sunrise around the Fast: the real one on each day of ‘Alá only,
+// Finland's sunrise around the Fast: the real one on each day of ‘Alá’ only,
 // not on the day before it, whose ending sunset is real, nor on Naw-Rúz,
 // whose starting sunset is real. Otherwise 06:00 in winter time (the rule on
 // `ClockRegion::Finland`). Days as in `finland_around_the_fast`.

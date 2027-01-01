@@ -1,6 +1,6 @@
 //! One nanosecond across the start of a Badí‘ date: at its starting sunset
 //! the date is the new one; a nanosecond before, the one before. Checked at
-//! Naw-Rúz (into the year before), at 1 ‘Alá (back into Ayyám-i-Há, 4 or 5
+//! Naw-Rúz (into the year before), at 1 ‘Alá’ (back into Ayyám-i-Há, 4 or 5
 //! days by the World Centre table), at 1 Ayyám-i-Há (back into Mulk), at
 //! each month, and at the ends of the supported range. Midnight and sunrise
 //! never change the date.
@@ -109,7 +109,7 @@ fn assert_rolls(name: &str, place: &Location, first: &BadiDate, before: &BadiDat
 }
 
 // Naw-Rúz, every year of the World Centre table, at every place: a
-// nanosecond before it begins is 19 ‘Alá of the year before. Naw-Rúz
+// nanosecond before it begins is 19 ‘Alá’ of the year before. Naw-Rúz
 // begins the evening before the Gregorian day in the table, on Saturday
 // as Jalál, on Friday as Istiqlál.
 #[test]
@@ -133,7 +133,7 @@ fn a_nanosecond_before_naw_ruz_is_the_year_before() {
     }
 }
 
-// 1 ‘Alá, every year of the table: a nanosecond before is the last day of
+// 1 ‘Alá’, every year of the table: a nanosecond before is the last day of
 // Ayyám-i-Há, the 4th or the 5th as the table gives. 1 Ayyám-i-Há: a
 // nanosecond before is 19 Mulk.
 #[test]
@@ -207,7 +207,7 @@ fn a_nanosecond_before_naw_ruz_in_early_years() {
 
 // The first supported moment is the sunset that begins 1 Bahá 1 BE; a
 // nanosecond before it is not supported. The last is a nanosecond before
-// the sunset that ends 19 ‘Alá 1155 BE.
+// the sunset that ends 19 ‘Alá’ 1155 BE.
 #[test]
 fn the_ends_of_the_range() {
     let first = date(1, BadiMonth::Baha, 1);
@@ -358,7 +358,7 @@ fn every_nanosecond_step_near_sunset_changes_the_date_once() {
 }
 
 // Moving a moment back a day from just after a Naw-Rúz sunset lands in
-// ‘Alá of the year before; forward a day from just before it lands on
+// ‘Alá’ of the year before; forward a day from just before it lands on
 // Naw-Rúz.
 #[test]
 fn day_moves_across_naw_ruz_near_sunset() {

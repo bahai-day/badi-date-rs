@@ -206,7 +206,7 @@ fn case_places() -> Vec<(&'static str, Location, &'static [&'static str])> {
         ),
         // Beyond 60°. Alaska and Finland at 18:00 standard time, 19:00 in
         // summer, also on the days the clocks change; Finland at sunset
-        // around ‘Alá (2–20 March 2027). Norway at 18:00.
+        // around ‘Alá’ (2–20 March 2027). Norway at 18:00.
         (
             "Fairbanks",
             location(64.8378, -147.7164, get!("America/Anchorage")),

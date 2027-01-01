@@ -30,7 +30,7 @@ use super::{Polygon, Region, Rule, SunTimes, clock};
 ///
 /// | Country | Rule found | The crate |
 /// |---|---|---|
-/// | Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá and at Naw-Rúz: the National Spiritual Assembly, 2024 | the rule ([`ClockRegion::Finland`]) |
+/// | Finland | 18:00 standard time (19:00 during daylight saving); the real sun during ‘Alá’ and at Naw-Rúz: the National Spiritual Assembly, 2024 | the rule ([`ClockRegion::Finland`]) |
 /// | Iceland | 18:00: the national community; sunrise 06:00: badiDate | the rule, and badiDate's sunrise ([`ClockRegion::Iceland`]) |
 /// | Norway, Svalbard included | 18:00 (or sunset): the National Spiritual Assembly's clock times, 2021, and the national publisher | the rule ([`ClockRegion::Norway`]) |
 /// | Canada at and north of 60° | 18:00, sunrise 06:30: the National Spiritual Assembly, 2000; sunset further south | the rule ([`ClockRegion::Canada`]) |
@@ -67,9 +67,9 @@ pub enum ClockRegion {
     /// - Data: Natural Resources Canada, CanVec 1:1M, Administrative; Canada's land, with its territorial sea added, <https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Admin/canvec_1M_CA_Admin_shp.zip>, downloaded 19 December 2026. Contains information licensed under the Open Government Licence – Canada.
     Canada,
 
-    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving); the real sunset and sunrise during ‘Alá.
+    /// Finland: the day begins at 18:00 standard time (19:00 during daylight saving), sunrise 06:00 standard time (07:00 during daylight saving); the real sunset and sunrise during ‘Alá’.
     ///
-    /// - Rule: The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00, in summer time at 19:00); the morning "talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá "aamulla auringonnoususta" (in the morning from sunrise), <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>, downloaded 31 December 2026.
+    /// - Rule: The National Spiritual Assembly of the Bahá’ís of Finland, 6 September 2024: "kellon mukaan koko Suomessa" (by the clock in all of Finland); "Talviaikana vuorokausi vaihtuu klo 18.00. Kesäaikana vuorokausi vaihtuu klo 19.00" (in winter time the day changes at 18:00, in summer time at 19:00); the morning "talviaikana aamulla klo 6.00–12.00 … kesäaikana aamulla klo 7.00–13.00" (in winter time 06:00–12:00, in summer time 07:00–13:00), and during ‘Alá’ "aamulla auringonnoususta" (in the morning from sunrise), <https://www.bahai.fi/ohjeita/2024-9-6-velvollisuusrukousten-ja-paaston-noudattaminen-sek-juhlien-ja-pyhpivien-viettoajat>, downloaded 31 December 2026.
     /// - Data: National Land Survey of Finland (Maanmittauslaitos), municipal division 2026 (Kuntajako), layer `Valtakunta`, 1:10,000, to the territorial-sea line, <https://kartat.kapsi.fi/files/kuntajako/kuntajako_10k/etrs89/gpkg/TietoaKuntajaosta_2026_10k.zip>, downloaded 19 December 2026. Contains data from the National Land Survey of Finland, Kuntajako 1:10 000, 2026 edition, CC BY 4.0.
     Finland,
 

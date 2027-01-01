@@ -247,7 +247,7 @@ assert!(march.iter().any(|(date, events)| {
     *date == naw_ruz && events.contains(&BahaiEvent::HolyDay(BahaiHolyDay::NawRuz))
 }));
 
-// Every date with an observance in a Badí’ month, or in an inclusive range:
+// Every date with an observance in a Badí‘ month, or in an inclusive range:
 let qawl = BahaiEvent::in_month(183, BadiMonth::Qawl)?;
 assert_eq!(qawl[0].0, BadiDate::new(183, BadiMonth::Qawl, 1)?);
 assert!(BahaiEvent::between(naw_ruz, naw_ruz.next_day()?).len() >= 1);

@@ -334,7 +334,7 @@ impl Location {
     }
 
     /// Returns the [`Commemoration`](crate::Commemoration) for `holy_day` in
-    /// Badí' `year` at this location, with the exact time filled in for rules
+    /// Badí‘ `year` at this location, with the exact time filled in for rules
     /// that have one ([`CommemorationRule::StandardTime`](crate::CommemorationRule::StandardTime)
     /// and [`CommemorationRule::AfterSunset`](crate::CommemorationRule::AfterSunset)).
     ///

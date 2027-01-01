@@ -870,7 +870,7 @@ fn writes_a_region_s_docs() {
         docs::region(&rulings[0]),
         "Ruritania: the day begins at 18:00 standard time (19:00 during \
          daylight saving), sunrise 06:30; the real sunset and \
-         sunrise during ‘Alá. Its land only.\n\
+         sunrise during ‘Alá’. Its land only.\n\
          \n\
          - Rule: The National Spiritual Assembly, 1 May 2020: \"at 18:00\", \
          <https://example.org/rule>, downloaded 2 May 2026.\n\
