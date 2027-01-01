@@ -36,9 +36,15 @@ fn main() {
         let halfway = halfway.round(Unit::Second).unwrap();
         for time in [halfway, Time::constant(12, 0, 0, 0)] {
             match date.and_time(time).and_location(&istanbul).unwrap() {
-                LocalMoments::One(moment) => println!("  {time} once: {}", moment.zoned_date_time()),
+                LocalMoments::One(moment) => {
+                    println!("  {time} once: {}", moment.zoned_date_time())
+                }
                 LocalMoments::Two { earlier, later } => {
-                    println!("  {time} twice: {} and {}", earlier.zoned_date_time(), later.zoned_date_time());
+                    println!(
+                        "  {time} twice: {} and {}",
+                        earlier.zoned_date_time(),
+                        later.zoned_date_time()
+                    );
                 }
                 LocalMoments::Multiple(moments) => {
                     println!("  {time} {} times:", moments.len());

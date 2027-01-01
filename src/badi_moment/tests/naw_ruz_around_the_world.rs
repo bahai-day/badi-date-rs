@@ -52,7 +52,11 @@ fn locations() -> [(&'static str, Location, &'static str); 5] {
 fn naw_ruz_begins_at_each_places_sunset() {
     for (name, location, usno) in locations() {
         let start = naw_ruz().start(&location);
-        assert_eq!(start.zoned_date_time().date().to_string(), "2026-03-20", "{name}");
+        assert_eq!(
+            start.zoned_date_time().date().to_string(),
+            "2026-03-20",
+            "{name}"
+        );
         near_usno(start.zoned_date_time().timestamp(), usno);
     }
 }

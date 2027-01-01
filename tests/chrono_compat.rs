@@ -91,7 +91,11 @@ fn at_chrono_and_back_around_the_world() {
                 .unwrap();
         let clock = zone.with_ymd_and_hms(2026, 3, 20, 18, 0, 0).unwrap();
         let badi = BadiMoment::at_chrono(clock, &place).unwrap();
-        assert_eq!(badi.zoned_date_time().timestamp().to_string(), utc, "{zone}");
+        assert_eq!(
+            badi.zoned_date_time().timestamp().to_string(),
+            utc,
+            "{zone}"
+        );
         assert_eq!(badi.time(), Time::new(18, 0, 0, 0).unwrap(), "{zone}");
         let back = DateTime::<Tz>::try_from(badi).unwrap();
         assert_eq!((back, back.timezone()), (clock, zone));

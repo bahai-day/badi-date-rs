@@ -94,7 +94,11 @@ fn moment_on_the_places_clock() {
     let utc = moment("2026-04-28T02:00:00Z");
     for (name, place) in world() {
         let badi = BadiMoment::at(utc, &place).unwrap();
-        assert_eq!(badi.zoned_date_time().time_zone(), place.time_zone(), "{name}");
+        assert_eq!(
+            badi.zoned_date_time().time_zone(),
+            place.time_zone(),
+            "{name}"
+        );
         assert_eq!(badi.zoned_date_time().timestamp(), utc, "{name}");
         assert_eq!(Timestamp::from(badi.clone()), utc, "{name}");
         assert_eq!(badi.location(), &place, "{name}");
@@ -215,7 +219,9 @@ fn after_sunset() {
     let start = clock_change.start(&new_york());
     let later = start.zoned_date_time() + ten_hours;
     assert_eq!(
-        later.datetime().duration_since(start.zoned_date_time().datetime()),
+        later
+            .datetime()
+            .duration_since(start.zoned_date_time().datetime()),
         SignedDuration::from_hours(9)
     );
 }
@@ -285,7 +291,12 @@ fn sunrise_and_noon_are_on_the_date_in_progress() {
             ] {
                 assert_eq!(found.badi_date(), day, "{}", found.zoned_date_time());
                 let there = BadiMoment::at(found.zoned_date_time().timestamp(), &place).unwrap();
-                assert_eq!(found.badi_date(), there.badi_date(), "{}", found.zoned_date_time());
+                assert_eq!(
+                    found.badi_date(),
+                    there.badi_date(),
+                    "{}",
+                    found.zoned_date_time()
+                );
                 assert_eq!(found.start(), there.start(), "{}", found.zoned_date_time());
                 assert_eq!(
                     found.day_duration(),
@@ -306,8 +317,15 @@ fn now_at_a_place() {
         let before = jiff::Timestamp::now();
         let now = BadiMoment::now(&place);
         let after = jiff::Timestamp::now();
-        assert!(before <= now.zoned_date_time().timestamp() && now.zoned_date_time().timestamp() <= after);
-        assert_eq!(now.zoned_date_time().time_zone(), place.time_zone(), "{name}");
+        assert!(
+            before <= now.zoned_date_time().timestamp()
+                && now.zoned_date_time().timestamp() <= after
+        );
+        assert_eq!(
+            now.zoned_date_time().time_zone(),
+            place.time_zone(),
+            "{name}"
+        );
         assert_eq!(now.location(), &place, "{name}");
         assert!(now.start() <= now && now < now.end().unwrap(), "{name}");
 

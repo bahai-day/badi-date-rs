@@ -428,7 +428,10 @@ fn solar_midnight_is_halfway_between_the_noons() {
     for place in sun_places() {
         for day in ["2026-02-11", "2026-03-21", "2026-06-21", "2026-12-21"] {
             let date = ending(day);
-            let before = (date - 1.day()).solar_noon(&place).zoned_date_time().timestamp();
+            let before = (date - 1.day())
+                .solar_noon(&place)
+                .zoned_date_time()
+                .timestamp();
             let after = date.solar_noon(&place).zoned_date_time().timestamp();
             let halfway = before + (after - before) / 2;
             let midnight = date.solar_midnight(&place);
@@ -549,8 +552,14 @@ fn before_a_place_had_a_clock() {
         assert!((17..=18).contains(&began.hour()), "{place:?} {began}");
         let expected: Timestamp = midnight.parse().unwrap();
         let noon = expected + SignedDuration::from_hours(12);
-        assert_eq!(date.standard_midnight(place).zoned_date_time().timestamp(), expected);
-        assert_eq!(date.standard_noon(place).zoned_date_time().timestamp(), noon);
+        assert_eq!(
+            date.standard_midnight(place).zoned_date_time().timestamp(),
+            expected
+        );
+        assert_eq!(
+            date.standard_noon(place).zoned_date_time().timestamp(),
+            noon
+        );
         for found in [
             start.standard_midnight(),
             start.standard_noon(),
@@ -560,7 +569,11 @@ fn before_a_place_had_a_clock() {
         ] {
             assert_eq!(found.badi_date(), date, "{place:?} {found:?}");
             let again = BadiMoment::at(found.zoned_date_time(), place).unwrap();
-            assert_eq!(again.zoned_date_time().offset(), found.zoned_date_time().offset(), "{found:?}");
+            assert_eq!(
+                again.zoned_date_time().offset(),
+                found.zoned_date_time().offset(),
+                "{found:?}"
+            );
         }
     }
     // The clock shows its own midnight, not UTC's.
@@ -647,8 +660,14 @@ fn stepping_at_the_ends_of_the_calendar() {
     );
     assert_matches!(last.end(), Err(Error::DateNotSupported));
     assert_matches!(last_date().end(&auckland), Err(Error::DateNotSupported));
-    assert_eq!(last.previous_day().unwrap().badi_date(), last_date() - 1.day());
-    assert_eq!(first.next_day().unwrap().badi_date(), first_date() + 1.day());
+    assert_eq!(
+        last.previous_day().unwrap().badi_date(),
+        last_date() - 1.day()
+    );
+    assert_eq!(
+        first.next_day().unwrap().badi_date(),
+        first_date() + 1.day()
+    );
 }
 
 // Years and months no calendar here has: past Jiff's last year, before 1 BE,

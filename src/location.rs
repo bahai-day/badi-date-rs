@@ -990,7 +990,10 @@ mod tests {
             (&edmonton, "2026-12-21", "2026-12-21T15:48Z"),
             (&edmonton, "2027-03-10", "2027-03-10T14:01Z"),
         ] {
-            near_usno(ending(day).sunrise(location).zoned_date_time().timestamp(), usno);
+            near_usno(
+                ending(day).sunrise(location).zoned_date_time().timestamp(),
+                usno,
+            );
         }
     }
 

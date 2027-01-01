@@ -340,9 +340,13 @@ fn every_nanosecond_step_near_sunset_changes_the_date_once() {
     let naw_ruz = date(183, BadiMonth::Baha, 1);
     let sunset = naw_ruz.start(&place).zoned_date_time().timestamp();
     let mut changes = 0;
-    let mut previous = BadiMoment::at(sunset - ns(1_000), &place).unwrap().badi_date();
+    let mut previous = BadiMoment::at(sunset - ns(1_000), &place)
+        .unwrap()
+        .badi_date();
     for step in -999..1_000 {
-        let now = BadiMoment::at(sunset + ns(step), &place).unwrap().badi_date();
+        let now = BadiMoment::at(sunset + ns(step), &place)
+            .unwrap()
+            .badi_date();
         if now != previous {
             changes += 1;
             assert_eq!(step, 0);

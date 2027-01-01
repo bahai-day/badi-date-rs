@@ -416,10 +416,19 @@ pub fn assert_moved(
     // share, never after it (with a hundredth of a nanosecond for
     // floating-point rounding).
     let nanoseconds = |delta: SignedDuration| delta.as_nanos() as f64;
-    let from_start = from.badi_date().start(location).zoned_date_time().timestamp();
-    let from_end = from.badi_date().end(location).unwrap().zoned_date_time().timestamp();
-    let share =
-        nanoseconds(from.zoned_date_time().timestamp() - from_start) / nanoseconds(from_end - from_start);
+    let from_start = from
+        .badi_date()
+        .start(location)
+        .zoned_date_time()
+        .timestamp();
+    let from_end = from
+        .badi_date()
+        .end(location)
+        .unwrap()
+        .zoned_date_time()
+        .timestamp();
+    let share = nanoseconds(from.zoned_date_time().timestamp() - from_start)
+        / nanoseconds(from_end - from_start);
     let exact = share * nanoseconds(end - start);
     let landed = nanoseconds(moved.zoned_date_time().timestamp() - start);
     assert!(

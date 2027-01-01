@@ -470,7 +470,10 @@ fn a_clock_change_at_noon_does_not_skip_the_day() {
         "2000-01-14T22:00:00Z"
     );
     let morning: Timestamp = "2000-01-15T06:00:00Z".parse().unwrap();
-    assert_eq!(BadiMoment::at(morning, &khartoum).unwrap().badi_date(), date);
+    assert_eq!(
+        BadiMoment::at(morning, &khartoum).unwrap().badi_date(),
+        date
+    );
 }
 
 // Abidjan's clock went from 00:00:00 to 00:16:08 on 1 January 1912 (IANA,

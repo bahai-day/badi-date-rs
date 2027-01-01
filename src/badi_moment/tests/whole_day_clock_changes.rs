@@ -73,7 +73,10 @@ fn moves_onto_and_off_a_date_of_two_days() {
         anchorage_six("1867-10-18", true) + SignedDuration::from_hours(24)
     );
     assert_moved("off", &onto, onto.next_day(), &ending("1867-10-20"));
-    assert_eq!(onto.previous_day().unwrap().zoned_date_time().timestamp(), middle);
+    assert_eq!(
+        onto.previous_day().unwrap().zoned_date_time().timestamp(),
+        middle
+    );
 }
 
 // The 180th meridian with a clock on each side of the date line: the same
@@ -88,7 +91,11 @@ fn the_date_line_names_the_same_sunset_twice() {
         let ahead = BadiMoment::at(moment, &east).unwrap();
         let behind = BadiMoment::at(moment, &west).unwrap();
         assert_eq!(ahead.start(), behind.start(), "{moment}");
-        assert_eq!(ahead.badi_date(), behind.badi_date().next_day().unwrap(), "{moment}");
+        assert_eq!(
+            ahead.badi_date(),
+            behind.badi_date().next_day().unwrap(),
+            "{moment}"
+        );
     }
 }
 
