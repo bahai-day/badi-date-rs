@@ -566,12 +566,8 @@ impl BadiDateLike for BadiMoment {
     }
 
     fn holy_day(&self) -> Option<Commemoration> {
-        let holy_day = *crate::BahaiHolyDay::ALL.iter().find(|holy_day| {
-            holy_day
-                .day_of_year(self.year())
-                .is_ok_and(|day_of_year| day_of_year == self.day_of_year())
-        })?;
-        Some(self.commemoration_at_location(holy_day))
+        let on_the_date = self.badi_date.holy_day()?;
+        Some(self.commemoration_at_location(on_the_date.holy_day()))
     }
 
     fn checked_add<A: Into<BadiArithmetic>>(&self, amount: A) -> Result<Self, Error> {
