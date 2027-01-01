@@ -41,6 +41,20 @@ sign (`=`) gives the meaning in the chosen language.
 The examples are in English. In Arabic, `%B` gives the Arabic word and
 `%~B` still gives Qawl. No library checked uses `~` or `=` in a code.
 
+Built-in languages for `format_localized` and
+[BadiDate::parse_from_str_localized](crate::BadiDate::parse_from_str_localized)
+are English (`langid!("en")`) and Arabic (`langid!("ar")`). Only the language
+subtag counts, so `ar-EG` matches Arabic. For any other language tag:
+
+- Plain codes (`%B`, `%A`, `%:Y`) print the transliteration (`Qawl`).
+- Transliteration codes (`%~B`) are unchanged.
+- Meaning codes (`%=B`) print the English meaning (`Speech`).
+
+Numbers always print with ASCII digits (`0`–`9`), and literal text in a
+format string is copied unchanged, also in Arabic
+(`"استقلال, 5 قول (قول) 183"`). Parsing with `parse_from_str_localized`
+reads the same names and fallbacks. See [Named](crate::Named).
+
 ## Shortcuts and signs
 
 | Code       | Gives                         | Example    | Taken from |

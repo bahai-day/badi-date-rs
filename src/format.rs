@@ -4,8 +4,10 @@
 //! A format is a sequence of items (literal text or date/time/zone fields).
 //! Parse a format string once with `parse` (the only step that can fail), or
 //! use a built-in constant such as [`DateFormat::DAY_MONTH_YEAR`]. Formatting
-//! itself is infallible. Choose English with `.format(...)`, or another
-//! language with `.format_localized(..., &langid!("ar"))`.
+//! itself is infallible. Choose English with `.format(...)`, or a language
+//! with `.format_localized(...)`. Built-in languages are English and Arabic;
+//! other languages fall back as in [`Named`]. Numbers print as
+//! ASCII digits and literal text is unchanged in every language.
 //!
 //! If a format string has a mistake, `parse` returns an error right away. In
 //! chrono 0.4.46, the program panics later, when it prints the date
@@ -721,8 +723,10 @@ impl BadiDate {
         self.format_localized(format, &langid!("en"))
     }
 
-    /// The date as text in a language, by its language tag
-    /// (`langid!("ar")`).
+    /// The date as text in `language` (`langid!("ar")`). English and Arabic
+    /// are built in. Other languages use transliterations for names and
+    /// English for meanings; only the language subtag counts (`ar-EG` matches
+    /// `ar`). Numbers and literal text are unchanged.
     pub fn format_localized<F: Borrow<DateFormat>>(
         &self,
         format: F,
@@ -739,8 +743,10 @@ impl BadiDateTime {
         self.format_localized(format, &langid!("en"))
     }
 
-    /// The date and clock time as text in a language, by its language tag
-    /// (`langid!("ar")`).
+    /// The date and clock time as text in `language` (`langid!("ar")`).
+    /// English and Arabic are built in. Other languages use transliterations
+    /// for names and English for meanings; only the language subtag counts
+    /// (`ar-EG` matches `ar`). Numbers and literal text are unchanged.
     pub fn format_localized<F: Borrow<DateTimeFormat>>(
         &self,
         format: F,
@@ -759,7 +765,10 @@ impl BadiMoment {
     }
 
     /// The date, the clock time at its location and its time zone as text
-    /// in a language, by its language tag (`langid!("ar")`).
+    /// in `language` (`langid!("ar")`). English and Arabic are built in.
+    /// Other languages use transliterations for names and English for
+    /// meanings; only the language subtag counts (`ar-EG` matches `ar`).
+    /// Numbers and literal text are unchanged.
     pub fn format_localized<F: Borrow<MomentFormat>>(
         &self,
         format: F,

@@ -31,7 +31,7 @@ include = [
 [dependencies]
 chrono = { version = "0.4", optional = true }
 chrono-tz = { version = "0.10", optional = true }
-icu_locale_core = "2"
+icu_locale_core = { version = "2", features = ["alloc"] }
 jiff = { version = "1", default-features = false, features = [
     "std",
     "static",
@@ -67,8 +67,7 @@ serde = [
     "icu_normalizer?/serde",
     "icu_properties?/serde",
 ]
-# Formatting dates as text; opt-in while
-# the codes can still change.
+# Formatting dates as text; codes and i18n are WIP.
 unstable-format = ["dep:icu_normalizer", "dep:icu_properties"]
 
 [package.metadata.docs.rs]

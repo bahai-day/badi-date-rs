@@ -66,8 +66,9 @@ pub(crate) mod private {
 /// [`BadiWeekday`](crate::BadiWeekday), and [`YearName`](crate::YearName).
 ///
 /// Built-in languages are English (`langid!("en")`) and Arabic (`langid!("ar")`).
-/// For any other language tag, [`name`](Self::name) falls back to the
-/// transliteration and [`meaning`](Self::meaning) falls back to English.
+/// Only the language subtag counts, so `ar-EG` matches Arabic. For any other
+/// language tag, [`name`](Self::name) falls back to the transliteration and
+/// [`meaning`](Self::meaning) falls back to English.
 pub trait Named: private::Sealed + PartialEq {
     /// Returns Shoghi Effendi's standard transliteration of the Arabic name
     /// (for example, `"Jalál"`).

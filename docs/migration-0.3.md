@@ -135,6 +135,21 @@ the sunset that begins it.
 Import `badi_date::Named` for the month names and `badi_date::langid` for the
 language. Names are now `&'static str`, not `String`.
 
+`langid!` only takes a string literal at compile time. For a language tag
+that comes at run time (a user setting, a database or a browser's language
+header), parse it into `LanguageIdentifier` with `LanguageIdentifier::try_from_str`:
+
+```rust
+use badi_date::{BadiMonth, LanguageIdentifier, Named};
+
+let from_config = "ar-EG";
+let language = LanguageIdentifier::try_from_str(from_config).expect("a valid language tag");
+assert_eq!(BadiMonth::Qawl.name(&language), "قول");
+```
+
+Only the language subtag counts, so `ar-EG` is Arabic. Built-in languages
+and fallbacks for other tags are listed under [Named](crate::Named).
+
 What behaves differently:
 
 - **Results.** `next_feast`, `previous_feast`, `next_naw_ruz`, `next_day` and

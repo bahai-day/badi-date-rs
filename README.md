@@ -405,6 +405,10 @@ assert_eq!(
 
 The [`format` module](https://docs.rs/badi-date/latest/badi_date/format/) lists all format codes and constants.
 
+**Known limitations.** Numeral localization is a work in progress: both
+formatting and parsing use Latin digits (`0`–`9`) only, in every
+language, including Arabic.
+
 ### Errors and validation
 
 Fallible constructors and methods return `Result` with the crate's [`Error`](https://docs.rs/badi-date/latest/badi_date/enum.Error.html)

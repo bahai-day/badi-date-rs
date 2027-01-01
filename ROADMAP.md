@@ -144,6 +144,69 @@ What is left to do.
     `parse_from_str_with_names`. An empty slot falls back to the crate's name
     in that language. The existing methods stay as they are.
   - No new dependency.
+- Localized numerals (digit shapes) in `format_localized` and
+  `parse_from_str_localized`. Deferred from 0.3.0: for now numbers print
+  ASCII `0`–`9` and parsing reads only ASCII digits, as `docs/format.md`
+  states. That is already real Bahá’í usage in Arabic — official Arabic
+  [bahai.org](https://www.bahai.org/ar/action/devotional-life/calendar)
+  writes Latin digits with Arabic names (retrieved 2027-01-01) — while
+  official Persian writes `۱۸۳` (`arabext`, see `TRANSLATIONS.md`).
+  - Research users' expectations by language and region with Bahá’í
+    communities (and the World Centre where relevant) before settling
+    defaults: expectations follow daily device and writing conventions,
+    which differ within one language. CLDR `defaultNumberingSystem` gives
+    `fa` → `arabext` (`۱۸۳`), `bn` → `beng`, `ar-EG`/`ar-SA` → `arab`
+    (`١٨٣`), but bare `ar` and Maghreb `ar-MA`/`ar-DZ`/`ar-TN`/`ar-LY` →
+    `latn` (`183`), and `hi`, `ur`, `th`, `zh` → `latn`. CLDR also lists
+    `native` digits apart from the default (`otherNumberingSystems/native`:
+    `ar` native is `arab`, `hi` native is `deva`).
+  - Default proposal to test: CLDR `defaultNumberingSystem` for
+    `format_localized`, plus a public `Numerals` choice to override it
+    (`Latin`, `Native`, or a specific set such as `arab` vs `arabext`) and
+    a small helper for formatting a single numeral or number with it.
+    `.format(...)` (English), `BadiDate::to_string()` and
+    `%F`/`YEAR_MONTH_DAY` stay Latin. Support only positional numeric
+    systems (10-glyph sets); CLDR algorithmic systems (`hans`, `roman`,
+    `hebr`, `hanidays`) are not digit substitutions and stay Latin.
+    Comparison: Jiff and chrono never localize digits; Java
+    `DateTimeFormatter` uses Latin unless given
+    `DecimalStyle.of(locale)`; Moment and `badiDate` localize per
+    language (`badiDate` `digitRewrite` in `src/formatter.ts` maps all
+    `ar` to `arab`, which forces Egyptian digits on `ar-MA`).
+  - API and data: `-u-nu-` overrides (`ar-EG-u-nu-latn`) live on `Locale`,
+    not `LanguageIdentifier`, so take `Locale` input or an explicit
+    `Numerals` argument. Prefer built-in `[char; 10]` tables that map
+    ASCII digits after `Pad` padding (no new dependency, infallible,
+    keeps spaces for `Pad::Space`) over optional `icu_decimal` (new
+    dependency needs Tom's permission; `icu_decimal` 2.4.0 falls back to
+    Latin for `fullwide` and algorithmic systems, though it handles
+    `arab`, `arabext`, `deva`, `beng` and `pad_start` zero-padding well).
+    Keep literal text and separators (`.`, `:`, `+`, `-`) unchanged.
+    Decide whether to also add POSIX `%O` for native numerals on one
+    field (POSIX has `%Od`, `%OH` etc. but no `%OY` for a full year;
+    `Code::read` in `src/format/parse.rs` reads padding first, so `%-Od`
+    fits there).
+  - Parsing must change with formatting: `read_number` and
+    `read_fraction` in `src/format/read.rs` must iterate characters
+    (`char_indices()` — non-ASCII digits are multi-byte and the current
+    byte slicing would split them) and accept both the active numerals
+    and ASCII `0`–`9`. Add round-trip tests (`ar-EG`, `fa`, etc.) and
+    update the ASCII-digit text in `docs/format.md` and `src/format.rs`
+    when this lands. Settle while `unstable-format` is still enabled.
+  - Sources (retrieved 2027-01-01): CLDR
+    [numberingSystems.xml](https://github.com/unicode-org/cldr/blob/main/common/supplemental/numberingSystems.xml),
+    [number.xml](https://github.com/unicode-org/cldr/blob/main/common/bcp47/number.xml),
+    [ar.xml](https://github.com/unicode-org/cldr/blob/main/common/main/ar.xml)
+    and [ar_EG.xml](https://github.com/unicode-org/cldr/blob/main/common/main/ar_EG.xml);
+    [Jiff `strtime`](https://docs.rs/jiff/1.1.1/jiff/fmt/strtime/index.html)
+    and [issue #4](https://github.com/BurntSushi/jiff/issues/4); Moment
+    [`ar.js`](https://github.com/moment/moment/blob/develop/src/locale/ar.js)
+    (`preparse`/`postformat`); `badiDate`
+    [formatter.ts](https://github.com/janrg/badiDate/blob/master/src/formatter.ts)
+    and [ar.ts](https://github.com/janrg/badiDate/blob/master/src/locale/ar.ts);
+    POSIX `%O` in [strftime(3)](https://man7.org/linux/man-pages/man3/strftime.3.html)
+    and glibc [fa_IR](https://github.com/bminor/glibc/blob/master/localedata/locales/fa_IR)
+    (`alt_digits`).
 - Settle the format codes, then remove the `unstable-format` feature so
   formatting is always on. First compare our codes (listed in
   `docs/format.md`, which already draws on chrono and `badidatetime`) against
