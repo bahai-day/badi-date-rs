@@ -14,11 +14,11 @@ use badi_date::{
 use jiff::civil::Time;
 
 fn read_date(text: &str, format: &str) -> Result<BadiDate, Error> {
-    BadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
+    BadiDate::strptime(&DateFormat::parse(format).unwrap(), text)
 }
 
 fn read_date_time(text: &str, format: &str) -> Result<BadiDateTime, Error> {
-    BadiDateTime::parse_from_str(text, &DateTimeFormat::parse(format).unwrap())
+    BadiDateTime::strptime(&DateTimeFormat::parse(format).unwrap(), text)
 }
 
 fn qawl_5() -> BadiDate {
@@ -153,7 +153,7 @@ fn a_morning_time_and_its_fraction() {
         // It reads back.
         let format = DateTimeFormat::parse("%F %p %T%.f").unwrap();
         let text = format!("183-14-05 {expected}");
-        let read = BadiDateTime::parse_from_str(&text, &format).unwrap();
+        let read = BadiDateTime::strptime(&format, &text).unwrap();
         assert_eq!(read, date_time);
     }
 }

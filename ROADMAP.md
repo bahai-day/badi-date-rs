@@ -141,11 +141,11 @@ What is left to do.
     `Names::new().month(BadiMonth::Jalal, "Gloria")`. A slot holds fixed text
     or text loaded at runtime (`Cow<'static, str>`).
   - `format_with_names(&format, &language, &names)` and
-    `parse_from_str_with_names`. An empty slot falls back to the crate's name
+    `strptime_with_names`. An empty slot falls back to the crate's name
     in that language. The existing methods stay as they are.
   - No new dependency.
 - Localized numerals (digit shapes) in `format_localized` and
-  `parse_from_str_localized`. Deferred from 0.3.0: for now numbers print
+  `strptime_localized`. Deferred from 0.3.0: for now numbers print
   ASCII `0`–`9` and parsing reads only ASCII digits, as `docs/format.md`
   states. That is already real Bahá’í usage in Arabic — official Arabic
   [bahai.org](https://www.bahai.org/ar/action/devotional-life/calendar)

@@ -466,11 +466,7 @@ fn every_day_of_the_table_reads_back() {
         assert_eq!(plain.parse::<BadiDate>().unwrap(), day, "{plain}");
         for format in &formats {
             let text = day.format(format).to_string();
-            assert_eq!(
-                BadiDate::parse_from_str(&text, format).unwrap(),
-                day,
-                "{text}"
-            );
+            assert_eq!(BadiDate::strptime(format, &text).unwrap(), day, "{text}");
         }
     }
 }
@@ -515,7 +511,7 @@ fn the_fifth_day_of_ayyamiha() {
 #[test]
 fn a_leap_second() {
     let format = DateTimeFormat::parse("%F %H:%M:%S%.3f").unwrap();
-    let read = |text| BadiDateTime::parse_from_str(text, &format);
+    let read = |text| BadiDateTime::strptime(&format, text);
     assert_eq!(
         read("183-01-01 23:59:60.500").unwrap(),
         read("183-01-01 23:59:59.500").unwrap()
@@ -534,7 +530,7 @@ fn text_around_the_codes() {
     assert_eq!(text(&day, "📅 %F \u{200f}۱۸۳"), "📅 183-14-05 \u{200f}۱۸۳");
     assert_eq!(text(&day, ""), "");
     assert_matches!(
-        BadiDate::parse_from_str("", &DateFormat::parse("").unwrap()),
+        BadiDate::strptime(&DateFormat::parse("").unwrap(), ""),
         Err(Error::TextIncomplete)
     );
 }
@@ -557,11 +553,11 @@ fn formats_from_str() {
 fn the_year_and_its_cycle_disagree() {
     let format = DateFormat::parse("%Y %:K %:V %:y %m %d").unwrap();
     assert_matches!(
-        BadiDate::parse_from_str("183 1 10 11 14 05", &format),
+        BadiDate::strptime(&format, "183 1 10 11 14 05"),
         Err(Error::TextConflicting)
     );
     assert_eq!(
-        BadiDate::parse_from_str("183 1 10 12 14 05", &format).unwrap(),
+        BadiDate::strptime(&format, "183 1 10 12 14 05").unwrap(),
         date(183, BadiMonth::Qawl, 5)
     );
 }
@@ -571,7 +567,7 @@ fn the_year_and_its_cycle_disagree() {
 fn a_date_time_with_text_left_over() {
     let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
     assert_matches!(
-        BadiDateTime::parse_from_str("5 Qawl 183 14:05 extra", &format),
+        BadiDateTime::strptime(&format, "5 Qawl 183 14:05 extra"),
         Err(Error::TextTooLong(16))
     );
 }

@@ -472,8 +472,8 @@ impl BadiDate {
     /// Returns [`Error::TextNotMatching`], [`Error::TextIncomplete`],
     /// [`Error::TextConflicting`], [`Error::TextTooLong`], or
     /// the date validation errors of [`BadiDate::new`].
-    pub fn parse_from_str(text: &str, format: &DateFormat) -> Result<Self, Error> {
-        Self::parse_from_str_localized(text, format, &langid!("en"))
+    pub fn strptime(format: &DateFormat, text: &str) -> Result<Self, Error> {
+        Self::strptime_localized(format, text, &langid!("en"))
     }
 
     /// Parses a Badí‘ date from `text` using `format` and names in `language`
@@ -481,10 +481,10 @@ impl BadiDate {
     ///
     /// # Errors
     ///
-    /// Same as [`Self::parse_from_str`].
-    pub fn parse_from_str_localized(
-        text: &str,
+    /// Same as [`Self::strptime`].
+    pub fn strptime_localized(
         format: &DateFormat,
+        text: &str,
         language: &LanguageIdentifier,
     ) -> Result<Self, Error> {
         let mut fields = Fields::default();
@@ -502,9 +502,9 @@ impl BadiDateTime {
     ///
     /// # Errors
     ///
-    /// Same as [`BadiDate::parse_from_str`]. Second `60` is read as `59`.
-    pub fn parse_from_str(text: &str, format: &DateTimeFormat) -> Result<Self, Error> {
-        Self::parse_from_str_localized(text, format, &langid!("en"))
+    /// Same as [`BadiDate::strptime`]. Second `60` is read as `59`.
+    pub fn strptime(format: &DateTimeFormat, text: &str) -> Result<Self, Error> {
+        Self::strptime_localized(format, text, &langid!("en"))
     }
 
     /// Parses a Badí‘ date and wall-clock time from `text` using `format` and
@@ -512,10 +512,10 @@ impl BadiDateTime {
     ///
     /// # Errors
     ///
-    /// Same as [`Self::parse_from_str`].
-    pub fn parse_from_str_localized(
-        text: &str,
+    /// Same as [`Self::strptime`].
+    pub fn strptime_localized(
         format: &DateTimeFormat,
+        text: &str,
         language: &LanguageIdentifier,
     ) -> Result<Self, Error> {
         let mut fields = Fields::default();
@@ -556,17 +556,17 @@ mod tests {
 
     /// Reads `text` with the format string `format`, in English.
     fn read(text: &str, format: &str) -> Result<BadiDate, Error> {
-        BadiDate::parse_from_str(text, &DateFormat::parse(format).unwrap())
+        BadiDate::strptime(&DateFormat::parse(format).unwrap(), text)
     }
 
     #[test]
     fn ready_made_format() {
         assert_eq!(
-            BadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR).unwrap(),
+            BadiDate::strptime(&DateFormat::DAY_MONTH_YEAR, "5 Qawl 183").unwrap(),
             qawl_5()
         );
         assert_eq!(
-            BadiDate::parse_from_str("Istiqlál, 5 Qawl 183", &DateFormat::WEEKDAY_DAY_MONTH_YEAR)
+            BadiDate::strptime(&DateFormat::WEEKDAY_DAY_MONTH_YEAR, "Istiqlál, 5 Qawl 183")
                 .unwrap(),
             qawl_5()
         );
@@ -740,9 +740,9 @@ mod tests {
     #[test]
     fn arabic_spelled_variously() {
         let arabic = |text: &str| {
-            BadiDate::parse_from_str_localized(
-                text,
+            BadiDate::strptime_localized(
                 &DateFormat::parse("%-d %B %Y").unwrap(),
+                text,
                 &langid!("ar"),
             )
         };
@@ -762,9 +762,9 @@ mod tests {
         assert_eq!(arabic("5 ملک 183").unwrap(), date(183, BadiMonth::Mulk, 5));
         assert_eq!(arabic("5 علاء 183").unwrap(), date(183, BadiMonth::Ala, 5));
         let year = |text: &str| {
-            BadiDate::parse_from_str_localized(
-                text,
+            BadiDate::strptime_localized(
                 &DateFormat::parse("%:Y %:V %:K %m %d").unwrap(),
+                text,
                 &langid!("ar"),
             )
             .map(|date| date.year())
@@ -796,18 +796,18 @@ mod tests {
     fn names_in_a_language() {
         let format = DateFormat::parse("%-d %B %Y").unwrap();
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 قول 183", &format, &langid!("ar")).unwrap(),
+            BadiDate::strptime_localized(&format, "5 قول 183", &langid!("ar")).unwrap(),
             qawl_5()
         );
         // A language the crate doesn't have: the name is the transliteration,
         // the meaning English.
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 Qawl 183", &format, &langid!("ja")).unwrap(),
+            BadiDate::strptime_localized(&format, "5 Qawl 183", &langid!("ja")).unwrap(),
             qawl_5()
         );
         let meaning = DateFormat::parse("%-d %=B %Y").unwrap();
         assert_eq!(
-            BadiDate::parse_from_str_localized("5 Speech 183", &meaning, &langid!("ja")).unwrap(),
+            BadiDate::strptime_localized(&meaning, "5 Speech 183", &langid!("ja")).unwrap(),
             qawl_5()
         );
     }
@@ -927,7 +927,7 @@ mod tests {
             {
                 let text = day.format_localized(&format, &language).to_string();
                 assert_eq!(
-                    BadiDate::parse_from_str_localized(&text, &format, &language).unwrap(),
+                    BadiDate::strptime_localized(&format, &text, &language).unwrap(),
                     day,
                     "{text}"
                 );
@@ -939,40 +939,36 @@ mod tests {
     fn date_times() {
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_eq!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183 14:05", &format).unwrap(),
+            crate::BadiDateTime::strptime(&format, "5 Qawl 183 14:05").unwrap(),
             qawl_5().and_time(jiff::civil::time(14, 5, 0, 0))
         );
         let format = DateTimeFormat::parse("%-d %B %Y, %l:%M:%S%.f %p").unwrap();
         assert_eq!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183,  2:05:09.026 PM", &format).unwrap(),
+            crate::BadiDateTime::strptime(&format, "5 Qawl 183,  2:05:09.026 PM").unwrap(),
             qawl_5().and_time(Time::new(14, 5, 9, 26_000_000).unwrap())
         );
         // No clock time in the text.
         let format = DateTimeFormat::parse("%-d %B %Y").unwrap();
         assert_matches!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183", &format),
+            crate::BadiDateTime::strptime(&format, "5 Qawl 183"),
             Err(Error::TextIncomplete)
         );
         // A 24-hour and a 12-hour clock that disagree.
         let format = DateTimeFormat::parse("%-d %B %Y %H %I %M %p").unwrap();
         assert_matches!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183 14 03 05 PM", &format),
+            crate::BadiDateTime::strptime(&format, "5 Qawl 183 14 03 05 PM"),
             Err(Error::TextConflicting)
         );
         // A clock time that doesn't fit.
         let format = DateTimeFormat::DAY_MONTH_YEAR_TIME;
         assert_matches!(
-            crate::BadiDateTime::parse_from_str("5 Qawl 183 x4:05", &format),
+            crate::BadiDateTime::strptime(&format, "5 Qawl 183 x4:05"),
             Err(Error::TextNotMatching(11))
         );
         // Names in a chosen language.
         assert_eq!(
-            crate::BadiDateTime::parse_from_str_localized(
-                "5 قول 183 14:05",
-                &format,
-                &langid!("ar")
-            )
-            .unwrap(),
+            crate::BadiDateTime::strptime_localized(&format, "5 قول 183 14:05", &langid!("ar"))
+                .unwrap(),
             qawl_5().and_time(jiff::civil::time(14, 5, 0, 0))
         );
     }
@@ -980,7 +976,7 @@ mod tests {
     /// Reads "5 Qawl 183 " and `time` with "%-d %B %Y " and `format`.
     fn read_time(format: &str, time: &str) -> Result<Time, Error> {
         let format = DateTimeFormat::parse(&format!("%-d %B %Y {format}")).unwrap();
-        crate::BadiDateTime::parse_from_str(&format!("5 Qawl 183 {time}"), &format)
+        crate::BadiDateTime::strptime(&format, &format!("5 Qawl 183 {time}"))
             .map(|date_time| date_time.time())
     }
 

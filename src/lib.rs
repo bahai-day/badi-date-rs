@@ -83,7 +83,7 @@
 //! - **Find sunrise, noon, or sunset for prayer and fasting:** `Location::sunrise`,
 //!   `noon`, and `sunset` — [Today, locations, and time zones](#today-locations-and-time-zones).
 //! - **Format or parse a date with a custom format:** `format`, `format_localized`,
-//!   and `parse_from_str` (requires `unstable-format`) —
+//!   and `strptime` (requires `unstable-format`) —
 //!   [Formatting and parsing](#formatting-and-parsing).
 //! - **Add or subtract time, including across sunset:** `+`, `-`, and `checked_add` —
 //!   [Arithmetic and iteration](#arithmetic-and-iteration).
@@ -480,7 +480,9 @@
 //! `format` module.
 //!
 //! With the [`unstable-format`](#cargo-features) feature, format and parse dates
-//! and date-times, and format moments, in English or Arabic:
+//! and date-times, and format moments, in English or Arabic. Custom `strptime`
+//! parsing is available for [`BadiDate`] and [`BadiDateTime`], but is **not yet
+//! implemented for [`BadiMoment`]**:
 //!
 //! ```rust
 //! # #[cfg(feature = "unstable-format")]
@@ -492,7 +494,7 @@
 //! let date = BadiDate::new(183, BadiMonth::Qawl, 5)?;
 //! assert_eq!(date.format(&DateFormat::DAY_MONTH_YEAR).to_string(), "5 Qawl 183");
 //! assert_eq!(
-//!     BadiDate::parse_from_str("5 Qawl 183", &DateFormat::DAY_MONTH_YEAR)?,
+//!     BadiDate::strptime(&DateFormat::DAY_MONTH_YEAR, "5 Qawl 183")?,
 //!     date,
 //! );
 //!
