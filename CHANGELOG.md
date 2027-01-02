@@ -40,7 +40,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - Replace the fields of `Coordinates` with the methods `latitude()` and `longitude()`, so that they can't be set to invalid values ([ce3607a]).
 - **RUNTIME** Return an error for invalid `Coordinates`. 0.2 accepted any numbers ([59cdec0]).
 - **RUNTIME** Round `Coordinates` to 0.00001° (about 1 m), so that equal coordinates always have the same sunset ([6870bf7]).
-- **RUNTIME** Print `Coordinates` and parse them back only with the `unstable-format` feature, with latitude first, then longitude, and hemisphere letters: `12.0464S,77.0428W`. `{:#}` prints them for people: `12.04640° S, 77.04280° W`. 0.2 always printed them, with the longitude first ([22c553d]).
+- **RUNTIME** Print `Coordinates` and parse them back only with the `unstable-format` feature, with latitude first, then longitude, and hemisphere letters: `12.0464S,77.0428W`. `{:#}` prints them for people: `12.04640° S, 77.04280° W`. 0.2 always printed them, with the longitude first ([22c553d], [0d30b99]).
 - **RUNTIME** Calculate sunset with the `solar-positioning` crate instead of `sunrise`, to agree with the United States Naval Observatory. Sunset can be a few minutes earlier or later than in 0.2 ([49ad2a7]).
 - **RUNTIME** Begin the day at 18:00 beyond 60° north or south, instead of beyond 66°. The National Spiritual Assembly of Canada set 60° for Canada; 66° had no source ([aa09846]).
 - **RUNTIME** Begin the day at a fixed time, such as 18:00, instead of sunset in Alaska, Finland, Iceland, Norway and northern Canada, as the Bahá’í communities there do. Shetland keeps sunset, although it is beyond 60° north. The new `ClockRegion` lists these regions, with the rule for each ([aa09846], [aade1b0], [468932f]).
@@ -66,7 +66,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - Add `BadiDateTime`, a date with a clock time ([cf584d5]).
 - Add `LocalMoments`, the result of looking up a clock time on a date at a location, with `one`, `earliest` and `latest` to pick a moment ([515b0dd]).
 - Add `BadiMoment`, a Badí‘ date and clock time at a location, with `BadiMoment::at` and `Location::at` to build one and `BadiMoment::now` and `Location::now` for the current time ([515b0dd], [9a45c51]).
-- Print a `BadiMoment` and parse it back, behind the `unstable-format` feature: `184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)`. The text has the Badí‘ date, local clock time, UTC offset, time zone and coordinates, with `~` before approximate coordinates. Without the feature, print `local()` or `zoned_date_time()`.
+- Print a `BadiMoment` and parse it back, behind the `unstable-format` feature: `184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)`. The text has the Badí‘ date, local clock time, UTC offset, time zone and coordinates, with `~` before approximate coordinates. Without the feature, print `local()` or `zoned_date_time()` ([0d30b99]).
 - Add `sunrise` and `sunset`, the times used for observance at a location: the real sunrise and sunset, or a fixed time, such as 18:00, where the community uses one ([4939020]).
 - Add `noon`, the noon used for observance at a location: solar noon where sunrise goes by the Sun, and 12:00 standard time where it goes by the clock ([091b437]).
 - Add `real_sunrise` and `real_sunset`, which always follow the Sun ([1e199ed]).
@@ -123,6 +123,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 
 [075866b]: https://github.com/bahai-day/badi-date-rs/commit/075866b
 [091b437]: https://github.com/bahai-day/badi-date-rs/commit/091b437
+[0d30b99]: https://github.com/bahai-day/badi-date-rs/commit/0d30b99
 [189ee50]: https://github.com/bahai-day/badi-date-rs/commit/189ee50
 [1e199ed]: https://github.com/bahai-day/badi-date-rs/commit/1e199ed
 [22b0b27]: https://github.com/bahai-day/badi-date-rs/commit/22b0b27
