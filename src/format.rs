@@ -7,7 +7,8 @@
 //! itself is infallible. Choose English with `.format(...)`, or a language
 //! with `.format_localized(...)`. Built-in languages are English and Arabic;
 //! other languages fall back as in [`Named`]. Numbers print as
-//! ASCII digits and literal text is unchanged in every language.
+//! American Standard Code for Information Interchange (ASCII) digits and
+//! literal text is unchanged in every language.
 //!
 //! If a format string has a mistake, `parse` returns an error right away. In
 //! chrono 0.4.46, the program panics later, when it prints the date
@@ -83,7 +84,7 @@ impl Pad {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum DateNumber {
-    /// The year, 3 digits when padded (`%Y`)
+    /// The year, at least 3 digits when padded (`%Y`)
     Year,
     /// The month, 2 digits when padded; Ayyám-i-Há is 0 (`%m`)
     Month,
@@ -179,7 +180,7 @@ pub enum TimeItem {
 pub enum ZoneItem {
     /// The zone's abbreviation, such as "JST" (`%Z`)
     Name,
-    /// The offset from UTC, such as "+0900" (`%z`)
+    /// The offset from Coordinated Universal Time (UTC), such as "+0900" (`%z`)
     Offset,
     /// The offset with a colon, such as "+09:00" (`%:z`)
     OffsetColon,

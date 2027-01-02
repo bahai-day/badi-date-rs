@@ -9,7 +9,7 @@ each place's clock times and boundary are on
 Texts from bahai.org: Copyright © Bahá’í International Community
 ([terms of use](https://www.bahai.org/legal), retrieved 27 December 2026).
 
-- "The Bahá’í Calendar". Dates for 172–221 BE (2015–2064).
+- "The Bahá’í Calendar". Dates for 172–221 of the Bahá’í Era (BE), covering 2015–2064.
   [bahai.org](https://www.bahai.org/action/devotional-life/calendar),
   retrieved 15 December 2026.
 
@@ -25,7 +25,7 @@ Texts from bahai.org: Copyright © Bahá’í International Community
 
 - *The Bahá’í World*, volume 17, 1976–1979. "Bahá’í Calendar, Festivals and
   Dates of Historical Significance", pp. 386–389. Bahá’í World Centre.
-  [bahai.org, PDF page 410](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=410),
+  [bahai.org, Portable Document Format (PDF) page 410](https://dl.bahai.org/bahai-world/the-bahai-world-vol17-1976-1979.pdf#page=410),
   retrieved 29 December 2026.
 
 - «امر و خلق» (*Amr va Khalq*), volume 4, pp. 3–5. A letter of Nabíl-i-Zarandí

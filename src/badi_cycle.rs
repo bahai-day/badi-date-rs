@@ -15,7 +15,8 @@ const NINETEEN: u16 = 19;
 /// - **Váḥid** (`1..=19`): a 19-year cycle within a Kull-i-S͟hay’
 /// - **Year in Váḥid** ([`YearName`]): one of the 19 named years (`Alif` to `Váḥid`)
 ///
-/// For example, 183 BE is `Javáb` (year 12) of Váḥid 10 of Kull-i-S͟hay’ 1.
+/// For example, year 183 of the Bahá’í Era (BE) is `Javáb` (year 12) of
+/// Váḥid 10 of Kull-i-S͟hay’ 1.
 /// Values are ordered chronologically.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct BadiCycle {

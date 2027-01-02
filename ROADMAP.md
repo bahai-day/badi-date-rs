@@ -218,6 +218,14 @@ What is left to do.
     `unstable-format` still allows them.
   - Cite each borrowed token's library source, version or commit, URL and
     retrieval date in `docs/format.md`, as its existing footnotes do.
+- Location-aware `BadiMoment` text parsing, after its display and format choices
+  are settled. `Display` is human-friendly and need not be parseable. For a
+  machine-readable form with an offset, use
+  `BadiMoment::parse_with_location(text, &location)`: the offset determines the
+  instant; check the zone and Badí‘ date, then call `BadiMoment::at`. Without an
+  offset, return `LocalMoments<BadiMoment>`. Do not guess coordinates in a
+  standalone `FromStr`; callers can explicitly choose
+  `Location::approximate_from_time_zone` when an approximate place is suitable.
 - Day-of-month names (the names of the days of the month, distinct from the
   weekday name):
   - Research primary Bahá’í sources for the day-of-month names before adding

@@ -122,7 +122,8 @@ impl Location {
     }
 
     /// Creates an approximate location using the main city of `time_zone` from
-    /// IANA's `zone.tab` (or `zone1970.tab` for zones not in `zone.tab`).
+    /// the Internet Assigned Numbers Authority's (IANA) `zone.tab` (or
+    /// `zone1970.tab` for zones not in `zone.tab`).
     ///
     /// Legacy alias names such as `US/Mountain` resolve to their canonical
     /// zone's city.
@@ -158,7 +159,7 @@ impl Location {
         self.approximate
     }
 
-    /// Returns the location's WGS-84 [`Coordinates`].
+    /// Returns the location's World Geodetic System 1984 (WGS-84) [`Coordinates`].
     pub fn coordinates(&self) -> Coordinates {
         self.coordinates
     }
@@ -217,7 +218,7 @@ impl Location {
     /// next one.
     ///
     /// Uses the astronomical sunset ([`Self::real_sunset`]), or a fixed clock
-    /// time in a [`ClockRegion`] or beyond 60° N/S. If the location's clock
+    /// time in a [`ClockRegion`] or beyond 60° north or south. If the location's clock
     /// skipped `day` (for example, Samoa on 30 December 2011), returns the
     /// previous evening's sunset.
     ///
@@ -235,7 +236,7 @@ impl Location {
 
     /// Returns the sunrise in the morning of Gregorian `day` as observed at
     /// this location (real sunrise, or a fixed clock time in a [`ClockRegion`]
-    /// or beyond 60° N/S).
+    /// or beyond 60° north or south).
     ///
     /// If the location's clock skipped `day`, returns the next non-skipped
     /// day's sunrise.
@@ -318,7 +319,7 @@ impl Location {
 
     /// Returns the astronomical sunset in the evening of Gregorian `date`
     /// (Sun's center 50′ below a sea-level horizon, as the
-    /// [US Naval Observatory](https://aa.usno.navy.mil/faq/RST_defs) defines
+    /// [United States Naval Observatory](https://aa.usno.navy.mil/faq/RST_defs) defines
     /// it), ignoring any fixed clock-time rule.
     ///
     /// Returns `Ok(None)` if the Sun does not set on that day (polar day or

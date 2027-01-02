@@ -86,7 +86,7 @@ pub enum Error {
     #[cfg(feature = "chrono-compat")]
     #[error("time zone {name} cannot be converted")]
     TimeZoneConversion {
-        /// The IANA time zone name
+        /// The Internet Assigned Numbers Authority (IANA) time zone name
         name: String,
 
         /// Jiff's failure to load the zone
@@ -98,7 +98,7 @@ pub enum Error {
     #[cfg(feature = "chrono-compat")]
     #[error("time zone {name} cannot be converted to Chrono-Tz")]
     ChronoTzConversion {
-        /// The zone's IANA name, or its debug representation when unnamed
+        /// The zone's Internet Assigned Numbers Authority (IANA) name, or its debug representation when unnamed
         name: String,
 
         /// Chrono-Tz's parse failure, or `None` when the zone has no IANA name

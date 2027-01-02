@@ -67,7 +67,7 @@ serde = [
     "icu_normalizer?/serde",
     "icu_properties?/serde",
 ]
-# Formatting dates as text; codes and i18n are WIP.
+# Formatting dates as text; codes and internationalization are still being developed.
 unstable-format = ["dep:icu_normalizer", "dep:icu_properties"]
 
 [package.metadata.docs.rs]

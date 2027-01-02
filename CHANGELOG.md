@@ -2,9 +2,9 @@
 
 ## 0.3.0 (2027-01-01)
 
-This is a major rewrite of badi-date, and code written for 0.2 will need changes. It replaces Chrono with Jiff, extends the calendar to 1155 BE, and adds dates with a time (`BadiMoment` and `BadiDateTime`), locations, sunrise and sunset, weekdays and events.
+This is a major rewrite of badi-date, and code written for 0.2 will need changes. It replaces Chrono with Jiff, extends the calendar to year 1155 of the Bahá’í Era (BE), and adds dates with a time (`BadiMoment` and `BadiDateTime`), locations, sunrise and sunset, weekdays and events.
 
-The public API will remain stable for the whole 0.3.x series: code written for 0.3.0 will work with every 0.3.x release. Only formatting, behind the `unstable-format` feature, can change.
+The public application programming interface (API) will remain stable for the whole 0.3.x series: code written for 0.3.0 will work with every 0.3.x release. Only formatting, behind the `unstable-format` feature, can change.
 
 See [`docs/migration-0.3.md`](docs/migration-0.3.md) for how to update your code.
 
@@ -40,8 +40,8 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - Replace the fields of `Coordinates` with the methods `latitude()` and `longitude()`, so that they can't be set to invalid values ([ce3607a]).
 - **RUNTIME** Return an error for invalid `Coordinates`. 0.2 accepted any numbers ([59cdec0]).
 - **RUNTIME** Round `Coordinates` to 0.00001° (about 1 m), so that equal coordinates always have the same sunset ([6870bf7]).
-- **RUNTIME** Print the latitude of `Coordinates` first. 0.2 printed the longitude first ([22c553d]).
-- **RUNTIME** Calculate sunset with the `solar-positioning` crate instead of `sunrise`, to agree with the US Naval Observatory. Sunset can be a few minutes earlier or later than in 0.2 ([49ad2a7]).
+- **RUNTIME** Print `Coordinates` with latitude first, then longitude, with five decimals and hemisphere letters, such as `1.29210° S, 36.82190° E`. 0.2 printed the longitude first ([22c553d]).
+- **RUNTIME** Calculate sunset with the `solar-positioning` crate instead of `sunrise`, to agree with the United States Naval Observatory. Sunset can be a few minutes earlier or later than in 0.2 ([49ad2a7]).
 - **RUNTIME** Begin the day at 18:00 beyond 60° north or south, instead of beyond 66°. The National Spiritual Assembly of Canada set 60° for Canada; 66° had no source ([aa09846]).
 - **RUNTIME** Begin the day at a fixed time, such as 18:00, instead of sunset in Alaska, Finland, Iceland, Norway and northern Canada, as the Bahá’í communities there do. Shetland keeps sunset, although it is beyond 60° north. The new `ClockRegion` lists these regions, with the rule for each ([aa09846], [aade1b0], [468932f]).
 - Move serde support behind the new `serde` feature. In 0.2 it was always on ([442f521]).
@@ -58,7 +58,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 
 ### Enhancements
 
-- Extend the calendar to 1155 BE (2999 CE), calculated from published astronomy. 0.2 stopped at 221 BE ([3433dd0]).
+- Extend the calendar to 1155 BE, or 2999 of the Common Era (CE), calculated from published astronomy. 0.2 stopped at 221 BE ([3433dd0]).
 - Add `Location::clock_region`, which returns the `ClockRegion` a location is in, if any ([468932f]).
 - Add `ClockRegion::polygons` and `ClockRegion::bounds`, for drawing the regions on a map ([4ad4efb]).
 - Add conversions between `BadiDate` and Jiff's `Date`. The `Date` is the Gregorian day the Badí‘ date ends on ([8e3ec50], [515b0dd]).
@@ -66,6 +66,7 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 - Add `BadiDateTime`, a date with a clock time ([cf584d5]).
 - Add `LocalMoments`, the result of looking up a clock time on a date at a location, with `one`, `earliest` and `latest` to pick a moment ([515b0dd]).
 - Add `BadiMoment`, a Badí‘ date and clock time at a location, with `BadiMoment::at` and `Location::at` to build one and `BadiMoment::now` and `Location::now` for the current time ([515b0dd], [9a45c51]).
+- Display a `BadiMoment` as its Badí‘ date and local clock time, UTC offset, and time zone in brackets, without coordinates.
 - Add `sunrise` and `sunset`, the times used for observance at a location: the real sunrise and sunset, or a fixed time, such as 18:00, where the community uses one ([4939020]).
 - Add `noon`, the noon used for observance at a location: solar noon where sunrise goes by the Sun, and 12:00 standard time where it goes by the clock ([091b437]).
 - Add `real_sunrise` and `real_sunset`, which always follow the Sun ([1e199ed]).
@@ -188,7 +189,8 @@ Changes marked **RUNTIME** are changes in behavior that the compiler won't catch
 ## 0.2.8
 
 - FIX: before 172 BE (2015), the Declaration of the Báb is 7 ‘Aẓamat (23 May) and the Martyrdom of the Báb is 16 Raḥmat (9 July), as the West kept them; both were a day late
-- FIX: a `BadiDate` or `LocalBadiDate` read from JSON is the date that was saved. Its day of the year was 0, so it was not equal to the saved date, had no Holy Day, and a `LocalBadiDate` began on the wrong day. A date that doesn't exist is now an error
+- FIX: a `BadiDate` or `LocalBadiDate` read from JavaScript Object Notation
+  (JSON) is the date that was saved. Its day of the year was 0, so it was not equal to the saved date, had no Holy Day, and a `LocalBadiDate` began on the wrong day. A date that doesn't exist is now an error
 - CHORE: remove the unused dependencies `once_cell` and `time`; make `serde_json` a dev-dependency, as only the tests use it
 
 ## 0.2.7

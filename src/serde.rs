@@ -1,6 +1,6 @@
 //! Forms for saving Badí‘ dates and times (requires the `serde` Cargo feature).
 //!
-//! # Default JSON forms
+//! # Default JavaScript Object Notation (JSON) forms
 //!
 //! Dates serialize with month `00` for
 //! [Ayyám-i-Há](crate::guide::calendar#ayyám-i-há).
@@ -55,8 +55,11 @@
 //! read, its Badí‘ date is worked out again from `zoned_date_time` and the place, so
 //! `badi_date` can be omitted when writing JSON by hand or in another program. An
 //! approximate [`Location`], or a moment at one, also has `"approximate": true` inside `"location"`.
-//! The time zone must be an IANA name or a fixed offset (`±HH[:MM[:SS]]`);
-//! serializing a POSIX or unknown time zone returns an error.
+//! The time zone must be an Internet Assigned Numbers Authority (IANA) name or
+//! a fixed offset (`±HH[:MM[:SS]]`);
+//! serializing a time zone with Portable Operating System Interface (POSIX)
+//! rules or an unknown time
+//! zone returns an error.
 //!
 //! # Other Badí‘ libraries' date formats
 //!

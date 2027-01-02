@@ -1,7 +1,7 @@
 # Clock regions
 
 In some places the Badí‘ day begins and ends at a clock time instead of
-sunset. [`ClockRegion`](crate::ClockRegion)(crate::ClockRegion) lists every region, its times,
+sunset. [`ClockRegion`](crate::ClockRegion) lists every region, its times,
 and the sources for its rule and boundary.
 
 ## Clock times in the far north and south
@@ -13,9 +13,9 @@ National Spiritual Assembly.[^uhj-1976-1978]
 
 | Where | Day begins (evening) | Sunrise (morning) | Noon |
 |---|---|---|---|
-| Outside every region, within 60° N/S | Real sunset | Real sunrise | Solar noon |
+| Outside every region, within 60° north or south | Real sunset | Real sunrise | Solar noon |
 | Inside a clock region | Region's rule | Region's rule | Goes with sunrise |
-| Outside every region, beyond 60° N/S (the fallback) | 18:00 on the clock | 06:00 on the clock | 12:00 standard time |
+| Outside every region, beyond 60° north or south (the fallback) | 18:00 on the clock | 06:00 on the clock | 12:00 standard time |
 
 - **Region times vary.** A region's clock time can be on the clock or in
   standard time (18:00 standard time is 19:00 on the clock during one hour of

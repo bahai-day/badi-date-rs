@@ -14,7 +14,8 @@ The [Badí‘ calendar](https://docs.rs/badi-date/latest/badi_date/guide/calenda
 [Bahá’í Faith](https://www.bahai.org). It has 19 months of 19 days each, named after attributes of God,
 plus four or five intercalary days of
 [Ayyám-i-Há](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#ayyám-i-há). [Naw-Rúz](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#naw-rúz),
-the New Year, falls at the March equinox, and each day runs from sunset to
+the New Year, falls at the March equinox (the spring or vernal equinox in
+the Northern Hemisphere), and each day runs from sunset to
 sunset.
 
 `badi-date` converts between Badí‘ and Gregorian dates, performs
@@ -28,7 +29,8 @@ Dates, times, and time zones are computed with [Jiff](https://docs.rs/jiff).
 Chrono and Chrono-Tz are [deprecated and no longer
 maintained](https://rustsec.org/advisories/RUSTSEC-2026-0543.html), and their
 maintainers [recommend moving to Jiff](https://docs.rs/badi-date/latest/badi_date/guide/migration_0_3/#why-jiff), which
-handles IANA time zones. The optional [`chrono-compat`](#cargo-features)
+handles Internet Assigned Numbers Authority (IANA) time zones. The optional
+[`chrono-compat`](#cargo-features)
 feature converts between Chrono and this crate; updating from 0.2 is
 covered in [Migrating to 0.3](https://docs.rs/badi-date/latest/badi_date/guide/migration_0_3/).
 
@@ -43,8 +45,9 @@ cargo add badi-date@0.3 jiff@1
 
 A [Badí‘ day](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-day) runs from **sunset to sunset**, and its Gregorian date
 is the day on which it **ends**. [Naw-Rúz](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#naw-rúz) 184 BE (the Bahá’í New
-Year) is listed as 21 March 2027, so it begins at local sunset on 20 March.
-This program converts a Gregorian date to Badí‘, checks its [Holy Day](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-holy-days),
+Year) is 21 March 2027, so it begins at local sunset on 20 March.
+This program finds Naw-Rúz from its Badí‘ year, converts it to its
+Gregorian date, checks its [Holy Day](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-holy-days),
 and finds when it begins in Nairobi:
 
 ```rust
@@ -52,7 +55,10 @@ use badi_date::prelude::*;
 use jiff::{civil::Date, tz};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let naw_ruz = BadiDate::try_from(Date::new(2027, 3, 21)?)?;
+    let naw_ruz = BadiDate::naw_ruz(184)?;
+    let gregorian = Date::from(naw_ruz);
+    assert_eq!(gregorian, Date::new(2027, 3, 21)?);
+    assert_eq!(BadiDate::try_from(gregorian)?, naw_ruz);
     assert_eq!(naw_ruz.holy_day().map(|c| c.holy_day()), Some(BahaiHolyDay::NawRuz));
     assert_eq!(naw_ruz.to_string(), "184-01-01");
 
@@ -63,10 +69,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = naw_ruz.start(&nairobi);
     assert_eq!(start.zoned_date_time().date(), Date::new(2027, 3, 20)?);
     println!("Naw-Rúz begins at {}", start.zoned_date_time());
-    println!("Today in Nairobi: {}", nairobi.now().badi_date());
+    println!("The Badí‘ date and time right now in Nairobi: {}", nairobi.now());
     Ok(())
 }
 ```
+
+## Common tasks
+
+Start with the task you need. Each link goes to a complete example.
+
+- **Convert between Badí‘ and Gregorian dates:** `BadiDate::try_from(date)`
+  and `Date::from(badi_date)` — [Constructing and converting dates](#constructing-and-converting-dates).
+- **Get the current Badí‘ date and time at a location:** `location.now()` —
+  [Today, locations, and time zones](#today-locations-and-time-zones).
+- **Find the next Feast or Holy Day:** `next_feast` and `next_holy_day` —
+  [Finding Holy Days, Feasts, and events](#finding-holy-days-feasts-and-events).
+- **Build a calendar or list events:** `BahaiEvent::in_month` and
+  `BahaiEvent::in_gregorian_month` — [Finding Holy Days, Feasts, and events](#finding-holy-days-feasts-and-events).
+- **Schedule a local reminder:** `Location::at`, then `LocalMoments::one`,
+  `earliest`, or `latest` — [Scheduling a local time](#scheduling-a-local-time).
+- **Find sunrise, noon, or sunset for prayer and fasting:** `Location::sunrise`,
+  `noon`, and `sunset` — [Today, locations, and time zones](#today-locations-and-time-zones).
+- **Format or parse a date with a custom format:** `format`, `format_localized`,
+  and `parse_from_str` (requires `unstable-format`) —
+  [Formatting and parsing](#formatting-and-parsing).
+- **Add or subtract time, including across sunset:** `+`, `-`, and `checked_add` —
+  [Arithmetic and iteration](#arithmetic-and-iteration).
 
 ## Guides
 
@@ -93,7 +121,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 [`BadiDateLike`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html), the trait with methods shared by all three: components,
 observances (`holy_day`, `events`), and [arithmetic](#arithmetic-and-iteration)
 (`checked_add`, `series`). A [`Location`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html) pairs [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) (latitude and
-longitude, for the Sun) with an IANA time zone (for the local clock); create
+longitude, for the Sun) with an IANA
+time zone (for the local clock); create
 one with [`Location::new`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.new) and pass it to methods such as [`BadiDate::start`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html#method.start).
 
 ### Constructing and converting dates
@@ -141,7 +170,7 @@ assert_eq!(date.year_in_vahid(), YearName::Ahad);
 
 ### Today, locations, and time zones
 
-`Date::from(date)` gives the same Gregorian date everywhere (the day the
+`Date::from(badi_date)` gives the same Gregorian date everywhere (the day the
 Badí‘ date ends), but **which Badí‘ day is in progress right now** depends
 on local sunset. [`Location::now`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.now) returns the [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) for right now,
 and [`BadiMoment::at`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.at) does the same for any timestamp. If you know only the
@@ -185,6 +214,25 @@ let kathmandu = Location::approximate_from_time_zone(tz::get!("Asia/Kathmandu"))
 assert!(kathmandu.is_approximate());
 ```
 
+A [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) keeps the exact instant, so converting it back needs no
+rounding. [`Location::now`](https://docs.rs/badi-date/latest/badi_date/struct.Location.html#method.now) uses the same constructor with the current time.
+Date-navigation methods such as [`BadiDateLike::next_naw_ruz`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html#tymethod.next_naw_ruz) also work on
+the moment:
+
+```rust
+use badi_date::prelude::*;
+use jiff::{Timestamp, tz};
+
+let nairobi = Location::approximate_from_time_zone(tz::get!("Africa/Nairobi"))?;
+let timestamp: Timestamp = "2027-03-21T12:00:00Z".parse()?;
+let moment = BadiMoment::at(timestamp, &nairobi)?;
+
+assert_eq!(moment.badi_date(), BadiDate::naw_ruz(184)?);
+assert_eq!(moment.zoned_date_time().timestamp(), timestamp);
+assert_eq!(Timestamp::from(moment.clone()), timestamp);
+assert_eq!(moment.next_naw_ruz()?.badi_date(), BadiDate::naw_ruz(185)?);
+```
+
 ### Finding Holy Days, Feasts, and events
 
 The observances are the [Holy Days](https://docs.rs/badi-date/latest/badi_date/guide/calendar/#the-holy-days),
@@ -222,7 +270,7 @@ let tokyo = Location::new(
 );
 let c = tokyo.holy_day(BahaiHolyDay::MartyrdomOfTheBab, 183)?;
 let moment = c.moment().expect("StandardTime has a moment");
-// Japan has no DST, so noon standard = 12:00 on the clock.
+// Japan has no daylight saving time, so noon standard = 12:00 on the clock.
 assert_eq!(moment.time().hour(), 12);
 ```
 
@@ -288,6 +336,34 @@ on a `BadiMoment` a day or month span lands the same fraction of the way
 from day start to end. `checked_add` / `checked_sub` (and their `gregorian`
 forms) return [`Error`](https://docs.rs/badi-date/latest/badi_date/enum.Error.html) outside 1–1155 BE, where `+` and `-` panic.
 
+On a [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html), hours and minutes are exact elapsed time. This example
+starts one minute before the sunset that begins Naw-Rúz in Nairobi. Adding
+one minute crosses into the new Badí‘ day:
+
+```rust
+use badi_date::prelude::*;
+use jiff::{ToSpan, tz};
+
+let nairobi = Location::new(
+    Coordinates::new(-1.2921, 36.8219)?,
+    tz::get!("Africa/Nairobi"),
+);
+let naw_ruz = BadiDate::naw_ruz(184)?;
+let before_sunset = naw_ruz.start(&nairobi).checked_sub(1.minute())?;
+assert_eq!(
+    before_sunset.badi_date(),
+    BadiDate::new(183, BadiMonth::Ala, 19)?,
+);
+
+// `+` panics if the result is outside the supported years.
+let after_sunset = &before_sunset + 1.minute();
+assert_eq!(after_sunset.badi_date(), naw_ruz);
+
+// `checked_add` returns a Result instead, so you can handle the error.
+let checked_sunset = before_sunset.checked_add(1.minute())?;
+assert_eq!(checked_sunset, after_sunset);
+```
+
 [`BadiDateLike::series`](https://docs.rs/badi-date/latest/badi_date/trait.BadiDateLike.html#tymethod.series) steps from the starting value by a period (calculated
 from the start each time, not accumulated). Use [`BadiDate::iter_days`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html#method.iter_days) or
 `next_day` / `previous_day` for day-by-day iteration:
@@ -315,9 +391,9 @@ so it is not always 24 hours long. A wall-clock time on that date can happen
 once, twice, or never:
 
 - **Shifting sunset:** in spring, sunset is later each day (a time between
-  19:00 today and 19:02 tomorrow occurs twice); in fall, earlier (it may not
+  19:00 today and 19:02 tomorrow occurs twice); in autumn, earlier (it may not
   occur at all).
-- **Daylight saving time** removes an hour in spring and repeats one in fall.
+- **Daylight saving time** removes an hour in spring and repeats one in autumn.
 - **A repeated civil date** (a backward date-line change) can make a time near
   sunset occur three times.
 
@@ -355,12 +431,17 @@ assert_eq!(meeting.zoned_date_time().date(), Date::new(2027, 3, 20)?);
   station opened, for example, the crate uses the station's first
   standard time.
 - **Leap seconds.** Leap second `60` becomes `59` when read from text
-  or JSON, and also when converted from Chrono.
+  or JavaScript Object Notation (JSON), and also when converted from Chrono.
 - **Sunset after midnight.** The crate does not represent a sunset after
   midnight. In Fairbanks, Alaska, for example, the Sun sets around 00:48
   in late June. The Badí‘ day there begins at a fixed clock time.
 
 ### Formatting and parsing
+
+**Custom formatting and parsing with the [`format` module](https://docs.rs/badi-date/latest/badi_date/format/) require
+the optional [`unstable-format`](#cargo-features) feature.** Enable it with
+`cargo add badi-date@0.3 --features unstable-format`. The plain `Display` and
+`str::parse` forms below need no feature.
 
 [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) formats as `YYY-MM-DD` — year zero-padded to at least 3 digits
 (4 digits from year 1000 BE), and month `00` for
@@ -370,7 +451,9 @@ unpadded month or day such as `"183-14-5"`. [`BadiDateTime`](https://docs.rs/bad
 `T`, and the Jiff clock time, such as `"183-14-05T19:00:00"`, and parses that
 form too.
 
-`BadiMoment` does not implement `Display`. Read its Badí‘ date with
+[`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) displays as its Badí‘ date and local clock time, UTC offset,
+and time zone in brackets, such as `"184-01-01T15:00:00+03:00[Africa/Nairobi]"`.
+Coordinates are not included. Read its Badí‘ date with
 [`badi_date()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.badi_date), its clock time with
 [`time()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.time), or its zoned time with
 [`zoned_date_time()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.zoned_date_time) or [`local()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.local).

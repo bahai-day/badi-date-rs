@@ -6,7 +6,8 @@ so that anyone can check the results.
 
 ## The rule in practice
 
-**Naw-Rúz.** In 2026 the equinox is at 14:45:57 UTC on 20 March, and the sun
+**Naw-Rúz.** In 2026 the equinox is at 14:45:57 Coordinated Universal Time
+(UTC) on 20 March, and the sun
 sets at [`Location::TEHRAN`](crate::Location::TEHRAN) at 14:45:56 UTC (both
 times rounded to the nearest second). The equinox comes after sunset, so
 Naw-Rúz 183 is the Badí‘ day that begins at that sunset, listed as 21 March
@@ -20,8 +21,8 @@ New moons are counted from the sunset that ends Naw-Rúz.
 
 The Universal House of Justice's letter of 10 July 2014 calls for
 "astronomical computations from reliable sources".[^uhj] The dates are
-computed once and kept in the crate as a table, one entry per year for
-172–1155 BE: the day in March of Naw-Rúz and the Badí‘ day of the year
+computed once and kept in the crate as a table, one entry for each of years
+172–1155 Bahá’í Era (BE): the day in March of Naw-Rúz and the Badí‘ day of the year
 (Naw-Rúz is day 1) of the Birth of the Báb (Naw-Rúz 1156 too, which ends
 1155 BE). Everything else follows: the Birth of Bahá’u’lláh is the next day,
 and Ayyám-i-Há fills the days up to the next Naw-Rúz. Reading the table takes
@@ -37,12 +38,13 @@ theories, through existing crates:
 |----------|--------|-------|
 | Position of the Sun | VSOP2013, Paris Observatory[^vsop2013] | `celestial-ephemeris` |
 | Position of the Moon | ELP/MPP02, Paris Observatory[^elpmpp02] | `celestial-ephemeris` |
-| Earth's axis (precession, nutation) and aberration | IAU 2006/2000A, from the IAU's SOFA library[^sofa] | `sofars` |
+| Earth's axis (precession, nutation) and aberration | International Astronomical Union (IAU) 2006/2000A, from the IAU Standards of Fundamental Astronomy (SOFA) library[^sofa] | `sofars` |
 | Earth's slowing spin (ΔT) | measured values to mid-2026, then Agnew's forecast[^agnew] | `solar-positioning` |
 | Sunset in Ṭihrán | as `Location::real_sunset` | `solar-positioning` |
 
 The Sun and Moon come from the Paris Observatory because its formulas cover
-every year of the table, to March 2999. NASA JPL's DE440 ends in
+every year of the table, to March 2999. DE440 from the National Aeronautics and Space Administration's Jet Propulsion
+Laboratory (NASA JPL) ends in
 January 2650.[^de440] The two sources agree: from 1950 to 2060, the Moon's
 longitude in ELP/MPP02 is within 0.06″ of JPL's DE405, about a tenth of a
 second in the time of a new moon.[^elpmpp02]

@@ -6,7 +6,9 @@
 //! ```
 //!
 //! A Badí‘ day begins at sunset, so today's date depends on where you are.
-//! Give your IANA time zone, such as `Europe/Madrid` or `America/Lima`, and
+//! Give your Internet Assigned Numbers Authority (IANA) time zone, such as
+//! `Asia/Shanghai`, `Europe/Madrid` or
+//! `America/Lima`, and
 //! the example uses its main city. Without one, it uses Ṭihrán, the
 //! calendar's point of reference.
 //!

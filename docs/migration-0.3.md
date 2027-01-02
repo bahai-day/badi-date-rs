@@ -1,7 +1,8 @@
 # Migrating to badi-date 0.3
 
 Version 0.3.0 uses [Jiff](https://docs.rs/jiff/) internally and in its
-default public API. Chrono and Chrono-Tz are optional behind the
+default public application programming interface (API). Chrono and Chrono-Tz
+are optional behind the
 `chrono-compat` feature.
 
 ## Why Jiff?
@@ -12,7 +13,8 @@ default public API. Chrono and Chrono-Tz are optional behind the
    [issue #1768](https://github.com/chronotope/chrono/issues/1768) and
    [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html),
    retrieved 2026-12-27).
-2. **Jiff handles IANA time zones correctly**, with a bundled time zone
+2. **Jiff handles Internet Assigned Numbers Authority (IANA) time zones correctly**,
+   with a bundled time zone
    database and full support for daylight saving time transitions and
    historical rules.
 
@@ -160,7 +162,7 @@ What behaves differently:
   `date.holy_day().map(|c| c.holy_day())`. A `Commemoration` also has the rule
   for when the Holy Day is commemorated, `rule()`, and at a location the exact
   time, `moment()`, if the rule sets one.
-- **Years** are `u16`, not `u8`, and run to 1155 BE, not 221.
+- **Years** are `u16`, not `u8`, and run to year 1155 of the Bahá’í Era (BE), not 221.
 - **No coordinates.** In 0.2, the day then began at 18:00.
   `approximate_from_time_zone` uses sunset at the time zone's main city.
 - **Coordinates are checked** and rounded to five decimals, about 1 meter.
@@ -172,9 +174,11 @@ What behaves differently:
 - **Equality.** Two `LocalBadiDate`s were equal on the same date in the same
   time zone. Two `BadiMoment`s are equal only at the same instant. To compare
   dates, or keep them in a `HashSet`, use `BadiDate`.
-- **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` has no
-  `Display`: print its `badi_date()` and `zoned_date_time()`.
-  `Coordinates` print latitude first, with five decimals.
+- **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` displays as its
+  Badí‘ date and local clock time, UTC offset, and zone in brackets. Its
+  `Display` omits coordinates.
+  `Coordinates` print latitude first, then longitude, with five decimals and
+  hemisphere letters, such as `1.29210° S, 36.82190° E`.
 - **Names.** Months are written with ‘ and ’ (U+2018, U+2019), not ʻ and ʼ
   (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,
   `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`, not `1st day of Riḍván`
@@ -182,7 +186,7 @@ What behaves differently:
 - **Serde is opt-in.** In 0.2 it was always on. If your program saves or reads
   dates, turn on the `serde` feature:
   `badi-date = { version = "0.3", features = ["serde"] }`.
-- **Saved JSON.** A `BadiDate` is saved as text, `"183-14-05"`, not
+- **Saved JavaScript Object Notation (JSON).** A `BadiDate` is saved as text, `"183-14-05"`, not
   `{"year":183,"month":{"Month":14},"day":5}`, so 0.3.0 doesn't read dates
   saved by 0.2. Read the old numbers with your own type and pass them to
   `BadiDate::new`. A saved `LocalBadiDate` also has a `timezone` and

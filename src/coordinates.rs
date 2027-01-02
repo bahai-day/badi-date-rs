@@ -5,7 +5,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::Error;
 
-/// A geographic point on Earth in WGS-84 latitude and longitude (as used by GPS).
+/// A geographic point on Earth in World Geodetic System 1984 (WGS-84) latitude
+/// and longitude, as used by the Global Positioning System (GPS).
 ///
 /// Used by [`Location`](crate::Location) to calculate local sunrise, solar
 /// noon, and sunset times. Values must be created with [`Coordinates::new`] or
@@ -19,6 +20,9 @@ use crate::Error;
 /// Both values are rounded to `0.00001°` (about 1 meter), which shifts sunset
 /// by only a few milliseconds. Two `Coordinates` are equal when their rounded
 /// values match, so equal coordinates always produce the same sun times.
+///
+/// `Display` writes latitude first, then longitude, with five decimals and
+/// hemisphere letters, such as `1.29210° S, 36.82190° E`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct Coordinates {
@@ -57,7 +61,16 @@ impl std::hash::Hash for Coordinates {
 
 impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:.5},{:.5}", self.latitude, self.longitude)
+        let latitude_hemisphere = if self.latitude < 0.0 { 'S' } else { 'N' };
+        let longitude_hemisphere = if self.longitude < 0.0 { 'W' } else { 'E' };
+        write!(
+            f,
+            "{:.5}° {}, {:.5}° {}",
+            self.latitude.abs(),
+            latitude_hemisphere,
+            self.longitude.abs(),
+            longitude_hemisphere
+        )
     }
 }
 
@@ -80,7 +93,8 @@ impl Coordinates {
         self.longitude
     }
 
-    /// Creates validated WGS-84 coordinates, rounded to `0.00001°` (about 1 m).
+    /// Creates validated World Geodetic System 1984 (WGS-84) coordinates,
+    /// rounded to `0.00001°` (about 1 m).
     ///
     /// Pair coordinates with a time zone in [`Location::new`](crate::Location::new).
     ///
@@ -182,13 +196,22 @@ mod tests {
         assert_eq!(Coordinates::TEHRAN.longitude(), 51.3890);
     }
 
-    // Latitude first, each with five decimals: Suva and Sydney.
+    // Latitude first, then longitude, with five decimals and hemispheres.
     #[test]
-    fn display_prints_latitude_first_with_five_decimals() {
+    fn display_prints_latitude_first_with_hemispheres() {
         let suva = Coordinates::new(-18.124_804, 178.450_079).unwrap();
-        assert_eq!(suva.to_string(), "-18.12480,178.45008");
+        assert_eq!(suva.to_string(), "18.12480° S, 178.45008° E");
         let sydney = Coordinates::new(-33.8688, 151.2093).unwrap();
-        assert_eq!(sydney.to_string(), "-33.86880,151.20930");
+        assert_eq!(sydney.to_string(), "33.86880° S, 151.20930° E");
+    }
+
+    #[test]
+    fn display_north_west_and_origin() {
+        assert_eq!(Coordinates::TEHRAN.to_string(), "35.68920° N, 51.38900° E");
+        let quito = Coordinates::new(-0.1807, -78.4678).unwrap();
+        assert_eq!(quito.to_string(), "0.18070° S, 78.46780° W");
+        let origin = Coordinates::new(0.0, 0.0).unwrap();
+        assert_eq!(origin.to_string(), "0.00000° N, 0.00000° E");
     }
 
     // The edges of WGS-84 coordinates: the poles, the 60th parallels and just

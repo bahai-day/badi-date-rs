@@ -190,7 +190,7 @@ the one used, and one name can have more than one accepted translation, so
 the crate makes none of its own. A language with no source is left out.
 The other libraries' translations are not sources: badiDate and Glen
 Little's badi-chrome-ext state none, and some of badi-chrome-ext's were
-made with an AI tool (<https://github.com/glittle/badi-chrome-ext>, pull
+made with an artificial intelligence (AI) tool (<https://github.com/glittle/badi-chrome-ext>, pull
 request #25).
 
 Accepted:

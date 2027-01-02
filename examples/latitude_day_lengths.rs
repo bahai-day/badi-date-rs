@@ -15,11 +15,14 @@
 //! cargo run --example latitude_day_lengths -- --help
 //! ```
 //!
-//! Clock times are **local mean solar time** (longitude 0°, read on a UTC clock):
-//! solar noon is about 12:00, with no time-zone offset, no daylight saving, and
-//! up to ~17 minutes of equation-of-time difference from true noon. Day and
+//! Clock times are **local mean solar time** (longitude 0°, read on a
+//! Coordinated Universal Time (UTC) clock):
+//! solar noon is about 12:00, with no time-zone offset and no daylight saving
+//! time (DST), and
+//! up to ~17 minutes of equation-of-time difference from true noon.
+//! Day and
 //! night lengths do not depend on longitude; local clock times shift by the
-//! time-zone and daylight-saving offsets.
+//! time-zone and DST offsets.
 
 use badi_date::prelude::*;
 use jiff::{

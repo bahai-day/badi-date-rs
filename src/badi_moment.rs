@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, hash::Hash};
+use std::{cmp::Ordering, fmt, hash::Hash};
 
 use jiff::{
     SignedDuration, Span, Timestamp, ZonedDateTime,
@@ -22,6 +22,13 @@ mod tests;
 ///
 /// This is the Badí‘ counterpart to [`jiff::ZonedDateTime`]. Use it for "now",
 /// timestamps stored in a database, or local sunrise and sunset times.
+///
+/// # Formatting
+///
+/// `Display` writes the Badí‘ date and local clock time, the UTC offset, and
+/// the time zone in brackets, such as
+/// `184-01-01T15:00:00+03:00[Africa/Nairobi]`. Coordinates are not included;
+/// use Serde for a complete, self-contained saved value.
 ///
 /// Equality, ordering, and hashing compare only the underlying absolute
 /// timestamp: the same instant at two different locations is equal even if
@@ -632,6 +639,26 @@ impl BadiDateLike for BadiMoment {
             zoned_date_time: moment,
             ..day
         })
+    }
+}
+
+impl fmt::Display for BadiMoment {
+    /// Writes the Badí‘ date and local time, UTC offset, and time zone.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.local())?;
+        let offset_format = if self.zoned_date_time.offset().seconds() % 60 == 0 {
+            "%:z"
+        } else {
+            "%::z"
+        };
+        write!(f, "{}", self.zoned_date_time.strftime(offset_format))?;
+        write!(
+            f,
+            "{}",
+            self.zoned_date_time
+                .with_time_zone(self.location.time_zone().clone())
+                .strftime("[%:Q]")
+        )
     }
 }
 

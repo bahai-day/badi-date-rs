@@ -34,8 +34,10 @@ births, declarations, and passings.
 The Badí‘ calendar is a solar calendar divided into 19 months of 19 days each,
 [named by the Báb](#the-19-months) after attributes of God, with four or five
 intercalary days known as [Ayyám-i-Há](#ayyám-i-há) completing the
-[year](#the-year). It begins at [Naw-Rúz](#naw-rúz), at the March equinox, and
-[each day](#the-day) runs from sunset to sunset. Since Naw-Rúz 172 BE (2015),
+[year](#the-year). It begins at [Naw-Rúz](#naw-rúz), at the March equinox
+(the spring or vernal equinox in the Northern Hemisphere), and
+[each day](#the-day) runs from sunset to sunset. Since Naw-Rúz 172 of the
+Bahá’í Era (BE), in 2015,
 Bahá’ís in the East and the West have been united in one common calendar
 ([letter of 10 July 2014][letter]).
 
@@ -211,8 +213,13 @@ Arabic is spelled here from their transliterated names.
 The dates are the same all over the world. They are set by sunset in one city,
 Ṭihrán, the birthplace of Bahá’u’lláh ([letter of 10 July 2014][letter]).
 
-**Naw-Rúz** is the day, in Ṭihrán, that contains the March equinox
-([Questions and Answers, 35][qa-35]):
+**Naw-Rúz** is the day, in Ṭihrán, that contains the March equinox.
+Bahá’u’lláh states in [Questions and Answers, 35][qa-35]:
+
+> The Festival of Naw-Rúz falleth on the day that the sun entereth the sign
+> of Aries, even should this occur no more than one minute before sunset.
+
+This entry into Aries is the March equinox. The exact rule is:
 
 - If the equinox comes **before sunset**, even by a minute, Naw-Rúz is the day
   that **ends** at that sunset.

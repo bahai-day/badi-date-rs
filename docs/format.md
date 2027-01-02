@@ -15,7 +15,7 @@ Váḥid 10 of Kull-i-S͟hay’ 1.
 
 | Code  | Gives                                 | Example   | Taken from |
 |-------|---------------------------------------|-----------|------------|
-| `%Y`  | year, 3 digits                        | 183       | `%Y`; zero-padded as in strftime[^chrono] |
+| `%Y`  | year, at least 3 digits               | 183       | `%Y`; zero-padded as in strftime[^chrono] |
 | `%m`  | month, 2 digits; Ayyám-i-Há is 00     | 14        | `%m`; Ayyám-i-Há 0 as in badidatetime |
 | `%d`  | day, 2 digits                         | 05        | `%d` |
 | `%e`  | day, space-padded                     | " 5"      | `%e` |
@@ -50,7 +50,8 @@ subtag counts, so `ar-EG` matches Arabic. For any other language tag:
 - Transliteration codes (`%~B`) are unchanged.
 - Meaning codes (`%=B`) print the English meaning (`Speech`).
 
-Numbers always print with ASCII digits (`0`–`9`), and literal text in a
+Numbers always print with American Standard Code for Information Interchange
+(ASCII) digits (`0`–`9`), and literal text in a
 format string is copied unchanged, also in Arabic
 (`"استقلال, 5 قول (قول) 183"`). Parsing with `parse_from_str_localized`
 reads the same names and fallbacks. See [Named](crate::Named).
@@ -64,7 +65,7 @@ reads the same names and fallbacks. See [Named](crate::Named).
 | `%%`       | a percent sign                | %          | `%%` |
 | `%n` `%t`  | a new line, a tab             |            | `%n` `%t` |
 
-`%Y` pads the year to 3 digits: 019 for 19 BE. `%-Y` removes the padding.
+`%Y` pads the year to at least 3 digits: 019 for 19 BE. `%-Y` removes the padding.
 
 ## Times
 
@@ -96,7 +97,7 @@ for Tokyo (`Asia/Tokyo`).
 | Code    | Gives                       | Example   |
 |---------|-----------------------------|-----------|
 | `%Z`    | the zone's abbreviation     | JST       |
-| `%z`    | offset from UTC             | +0900     |
+| `%z`    | offset from Coordinated Universal Time (UTC) | +0900     |
 | `%:z`   | offset with a colon         | +09:00    |
 | `%::z`  | offset with seconds         | +09:00:00 |
 | `%:::z` | offset in hours             | +09       |

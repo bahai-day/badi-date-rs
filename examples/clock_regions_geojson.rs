@@ -1,4 +1,5 @@
-//! Every clock region as GeoJSON, to draw on a map: Web WorldWind, Leaflet,
+//! Every clock region as GeoJSON, a geographic data format based on JavaScript
+//! Object Notation (JSON), to draw on a map: Web WorldWind, Leaflet,
 //! OpenLayers or any other that reads GeoJSON.
 //!
 //! ```sh

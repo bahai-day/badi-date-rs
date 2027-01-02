@@ -3,7 +3,8 @@
 //!
 //! # Time zone rules
 //!
-//! `chrono-tz` 0.10 may bundle older IANA time zone rules than Jiff. When a
+//! `chrono-tz` 0.10 may bundle older Internet Assigned Numbers Authority (IANA)
+//! time zone rules than Jiff. When a
 //! zone is converted by name with [`to_jiff_time_zone`], calculations use
 //! Jiff's bundled rules. Converting a [`BadiMoment`] back to
 //! `chrono::DateTime<chrono_tz::Tz>` preserves the exact instant, though
@@ -43,7 +44,8 @@ pub fn to_jiff_duration(duration: TimeDelta) -> SignedDuration {
     SignedDuration::new(duration.num_seconds(), duration.subsec_nanos())
 }
 
-/// Converts a Chrono-Tz zone to Jiff by its IANA name.
+/// Converts a Chrono-Tz zone to Jiff by its Internet Assigned Numbers
+/// Authority (IANA) name.
 ///
 /// Calculations with the result use Jiff's bundled rules, not Chrono-Tz's
 /// potentially stale rules.
@@ -83,7 +85,8 @@ impl BadiMoment {
     }
 }
 
-/// Converts to the same instant in Chrono-Tz when the Jiff zone has an IANA
+/// Converts to the same instant in Chrono-Tz when the Jiff zone has an
+/// Internet Assigned Numbers Authority (IANA)
 /// name known to Chrono-Tz.
 impl TryFrom<BadiMoment> for DateTime<Tz> {
     type Error = Error;
