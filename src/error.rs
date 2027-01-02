@@ -82,6 +82,12 @@ pub enum Error {
     #[error("time zone {0} has no location")]
     TimeZoneHasNoLocation(String),
 
+    /// Text is a time zone that Jiff reads but that has no name or fixed
+    /// offset of its own, such as `Etc/Unknown` or a POSIX rule
+    #[cfg(any(feature = "serde", feature = "unstable-format"))]
+    #[error("time zone {0:?} is not an IANA name or a fixed offset")]
+    TimeZoneTextInvalid(String),
+
     /// A Chrono-Tz time zone cannot be loaded by Jiff
     #[cfg(feature = "chrono-compat")]
     #[error("time zone {name} cannot be converted")]
@@ -117,6 +123,20 @@ pub enum Error {
     CalculationFailed(String),
 
     // Formatting and reading text (`unstable-format`)
+    /// Text is not a latitude and longitude in the form that
+    /// [`Coordinates`](crate::Coordinates) print
+    #[cfg(feature = "unstable-format")]
+    #[error("{0:?} is not a latitude and longitude in the form 12.0464S,77.0428W")]
+    CoordinatesTextInvalid(String),
+
+    /// Text is not a moment in the form a [`BadiMoment`](crate::BadiMoment)
+    /// prints
+    #[cfg(feature = "unstable-format")]
+    #[error(
+        "{0:?} is not a moment in a form such as 184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)"
+    )]
+    MomentTextInvalid(String),
+
     /// A format string holds a code that formatting doesn't have
     /// (`docs/format.md`), such as `%b` or a lone `%`
     #[cfg(feature = "unstable-format")]
@@ -144,8 +164,8 @@ pub enum Error {
     #[error("the text doesn't give a whole date or time")]
     TextIncomplete,
 
-    /// Parts of text read with a format disagree, such as a weekday that
-    /// isn't the date's
+    /// Parts of the text disagree, such as a weekday that isn't the date's,
+    /// or a moment's offset that isn't the time zone's then
     #[cfg(feature = "unstable-format")]
     #[error("parts of the text disagree")]
     TextConflicting,

@@ -1,4 +1,5 @@
-use std::fmt;
+#[cfg(feature = "unstable-format")]
+use std::{fmt, str::FromStr};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize};
@@ -21,8 +22,27 @@ use crate::Error;
 /// by only a few milliseconds. Two `Coordinates` are equal when their rounded
 /// values match, so equal coordinates always produce the same sun times.
 ///
-/// `Display` writes latitude first, then longitude, with five decimals and
-/// hemisphere letters, such as `1.29210° S, 36.82190° E`.
+/// # Formatting and parsing
+///
+/// With the `unstable-format` feature, `{}` prints a short form that `parse`
+/// reads back, and `{:#}` prints a pretty form for people. Both give the
+/// latitude first, then the longitude.
+///
+/// ```
+/// # #[cfg(feature = "unstable-format")]
+/// # {
+/// use badi_date::Coordinates;
+///
+/// let lima = Coordinates::new(-12.0464, -77.0428)?;
+/// assert_eq!(format!("{lima}"), "12.0464S,77.0428W");
+/// assert_eq!(format!("{lima:#}"), "12.04640° S, 77.04280° W");
+/// assert_eq!("12.0464S,77.0428W".parse::<Coordinates>()?, lima);
+/// # }
+/// # Ok::<(), badi_date::Error>(())
+/// ```
+///
+/// Without the feature, print [`latitude()`](Self::latitude) and
+/// [`longitude()`](Self::longitude).
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize))]
 pub struct Coordinates {
@@ -59,22 +79,70 @@ impl std::hash::Hash for Coordinates {
     }
 }
 
+/// Writes the forms described in the [`Coordinates`] docs.
+#[cfg(feature = "unstable-format")]
 impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let latitude_hemisphere = if self.latitude < 0.0 { 'S' } else { 'N' };
-        let longitude_hemisphere = if self.longitude < 0.0 { 'W' } else { 'E' };
-        write!(
-            f,
-            "{:.5}° {}, {:.5}° {}",
-            self.latitude.abs(),
-            latitude_hemisphere,
-            self.longitude.abs(),
-            longitude_hemisphere
-        )
+        if f.alternate() {
+            return f.write_str(&self.pretty_text());
+        }
+        let (north_south, east_west) = self.hemispheres();
+        let (latitude, longitude) = (self.latitude.abs(), self.longitude.abs());
+        write!(f, "{latitude}{north_south},{longitude}{east_west}")
+    }
+}
+
+/// Reads the text that `{}` writes, such as `12.0464S,77.0428W`.
+///
+/// # Errors
+///
+/// - [`Error::CoordinatesTextInvalid`] if the text is in another form.
+/// - [`Error::LatitudeInvalid`] or [`Error::LongitudeInvalid`] as in
+///   [`Coordinates::new`].
+#[cfg(feature = "unstable-format")]
+impl FromStr for Coordinates {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        // `f64` also reads signs, exponents and `NaN`.
+        let degrees = |text: &str, positive: char, negative: char| {
+            let number = text.strip_suffix([positive, negative])?;
+            let plain = number.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+            let degrees: f64 = number.parse().ok().filter(|_| plain)?;
+            Some(if text.ends_with(negative) {
+                -degrees
+            } else {
+                degrees
+            })
+        };
+        let (latitude, longitude) = text
+            .split_once(',')
+            .and_then(|(latitude, longitude)| {
+                Some((degrees(latitude, 'N', 'S')?, degrees(longitude, 'E', 'W')?))
+            })
+            .ok_or_else(|| Error::CoordinatesTextInvalid(text.to_string()))?;
+        Self::new(latitude, longitude)
     }
 }
 
 impl Coordinates {
+    /// The letters of the hemispheres: `N` or `S`, and `E` or `W`.
+    fn hemispheres(&self) -> (char, char) {
+        (
+            if self.latitude < 0.0 { 'S' } else { 'N' },
+            if self.longitude < 0.0 { 'W' } else { 'E' },
+        )
+    }
+
+    /// The coordinates for people to read, such as `12.04640° S, 77.04280° W`:
+    /// what `{:#}` writes, and what this crate's errors say without the
+    /// `unstable-format` feature too.
+    pub(crate) fn pretty_text(&self) -> String {
+        let (north_south, east_west) = self.hemispheres();
+        let (latitude, longitude) = (self.latitude.abs(), self.longitude.abs());
+        format!("{latitude:.5}° {north_south}, {longitude:.5}° {east_west}")
+    }
+
     /// Ṭihrán, the point of reference for Naw-Rúz and the Twin Holy Birthdays
     /// (Universal House of Justice, letter of 10 July 2014). Its time zone is
     /// `jiff::tz::get!("Asia/Tehran")`.
@@ -196,22 +264,111 @@ mod tests {
         assert_eq!(Coordinates::TEHRAN.longitude(), 51.3890);
     }
 
-    // Latitude first, then longitude, with five decimals and hemispheres.
+    // Latitude first, then longitude, each with its hemisphere's letter: the
+    // short form, which reads back as the same coordinates, and the pretty
+    // form with five decimals.
+    #[cfg(feature = "unstable-format")]
     #[test]
-    fn display_prints_latitude_first_with_hemispheres() {
-        let suva = Coordinates::new(-18.124_804, 178.450_079).unwrap();
-        assert_eq!(suva.to_string(), "18.12480° S, 178.45008° E");
-        let sydney = Coordinates::new(-33.8688, 151.2093).unwrap();
-        assert_eq!(sydney.to_string(), "33.86880° S, 151.20930° E");
+    fn short_and_pretty_text() {
+        for (latitude, longitude, short, pretty) in [
+            // Suva, Sydney, Ṭihrán, Quito and Lima.
+            (
+                -18.124_804,
+                178.450_079,
+                "18.1248S,178.45008E",
+                "18.12480° S, 178.45008° E",
+            ),
+            (
+                -33.8688,
+                151.2093,
+                "33.8688S,151.2093E",
+                "33.86880° S, 151.20930° E",
+            ),
+            (
+                35.6892,
+                51.389,
+                "35.6892N,51.389E",
+                "35.68920° N, 51.38900° E",
+            ),
+            (
+                -0.1807,
+                -78.4678,
+                "0.1807S,78.4678W",
+                "0.18070° S, 78.46780° W",
+            ),
+            (
+                -12.0464,
+                -77.0428,
+                "12.0464S,77.0428W",
+                "12.04640° S, 77.04280° W",
+            ),
+            (0.0, 0.0, "0N,0E", "0.00000° N, 0.00000° E"),
+            (-90.0, 180.0, "90S,180E", "90.00000° S, 180.00000° E"),
+            (
+                0.00001,
+                -0.00001,
+                "0.00001N,0.00001W",
+                "0.00001° N, 0.00001° W",
+            ),
+        ] {
+            let place = Coordinates::new(latitude, longitude).unwrap();
+            assert_eq!(format!("{place}"), short);
+            assert_eq!(format!("{place:#}"), pretty);
+            assert_eq!(short.parse::<Coordinates>().unwrap(), place, "{short}");
+        }
     }
 
+    // Text may have more decimals than are kept, or fewer.
+    #[cfg(feature = "unstable-format")]
     #[test]
-    fn display_north_west_and_origin() {
-        assert_eq!(Coordinates::TEHRAN.to_string(), "35.68920° N, 51.38900° E");
-        let quito = Coordinates::new(-0.1807, -78.4678).unwrap();
-        assert_eq!(quito.to_string(), "0.18070° S, 78.46780° W");
-        let origin = Coordinates::new(0.0, 0.0).unwrap();
-        assert_eq!(origin.to_string(), "0.00000° N, 0.00000° E");
+    fn text_is_rounded_as_new_coordinates_are() {
+        let suva = Coordinates::new(-18.124_804, 178.450_079).unwrap();
+        for text in ["18.124804S,178.450079E", "18.12480S,178.45008E"] {
+            assert_eq!(text.parse::<Coordinates>().unwrap(), suva, "{text}");
+        }
+        assert_eq!(
+            "18S,178.E".parse::<Coordinates>().unwrap(),
+            Coordinates::new(-18.0, 178.0).unwrap()
+        );
+    }
+
+    #[cfg(feature = "unstable-format")]
+    #[test]
+    fn text_in_another_form_is_refused() {
+        for text in [
+            "",
+            ",",
+            "S,W",
+            ".S,.W",
+            "12.0464S",
+            "12.0464,77.0428",
+            "-12.0464,-77.0428",
+            "-12.0464N,77.0428W",
+            "77.0428W,12.0464S",
+            "12.0464S,77.0428W,",
+            "12.0464S, 77.0428W",
+            " 12.0464S,77.0428W",
+            "12.0464s,77.0428w",
+            "12.0464° S, 77.0428° W",
+            "NaNS,77.0428W",
+            "infS,77.0428W",
+            "1e1S,77.0428W",
+            "12,0464S,77,0428W",
+        ] {
+            assert_matches!(
+                text.parse::<Coordinates>(),
+                Err(Error::CoordinatesTextInvalid(refused)) if refused == text,
+                "{text}"
+            );
+        }
+        assert_matches!(
+            "90.1S,0E".parse::<Coordinates>(),
+            Err(Error::LatitudeInvalid)
+        );
+        assert_matches!(
+            "0N,180.1W".parse::<Coordinates>(),
+            Err(Error::LongitudeInvalid)
+        );
     }
 
     // The edges of WGS-84 coordinates: the poles, the 60th parallels and just

@@ -17,6 +17,8 @@ mod naw_ruz_around_the_world;
 mod rollover;
 mod sweep;
 mod sweep_moves;
+#[cfg(feature = "unstable-format")]
+mod text;
 mod whole_day_clock_changes;
 
 // Gregorian moments past the end of 1155 BE (Naw-Rúz 1156, March 2999) are

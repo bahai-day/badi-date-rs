@@ -69,7 +69,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = naw_ruz.start(&nairobi);
     assert_eq!(start.zoned_date_time().date(), Date::new(2027, 3, 20)?);
     println!("Naw-Rúz begins at {}", start.zoned_date_time());
-    println!("The Badí‘ date and time right now in Nairobi: {}", nairobi.now());
+    println!("The Badí‘ date and time right now in Nairobi: {}", nairobi.now().local());
     Ok(())
 }
 ```
@@ -441,7 +441,7 @@ assert_eq!(meeting.zoned_date_time().date(), Date::new(2027, 3, 20)?);
 **Custom formatting and parsing with the [`format` module](https://docs.rs/badi-date/latest/badi_date/format/) require
 the optional [`unstable-format`](#cargo-features) feature.** Enable it with
 `cargo add badi-date@0.3 --features unstable-format`. The plain `Display` and
-`str::parse` forms below need no feature.
+`str::parse` forms of [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) and [`BadiDateTime`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDateTime.html) need no feature.
 
 [`BadiDate`](https://docs.rs/badi-date/latest/badi_date/struct.BadiDate.html) formats as `YYY-MM-DD` — year zero-padded to at least 3 digits
 (4 digits from year 1000 BE), and month `00` for
@@ -451,14 +451,27 @@ unpadded month or day such as `"183-14-5"`. [`BadiDateTime`](https://docs.rs/bad
 `T`, and the Jiff clock time, such as `"183-14-05T19:00:00"`, and parses that
 form too.
 
-[`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) displays as its Badí‘ date and local clock time, UTC offset,
-and time zone in brackets, such as `"184-01-01T15:00:00+03:00[Africa/Nairobi]"`.
-Coordinates are not included. Read its Badí‘ date with
-[`badi_date()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.badi_date), its clock time with
-[`time()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.time), or its zoned time with
-[`zoned_date_time()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.zoned_date_time) or [`local()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.local).
-With the `unstable-format` feature, format a moment with `BadiMoment::format`
-and a `MomentFormat` from the `format` module.
+[`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) needs the `unstable-format` feature for both, as its text form
+may change. It prints and parses as the whole moment with its location:
+
+```rust
+use badi_date::prelude::*;
+
+let text = "184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)";
+let feast: BadiMoment = text.parse()?;
+assert_eq!(feast.badi_date(), BadiDate::new(184, BadiMonth::Qawl, 1)?);
+assert_eq!(feast.to_string(), text);
+```
+
+[`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) explains each part. [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html) need the feature too: on
+their own, they print and parse as in the moment's text, and `{:#}` prints
+them for people, such as `12.04640° S, 77.04280° W`.
+
+Without the feature, print a moment's Badí‘ date and clock time with
+[`local()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.local), or its Gregorian ones with
+[`zoned_date_time()`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html#method.zoned_date_time). With the feature, you can
+also format a moment with `BadiMoment::format` and a `MomentFormat` from the
+`format` module.
 
 With the [`unstable-format`](#cargo-features) feature, format and parse dates
 and date-times, and format moments, in English or Arabic:
@@ -549,7 +562,8 @@ All features are optional. The crate uses Jiff's bundled
   [`serde` module](https://docs.rs/badi-date/latest/badi_date/serde/) for JSON shapes and other Badí‘ libraries'
   formats.
 - **`unstable-format`** enables [formatting and parsing](https://docs.rs/badi-date/latest/badi_date/format/)
-  in English and Arabic. The format codes may change.
+  in English and Arabic, and printing and parsing a [`BadiMoment`](https://docs.rs/badi-date/latest/badi_date/struct.BadiMoment.html) and
+  [`Coordinates`](https://docs.rs/badi-date/latest/badi_date/struct.Coordinates.html). The format codes and these text forms may change.
 - **`chrono-compat`** enables [conversions](https://docs.rs/badi-date/latest/badi_date/chrono_compat/)
   to and from Chrono and Chrono-Tz. Both are
   [deprecated and no longer maintained](https://docs.rs/badi-date/latest/badi_date/guide/migration_0_3/#why-jiff).

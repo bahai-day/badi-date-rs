@@ -1,8 +1,18 @@
 use std::hash::{Hash, Hasher};
-#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
+#[cfg(any(
+    feature = "chrono-compat",
+    feature = "serde",
+    feature = "unstable-format",
+    test
+))]
 use std::sync::LazyLock;
 
-#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
+#[cfg(any(
+    feature = "chrono-compat",
+    feature = "serde",
+    feature = "unstable-format",
+    test
+))]
 use jiff::tz::TimeZoneDatabase;
 use jiff::{
     SignedDuration, Timestamp, ZonedDateTime,
@@ -379,7 +389,7 @@ impl Location {
 
     /// The error for no `event` at this location on the Gregorian `day`.
     pub(crate) fn no_sun_event(&self, event: SunEvent, day: Date) -> Error {
-        let coordinates = self.coordinates;
+        let coordinates = self.coordinates.pretty_text();
         let time_zone = self.time_zone.iana_name().unwrap_or("fixed offset");
         Error::CalculationFailed(match event {
             SunEvent::Sunrise => {
@@ -624,8 +634,28 @@ impl Location {
 /// Jiff's bundled time zone database. `TimeZone::get` would read the host's
 /// files in a program that turns on Jiff's default features, as Cargo joins
 /// the features of every user of a crate.
-#[cfg(any(feature = "chrono-compat", feature = "serde", test))]
+#[cfg(any(
+    feature = "chrono-compat",
+    feature = "serde",
+    feature = "unstable-format",
+    test
+))]
 pub(crate) static BUNDLED: LazyLock<TimeZoneDatabase> = LazyLock::new(TimeZoneDatabase::bundled);
+
+/// The time zone that `text` names: an IANA name or a fixed offset. Jiff also
+/// reads `Etc/Unknown`, which names no clock, and POSIX rules, which a
+/// [`Location`]'s text never has.
+#[cfg(any(feature = "serde", feature = "unstable-format"))]
+pub(crate) fn read_time_zone(text: &str) -> Result<TimeZone, Error> {
+    let time_zone =
+        jiff::fmt::temporal::DateTimeParser::new().parse_time_zone_with(&BUNDLED, text)?;
+    if time_zone.is_unknown()
+        || (time_zone.iana_name().is_none() && time_zone.to_fixed_offset().is_err())
+    {
+        return Err(Error::TimeZoneTextInvalid(text.to_string()));
+    }
+    Ok(time_zone)
+}
 
 #[cfg(feature = "serde")]
 impl Location {
@@ -660,21 +690,9 @@ impl Location {
         time_zone: &str,
         approximate: bool,
     ) -> Result<Self, E> {
-        let time_zone = jiff::fmt::temporal::DateTimeParser::new()
-            .parse_time_zone_with(&BUNDLED, time_zone)
-            .map_err(E::custom)?;
-        // Jiff also reads `Etc/Unknown`, which names no clock, and POSIX
-        // rules; `Location` saves neither.
-        if time_zone.is_unknown()
-            || (time_zone.iana_name().is_none() && time_zone.to_fixed_offset().is_err())
-        {
-            return Err(E::custom(
-                "the time zone must be an IANA name or a fixed offset",
-            ));
-        }
         Ok(Self {
+            time_zone: read_time_zone(time_zone).map_err(E::custom)?,
             coordinates: Coordinates::new(latitude, longitude).map_err(E::custom)?,
-            time_zone,
             approximate,
         })
     }
@@ -735,6 +753,7 @@ mod tests {
     use super::BUNDLED;
     use crate::{
         BadiDate, BadiMoment, BadiMonth, ClockRegion, Coordinates, Error, Location,
+        sun::SunEvent,
         test_support::{ending, location, moment, near_usno},
     };
 
@@ -820,7 +839,7 @@ mod tests {
         assert!(
             (coordinates.latitude() - latitude).abs() < degrees
                 && (coordinates.longitude() - longitude).abs() < degrees,
-            "{coordinates}"
+            "{coordinates:?}"
         );
     }
 
@@ -965,6 +984,23 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    // The error for no sunrise or sunset gives the place for people to read,
+    // with or without the `unstable-format` feature.
+    #[test]
+    fn the_error_for_no_sun_event_gives_the_place() {
+        let day = date(2027, 11, 22);
+        assert_eq!(
+            lima().no_sun_event(SunEvent::Sunset, day).to_string(),
+            "astronomical calculation failed: no sunset at 12.04640° S, 77.04280° W \
+             in the evening of 2027-11-22 (America/Lima)"
+        );
+        assert_eq!(
+            lima().no_sun_event(SunEvent::Sunrise, day).to_string(),
+            "astronomical calculation failed: no sunrise at 12.04640° S, 77.04280° W \
+             in the morning of 2027-11-22 (America/Lima)"
+        );
     }
 
     // POSIX and unknown zones have no stable Location representation. They

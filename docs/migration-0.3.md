@@ -174,11 +174,12 @@ What behaves differently:
 - **Equality.** Two `LocalBadiDate`s were equal on the same date in the same
   time zone. Two `BadiMoment`s are equal only at the same instant. To compare
   dates, or keep them in a `HashSet`, use `BadiDate`.
-- **Text.** `BadiDate` still prints as `183-14-05`. `BadiMoment` displays as its
-  Badí‘ date and local clock time, UTC offset, and zone in brackets. Its
-  `Display` omits coordinates.
-  `Coordinates` print latitude first, then longitude, with five decimals and
-  hemisphere letters, such as `1.29210° S, 36.82190° E`.
+- **Text.** `BadiDate` still prints as `183-14-05`. To print a `BadiMoment`,
+  print its `local()` or `zoned_date_time()`, or turn on the `unstable-format`
+  feature, which prints and parses the whole moment.
+  `Coordinates` print only with that feature too, with the latitude first:
+  `12.0464S,77.0428W`, or `12.04640° S, 77.04280° W` with `{:#}`. Without it,
+  print `latitude()` and `longitude()`.
 - **Names.** Months are written with ‘ and ’ (U+2018, U+2019), not ʻ and ʼ
   (U+02BB, U+02BC): `‘Alá’`. The days of Riḍván are `First Day of Riḍván`,
   `Ninth Day of Riḍván` and `Twelfth Day of Riḍván`, not `1st day of Riḍván`

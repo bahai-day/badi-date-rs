@@ -119,7 +119,7 @@ fn polygons_are_closed_rings() {
     for point in ClockRegion::Finland.polygons().into_iter().flatten() {
         assert!(
             (59.4..=70.2).contains(&point.latitude()) && (19.0..=31.7).contains(&point.longitude()),
-            "{point}"
+            "{point:?}"
         );
     }
     let canada: Vec<Coordinates> = ClockRegion::Canada
@@ -175,7 +175,7 @@ fn places_lie_in_their_polygons() {
                 .polygons()
                 .iter()
                 .any(|ring| winds_around(ring, point));
-            assert_eq!(inside, expected == Some(*region), "{point} {region:?}");
+            assert_eq!(inside, expected == Some(*region), "{point:?} {region:?}");
         }
     }
 }

@@ -61,7 +61,7 @@
 //!     let start = naw_ruz.start(&nairobi);
 //!     assert_eq!(start.zoned_date_time().date(), Date::new(2027, 3, 20)?);
 //!     println!("Naw-Rúz begins at {}", start.zoned_date_time());
-//!     println!("The Badí‘ date and time right now in Nairobi: {}", nairobi.now());
+//!     println!("The Badí‘ date and time right now in Nairobi: {}", nairobi.now().local());
 //!     Ok(())
 //! }
 //! ```
@@ -443,7 +443,7 @@
 //! **Custom formatting and parsing with the [`format` module](crate::format) require
 //! the optional [`unstable-format`](#cargo-features) feature.** Enable it with
 //! `cargo add badi-date@0.3 --features unstable-format`. The plain `Display` and
-//! `str::parse` forms below need no feature.
+//! `str::parse` forms of [`BadiDate`] and [`BadiDateTime`] need no feature.
 //!
 //! [`BadiDate`] formats as `YYY-MM-DD` — year zero-padded to at least 3 digits
 //! (4 digits from year 1000 BE), and month `00` for
@@ -453,14 +453,31 @@
 //! `T`, and the Jiff clock time, such as `"183-14-05T19:00:00"`, and parses that
 //! form too.
 //!
-//! [`BadiMoment`] displays as its Badí‘ date and local clock time, UTC offset,
-//! and time zone in brackets, such as `"184-01-01T15:00:00+03:00[Africa/Nairobi]"`.
-//! Coordinates are not included. Read its Badí‘ date with
-//! [`badi_date()`](BadiMoment::badi_date), its clock time with
-//! [`time()`](BadiMoment::time), or its zoned time with
-//! [`zoned_date_time()`](BadiMoment::zoned_date_time) or [`local()`](BadiMoment::local).
-//! With the `unstable-format` feature, format a moment with `BadiMoment::format`
-//! and a `MomentFormat` from the `format` module.
+//! [`BadiMoment`] needs the `unstable-format` feature for both, as its text form
+//! may change. It prints and parses as the whole moment with its location:
+//!
+//! ```rust
+//! # #[cfg(feature = "unstable-format")]
+//! # {
+//! use badi_date::prelude::*;
+//!
+//! let text = "184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)";
+//! let feast: BadiMoment = text.parse()?;
+//! assert_eq!(feast.badi_date(), BadiDate::new(184, BadiMonth::Qawl, 1)?);
+//! assert_eq!(feast.to_string(), text);
+//! # }
+//! # Ok::<(), badi_date::Error>(())
+//! ```
+//!
+//! [`BadiMoment`] explains each part. [`Coordinates`] need the feature too: on
+//! their own, they print and parse as in the moment's text, and `{:#}` prints
+//! them for people, such as `12.04640° S, 77.04280° W`.
+//!
+//! Without the feature, print a moment's Badí‘ date and clock time with
+//! [`local()`](BadiMoment::local), or its Gregorian ones with
+//! [`zoned_date_time()`](BadiMoment::zoned_date_time). With the feature, you can
+//! also format a moment with `BadiMoment::format` and a `MomentFormat` from the
+//! `format` module.
 //!
 //! With the [`unstable-format`](#cargo-features) feature, format and parse dates
 //! and date-times, and format moments, in English or Arabic:
@@ -555,7 +572,8 @@
 //!   [`serde` module](crate::serde) for JSON shapes and other Badí‘ libraries'
 //!   formats.
 //! - **`unstable-format`** enables [formatting and parsing](crate::format)
-//!   in English and Arabic. The format codes may change.
+//!   in English and Arabic, and printing and parsing a [`BadiMoment`] and
+//!   [`Coordinates`]. The format codes and these text forms may change.
 //! - **`chrono-compat`** enables [conversions](crate::chrono_compat)
 //!   to and from Chrono and Chrono-Tz. Both are
 //!   [deprecated and no longer maintained](guide::migration_0_3#why-jiff).

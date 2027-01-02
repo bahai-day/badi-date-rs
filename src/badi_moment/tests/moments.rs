@@ -417,33 +417,6 @@ fn outside_the_range_is_err() {
     }
 }
 
-// A moment displays its Badí‘ date and local time, offset and zone. It does
-// not include the location's coordinates.
-#[test]
-fn display() {
-    let nairobi = location(-1.2921, 36.8219, jiff::tz::get!("Africa/Nairobi"));
-    let moment = BadiMoment::at(moment("2027-03-21T12:00:00Z"), &nairobi).unwrap();
-    assert_eq!(
-        moment.to_string(),
-        "184-01-01T15:00:00+03:00[Africa/Nairobi]"
-    );
-
-    let offset = jiff::tz::Offset::from_seconds(-23_796).unwrap();
-    let fixed = Location::new(
-        mexico_city().coordinates(),
-        jiff::tz::TimeZone::fixed(offset),
-    );
-    let moment = BadiMoment::at(
-        crate::test_support::moment("2027-03-21T12:34:56.123456789Z"),
-        &fixed,
-    )
-    .unwrap();
-    assert_eq!(
-        moment.to_string(),
-        "184-01-01T05:58:20.123456789-06:36:36[-06:36:36]"
-    );
-}
-
 // Saved as JSON and read back, a moment is the same. In 1 BE most clocks
 // kept local mean time, with seconds in the offset.
 #[cfg(feature = "serde")]

@@ -1,5 +1,9 @@
-use std::{cmp::Ordering, fmt, hash::Hash};
+use std::{cmp::Ordering, hash::Hash};
+#[cfg(feature = "unstable-format")]
+use std::{fmt, str::FromStr};
 
+#[cfg(feature = "unstable-format")]
+use jiff::tz::Offset;
 use jiff::{
     SignedDuration, Span, Timestamp, ZonedDateTime,
     civil::{Date, Time},
@@ -13,6 +17,8 @@ use crate::{
     BadiArithmetic, BadiDate, BadiDateLike, BadiDateTime, Commemoration, CommemorationRule, Error,
     Location, error::InRange, location::NOON,
 };
+#[cfg(feature = "unstable-format")]
+use crate::{LocalMoments, location::read_time_zone};
 
 #[cfg(test)]
 mod tests;
@@ -23,12 +29,54 @@ mod tests;
 /// This is the Badí‘ counterpart to [`jiff::ZonedDateTime`]. Use it for "now",
 /// timestamps stored in a database, or local sunrise and sunset times.
 ///
-/// # Formatting
+/// # Formatting and parsing
 ///
-/// `Display` writes the Badí‘ date and local clock time, the UTC offset, and
-/// the time zone in brackets, such as
-/// `184-01-01T15:00:00+03:00[Africa/Nairobi]`. Coordinates are not included;
-/// use Serde for a complete, self-contained saved value.
+/// With the `unstable-format` feature, `Display` writes the whole moment as
+/// text and `FromStr` reads it back. Without the feature, print
+/// [`local()`](Self::local) or [`zoned_date_time()`](Self::zoned_date_time).
+///
+/// ```
+/// # #[cfg(feature = "unstable-format")]
+/// # {
+/// use badi_date::prelude::*;
+/// use jiff::{civil::Time, tz};
+///
+/// let lima = Location::new(
+///     Coordinates::new(-12.0464, -77.0428)?,
+///     tz::get!("America/Lima"),
+/// );
+/// let feast = lima
+///     .at(184, BadiMonth::Qawl, 1, Time::new(19, 0, 0, 0)?)?
+///     .one()
+///     .ok_or("19:00 doesn't come exactly once")?;
+///
+/// let text = feast.to_string();
+/// assert_eq!(text, "184-14-01T19:00:00-05:00[America/Lima](12.0464S,77.0428W)");
+///
+/// let back: BadiMoment = text.parse()?;
+/// assert_eq!(back, feast);
+/// assert_eq!(back.location(), &lima);
+/// # }
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// The text is the Badí‘ date, the local clock time, the UTC offset, the time
+/// zone in brackets and the coordinates in parentheses. Two marks are added
+/// only where they apply:
+///
+/// - `~` before the coordinates: the location is
+///   [approximate](Location::is_approximate).
+/// - `[2]` after the time zone selects the second of several instants with the
+///   same Badí‘ date, local clock time and UTC offset, `[3]` the third, and so
+///   on. Without an index, or with `[1]`, the text selects the first one.
+///
+///   When sunset moves later, a time just after the sunset that begins a date
+///   can come again just before the sunset that ends it. The offset alone cannot tell these instants apart.
+///
+/// A time zone with no name is written as its offset at that moment. Enable the
+/// `serde` feature to save moments; the [saved form](crate::serde) also has the Gregorian date and time.
+///
+/// # Comparison
 ///
 /// Equality, ordering, and hashing compare only the underlying absolute
 /// timestamp: the same instant at two different locations is equal even if
@@ -642,8 +690,45 @@ impl BadiDateLike for BadiMoment {
     }
 }
 
+/// Those of `moments` at `offset`, in order: a moment's index in its text
+/// counts these. Moments at another offset are told apart by the offset.
+#[cfg(feature = "unstable-format")]
+fn at_offset(
+    moments: LocalMoments<BadiMoment>,
+    offset: Offset,
+) -> impl Iterator<Item = BadiMoment> {
+    moments
+        .into_iter()
+        .filter(move |moment| moment.zoned_date_time.offset() == offset)
+}
+
+/// The index that `text` gives, from 1, or `None` if it is in another form.
+/// A number too large to hold is past any moment.
+#[cfg(feature = "unstable-format")]
+fn read_index(text: &str) -> Option<usize> {
+    let plain = text.bytes().all(|b| b.is_ascii_digit());
+    (plain && !text.is_empty() && !text.starts_with('0'))
+        .then(|| text.parse().unwrap_or(usize::MAX))
+}
+
+#[cfg(feature = "unstable-format")]
+impl BadiMoment {
+    /// This moment's index, from 1, among those of `moments` at its offset.
+    fn index_in(&self, moments: LocalMoments<Self>) -> Option<usize> {
+        at_offset(moments, self.zoned_date_time.offset())
+            .position(|moment| moment == *self)
+            .map(|before| before + 1)
+    }
+
+    /// The moment at `offset` with this index, from 1.
+    fn with_index(moments: LocalMoments<Self>, offset: Offset, index: usize) -> Option<Self> {
+        at_offset(moments, offset).nth(index - 1)
+    }
+}
+
+/// Writes the text described in the [`BadiMoment`] docs.
+#[cfg(feature = "unstable-format")]
 impl fmt::Display for BadiMoment {
-    /// Writes the Badí‘ date and local time, UTC offset, and time zone.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.local())?;
         let offset_format = if self.zoned_date_time.offset().seconds() % 60 == 0 {
@@ -658,7 +743,74 @@ impl fmt::Display for BadiMoment {
             self.zoned_date_time
                 .with_time_zone(self.location.time_zone().clone())
                 .strftime("[%:Q]")
+        )?;
+        let moments = self.local().and_location(&self.location);
+        let index = moments.ok().and_then(|moments| self.index_in(moments));
+        match index.ok_or(fmt::Error)? {
+            1 => {}
+            later => write!(f, "[{later}]")?,
+        }
+        write!(
+            f,
+            "{}({})",
+            if self.is_approximate() { "~" } else { "" },
+            self.location.coordinates()
         )
+    }
+}
+
+/// Reads the text that `Display` writes, described in the [`BadiMoment`]
+/// docs.
+///
+/// # Errors
+///
+/// - [`Error::MomentTextInvalid`] if the parts are not laid out this way, such
+///   as with one missing. Coordinates are never guessed from the time zone.
+/// - [`Error::TextConflicting`] if the parts disagree: the clock time does not
+///   come on that date at that place, or not at that offset.
+/// - The part's own error if a part is wrong in itself, such as
+///   [`Error::DayInvalid`], [`Error::TimeZoneTextInvalid`] or
+///   [`Error::CoordinatesTextInvalid`].
+#[cfg(feature = "unstable-format")]
+impl FromStr for BadiMoment {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        /// The text before the last brackets, which end `text`, and in them.
+        fn brackets(text: &str) -> Option<(&str, &str)> {
+            text.strip_suffix(']')?.rsplit_once('[')
+        }
+        let invalid = || Error::MomentTextInvalid(text.to_string());
+        // Each part is taken off the end in turn.
+        let (rest, coordinates) = text
+            .strip_suffix(')')
+            .and_then(|text| text.split_once('('))
+            .ok_or_else(invalid)?;
+        let (rest, approximate) = match rest.strip_suffix('~') {
+            Some(rest) => (rest, true),
+            None => (rest, false),
+        };
+        let (rest, last) = brackets(rest).ok_or_else(invalid)?;
+        let (rest, time_zone, index) = match brackets(rest) {
+            Some((rest, time_zone)) => (rest, time_zone, read_index(last).ok_or_else(invalid)?),
+            None => (rest, last, 1),
+        };
+        let (date, clock) = rest.split_once('T').ok_or_else(invalid)?;
+        let sign = clock.find(['+', '-']).ok_or_else(invalid)?;
+        let (local, offset) = rest.split_at(date.len() + 1 + sign);
+        let offset = read_time_zone(offset)
+            .ok()
+            .and_then(|zone| zone.to_fixed_offset().ok())
+            .ok_or_else(invalid)?;
+
+        let location = Location::new(coordinates.parse()?, read_time_zone(time_zone)?);
+        let location = if approximate {
+            location.approximate()
+        } else {
+            location
+        };
+        let moments = local.parse::<BadiDateTime>()?.and_location(&location)?;
+        Self::with_index(moments, offset, index).ok_or(Error::TextConflicting)
     }
 }
 
